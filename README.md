@@ -77,6 +77,7 @@ export WATT="${WATT:-$PWD/../watt/target/debug/watt}"
 disk="$PWD/build/flight-disk"
 ../watt/scripts/workspace.sh --dir "$disk"
 "$WATT" disk put "$disk" flight.watt src/flight.watt
+"$WATT" disk put "$disk" controller.watt src/controller.watt
 "$WATT" disk put "$disk" game.watt build/game.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build game.watt sunwake.wasm
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test game.watt

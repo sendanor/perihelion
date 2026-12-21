@@ -2,20 +2,16 @@
   ;; Camera memory, shared by projection, sphere intersections and mesh rasterization:
   ;; 20000 forward, 20024 right, 20048 down, 20072 eye. Each is three f64s.
   ;; The simulation uses metres and a right-handed local frame with Z down.
-  (func $unitPair (param $degrees i32) (result f64 f64)
-    (local $c f64) (local $s f64) (local $length f64)
-    (local.set $degrees (i32.rem_u (i32.add (i32.const 360) (local.get $degrees)) (i32.const 360)))
-    (local.set $s (call $sim_sine (local.get $degrees)))
-    (local.set $c (call $sim_sine (i32.add (local.get $degrees) (i32.const 90))))
-    (local.set $length (call $sim_norm (local.get $s) (local.get $c)))
-    (f64.div (local.get $s) (local.get $length)) (f64.div (local.get $c) (local.get $length)))
+  ;; Keep the public degree-based ABI for tests and fixed cameras.
+  (func $attitude (export "attitude") (param $yaw i32) (param $pitch i32) (param $roll i32)
+    (call $fine_attitude (i32.shl (local.get $yaw) (i32.const 10)) (i32.shl (local.get $pitch) (i32.const 10)) (i32.shl (local.get $roll) (i32.const 10))))
 
   ;; Rotate the horizontal pair first, then pitch the nose and bank the wings.
-  (func $attitude (export "attitude") (param $yaw i32) (param $pitch i32) (param $roll i32)
+  (func $fine_attitude (param $yaw i32) (param $pitch i32) (param $roll i32)
     (local $sy f64) (local $cy f64) (local $sp f64) (local $cp f64) (local $sr f64) (local $cr f64)
-    (call $unitPair (local.get $yaw)) local.set $cy local.set $sy
-    (call $unitPair (local.get $pitch)) local.set $cp local.set $sp
-    (call $unitPair (local.get $roll)) local.set $cr local.set $sr
+    (call $steer_pair (local.get $yaw)) local.set $cy local.set $sy
+    (call $steer_pair (local.get $pitch)) local.set $cp local.set $sp
+    (call $steer_pair (local.get $roll)) local.set $cr local.set $sr
     (f64.store (i32.const 20000) (f64.mul (local.get $cy) (local.get $cp)))
     (f64.store (i32.const 20008) (f64.mul (local.get $sy) (local.get $cp)))
     (f64.store (i32.const 20016) (local.get $sp))
@@ -94,7 +90,8 @@
     (local.set $progress (call $progress))
     (if (call $flying)
       (then
-        (call $attitude (i32.load (global.get $sim_angle)) (i32.load (i32.const 164)) (i32.load (i32.const 168)))
+        (call $fine_attitude (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))
+          (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch)) (call $steer_angle (global.get $sim_roll) (global.get $steer_roll)))
         (f64.store (i32.const 20072) (f64.load (global.get $sim_x)))
         (f64.store (i32.const 20080) (f64.load (global.get $sim_y)))
         (f64.store (i32.const 20088) (f64.load (i32.const 148))))

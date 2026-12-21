@@ -24,11 +24,11 @@ async function decode(path, address) {
 function restore(bytes) {
   if (!bytes.length || bytes.length > staging.length) return 0;
   staging.set(bytes);
-  return game.restore(bytes.length);
+  return game.resume(bytes.length);
 }
 
 function persist() {
-  const data = staging.subarray(0, game.save());
+  const data = staging.subarray(0, game.snapshot());
   try {
     localStorage.setItem(slot, btoa(String.fromCharCode(...data)));
   } catch {
@@ -40,7 +40,7 @@ function persist() {
 
 function download() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([staging.subarray(0, game.save())]));
+  link.href = URL.createObjectURL(new Blob([staging.subarray(0, game.snapshot())]));
   link.download = 'sunwake.sav';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
@@ -129,6 +129,12 @@ const bindings = {
   KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17
 };
 const held = new Set();
+let tapped = 0;
+function release() {
+  held.clear();
+  tapped = 0;
+  game.pointer(0, 0, 2);
+}
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
 function bind() {
@@ -139,11 +145,13 @@ function bind() {
     if (event.repeat) return;
     unlock();
     held.add(event.code);
+    if (game.scene.value === 1) tapped |= axes[id];
     game.key(id === 14 ? 3 : id === 15 ? 4 : id);
+    if (game.scene.value !== 1) release();
     outputs();
   };
   window.onkeyup = event => held.delete(event.code);
-  window.onblur = () => held.clear();
+  window.onblur = release;
   canvas.oncontextmenu = event => event.preventDefault();
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {
     if (!event.isPrimary) return;
@@ -161,7 +169,7 @@ function bind() {
   document.onvisibilitychange = () => {
     previous = undefined;
     elapsed = 0;
-    held.clear();
+    release();
     if (document.hidden) {
       game.suspend();
       outputs();
@@ -177,7 +185,9 @@ function draw(now) {
     let keys = 0;
     for (const code of held) keys |= axes[bindings[code]];
     while (elapsed >= tick) {
-      game.update(keys);
+      // Preserve a quick tap between frames for exactly one simulation tick.
+      game.update(keys | tapped);
+      tapped = 0;
       outputs();
       elapsed -= tick;
     }

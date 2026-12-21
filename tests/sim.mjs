@@ -85,7 +85,8 @@ assert.ok(word(100) < fuel)
 // Yaw and pitch 30 degrees. Forward thrust gains speed on all three axes.
 // A 30-degree roll changes the view without changing the forward vector.
 launch()
-tick(15, 2 | 32 | 128)
+tick(22, 2 | 32 | 128)
+tick(12) // Release settles from 28.5 to 30 degrees.
 assert.deepEqual([word(96), word(164), word(168)], [30, 30, 30])
 tick(60, 4)
 assert.ok(Math.abs(real(80) - 3.75) < 0.01)
@@ -96,11 +97,12 @@ assert.ok(Math.abs(game.speed() - Math.hypot(real(80), real(88), real(156))) < 1
 assert.ok(Math.abs(game.range() - Math.hypot(5600 - real(64), real(72), real(148))) < 1e-8)
 const airborne = snapshot()
 const motion = [real(80), real(88), real(156)]
-tick(60, 16 | 64)
+tick(82, 16 | 64)
+tick(12)
 assert.equal(view.getInt32(164, true), -89)
 assert.equal(word(168), 270)
 assert.deepEqual([real(80), real(88), real(156)], motion)
-tick(100, 32)
+tick(124, 32)
 assert.equal(word(164), 89)
 command(3)
 tick(120)

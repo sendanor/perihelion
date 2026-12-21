@@ -44,6 +44,7 @@
   (func $init (export "init") (param $variant i32)
     (local $field i32)
     (if (i32.gt_u (local.get $variant) (i32.const 1)) (then (return)))
+    (call $steer_clear)
     (memory.fill (i32.const 0) (i32.const 0) (i32.const 1024))
     (local.set $field (i32.const 8))
     (loop $versions
@@ -116,19 +117,20 @@
   (func $sim_turn (result i32)
     (call $sim_error (call $sim_axis) (i32.load (global.get $sim_angle))))
 
-  ;; Simultaneous capture limits apply on all three axes.
-  (func $sim_aligned (param $delta i32) (result i32)
-    (i32.le_u (i32.add (local.get $delta) (i32.const 10)) (i32.const 20)))
+  ;; Compare the true fractional attitude with the 10 degree envelope.
+  (func $sim_aligned (param $delta i32) (param $extra i32) (result i32)
+    (i32.le_u (i32.add (i32.sub (i32.shl (local.get $delta) (i32.const 10)) (i32.load (local.get $extra))) (i32.const 10240)) (i32.const 20480)))
 
   ;; A dock captures only slow, aligned craft. Replenish from finite reserves.
   (func $sim_dock
     (local $need i32)
     (if (f64.gt (call $range) (f64.const 12)) (then (return)))
     (if (f64.gt (call $speed) (f64.const 2)) (then (return)))
-    (if (i32.eqz (call $sim_aligned (call $sim_turn))) (then (return)))
-    (if (i32.eqz (call $sim_aligned (i32.load (global.get $sim_pitch)))) (then (return)))
-    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll)))))
+    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return)))
+    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return)))
+    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
       (then (return)))
+    (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
     (f64.store (global.get $sim_x) (call $sim_target))
@@ -170,6 +172,7 @@
       (then
         (i32.store (global.get $sim_phase) (i32.const 2))
         (call $sim_event (i32.const 2))))
+    (call $steer_clear)
     (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))
     (i32.store (global.get $sim_port) (i32.add (local.get $port) (i32.const 1))))
 
@@ -225,54 +228,118 @@
     (i32.store (global.get $sim_power) (i32.sub (i32.load (global.get $sim_power)) (i32.const 4)))
     (i32.store (global.get $sim_burn) (i32.const 1)))
 
-  ;; Two opposed keys act on each axis. Holding both cancels the turn.
-  (func $sim_input (param $keys i32) (param $negative i32) (result i32)
-    (i32.sub
-      (select (i32.const 2) (i32.const 0)
-        (i32.and (local.get $keys) (i32.shl (local.get $negative) (i32.const 1))))
-      (select (i32.const 2) (i32.const 0) (i32.and (local.get $keys) (local.get $negative)))))
+  ;; One unit is 1/1024 degree. Keep the rounded instrument readouts in
+  ;; the original record. Each axis adds a signed residual and rate/tick.
+  ;; Snapshot steering, never the transient pointer or button states.
+  (global $steer_yaw i32 (i32.const 3000))
+  (global $steer_pitch i32 (i32.const 3008))
+  (global $steer_roll i32 (i32.const 3016))
+  (global $steer_x (mut i32) (i32.const 0))
+  (global $steer_y (mut i32) (i32.const 0))
 
-  ;; The pilot obeys the same 120 degrees/second slew limit as the keyboard.
-  (func $sim_slew (param $delta i32) (result i32)
-    (if (i32.gt_s (local.get $delta) (i32.const 2)) (then (return (i32.const 2))))
-    (if (i32.lt_s (local.get $delta) (i32.const -2)) (then (return (i32.const -2))))
-    local.get $delta)
+  (func $steer_release
+    (global.set $steer_x (i32.const 0))
+    (global.set $steer_y (i32.const 0)))
 
-  ;; Euler controls use the local vertical as the yaw axis. Pitch stops
-  ;; just short of vertical to keep the horizon and heading unambiguous.
-  (func $sim_steer (param $keys i32) (param $pilot i32)
-    (local $yaw i32) (local $pitch i32) (local $roll i32)
-    (local.set $yaw (i32.load (global.get $sim_angle)))
-    (local.set $pitch (i32.load (global.get $sim_pitch)))
-    (local.set $roll (i32.load (global.get $sim_roll)))
+  (func $steer_clear
+    (call $steer_release)
+    (memory.fill (global.get $steer_yaw) (i32.const 0) (i32.const 96)))
+
+  (func $steer_valid (export "steer_valid") (param $ptr i32) (result i32)
+    (local $i i32)
+    (loop $axes
+      (if (i32.gt_u (i32.add (i32.load (local.get $ptr)) (i32.const 512)) (i32.const 1023))
+        (then (return (i32.const 0))))
+      (if (i32.gt_u (i32.add (i32.load offset=4 (local.get $ptr)) (i32.const 1536)) (i32.const 3072))
+        (then (return (i32.const 0))))
+      (local.set $ptr (i32.add (local.get $ptr) (i32.const 8)))
+      (br_if $axes (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 3))))
+    (loop $reserved
+      (if (i32.load (local.get $ptr)) (then (return (i32.const 0))))
+      (local.set $ptr (i32.add (local.get $ptr) (i32.const 4)))
+      (br_if $reserved (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 21))))
+    i32.const 1)
+
+  ;; Convert rounded instrument readings to the actual sensor attitude.
+  (func $steer_angle (param $angle i32) (param $extra i32) (result i32)
+    (i32.add (i32.shl (i32.load (local.get $angle)) (i32.const 10)) (i32.load (local.get $extra))))
+
+  ;; Interpolate the sine at adjacent whole degrees, then normalize each
+  ;; pair. The thrust vector and canopy use this same sub-degree attitude.
+  (func $steer_sine (param $degree i32) (param $fraction f64) (result f64)
+    (local $start f64)
+    (local.set $start (call $sim_sine (local.get $degree)))
+    (f64.add (local.get $start) (f64.mul (local.get $fraction)
+        (f64.sub (call $sim_sine (i32.add (local.get $degree) (i32.const 1))) (local.get $start)))))
+
+  (func $steer_pair (param $value i32) (result f64 f64)
+    (local $degree i32) (local $fraction f64)
+    (local $c f64) (local $s f64) (local $radius f64)
+    (local.set $degree (i32.rem_u (i32.add (i32.const 360) (i32.shr_s (local.get $value) (i32.const 10))) (i32.const 360)))
+    (local.set $fraction (f64.div (f64.convert_i32_u (i32.and (local.get $value) (i32.const 1023))) (f64.const 1024)))
+    (local.set $s (call $steer_sine (local.get $degree) (local.get $fraction)))
+    (local.set $c (call $steer_sine (i32.add (local.get $degree) (i32.const 90)) (local.get $fraction)))
+    (local.set $radius (call $sim_norm (local.get $s) (local.get $c)))
+    (f64.div (local.get $s) (local.get $radius)) (f64.div (local.get $c) (local.get $radius)))
+
+  ;; Manual rotation reaches 90 degrees/s. Pressing opposed keys cancels.
+  (func $steer_input (param $keys i32) (param $negative i32) (param $analog i32) (result i32)
+    (local $positive i32)
+    (local.set $positive (i32.shl (local.get $negative) (i32.const 1)))
+    (if (i32.and (local.get $keys) (i32.or (local.get $negative) (local.get $positive)))
+      (then (return (i32.sub (select (i32.const 1536) (i32.const 0) (i32.and (local.get $keys) (local.get $positive)))
+            (select (i32.const 1536) (i32.const 0) (i32.and (local.get $keys) (local.get $negative)))))))
+    local.get $analog)
+
+  ;; Apply one angular impulse. Ease in with a quarter of the remaining
+  ;; rate error. On release halve the rate each tick to settle without drift.
+  ;; Guidance uses a softer command near the docking axis and stops on target.
+  (func $steer_axis (param $angle i32) (param $extra i32) (param $input i32)
+    (param $pilot i32) (param $target i32)
+    (local $position i32) (local $delta i32) (local $rate i32)
+    (local $rounded i32) (local $gap i32)
+    (local.set $position (call $steer_angle (local.get $angle) (local.get $extra)))
+    (local.set $rate (i32.load offset=4 (local.get $extra)))
     (if (local.get $pilot)
       (then
-        (local.set $yaw (i32.add (local.get $yaw) (call $sim_slew (call $sim_turn))))
-        (local.set $pitch (i32.sub (local.get $pitch) (call $sim_slew (local.get $pitch))))
-        (local.set $roll (i32.add (local.get $roll)
-            (call $sim_slew (call $sim_error (i32.const 0) (local.get $roll))))))
-      (else
-        (local.set $yaw (i32.add (local.get $yaw) (call $sim_input (local.get $keys) (i32.const 1))))
-        (local.set $pitch (i32.add (local.get $pitch) (call $sim_input (local.get $keys) (i32.const 16))))
-        (local.set $roll (i32.add (local.get $roll) (call $sim_input (local.get $keys) (i32.const 64))))))
-    (if (i32.gt_s (local.get $pitch) (i32.const 89)) (then (local.set $pitch (i32.const 89))))
-    (if (i32.lt_s (local.get $pitch) (i32.const -89)) (then (local.set $pitch (i32.const -89))))
-    (i32.store (global.get $sim_pitch) (local.get $pitch))
-    (i32.store (global.get $sim_angle) (i32.rem_u (i32.add (local.get $yaw) (i32.const 360)) (i32.const 360)))
-    (i32.store (global.get $sim_roll) (i32.rem_u (i32.add (local.get $roll) (i32.const 360)) (i32.const 360))))
+        (local.set $delta (i32.sub
+            (i32.rem_u (i32.sub (i32.add (i32.const 552960) (i32.shl (local.get $target) (i32.const 10))) (local.get $position)) (i32.const 368640)) (i32.const 184320)))
+        (local.set $input (i32.div_s (local.get $delta) (i32.const 8)))
+        (if (i32.lt_s (local.get $input) (i32.const -1536)) (then (local.set $input (i32.const -1536))))
+        (if (i32.gt_s (local.get $input) (i32.const 1536)) (then (local.set $input (i32.const 1536))))))
+    (local.set $gap (i32.sub (local.get $input) (local.get $rate)))
+    (if (i32.lt_u (i32.add (local.get $gap) (i32.const 3)) (i32.const 7))
+      (then (local.set $rate (local.get $input)))
+      (else (local.set $rate (i32.div_s
+          (i32.add (i32.mul (local.get $rate) (select (i32.const 3) (i32.const 1) (local.get $input))) (local.get $input)) (select (i32.const 4) (i32.const 2) (local.get $input))))))
+    (if (local.get $pilot)
+      (then
+        (if (i32.or (i32.lt_u (i32.add (local.get $delta) (i32.const 8)) (i32.const 17))
+              (i32.ne (i32.lt_s (local.get $delta) (i32.const 0)) (i32.lt_s (i32.sub (local.get $delta) (local.get $rate)) (i32.const 0))))
+          (then (local.set $position (i32.add (local.get $position) (local.get $delta))) (local.set $rate (i32.const 0))))))
+    (local.set $position (i32.add (local.get $position) (local.get $rate)))
+    (if (i32.eq (local.get $angle) (global.get $sim_pitch))
+      (then
+        (if (i32.gt_s (local.get $position) (i32.const 91136)) (then (local.set $position (i32.const 91136)) (local.set $rate (i32.const 0))))
+        (if (i32.lt_s (local.get $position) (i32.const -91136)) (then (local.set $position (i32.const -91136)) (local.set $rate (i32.const 0))))))
+    (local.set $rounded (i32.shr_s (i32.add (local.get $position) (i32.const 512)) (i32.const 10)))
+    (i32.store (local.get $extra) (i32.sub (local.get $position) (i32.shl (local.get $rounded) (i32.const 10))))
+    (i32.store offset=4 (local.get $extra) (local.get $rate))
+    (if (i32.ne (local.get $angle) (global.get $sim_pitch))
+      (then (local.set $rounded (i32.rem_u (i32.add (local.get $rounded) (i32.const 360)) (i32.const 360)))))
+    (i32.store (local.get $angle) (local.get $rounded)))
 
-  ;; Roll rotates about the thrust axis. Normalize the approximate yaw
-  ;; sine/cosine pair before pitching. The actuator normalizes the final vector.
+  (func $sim_steer (param $keys i32) (param $pilot i32)
+    (call $steer_axis (global.get $sim_angle) (global.get $steer_yaw) (call $steer_input (local.get $keys) (i32.const 1) (global.get $steer_x)) (local.get $pilot) (call $sim_axis))
+    (call $steer_axis (global.get $sim_pitch) (global.get $steer_pitch) (call $steer_input (local.get $keys) (i32.const 16) (global.get $steer_y)) (local.get $pilot) (i32.const 0))
+    (call $steer_axis (global.get $sim_roll) (global.get $steer_roll) (call $steer_input (local.get $keys) (i32.const 64) (i32.const 0)) (local.get $pilot) (i32.const 0)))
+
+  ;; Roll rotates about the thrust axis, leaving the forward vector intact.
   (func $sim_forward
-    (local $yaw i32) (local $pitch i32) (local $x f64) (local $y f64) (local $scale f64)
-    (local.set $yaw (i32.load (global.get $sim_angle)))
-    (local.set $pitch (i32.load (global.get $sim_pitch)))
-    (local.set $x (call $sim_sine (i32.add (local.get $yaw) (i32.const 90))))
-    (local.set $y (call $sim_sine (local.get $yaw)))
-    (local.set $scale (f64.div (call $sim_sine (i32.add (local.get $pitch) (i32.const 90)))
-        (call $sim_norm (local.get $x) (local.get $y))))
-    (call $sim_drive (f64.mul (local.get $scale) (local.get $x)) (f64.mul (local.get $scale) (local.get $y))
-      (call $sim_sine (i32.add (local.get $pitch) (i32.const 360)))))
+    (local $sy f64) (local $cy f64) (local $sp f64) (local $cp f64)
+    (call $steer_pair (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))) local.set $cy local.set $sy
+    (call $steer_pair (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch))) local.set $cp local.set $sp
+    (call $sim_drive (f64.mul (local.get $cy) (local.get $cp)) (f64.mul (local.get $sy) (local.get $cp)) (local.get $sp)))
 
   ;; Vectoring thrusters allow braking while facing the port. Any direct
   ;; control immediately releases velocity match and automatic guidance.
@@ -282,7 +349,8 @@
     (local.set $vx (f64.load (global.get $sim_vx)))
     (local.set $vy (f64.load (global.get $sim_vy)))
     (local.set $vz (f64.load (global.get $sim_vz)))
-    (if (local.get $keys) (then (i32.store (global.get $sim_mode) (i32.const 0))))
+    (if (i32.or (local.get $keys) (i32.or (global.get $steer_x) (global.get $steer_y)))
+      (then (i32.store (global.get $sim_mode) (i32.const 0))))
     (local.set $pilot (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
     (call $sim_steer (local.get $keys) (local.get $pilot))
     (if (local.get $pilot)
@@ -509,4 +577,5 @@
     (if (i32.eqz (call $sim_contract (local.get $count))) (then (return (i32.const 0))))
     (memory.fill (i32.const 0) (i32.const 0) (i32.const 1024))
     (memory.copy (i32.const 0) (i32.const 1024) (local.get $size))
+    (call $steer_clear)
     i32.const 1))

@@ -1,0 +1,159 @@
+// Exercise player actions via the shipping WATT interface in both runtimes.
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import assert from 'node:assert/strict'
+
+const binary = Array.from(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+async function journey({binary,origin,mode,close}, capture = null) {
+  const wasm = new WebAssembly.Module(new Uint8Array(binary))
+  const fresh = () => new WebAssembly.Instance(wasm).exports
+  let g = fresh()
+  const word = n => new DataView(g.memory.buffer).getUint32(n,true)
+  const check = (v,label) => {
+    if(!v) throw Error(label + ' scene=' + g.scene.value + ' tick=' + word(0) + ' port=' + word(44))
+  }
+  const screen = (scene,name) => {
+    g.frame(1060)
+    check(g.scene.value===scene,name)
+    if(capture) capture(g,name)
+  }
+  const input = k => { g.frame(1060); g.key(k) }
+  const enter = (index = 0) => {
+    for(let i=0;i<index;i++) input(4)
+    input(1)
+  }
+  const tick = n => {for(let i=0;i<n;i++) g.update(0)}
+  const data = () => new Uint8Array(g.memory.buffer,1024,g.snapshot()).slice()
+  const reload = () => {
+    const saved = data()
+    g = fresh()
+    new Uint8Array(g.memory.buffer,1024,saved.length).set(saved)
+    check(g.resume(saved.length)===1,'restore')
+    g.boot(1)
+    enter()
+    check(data().every((v,i)=>v===saved[i]),'restore bytes')
+    check(word(2604)===origin,'origin')
+  }
+  const fly = (dest,cb) => {
+    check(word(44)%2,'launcher')
+    input(7)
+    tick(2150)
+    if(cb) cb()
+    for(let i=0;i<10000 && word(44)%2;i++) tick(1)
+    check(word(44)===dest,'assisted approach')
+  }
+  g.boot(0)
+  enter()
+  screen(9,'pilots')
+  enter(origin)
+  enter()
+  enter()
+  fly(2,()=>screen(1,'shadow'))
+  enter()
+  tick(180)
+  check(word(40)===4 && word(60)===5,'delivery')
+  screen(1,'settled')
+  enter()
+  screen(10,'routes')
+  if(!mode) {
+    enter(1)
+    fly(0)
+    enter()
+    enter()
+    screen(13,'courier')
+    check(word(2648)===1 && word(2608)===0,'courier')
+  } else {
+    enter()
+    fly(0,()=>screen(1,'echo'))
+    enter()
+    screen(10,'silent')
+    enter()
+    screen(12,'radio')
+    enter()
+    check(word(2608)===0,'weak signal accepted')
+    for(let i=0;i<17;i++) g.key(6)
+    screen(12,'tuned')
+    enter()
+    screen(10,'log')
+    check(word(2608)===1,'past record')
+    if(close) {
+      enter(1)
+      reload()
+      enter()
+      check(word(2612)===1,'two spares')
+    }
+    enter()
+    screen(10,'response')
+    check(word(2608)===2,'current agency')
+    enter()
+    screen(10,'contact')
+    check(word(2608)===3 && word(2668)===0,'independent observation')
+    enter()
+    screen(10,'scheduler')
+    enter(mode-1)
+    fly(2,()=>{
+      screen(1,'survey')
+      if(mode===3) input(11)
+      reload()
+    })
+    check(word(2620)===3 && word(2632)===word(2628)+120,'dated measurement')
+    enter()
+    screen(10,'laboratory')
+    enter(origin)
+    check(word(2636)===origin+1,'lab')
+    screen(10,'passage')
+    enter()
+    tick(208)
+    screen(11,'jump')
+    reload()
+    tick(214)
+    check(word(2640)===12 && word(2600)===2,'jump')
+    enter()
+    screen(10,'lyra')
+    enter()
+    fly(2,()=>{
+      screen(1,'meridian')
+      if(mode===1) {
+        input(11)
+        screen(12,'ocean')
+        for(let i=0;i<22;i++) g.key(6)
+        enter()
+        check(word(2656)===1,'survey in flight')
+      }
+    })
+    enter()
+    if(mode!==1) {
+      enter()
+      for(let i=0;i<(mode===2?8:22);i++) g.key(6)
+      enter()
+    }
+    screen(10,'data')
+    enter(close?0:1)
+    screen(13,'ending')
+    check(word(2648)===(close?3:2) && word(2668)===Number(close),'report choice')
+    enter()
+    tick(420)
+    screen(1,'home')
+    check(word(2640)===24 && word(2600)===0,'return')
+    reload()
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',data()))
+  return {origin,mode,ending:word(2648),tick:word(0),exposure:word(2628),creditsSpent:word(2636)*4+(mode?2:0),
+    hash:Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')}
+}
+const cases = [[0,0,false],[1,1,true],[0,2,false],[1,3,false]].map(([origin,mode,close])=>({binary,origin,mode,close}))
+const reports = []
+for(const scenario of cases) reports.push(await journey(scenario))
+console.log(JSON.stringify(reports))
+assert.notEqual(reports[1].exposure,reports[2].exposure)
+if(process.argv.includes('--browser')) {
+  const { chromium } = createRequire(import.meta.url)('playwright')
+  const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
+  try {
+    const page = await browser.newPage()
+    await page.route('https://sunwake.test/',r=>r.fulfill({contentType:'text/html',body:'<title>Campaign replay</title>'}))
+    await page.goto('https://sunwake.test/')
+    for(const [i,s] of cases.entries()) assert.deepEqual(await page.evaluate(journey,s),reports[i])
+    console.log('PASS Chrome matches Node for all campaign outcomes')
+  } finally { await browser.close() }
+}

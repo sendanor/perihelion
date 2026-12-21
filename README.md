@@ -1,5 +1,7 @@
 # Sunwake · Echoes of the Ring
 
+[Play Sunwake on ChatGPT Sites](https://sunwake.jheusala.chatgpt.site)
+
 A first-person 3D spaceflight game written in [WATT](https://wattlang.site/).
 The furnace at Kestrel Mill has gone cold. You have the five catalyst cells
 that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
@@ -63,6 +65,7 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/replay.mjs --browser
 node tests/browser.mjs
+node tests/update.mjs
 node tests/timing.mjs
 ```
 

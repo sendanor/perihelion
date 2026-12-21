@@ -1,0 +1,237 @@
+(module
+  ;; The Shallows. A seven-second outbound transit in 60 Hz simulation ticks.
+  ;; The entire effect is a pure function of time. It can be reversed on return.
+  (memory (export "memory") 48 48)
+
+  ;; The prelude and coda use cubic ease to avoid a sudden change in velocity.
+  (func $jump_ramp (export "jump_ramp") (param $time f32) (param $start f32) (param $span f32) (result f32)
+    (test (args 20 30 80) (expect 0))
+    (test (args 70 30 80) (expect 0.5))
+    (test (args 110 30 80) (expect 1))
+    (local $f f32)
+    (local.set $f (f32.max (f32.const 0) (f32.min (f32.const 1) (f32.div (f32.sub (local.get $time) (local.get $start)) (local.get $span)))))
+    (f32.mul (f32.mul (local.get $f) (local.get $f)) (f32.sub (f32.const 3) (f32.mul (f32.const 2) (local.get $f)))))
+
+  ;; Low-cost sine with one turn per cell and matched derivatives at the seam.
+  (func $jump_sin (param $t f32) (result f32)
+    (local $x f32)
+    (local.set $x (f32.sub (local.get $t) (f32.nearest (local.get $t))))
+    (f32.mul (f32.mul (f32.const 8) (local.get $x)) (f32.sub (f32.const 1) (f32.mul (f32.const 2) (f32.abs (local.get $x))))))
+
+  ;; A polynomial correction to the angular coordinate makes the filaments
+  ;; follow the neck of a circular tube even near the diagonals.
+  (func $jump_angle (param $x f32) (param $y f32) (result f32)
+    (local $a f32)
+    (local.set $a (f32.div (f32.abs (local.get $y)) (f32.add (f32.const 0.00001) (f32.add (f32.abs (local.get $x)) (f32.abs (local.get $y))))))
+    (local.set $a (f32.mul (local.get $a) (f32.add (f32.const 0.25)
+          (f32.mul (f32.const 0.185) (f32.mul (f32.sub (f32.const 1) (local.get $a)) (f32.sub (local.get $a) (f32.const 0.5)))))))
+    (if (f32.lt (local.get $x) (f32.const 0)) (then (local.set $a (f32.sub (f32.const 0.5) (local.get $a)))))
+    (select (local.get $a) (f32.neg (local.get $a)) (f32.ge (local.get $y) (f32.const 0))))
+
+  ;; A family of repeatable random streams. No random calls cross into flight.
+  (func $jump_noise (param $u i32) (result f32)
+    (local.set $u (i32.mul (local.get $u) (i32.const 0x7feb352d)))
+    (local.set $u (i32.mul (i32.xor (local.get $u) (i32.shr_u (local.get $u) (i32.const 15))) (i32.const 0x846ca68b)))
+    (f32.mul (f32.convert_i32_u (i32.shr_u (local.get $u) (i32.const 16))) (f32.const 0.000015259)))
+
+  ;; Periodic noise attached to the wall in turns. Repeat at a power of two.
+  (func $jump_wave (param $angle f32) (param $mask i32) (result f32)
+    (local $i i32) (local $first f32)
+    (local.set $i (i32.trunc_f32_s (f32.floor (local.get $angle))))
+    (local.set $first (call $jump_noise (i32.and (local.get $i) (local.get $mask))))
+    (f32.add (local.get $first)
+      (f32.mul (f32.sub (local.get $angle) (f32.floor (local.get $angle)))
+        (f32.sub (call $jump_noise (i32.and (i32.add (local.get $i) (i32.const 1)) (local.get $mask))) (local.get $first)))))
+
+  ;; Inverse quadratic light profile.
+  (func $jump_halo (param $d f32) (result f32)
+    (f32.div (f32.const 1) (f32.add (f32.const 1) (f32.mul (local.get $d) (local.get $d)))))
+
+  (func $jump_byte (param $value f32) (result i32)
+    (i32.trunc_sat_f32_u (f32.min (local.get $value) (f32.const 255))))
+
+  (func $jump_pack (param $r f32) (param $g f32) (param $b f32) (result i32)
+    (i32.or (i32.const 0xff000000)
+      (i32.or (call $jump_byte (local.get $r))
+        (i32.or (i32.shl (call $jump_byte (local.get $g)) (i32.const 8)) (i32.shl (call $jump_byte (local.get $b)) (i32.const 16))))))
+
+  ;; Intersect eye rays with a cylindrical shell. Depth controls perspective
+  ;; compression of traveling waves. Twist is strongest towards the neck.
+  (func $jump_shell (param $x f32) (param $y f32) (param $t f32) (param $speed f32)
+    (param $event f32) (param $rise f32) (param $shock f32) (param $exit f32) (result i32)
+    (local $r f32) (local $a f32) (local $z f32) (local $v f32) (local $u f32)
+    (local $field f32) (local $thread f32) (local $mist f32) (local $flow f32)
+    (local $violet f32) (local $blue f32) (local $amber f32)
+    (local $hot f32) (local $cold f32) (local $depth f32) (local $gate f32)
+    (local $halo f32) (local $flare f32) (local $white f32) (local $d f32)
+    (local.set $r (f32.sqrt (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y)))))
+    (local.set $a (call $jump_angle (local.get $x) (local.get $y)))
+    (local.set $z (f32.div (f32.const 160) (f32.sqrt (f32.add (f32.const 144) (f32.mul (local.get $r) (local.get $r))))))
+    (local.set $v (f32.add (local.get $z) (local.get $t)))
+    (local.set $u (f32.add (local.get $a) (f32.add (f32.mul (f32.const 0.041) (local.get $v))
+          (f32.mul (f32.const 0.018) (call $jump_sin (f32.add (f32.mul (f32.const 3) (local.get $a)) (f32.mul (f32.const 0.31) (local.get $v))))))))
+    (local.set $field (f32.add (f32.mul (f32.const 0.52) (call $jump_wave (f32.mul (local.get $u) (f32.const 16)) (i32.const 15)))
+        (f32.add (f32.mul (f32.const 0.31) (call $jump_wave (f32.mul (local.get $u) (f32.const 64)) (i32.const 63)))
+          (f32.mul (f32.const 0.17) (call $jump_wave (f32.mul (local.get $u) (f32.const 256)) (i32.const 255))))))
+    (local.set $flow (f32.add (f32.add (local.get $u) (f32.mul (f32.const 0.046) (local.get $field)))
+        (f32.mul (f32.const 0.009) (call $jump_sin (f32.sub (f32.mul (local.get $u) (f32.const 8)) (f32.mul (f32.const 0.65) (local.get $v)))))))
+    (local.set $thread (call $jump_wave (f32.mul (f32.const 256) (local.get $flow)) (i32.const 255)))
+    (local.set $mist (call $jump_wave (f32.mul (f32.const 32) (local.get $flow)) (i32.const 31)))
+    (local.set $d (f32.add (f32.mul (local.get $v) (f32.const 0.81)) (f32.mul (local.get $field) (f32.const 0.36))))
+    (local.set $halo (call $jump_halo (f32.mul (f32.const 18) (f32.sub (local.get $d) (f32.nearest (local.get $d))))))
+    (local.set $hot (f32.add (f32.mul (local.get $thread) (local.get $thread))
+        (f32.add (f32.mul (local.get $halo) (f32.const 0.75)) (f32.mul (f32.const 0.07) (local.get $mist)))))
+    (local.set $cold (f32.mul (f32.mul (local.get $hot) (local.get $hot)) (f32.mul (local.get $mist) (local.get $field))))
+    (local.set $depth (f32.add (f32.const 0.6) (f32.mul (f32.const 0.31) (f32.min (f32.const 5) (local.get $z)))))
+    (local.set $violet (f32.mul (local.get $depth) (f32.mul (local.get $field) (f32.add (f32.mul (local.get $field) (f32.const 97))
+            (f32.mul (local.get $hot) (f32.const 43))))))
+    (local.set $blue (f32.mul (local.get $depth) (f32.add (f32.mul (f32.const 430) (local.get $cold))
+          (f32.mul (f32.const 87) (f32.mul (local.get $mist) (local.get $mist))))))
+    (local.set $amber (f32.mul (local.get $violet) (f32.add (f32.const 0.9) (f32.mul (f32.const 0.9) (local.get $hot)))))
+    ;; Strong lensing near the rim, shading to occultation inside it.
+    (local.set $d (f32.sub (local.get $r) (local.get $event)))
+    (local.set $gate (f32.mul (f32.sub (f32.const 1) (local.get $exit)) (f32.max (f32.const 0) (f32.min (f32.const 1) (f32.mul (f32.const 0.125) (local.get $d))))))
+    (local.set $blue (f32.mul (local.get $blue) (f32.mul (local.get $gate) (local.get $speed))))
+    (local.set $violet (f32.mul (local.get $violet) (local.get $gate)))
+    (local.set $amber (f32.mul (local.get $amber) (f32.mul (local.get $gate) (f32.sub (f32.const 1) (local.get $speed)))))
+    (local.set $halo (f32.add
+        (f32.mul (f32.const 460) (call $jump_halo (f32.mul (local.get $d) (f32.const 0.52))))
+        (f32.mul (f32.const 125) (call $jump_halo (f32.mul (local.get $d) (f32.const 0.081))))))
+    (local.set $halo (f32.mul (local.get $halo) (f32.add (f32.const 0.24) (f32.mul (f32.const 1.32) (local.get $field)))))
+    (local.set $flare (f32.mul (f32.add (f32.const 0.25) (f32.add (local.get $shock) (local.get $rise)))
+        (f32.mul (f32.const 430) (call $jump_halo (f32.mul (local.get $x) (f32.const 0.009))))))
+    (local.set $flare (f32.mul (local.get $flare) (call $jump_halo (f32.mul (local.get $y) (f32.const 0.61)))))
+    (local.set $white (f32.add (local.get $flare)
+        (f32.add (f32.mul (local.get $rise) (f32.mul (f32.const 1420) (call $jump_halo (f32.mul (local.get $r) (f32.const 0.049)))))
+          (f32.mul (local.get $shock) (f32.mul (f32.const 260) (call $jump_halo (f32.mul (local.get $r) (f32.const 0.005))))))))
+    (call $jump_pack
+      (f32.add (f32.add (f32.add (f32.const 3) (f32.mul (local.get $white) (f32.add (f32.const 1) (f32.mul (local.get $exit) (f32.const 0.44))))) (local.get $amber))
+        (f32.add (f32.mul (local.get $violet) (f32.const 0.72)) (f32.add (f32.mul (local.get $blue) (f32.const 0.18)) (local.get $halo))))
+      (f32.add (f32.add (f32.add (f32.const 6) (local.get $white)) (f32.mul (local.get $amber) (f32.const 0.43)))
+        (f32.add (f32.mul (local.get $violet) (f32.const 0.23)) (f32.add (f32.mul (local.get $blue) (f32.const 0.83)) (f32.mul (local.get $halo) (f32.const 0.61)))))
+      (f32.add (f32.add (f32.add (f32.const 22) (f32.mul (local.get $white) (f32.sub (f32.const 1) (f32.mul (local.get $exit) (f32.const 0.61))))) (f32.mul (local.get $amber) (f32.const 0.12)))
+        (f32.add (f32.mul (local.get $violet) (f32.const 1.7)) (f32.add (f32.mul (local.get $blue) (f32.const 1.21)) (f32.mul (local.get $halo) (f32.const 0.21)))))))
+
+  ;; Bilinear energy distribution keeps small points moving smoothly along
+  ;; shallow diagonals and avoids blinking as a trail crosses pixel boundaries.
+  (func $jump_add (param $ptr i32) (param $gain f32) (param $red f32) (param $blue f32)
+    (i32.store (local.get $ptr) (call $jump_pack
+        (f32.add (f32.convert_i32_u (i32.load8_u (local.get $ptr))) (f32.mul (local.get $gain) (local.get $red)))
+        (f32.add (f32.convert_i32_u (i32.load8_u offset=1 (local.get $ptr))) (local.get $gain))
+        (f32.add (f32.convert_i32_u (i32.load8_u offset=2 (local.get $ptr))) (f32.mul (local.get $gain) (local.get $blue))))))
+
+  (func $jump_sample (param $x f32) (param $y f32) (param $gain f32) (param $red f32) (param $blue f32)
+    (local $p i32) (local $fx f32) (local $g f32)
+    (if (i32.or
+        (i32.ge_u (i32.trunc_f32_s (f32.floor (local.get $x))) (i32.const 639))
+        (i32.ge_u (i32.trunc_f32_s (f32.floor (local.get $y))) (i32.const 359)))
+      (then (return)))
+    (local.set $p (i32.add (i32.const 65536) (i32.add (i32.mul (i32.trunc_f32_s (local.get $y)) (i32.const 2560))
+          (i32.mul (i32.trunc_f32_s (local.get $x)) (i32.const 4)))))
+    (local.set $fx (f32.sub (local.get $x) (f32.floor (local.get $x))))
+    (local.set $g (f32.mul (local.get $gain) (f32.sub (local.get $y) (f32.floor (local.get $y)))))
+    (local.set $gain (f32.sub (local.get $gain) (local.get $g)))
+    (call $jump_add (local.get $p) (f32.mul (local.get $gain) (f32.sub (f32.const 1) (local.get $fx))) (local.get $red) (local.get $blue))
+    (call $jump_add (i32.add (local.get $p) (i32.const 4)) (f32.mul (local.get $gain) (local.get $fx)) (local.get $red) (local.get $blue))
+    (call $jump_add (i32.add (local.get $p) (i32.const 2560)) (f32.mul (local.get $g) (f32.sub (f32.const 1) (local.get $fx))) (local.get $red) (local.get $blue))
+    (call $jump_add (i32.add (local.get $p) (i32.const 2564)) (f32.mul (local.get $g) (local.get $fx)) (local.get $red) (local.get $blue)))
+
+  ;; Fixed particles in a tube, projected at both ends of a shutter interval.
+  ;; The 1/z projection stretches nearby stars into much longer streamers.
+  (func $jump_dust (param $cx f32) (param $cy f32) (param $time f32)
+    (param $speed f32) (param $event f32)
+    (local $i i32) (local $z f32) (local $r f32) (local $rim f32)
+    (local $u f32) (local $v f32) (local $color f32) (local $mag f32)
+    (local $j f32) (local $length f32) (local $gain f32) (local $d f32)
+    (loop $particles
+      (local.set $z (f32.sub (call $jump_noise (i32.add (local.get $i) (i32.const 1158))) (f32.mul (local.get $time) (f32.const 0.068))))
+      (local.set $z (f32.add (f32.const 0.05) (f32.sub (local.get $z) (f32.floor (local.get $z)))))
+      (local.set $r (f32.div (f32.const 36) (local.get $z)))
+      (local.set $rim (f32.max (f32.const 37) (local.get $event)))
+      (if (i32.and (f32.gt (local.get $r) (local.get $rim)) (f32.lt (local.get $r) (f32.const 600)))
+        (then
+          (local.set $mag (call $jump_noise (i32.add (local.get $i) (i32.const 4028))))
+          (local.set $color (call $jump_noise (i32.add (local.get $i) (i32.const 6900))))
+          (local.set $u (call $jump_sin (call $jump_noise (local.get $i))))
+          (local.set $v (call $jump_sin (f32.add (call $jump_noise (local.get $i)) (f32.const 0.25))))
+          (local.set $length (f32.mul (local.get $r) (f32.div (f32.mul (f32.const 0.059) (local.get $speed))
+                (f32.add (local.get $z) (f32.mul (f32.const 0.059) (local.get $speed))))))
+          (local.set $gain (f32.mul (f32.add (f32.const 20) (f32.mul (f32.const 235) (f32.mul (local.get $mag) (local.get $mag))))
+              (f32.min (f32.const 1) (f32.mul (f32.sub (local.get $r) (local.get $rim)) (f32.const 0.035)))))
+          (local.set $j (f32.const 0))
+          (loop $line
+            (local.set $d (f32.sub (local.get $r) (local.get $j)))
+            (call $jump_sample
+              (f32.add (local.get $cx) (f32.mul (local.get $d) (local.get $u)))
+              (f32.add (local.get $cy) (f32.mul (local.get $d) (local.get $v)))
+              (f32.mul (local.get $gain) (f32.sub (f32.const 1) (f32.div (local.get $j) (f32.add (local.get $length) (f32.const 1)))))
+              (f32.add (f32.const 0.57) (f32.mul (f32.const 1.22) (local.get $color)))
+              (f32.sub (f32.const 1.62) (f32.mul (f32.const 0.98) (local.get $color))))
+            (local.set $j (f32.add (local.get $j) (f32.const 1)))
+            (br_if $line (f32.le (local.get $j) (local.get $length))))))
+      (br_if $particles (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 1450)))))
+
+  ;; Evaluate one pair of pixels per iteration and preserve all four channels
+  ;; when filtering the interleaved pixels.
+  (func $jump_mean (param $a i32) (param $b i32) (result i32)
+    (i32.add (i32.and (local.get $a) (local.get $b)) (i32.shr_u (i32.and (i32.const 0xfefefefe) (i32.xor (local.get $a) (local.get $b))) (i32.const 1))))
+
+  (func $jump (export "jump") (param $time i32)
+    (local $s f32) (local $t f32) (local $speed f32) (local $event f32)
+    (local $rise f32) (local $shock f32) (local $exit f32)
+    (local $cx f32) (local $cy f32) (local $y f32) (local $x f32)
+    (local $ptr i32) (local $row i32) (local $prev i32) (local $pixel i32)
+    (local.set $s (f32.convert_i32_u (select (local.get $time) (i32.const 420) (i32.le_u (local.get $time) (i32.const 420)))))
+    (local.set $speed (call $jump_ramp (local.get $s) (f32.const 12) (f32.const 115)))
+    ;; Integrate a linear throttle ramp at either end of the passage. The
+    ;; camera and stars share the same distance, even when seeking backwards.
+    (local.set $t (f32.min (f32.const 104) (local.get $s)))
+    (local.set $t (f32.add (f32.mul (f32.const 0.004) (local.get $s))
+        (f32.add (f32.mul (f32.const 0.00011057692) (f32.mul (local.get $t) (local.get $t)))
+          (f32.mul (f32.const 0.023) (f32.max (f32.const 0) (f32.sub (local.get $s) (f32.const 104)))))))
+    (if (f32.gt (local.get $s) (f32.const 344))
+      (then (local.set $t (f32.sub (local.get $t) (f32.mul (f32.const 0.00017763158)
+              (f32.mul (f32.sub (local.get $s) (f32.const 344)) (f32.sub (local.get $s) (f32.const 344))))))))
+    (local.set $rise (call $jump_ramp (local.get $s) (f32.const 230) (f32.const 100)))
+    (local.set $shock (f32.sub (call $jump_ramp (local.get $s) (f32.const 300) (f32.const 67)) (call $jump_ramp (local.get $s) (f32.const 367) (f32.const 53))))
+    (local.set $exit (call $jump_ramp (local.get $s) (f32.const 344) (f32.const 76)))
+    (local.set $event (f32.sub (f32.mul (f32.const 73)
+          (f32.add (f32.const 0.6) (f32.mul (f32.const 0.54) (call $jump_ramp (local.get $s) (f32.const 0) (f32.const 60)))))
+        (f32.mul (f32.const 108) (call $jump_ramp (local.get $s) (f32.const 54) (f32.const 127)))))
+    (local.set $event (f32.sub (local.get $event) (f32.mul (local.get $rise) (f32.const 90))))
+    (local.set $cx (f32.add (f32.const 320) (f32.mul (f32.const 25)
+          (call $jump_sin (f32.mul (f32.const 0.003125) (f32.min (local.get $s) (f32.const 320)))))))
+    (local.set $cy (f32.sub (f32.const 180) (f32.mul (f32.const 15)
+          (call $jump_sin (f32.mul (f32.const 0.004762) (local.get $s))))))
+    (local.set $row (i32.const 65536))
+    (local.set $y (f32.neg (local.get $cy)))
+    (loop $rows
+      (local.set $ptr (local.get $row))
+      (local.set $x (f32.neg (local.get $cx)))
+      (loop $line
+        (local.set $pixel (call $jump_shell (local.get $x) (local.get $y) (local.get $t) (local.get $speed) (local.get $event) (local.get $rise) (local.get $shock) (local.get $exit)))
+        (i32.store (local.get $ptr) (local.get $pixel))
+        (if (i32.ne (local.get $ptr) (local.get $row))
+          (then (i32.store (i32.sub (local.get $ptr) (i32.const 4)) (call $jump_mean (local.get $prev) (local.get $pixel)))))
+        (local.set $prev (local.get $pixel))
+        (local.set $x (f32.add (local.get $x) (f32.const 2)))
+        (local.set $ptr (i32.add (local.get $ptr) (i32.const 8)))
+        (br_if $line (i32.lt_u (local.get $ptr) (i32.add (local.get $row) (i32.const 2560)))))
+      (i32.store (i32.sub (local.get $ptr) (i32.const 4)) (local.get $pixel))
+      (local.set $y (f32.add (local.get $y) (f32.const 2)))
+      (local.set $row (i32.add (local.get $row) (i32.const 5120)))
+      (br_if $rows (i32.lt_u (local.get $row) (i32.const 987136))))
+    (local.set $ptr (i32.const 68096))
+    (loop $fill
+      (local.set $row (i32.add (local.get $ptr) (i32.const 2560)))
+      (loop $pair
+        (i32.store (local.get $ptr) (call $jump_mean
+            (i32.load (i32.sub (local.get $ptr) (i32.const 2560))) (i32.load offset=2560 (local.get $ptr))))
+        (local.set $ptr (i32.add (local.get $ptr) (i32.const 4)))
+        (br_if $pair (i32.lt_u (local.get $ptr) (local.get $row))))
+      (local.set $ptr (i32.add (local.get $ptr) (i32.const 2560)))
+      (br_if $fill (i32.lt_u (local.get $ptr) (i32.const 984576))))
+    (memory.copy (i32.const 984576) (i32.const 982016) (i32.const 2560))
+    (call $jump_dust (local.get $cx) (local.get $cy) (local.get $t) (f32.mul (local.get $speed) (f32.sub (f32.const 1) (local.get $exit))) (local.get $event))
+  )
+)

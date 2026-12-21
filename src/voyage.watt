@@ -63,14 +63,125 @@
     (memory.copy (i32.const 3000) (i32.add (local.get $at) (i32.const 132)) (i32.const 96))
     (i32.const 1))
 
+  ;; Candidate checks run against the staging pointer only. A report needs
+  ;; a launch, a measurement, and two seconds of downlink in that order.
   (func $voy_valid (param $p i32) (result i32)
-    (local $offset i32)
-    (local.set $offset (i32.const 8))
-    (if (i32.load (local.get $p)) (then (return (i32.const 0))))
-    (if (i32.load offset=4 (local.get $p)) (then (return (i32.const 0))))
-    (if (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))
+    (local $i i32) (local $now i32)
+    (local.set $now (call $sim_read (i32.const 0)))
+    (if (i32.gt_u (i32.load offset=0 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=4 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=8 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=16 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=20 (local.get $p)) (i32.const 4)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=36 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=40 (local.get $p)) (i32.const 24)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=44 (local.get $p)) (i32.const 420)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=48 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=52 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=56 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=60 (local.get $p)) (i32.const 100)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=64 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=68 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 3)) (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
+    (if (i32.and (i32.eq (i32.load offset=12 (local.get $p)) (i32.const 1)) (i32.eqz (i32.load offset=8 (local.get $p)))) (then (return (i32.const 0))))
+    (if (i32.ne (call $sim_read (global.get $sim_phase)) (i32.const 4))
+      (then (if (i32.or (i32.load offset=0 (local.get $p)) (i32.or (i32.load offset=8 (local.get $p)) (i32.or (i32.load offset=48 (local.get $p)) (i32.load offset=64 (local.get $p))))) (then (return (i32.const 0))))))
+    (if (i32.or (i32.load offset=20 (local.get $p)) (i32.load offset=16 (local.get $p)))
+      (then
+        (if (i32.or (i32.ne (i32.load offset=8 (local.get $p)) (i32.const 3)) (i32.or (i32.eqz (i32.load offset=16 (local.get $p))) (i32.eqz (i32.load offset=20 (local.get $p))))) (then (return (i32.const 0))))
+        (if (i32.or (i32.gt_u (i32.load offset=24 (local.get $p)) (local.get $now)) (i32.eqz (i32.load offset=24 (local.get $p)))) (then (return (i32.const 0))))))
+    (if (i32.le_u (i32.sub (i32.load offset=20 (local.get $p)) (i32.const 2)) (i32.const 1))
+      (then
+        (if (i32.or (i32.lt_u (i32.load offset=28 (local.get $p)) (i32.load offset=24 (local.get $p))) (i32.gt_u (i32.load offset=28 (local.get $p)) (local.get $now))) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.sub (i32.load offset=28 (local.get $p)) (i32.load offset=24 (local.get $p))) (i32.const 5399)) (then (return (i32.const 0)))))
+      (else (if (i32.load offset=28 (local.get $p)) (then (return (i32.const 0))))))
+    (if (i32.eq (i32.load offset=20 (local.get $p)) (i32.const 3))
+      (then
+        (if (i32.or (i32.ne (i32.load offset=32 (local.get $p)) (i32.add (i32.load offset=28 (local.get $p)) (i32.const 120))) (i32.gt_u (i32.load offset=32 (local.get $p)) (local.get $now))) (then (return (i32.const 0)))))
+      (else (if (i32.load offset=32 (local.get $p)) (then (return (i32.const 0))))))
+    (if (i32.load offset=36 (local.get $p)) (then (if (i32.ne (i32.load offset=20 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))))
+    (if (i32.or (i32.eq (i32.load offset=0 (local.get $p)) (i32.const 2)) (i32.or (i32.load offset=44 (local.get $p)) (i32.or (i32.load offset=40 (local.get $p)) (i32.load offset=56 (local.get $p)))))
+      (then (if (i32.eqz (i32.load offset=36 (local.get $p))) (then (return (i32.const 0))))))
+    (if (i32.ne (i32.rem_u (i32.load offset=40 (local.get $p)) (i32.const 12)) (i32.const 0)) (then (return (i32.const 0))))
+    (if (i32.ne (i32.eq (i32.load offset=0 (local.get $p)) (i32.const 2)) (i32.eq (i32.load offset=40 (local.get $p)) (i32.const 12))) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=48 (local.get $p)) (i32.const 1))
+      (then (if (i32.eqz (i32.load offset=56 (local.get $p))) (then (return (i32.const 0))))))
+    (if (i32.load offset=68 (local.get $p))
+      (then (if (i32.or (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 1)) (i32.ne (i32.load offset=48 (local.get $p)) (i32.const 3))) (then (return (i32.const 0))))))
+    (local.set $i (i32.const 72))
     (loop $reserved
-      (if (i32.and (i32.ne (local.get $offset) (i32.const 12)) (i32.ne (i32.load (i32.add (local.get $p) (local.get $offset))) (i32.const 0))) (then (return (i32.const 0))))
-      (br_if $reserved (i32.lt_u (local.tee $offset (i32.add (local.get $offset) (i32.const 4))) (i32.const 128))))
+      (if (i32.load (i32.add (local.get $p) (local.get $i))) (then (return (i32.const 0))))
+      (br_if $reserved (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 128))))
     (i32.const 1))
+
+  ;; A short-range camera belongs to this pilot. Launch reserves one charge.
+  ;; The runtime checks each request independently of the recovered code.
+  (func $expose (result i32)
+    (if (i32.ne (i32.load (global.get $voy_probe)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.or (i32.ne (i32.load (global.get $voy_sector)) (i32.const 1)) (i32.ne (i32.load (global.get $sim_port)) (i32.const 1))) (then (return (i32.const 0))))
+    (if (i32.or (i32.lt_u (i32.load (global.get $voy_charge)) (i32.const 20)) (i32.ge_u (i32.sub (i32.load (i32.const 0)) (i32.load (global.get $voy_launch))) (i32.const 5400))) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (call $track) (i32.const 2100)) (i32.const 1900)) (then (return (i32.const 0))))
+    (i32.store (global.get $voy_sample) (i32.load (i32.const 0)))
+    (i32.store (global.get $voy_charge) (i32.sub (i32.load (global.get $voy_charge)) (i32.const 20)))
+    (i32.store (global.get $voy_probe) (i32.const 2))
+    (global.set $cue (i32.const 3)) (global.set $io (i32.const 1))
+    (i32.const 1))
+
+  (func $track (result i32)
+    (i32.trunc_sat_f64_u (f64.load (global.get $sim_x))))
+
+  (func $voy_tick
+    (local $elapsed i32) (local $request i32)
+    (if (i32.eq (i32.load (global.get $voy_probe)) (i32.const 1))
+      (then
+        (local.set $elapsed (i32.sub (i32.load (i32.const 0)) (i32.load (global.get $voy_launch))))
+        (if (i32.eqz (i32.rem_u (local.get $elapsed) (i32.const 60)))
+          (then (i32.store (global.get $voy_charge) (i32.sub (i32.load (global.get $voy_charge)) (i32.const 1)))))
+        (if (i32.or (i32.ne (i32.load (global.get $sim_port)) (i32.const 1)) (i32.or (i32.lt_u (i32.load (global.get $voy_charge)) (i32.const 20)) (i32.ge_u (local.get $elapsed) (i32.const 5400))))
+          (then (i32.store (global.get $voy_probe) (i32.const 4)) (global.set $io (i32.const 1)))
+          (else
+            (if (i32.ne (i32.load (global.get $voy_program)) (i32.const 3))
+              (then
+                (local.set $request (call $schedule (i32.const 1) (i32.const 32) (local.get $elapsed) (i32.load (global.get $voy_charge)) (call $track) (i32.load (global.get $voy_program))))
+                (if (i32.eq (local.get $request) (i32.const 1)) (then (drop (call $expose))))))))))
+    (if (i32.and (i32.eq (i32.load (global.get $voy_probe)) (i32.const 2)) (i32.ge_u (i32.sub (i32.load (i32.const 0)) (i32.load (global.get $voy_sample))) (i32.const 120)))
+      (then
+        (i32.store (global.get $voy_receipt) (i32.load (i32.const 0))) (i32.store (global.get $voy_probe) (i32.const 3))
+        (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)))))
+
+  (func $voy_deploy (param $mode i32)
+    (if (i32.or (i32.ne (i32.load (global.get $voy_proof)) (i32.const 3)) (i32.ne (i32.load (global.get $voy_sector)) (i32.const 1))) (then return))
+    (if (i32.or (i32.load (global.get $sim_port)) (i32.gt_u (i32.sub (local.get $mode) (i32.const 1)) (i32.const 2))) (then return))
+    (if (i32.and (i32.ne (i32.load (global.get $voy_probe)) (i32.const 4)) (i32.ne (i32.load (global.get $voy_probe)) (i32.const 0))) (then return))
+    (i32.store (global.get $voy_program) (local.get $mode)) (i32.store (global.get $voy_probe) (i32.const 1)) (i32.store (global.get $voy_charge) (i32.const 100))
+    (i32.store (global.get $voy_launch) (i32.load (i32.const 0)))
+    (call $voy_fly (i32.const 1)))
+
+  (func $voy_fly (param $sector i32)
+    (i32.store (global.get $voy_sector) (local.get $sector))
+    (global.set $cached (i32.const 0)) (global.set $warp (i32.const 1))
+    (call $command (i32.const 1)) (call $go (i32.const 1)) (global.set $cue (i32.const 4)) (global.set $io (i32.const 1)))
+
+  ;; Both passages reserve a single berth. The fare includes return.
+  ;; Advance world years only when that trip commits, even across a reload.
+  (func $voy_jump
+    (if (i32.ne (i32.load (global.get $sim_port)) (i32.const 2)) (then return))
+    (if (i32.or (i32.eqz (i32.load (global.get $voy_lab))) (i32.ge_u (i32.load (global.get $voy_years)) (i32.const 24))) (then return))
+    (i32.store (global.get $voy_warpTime) (i32.const 1)) (global.set $cue (i32.const 5)) (global.set $io (i32.const 1)) (call $go (i32.const 11)))
+
+  (func $voy_cross
+    (if (i32.lt_u (i32.load (global.get $voy_warpTime)) (i32.const 420))
+      (then
+        (i32.store (global.get $voy_warpTime) (i32.add (i32.load (global.get $voy_warpTime)) (i32.const 1)))
+        (if (i32.eqz (i32.rem_u (i32.load (global.get $voy_warpTime)) (i32.const 60))) (then (global.set $io (i32.const 1))))
+        (return)))
+    (i32.store (global.get $voy_years) (i32.add (i32.load (global.get $voy_years)) (i32.const 12)))
+    (i32.store (global.get $voy_warpTime) (i32.const 0))
+    (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
+      (then (i32.store (global.get $voy_sector) (i32.const 0)))
+      (else
+        (i32.store (global.get $voy_sector) (i32.const 2))
+        (i32.store (global.get $sim_port) (i32.const 0))
+        (f64.store (global.get $sim_x) (f64.const 0))))
+    (global.set $cached (i32.const 0)) (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (call $go (i32.const 1)))
 )

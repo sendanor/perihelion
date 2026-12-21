@@ -1,0 +1,56 @@
+// Exercise station geometry, lamps and traffic independently of sky and HUD.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
+const { models, memory } = new WebAssembly.Instance(module).exports
+const bytes = new Uint8Array(memory.buffer)
+const words = new DataView(memory.buffer)
+const camera = new Float64Array(memory.buffer, 20000, 12)
+const image = new Uint8Array(memory.buffer, 65536, 640 * 360 * 4)
+const upper = bytes.slice(32256,33000)
+const lower = bytes.slice(36312,65536)
+const art = bytes.slice(987136,2097152)
+const score = bytes.slice(3018752)
+
+function render(sector, x, direction, time = 0, phase = 0) {
+  words.setUint32(40,phase,true)
+  words.setUint32(2600,sector,true)
+  camera.set([direction,0,0, 0,direction,0, 0,0,1, x,0,0])
+  const world = bytes.slice(0,32000)
+  image.fill(0)
+  models(time,0)
+  assert.deepEqual(bytes.slice(0,32000),world)
+  assert.ok(image.subarray(0,40*2560).every(b => b === 0))
+  assert.ok(image.subarray(276*2560).every(b => b === 0))
+  return image.slice()
+}
+
+function difference(a,b) {
+  let n = 0
+  for (let i=0; i<a.length; i++) if (a[i] !== b[i]) n++
+  return n
+}
+const start = render(0,0,1)
+const later = render(0,0,1,300)
+assert.ok(difference(start,later) > 4000, 'transiting ships and thrusters')
+const haven = render(0,1300,-1)
+const echo = render(1,1300,-1)
+const gate = render(2,1300,-1)
+for (const [a,b] of [[haven,echo],[echo,gate],[gate,haven]]) {
+  assert.ok(difference(a,b) > 10000,'station silhouettes')
+}
+const cold = render(0,5100,1)
+const hot = render(0,5100,1,0,4)
+const lab = render(2,5100,1)
+assert.ok(difference(cold,hot) > 1000, 'the furnaces ignite after delivery')
+assert.ok(difference(cold,lab) > 10000, 'telescope arrays replace furnaces')
+for (let sector=0; sector<3; sector++) {
+  for (const x of [-60,-1,0,1,5599,5600,5625]) render(sector,x,x>100 ? 1 : -1,900)
+}
+assert.deepEqual(render(0,0,1),start,'history-independent rendering')
+assert.deepEqual(bytes.slice(32256,33000),upper)
+assert.deepEqual(bytes.slice(36312,65536),lower)
+assert.deepEqual(bytes.slice(987136,2097152),art)
+assert.deepEqual(bytes.slice(3018752),score)
+console.log('PASS five station styles, vessel motion, furnace restart, clipping and memory isolation')

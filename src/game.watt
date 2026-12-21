@@ -390,7 +390,7 @@
   (func $frame (export "frame") (param $now i32)
     (global.set $clock (select (local.get $now) (i32.const 0) (global.get $motion)))
     (global.set $count (i32.const 0))
-    (if (i32.eqz (global.get $scene)) (then (call $title) (return)))
+    (if (i32.eqz (global.get $scene)) (then (call $nebula_warm) (call $title) (return)))
 
     (if (i32.eq (global.get $scene) (i32.const 5))
       (then

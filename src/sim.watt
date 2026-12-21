@@ -1,4 +1,5 @@
 (module
+  (import-source "controller.watt" "schedule" (func $schedule (param i32 i32 i32 i32 i32 i32) (result i32)))
   (import-source "flight.watt" "stop" (func $sim_stop (param f64 f64) (result f64)))
   (import-source "flight.watt" "advance" (func $sim_advance (param f64 f64 f64) (result f64)))
   (import-source "flight.watt" "norm" (func $sim_norm (param f64 f64) (result f64)))

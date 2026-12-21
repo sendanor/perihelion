@@ -108,6 +108,7 @@
   ;; One 8 m cell subtends roughly 0.04 px at the giant. Keep all local
   ;; stations, rocks, solar glints and instruments at the full display rate.
   ;; Bytes 3145728..4067327 contain a private copy of the previous backdrop.
+  (global $cachedSector (mut i32) (i32.const -1))
   (global $cached (mut i32) (i32.const 0))
   (global $epoch (mut i32) (i32.const 0))
   (global $full (mut i32) (i32.const 0))
@@ -115,6 +116,8 @@
     (local $i i32) (local $t i32) (local $all i32)
     (local.set $t (i32.and (local.get $time) (i32.const -8)))
     (local.set $all (i32.eq (global.get $scene) (i32.const 5)))
+    (if (i32.ne (global.get $cachedSector) (i32.load (i32.const 2600))) (then (global.set $cached (i32.const 0))))
+    (global.set $cachedSector (i32.load (i32.const 2600)))
     (if (i32.or (i32.ne (local.get $t) (global.get $epoch)) (i32.ne (local.get $all) (global.get $full))) (then (global.set $cached (i32.const 0))))
     (global.set $epoch (local.get $t)) (global.set $full (local.get $all))
     (memory.copy (i32.const 21000) (i32.const 20072) (i32.const 24))
@@ -132,6 +135,7 @@
       (then (memory.copy (i32.const 65536) (i32.const 3145728) (i32.const 921600)))
       (else
         (call $stars (local.get $t))
+        (call $nebula (local.get $t))
         (call $galaxy (local.get $t))
         (if (local.get $all) (then (call $planet_full (local.get $t))) (else (call $planet (local.get $t))))
         (memory.copy (i32.const 21100) (i32.const 20000) (i32.const 96))

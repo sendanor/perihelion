@@ -12,6 +12,7 @@ let broken = false, missed = false
 const types = new Map([['index.html','text/html'],['sw.js','text/javascript'],
   ['host.js','text/javascript'],['title.png','image/png'],['portraits.png','image/png'],['game.wasm','application/wasm']])
 const server = createServer((request,response) => {
+  if (request.url === '/index.html') return response.writeHead(307,{Location:'/'}).end()
   const name = request.url.slice(1) || 'index.html'
   if (!types.has(name)) return response.writeHead(404).end()
   if (broken && name === 'game.wasm') {

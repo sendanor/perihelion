@@ -2,7 +2,9 @@
 const base = self.registration.scope;
 const prefix = 'sunwake:' + base + ':';
 const release = prefix + '__VERSION__';
-const files = ['index.html', 'host.js', 'game.wasm', 'title.png', 'portraits.png'];
+// Sites redirects /index.html to /. A redirected Response cannot satisfy a
+// navigation request in manual redirect mode. Fetch the canonical URL directly.
+const files = ['', 'host.js', 'game.wasm', 'title.png', 'portraits.png'];
 const urls = files.map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {
@@ -21,7 +23,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   url.search = '';
-  const key = url.href === base ? urls[0] : url.href;
+  const key = url.href === base + 'index.html' ? base : url.href;
   if (!urls.includes(key)) return;
   event.respondWith(caches.open(release).then(async cache =>
     (await cache.match(key)) || fetch(event.request)));

@@ -1,0 +1,164 @@
+(module
+  ;; RGBA8 words are ABGR in Wasm little-endian memory.
+  (global $ink i32 (i32.const 0xff190c06))
+  (global $navy i32 (i32.const 0xff30190d))
+  (global $edge i32 (i32.const 0xff795033))
+  (global $ice i32 (i32.const 0xffdcc2a6))
+  (global $white i32 (i32.const 0xffedfafc))
+  (global $orange i32 (i32.const 0xff398bff))
+  (global $gold i32 (i32.const 0xff72bdff))
+  (global $cyan i32 (i32.const 0xfff9e45e))
+  (global $mint i32 (i32.const 0xffb7f972))
+
+  ;; Glyph rows occupy five low bits. ASCII offsets leave missing glyphs blank.
+  (data (i32.const 8576) "\0e\11\13\15\19\11\0e") ;; 0
+  (data (i32.const 8584) "\04\0c\04\04\04\04\0e") ;; 1
+  (data (i32.const 8592) "\0e\11\01\02\04\08\1f") ;; 2
+  (data (i32.const 8600) "\1e\01\01\0e\01\01\1e") ;; 3
+  (data (i32.const 8608) "\02\06\0a\12\1f\02\02") ;; 4
+  (data (i32.const 8616) "\1f\10\10\1e\01\01\1e") ;; 5
+  (data (i32.const 8624) "\07\10\10\1e\11\11\0e") ;; 6
+  (data (i32.const 8632) "\1f\01\02\04\08\08\08") ;; 7
+  (data (i32.const 8640) "\0e\11\11\0e\11\11\0e") ;; 8
+  (data (i32.const 8648) "\0e\11\11\0f\01\01\1e") ;; 9
+  (data (i32.const 8712) "\0e\11\11\1f\11\11\11") ;; A
+  (data (i32.const 8720) "\1e\11\11\1e\11\11\1e") ;; B
+  (data (i32.const 8728) "\0f\10\10\10\10\10\0f") ;; C
+  (data (i32.const 8736) "\1e\11\11\11\11\11\1e") ;; D
+  (data (i32.const 8744) "\1f\10\10\1e\10\10\1f") ;; E
+  (data (i32.const 8752) "\1f\10\10\1e\10\10\10") ;; F
+  (data (i32.const 8760) "\0f\10\10\13\11\11\0f") ;; G
+  (data (i32.const 8768) "\11\11\11\1f\11\11\11") ;; H
+  (data (i32.const 8776) "\0e\04\04\04\04\04\0e") ;; I
+  (data (i32.const 8784) "\07\02\02\02\02\12\0c") ;; J
+  (data (i32.const 8792) "\11\12\14\18\14\12\11") ;; K
+  (data (i32.const 8800) "\10\10\10\10\10\10\1f") ;; L
+  (data (i32.const 8808) "\11\1b\15\15\11\11\11") ;; M
+  (data (i32.const 8816) "\11\19\19\15\13\13\11") ;; N
+  (data (i32.const 8824) "\0e\11\11\11\11\11\0e") ;; O
+  (data (i32.const 8832) "\1e\11\11\1e\10\10\10") ;; P
+  (data (i32.const 8840) "\0e\11\11\11\15\12\0d") ;; Q
+  (data (i32.const 8848) "\1e\11\11\1e\14\12\11") ;; R
+  (data (i32.const 8856) "\0f\10\10\0e\01\01\1e") ;; S
+  (data (i32.const 8864) "\1f\04\04\04\04\04\04") ;; T
+  (data (i32.const 8872) "\11\11\11\11\11\11\0e") ;; U
+  (data (i32.const 8880) "\11\11\11\11\11\0a\04") ;; V
+  (data (i32.const 8888) "\11\11\11\15\15\15\0a") ;; W
+  (data (i32.const 8896) "\11\11\0a\04\0a\11\11") ;; X
+  (data (i32.const 8904) "\11\11\0a\04\04\04\04") ;; Y
+  (data (i32.const 8912) "\1f\01\02\04\08\10\1f") ;; Z
+  (data (i32.const 8560) "\00\00\00\00\00\06\06") ;; .
+  (data (i32.const 8656) "\00\04\04\00\04\04\00") ;; :
+  (data (i32.const 8568) "\01\01\02\04\08\10\10") ;; /
+  (data (i32.const 8536) "\00\04\04\1f\04\04\00") ;; +
+  (data (i32.const 8552) "\00\00\00\1f\00\00\00") ;; -
+  (data (i32.const 8488) "\19\19\02\04\08\13\13") ;; %
+  (data (i32.const 8456) "\04\04\04\04\04\00\04") ;; !
+  (data (i32.const 8696) "\0e\11\01\02\04\00\04") ;; ?
+  (data (i32.const 8544) "\00\00\00\00\04\04\08") ;; ,
+  (data (i32.const 8672) "\01\02\04\08\04\02\01") ;; <
+  (data (i32.const 8688) "\10\08\04\02\04\08\10") ;; >
+  (data (i32.const 8920) "\0c\08\08\08\08\08\0c") ;; [
+  (data (i32.const 8936) "\06\02\02\02\02\02\06") ;; ]
+  (data (i32.const 8680) "\00\00\1f\00\1f\00\00") ;; =
+  (data (i32.const 8944) "\04\0e\15\04\04\04\04") ;; ^
+  (data (i32.const 8952) "\04\04\04\04\15\0e\04") ;; _
+  (data (i32.const 8704) "\00\10\08\04\08\10\00") ;; @
+
+  ;; Sixteen-pixel masters for the slanted wordmark.
+  (data (i32.const 9216) "\ff\1f\ff\3f\ff\7f\ff\ff\00\f0\00\f0\fc\ff\fe\ff\ff\ff\ff\7f\0f\00\0f\00\ff\ff\fe\ff\fc\ff\f8\ff") ;; S
+  (data (i32.const 9248) "\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0\ff\ff\fe\7f\fc\3f\f8\1f") ;; U
+  (data (i32.const 9280) "\0f\f0\0f\f8\0f\fc\0f\fe\0f\ff\8f\ff\cf\f7\ef\f3\ff\f1\ff\f0\7f\f0\3f\f0\1f\f0\0f\f0\0f\f0\0f\f0") ;; N
+  (data (i32.const 9312) "\07\e0\07\e0\07\e0\07\e0\07\e0\07\e0\c7\e3\c7\e3\c7\e3\c7\e3\c7\e3\c7\e3\ff\ff\fe\7f\fc\3f\78\1e") ;; W
+  (data (i32.const 9344) "\f8\1f\fc\3f\fe\7f\ff\ff\0f\f0\0f\f0\0f\f0\ff\ff\ff\ff\ff\ff\ff\ff\0f\f0\0f\f0\0f\f0\0f\f0\0f\f0") ;; A
+  (data (i32.const 9376) "\1f\f0\3e\f0\7c\f0\f8\f0\f0\f1\e0\f3\c0\ff\80\ff\80\ff\c0\ff\e0\f3\f0\f1\f8\f0\7c\f0\3e\f0\1f\f0") ;; K
+  (data (i32.const 9408) "\ff\3f\ff\7f\ff\ff\ff\ff\00\f0\00\f0\fc\ff\fc\ff\fc\ff\fc\ff\00\f0\00\f0\ff\ff\ff\ff\ff\7f\ff\3f") ;; E
+
+  (func $clamp (param $v i32) (param $lo i32) (param $hi i32) (result i32)
+    (if (i32.lt_s (local.get $v) (local.get $lo)) (then (return (local.get $lo))))
+    (select (local.get $hi) (local.get $v) (i32.gt_s (local.get $v) (local.get $hi))))
+
+  ;; Clip to the framebuffer before address arithmetic, including off-screen stations.
+  (func $pixel (param $x i32) (param $y i32) (param $c i32)
+    (if (i32.and (i32.lt_u (local.get $x) (i32.const 640)) (i32.lt_u (local.get $y) (i32.const 360)))
+      (then (i32.store offset=65536
+        (i32.shl (i32.add (local.get $x) (i32.mul (local.get $y) (i32.const 640))) (i32.const 2))
+        (local.get $c)))))
+
+  (func $box (param $x i32) (param $y i32) (param $w i32) (param $h i32) (param $c i32)
+    (local $i i32)
+    (if (i32.or (i32.le_s (local.get $w) (i32.const 0)) (i32.le_s (local.get $h) (i32.const 0))) (then return))
+    (loop $row
+      (local.set $i (local.get $w))
+      (loop $col
+        (local.set $i (i32.sub (local.get $i) (i32.const 1)))
+        (call $pixel (i32.add (local.get $x) (local.get $i)) (local.get $y) (local.get $c))
+        (br_if $col (local.get $i)))
+      (local.set $y (i32.add (local.get $y) (i32.const 1)))
+      (br_if $row (local.tee $h (i32.sub (local.get $h) (i32.const 1))))))
+
+  ;; Clipped corners cut from the same material as the flight instruments.
+  (func $plate (param $x i32) (param $y i32) (param $w i32) (param $h i32) (param $c i32)
+    (local $i i32) (local $a i32) (local $b i32)
+    (loop $row
+      (local.set $a (call $clamp (i32.sub (i32.const 5) (local.get $i)) (i32.const 0) (i32.const 5)))
+      (local.set $b (call $clamp (i32.sub (i32.add (local.get $i) (i32.const 6)) (local.get $h)) (i32.const 0) (i32.const 5)))
+      (call $box (i32.add (local.get $x) (local.get $a)) (i32.add (local.get $y) (local.get $i))
+        (i32.sub (i32.sub (local.get $w) (local.get $a)) (local.get $b)) (i32.const 1) (local.get $c))
+      (br_if $row (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (local.get $h)))))
+
+  (func $panel (param $x i32) (param $y i32) (param $w i32) (param $h i32)
+    (call $plate (local.get $x) (local.get $y) (local.get $w) (local.get $h) (global.get $edge))
+    (call $plate (i32.add (local.get $x) (i32.const 1)) (i32.add (local.get $y) (i32.const 1))
+      (i32.sub (local.get $w) (i32.const 2)) (i32.sub (local.get $h) (i32.const 2)) (global.get $ink)))
+
+  ;; Draw a one-bit mask. Width is in source bits, size is the integral pixel scale.
+  (func $mask (param $x i32) (param $y i32) (param $bits i32) (param $width i32) (param $size i32) (param $c i32)
+    (loop $col
+      (local.set $width (i32.sub (local.get $width) (i32.const 1)))
+      (if (i32.and (local.get $bits) (i32.shl (i32.const 1) (local.get $width)))
+        (then (call $box (local.get $x) (local.get $y) (local.get $size) (local.get $size) (local.get $c))))
+      (local.set $x (i32.add (local.get $x) (local.get $size)))
+      (br_if $col (local.get $width))))
+
+  (func $type (param $x i32) (param $y i32) (param $ptr i32) (param $size i32) (param $pitch i32) (param $c i32)
+    (local $row i32) (local $ch i32)
+    (loop $letter
+      (if (i32.eqz (local.tee $ch (i32.load8_u (local.get $ptr)))) (then return))
+      (local.set $row (i32.const 0))
+      (loop $line
+        (call $mask (local.get $x) (i32.add (local.get $y) (i32.mul (local.get $row) (local.get $size)))
+          (i32.load8_u offset=8192 (i32.add (i32.mul (local.get $ch) (i32.const 8)) (local.get $row)))
+          (i32.const 5) (local.get $size) (local.get $c))
+        (br_if $line (i32.lt_u (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 7))))
+      (local.set $ptr (i32.add (local.get $ptr) (i32.const 1)))
+      (local.set $x (i32.add (local.get $x) (local.get $pitch)))
+      (br $letter)))
+
+  (func $text (param $x i32) (param $y i32) (param $ptr i32) (param $c i32)
+    (call $type (local.get $x) (local.get $y) (local.get $ptr) (i32.const 1) (i32.const 6) (local.get $c)))
+
+  (func $number (param $x i32) (param $y i32) (param $value i32) (param $c i32)
+    (local $ptr i32)
+    (local.set $ptr (i32.const 9600))
+    (loop $digits
+      (local.set $ptr (i32.sub (local.get $ptr) (i32.const 1)))
+      (i32.store8 (local.get $ptr) (i32.add (i32.const 48) (i32.rem_u (local.get $value) (i32.const 10))))
+      (br_if $digits (local.tee $value (i32.div_u (local.get $value) (i32.const 10)))))
+    (call $text (local.get $x) (local.get $y) (local.get $ptr) (local.get $c)))
+
+  (func $logo (param $y i32) (param $shadow i32)
+    (local $row i32) (local $x i32) (local $idx i32) (local $shade i32)
+    (loop $line
+      (local.set $shade (select (i32.const 0xffcadeec) (global.get $white) (i32.ge_u (local.get $row) (i32.const 9))))
+      (local.set $x (i32.sub (i32.const 51) (i32.shr_u (local.get $row) (i32.const 1))))
+      (local.set $idx (i32.const 0))
+      (loop $letter
+        (call $mask (local.get $x) (local.get $y)
+          (i32.load16_u offset=9216 (i32.add (local.get $idx) (i32.mul (local.get $row) (i32.const 2))))
+          (i32.const 16) (i32.const 2) (select (local.get $shadow) (local.get $shade) (local.get $shadow)))
+        (local.set $x (i32.add (local.get $x) (i32.const 36)))
+        (br_if $letter (i32.lt_u (local.tee $idx (i32.add (local.get $idx) (i32.const 32))) (i32.const 224))))
+      (local.set $y (i32.add (local.get $y) (i32.const 2)))
+      (br_if $line (i32.lt_u (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 16)))))
+)

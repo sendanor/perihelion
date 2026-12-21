@@ -14,8 +14,13 @@ absolute paths, agent conversations or machine credentials.
   hold for building this game. The Cookbook program itself still lists approval
   as pending. Do not edit or publish the author's drafts without instructions.
 - Work on `develop`. Make small local commits as pieces are finished and tested.
-  Check the branch, diff and status. Preserve unrelated work. Do not push this
-  repository or change Site visibility without permission.
+  Check the branch, diff and status. Preserve unrelated work. Leave pushes
+  to the main Git remote to the creator unless requested.
+- The creator gives artistic freedom over the name, game and implementation.
+  Cookbook ideas guide design. Keep the final direction of real 3D spaceflight
+  with inertia, depth and scale in the spirit of Frontier. Avoid overhead
+  arena combat and copying existing assets. Use WATT and Wasm performance
+  to make the view, sound and controls feel connected.
 - Work by module. The creator encourages parallel workers with isolated Git
   worktrees and WATTLE disks. See the adjacent WATT project's
   `docs/develop-toolchain.md`. Use a separate disk per worker and one client per
@@ -26,11 +31,19 @@ absolute paths, agent conversations or machine credentials.
   Document actual compiler limits and reproducible suggestions for WATT.
   Keep a clean native build and test in WATTLE when supported.
 - Use the Sites skill for hosting. Keep the browser build static, local-first,
-  independent of Studio and WATTLE. Preserve the existing Site and its audience.
+  independent of Studio and WATTLE. **Publish every new playable version** to
+  the existing public [Sunwake Site](https://sunwake.jheusala.chatgpt.site).
+  Check the current audience, retain public access and use the dedicated Sites
+  source repository. Deploy only the static game in `dist/`. Confirm the
+  deployment succeeded and verify the live game. Documentation-only commits
+  and unpublished experiments do not constitute a new playable version.
   Use Chrome to inspect visuals and test real input, storage and offline behavior.
 - Keep this file and the README current. Separate measured results from plans.
   Record versions, fixtures, invocation, control, expected and actual outcomes,
   gaps and decisions. Never report a gate as passed on the strength of a screenshot.
+  Treat each iteration as a chance to learn. Save practical lessons here,
+  including failed ideas, measurements and how to reproduce the result.
+  Offer portable techniques as new tested Code Cookbook recipes for review.
 
 ## Recipe map and priority
 
@@ -115,3 +128,69 @@ of production restarting because of the delivered input separately. In-game
 assists are allowed. Aim for ≥75% on both plain measures. If either declines
 by ≥15 percentage points with the signal, simplify or remove it and retest.
 Retain the observation benchmark. Never substitute automated play for this study.
+
+## Flight development journal · 2026-12-21 UTC
+
+- **One camera gives the scene depth.** Compare [the earlier painted orbit](docs/orbit-study.png)
+  with [the actual eclipse](docs/eclipse.png). Turning exposed the limitations of
+  a single background. Give stars direction only, intersect rays with the giant
+  and rings, and transform nearby vertices relative to the pilot. Use one basis
+  for instruments, sky and models. Clip faces at one metre before dividing
+  by depth. Interpolate reciprocal depth to avoid cracks in the docking tunnel.
+  Test handedness and orthogonality on compound rotations. See
+  `tests/camera.mjs` and the standalone `sunwake-watt-3d-camera` recipe
+  submitted to Code Cookbook for review.
+- **Let the player control the spectacle.** Tie obscuration to progress through
+  the route. Apply it to the whole view and music even when the sun is behind
+  the ship. Keep the pointer-driven observatory independent of the save. Show
+  the cost of each maneuver and leave the pilot free to coast through totality.
+  The return trip should reward looking in the opposite direction.
+- **Profile individual layers.** An 8 m grid and eight-tick epochs for the
+  distant sky reduced median Wasm frame time from 15.84 to 8.04 ms in a
+  development comparison before adding the spiral. Node 24, 456 samples,
+  first 24 frames in each 240-tick window across 4,380 assisted ticks,
+  calling frame(0) after update(0). P95 fell from 19.32 to 17.32 ms.
+  This excludes the browser. Always invalidate on rotation and viewport
+  changes. Restore the exact eye for meshes. Do not quantize the simulation.
+- **Test recovery by breaking things.** In a scratch copy of flight.watt,
+  changing the 1000 m expectation to 999 made the native test fail as expected.
+  In Chrome, serving a 503 for the next release's Wasm made the candidate
+  worker redundant. The previous release started offline. Run
+  `node tests/update.mjs` with the browser dependencies in README.
+- **Give each worker a contract.** Isolated worktrees and WATTLE disks allowed
+  parallel development of dynamics, rendering, sound, host and replay.
+  Agree on offsets, units, axis conventions and exports first. Test sentinel
+  bytes around writable regions and compare output samples across compilers.
+
+### WATT tooling feedback
+
+1. Pure `import-source` functions with distinct scalar units and adjacent
+   examples worked well for the flight solver. Stateful modules need access
+   to one memory. Currently `scripts/build.mjs` joins module bodies and
+   removes the standalone 48-page declarations. Checked shared-memory
+   imports or a compiler-supported include with original source locations
+   would remove this step. For example, formatting cockpit.watt alone lacks
+   the globals defined by the other fragments. Check the assembled entry.
+2. Named data blocks with computed offsets and static overlap diagnostics
+   would help with strings, music buffers and the framebuffer. Today a longer
+   string in a data segment can overwrite the next label. Verify in Wasm.
+3. Keep the guest compiler and native CLI independently testable. A guest
+   command to compare named memory ranges after fixed inputs would make
+   pixel, audio and replay checks easier without a custom Node host.
+
+### First public build evidence
+
+Release `285d02b21a068b9d` used the adjacent WATT 0.1.0 development checkout
+at HEAD `4fc5124a` with local changes. Native and WATTLE game builds matched
+byte for byte. The module has zero imports, 31,466 bytes on disk and fixed
+4 MiB memory. All five static files total 519,293 bytes before compression.
+
+`npm test` passed. Node 24.24.0 and Chrome 159.0.8154.112 matched both fixture
+hashes at tick 120000. Both use V8. The local browser test completed a flight
+offline, scanned, transferred, reloaded, exported, rejected a truncated save
+and reimported. The public Site loaded in Chrome. Local headless Chrome on
+x86-64 Linux, 10 s warmup followed by 15 s coast and 15 s thrust, yielded
+1,785 animation callback intervals, p95 16.7 ms and max 83.3 ms.
+These intervals measure callbacks only. Raspberry Pi presentation timing,
+critical line coverage, independent engine replication and novice outcomes
+remain unverified.

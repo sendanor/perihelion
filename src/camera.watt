@@ -1,0 +1,143 @@
+(module
+  ;; Camera memory, shared by projection, sphere intersections and mesh rasterization:
+  ;; 20000 forward, 20024 right, 20048 down, 20072 eye. Each is three f64s.
+  ;; The simulation uses metres and a right-handed local frame with Z down.
+  (func $unitPair (param $degrees i32) (result f64 f64)
+    (local $c f64) (local $s f64) (local $length f64)
+    (local.set $degrees (i32.rem_u (i32.add (i32.const 360) (local.get $degrees)) (i32.const 360)))
+    (local.set $s (call $sim_sine (local.get $degrees)))
+    (local.set $c (call $sim_sine (i32.add (local.get $degrees) (i32.const 90))))
+    (local.set $length (call $sim_norm (local.get $s) (local.get $c)))
+    (f64.div (local.get $s) (local.get $length)) (f64.div (local.get $c) (local.get $length)))
+
+  ;; Rotate the horizontal pair first, then pitch the nose and bank the wings.
+  (func $attitude (export "attitude") (param $yaw i32) (param $pitch i32) (param $roll i32)
+    (local $sy f64) (local $cy f64) (local $sp f64) (local $cp f64) (local $sr f64) (local $cr f64)
+    (call $unitPair (local.get $yaw)) local.set $cy local.set $sy
+    (call $unitPair (local.get $pitch)) local.set $cp local.set $sp
+    (call $unitPair (local.get $roll)) local.set $cr local.set $sr
+    (f64.store (i32.const 20000) (f64.mul (local.get $cy) (local.get $cp)))
+    (f64.store (i32.const 20008) (f64.mul (local.get $sy) (local.get $cp)))
+    (f64.store (i32.const 20016) (local.get $sp))
+    (f64.store (i32.const 20024) (f64.sub (f64.neg (f64.mul (local.get $sy) (local.get $cr))) (f64.mul (local.get $cy) (f64.mul (local.get $sp) (local.get $sr)))))
+    (f64.store (i32.const 20032) (f64.sub (f64.mul (local.get $cy) (local.get $cr)) (f64.mul (local.get $sy) (f64.mul (local.get $sp) (local.get $sr)))))
+    (f64.store (i32.const 20040) (f64.mul (local.get $cp) (local.get $sr)))
+    (f64.store (i32.const 20048) (f64.sub (f64.mul (local.get $sy) (local.get $sr)) (f64.mul (local.get $cy) (f64.mul (local.get $sp) (local.get $cr)))))
+    (f64.store (i32.const 20056) (f64.sub (f64.neg (f64.mul (local.get $cy) (local.get $sr))) (f64.mul (local.get $sy) (f64.mul (local.get $sp) (local.get $cr)))))
+    (f64.store (i32.const 20064) (f64.mul (local.get $cp) (local.get $cr))))
+
+  ;; Project an eye-relative vector onto one axis of the ship.
+  (func $dot (param $basis i32) (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (f64.add (f64.mul (local.get $x) (f64.load (local.get $basis)))
+      (f64.add (f64.mul (local.get $y) (f64.load offset=8 (local.get $basis))) (f64.mul (local.get $z) (f64.load offset=16 (local.get $basis))))))
+
+  ;; The direction at infinity uses the same perspective as nearby geometry.
+  (func $project (param $x f64) (param $y f64) (param $z f64) (result f64 f64)
+    (local $depth f64)
+    (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
+    (if (f64.lt (local.get $depth) (f64.const 0.001)) (then (return (f64.const -4096) (f64.const -4096))))
+    (f64.add (f64.const 320) (f64.mul (f64.const 320) (f64.div (call $dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z)) (local.get $depth))))
+    (f64.add (f64.const 158) (f64.mul (f64.const 320) (f64.div (call $dot (i32.const 20048) (local.get $x) (local.get $y) (local.get $z)) (local.get $depth)))))
+
+  ;; A repeatable stellar sphere. Reject cube corners to avoid excess density
+  ;; along the diagonals. Distances are arbitrary since the eye never translates.
+  (func $stars (param $time i32)
+    (local $i i32) (local $u i32) (local $v i32) (local $shade i32)
+    (local $x f64) (local $y f64) (local $z f64)
+    (local $px f64) (local $py f64) (local $mag f64)
+    (i32.store (i32.const 65536) (i32.const 0xff180a03))
+    (local.set $i (i32.const 4))
+    (loop $clear
+      (memory.copy (i32.add (i32.const 65536) (local.get $i)) (i32.const 65536) (local.get $i))
+      (br_if $clear (i32.lt_u (local.tee $i (i32.mul (local.get $i) (i32.const 2))) (i32.const 262144))))
+    (memory.copy (i32.const 327680) (i32.const 65536) (i32.const 262144))
+    (memory.copy (i32.const 589824) (i32.const 65536) (i32.const 397312))
+    (local.set $i (i32.const 0))
+    (loop $directions
+      (local.set $x (f64.convert_i32_s (i32.sub (call $sky_noise (local.get $i)) (i32.const 128))))
+      (local.set $y (f64.convert_i32_s (i32.sub (call $sky_noise (i32.add (local.get $i) (i32.const 10000))) (i32.const 128))))
+      (local.set $z (f64.convert_i32_s (i32.sub (call $sky_noise (i32.add (local.get $i) (i32.const 20000))) (i32.const 128))))
+      (local.set $mag (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z)))))
+      (if (f64.lt (local.get $mag) (f64.const 16384))
+        (then
+          (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
+          (local.set $u (i32.trunc_sat_f64_s (local.get $px)))
+          (local.set $v (i32.trunc_sat_f64_s (local.get $py)))
+          (if (i32.and (i32.lt_u (local.get $u) (i32.const 640)) (i32.lt_u (local.get $v) (i32.const 360)))
+            (then
+              (local.set $shade (select (global.get $ice) (global.get $edge) (i32.eqz (i32.and (local.get $i) (i32.const 3)))))
+              (if (i32.eqz (i32.and (local.get $i) (i32.const 31)))
+                (then
+                  (call $box (i32.sub (local.get $u) (i32.const 1)) (local.get $v) (i32.const 3) (i32.const 1) (global.get $edge))
+                  (call $box (local.get $u) (i32.sub (local.get $v) (i32.const 1)) (i32.const 1) (i32.const 3) (global.get $edge))
+                  (local.set $shade (select (global.get $white) (global.get $gold) (i32.and (i32.add (local.get $time) (local.get $i)) (i32.const 64))))))
+              (call $pixel (local.get $u) (local.get $v) (local.get $shade))))))
+      (br_if $directions (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 9500)))))
+
+  ;; The icy moon sweeps across the star as the ship traverses the ring.
+  ;; Compute the irradiance in world space even if both objects leave the view.
+  (func $sun (param $progress i32) (param $time i32)
+    (local $sx f64) (local $sy f64) (local $mx f64) (local $my f64)
+    (local $u f64) (local $v f64) (local $s f64)
+    (local.set $s (f64.sub (f64.const -180) (f64.mul (f64.const 0.003) (f64.convert_i32_s (local.get $progress)))))
+    (local.set $u (f64.promote_f32 (call $sky_offset (local.get $progress))))
+    (local.set $v (f64.mul (local.get $u) (f64.const -0.1)))
+    (call $project (f64.const 320) (local.get $s) (f64.const -48)) local.set $sy local.set $sx
+    (call $project (f64.const 320) (f64.add (local.get $s) (local.get $u)) (f64.add (f64.const -48) (local.get $v))) local.set $my local.set $mx
+    (call $sky_projected (local.get $time) (f32.demote_f64 (local.get $sx)) (f32.demote_f64 (local.get $sy))
+      (f32.demote_f64 (f64.sub (local.get $mx) (local.get $sx))) (f32.demote_f64 (f64.sub (local.get $my) (local.get $sy)))
+      (f32.demote_f64 (f64.add (f64.mul (local.get $u) (local.get $u)) (f64.mul (local.get $v) (local.get $v))))))
+
+  ;; A berth camera shows the current port. Flight uses the pilot seat.
+  (func $space (param $time i32)
+    (local $progress i32)
+    (local.set $progress (call $progress))
+    (if (call $flying)
+      (then
+        (call $attitude (i32.load (global.get $sim_angle)) (i32.load (i32.const 164)) (i32.load (i32.const 168)))
+        (f64.store (i32.const 20072) (f64.load (global.get $sim_x)))
+        (f64.store (i32.const 20080) (f64.load (global.get $sim_y)))
+        (f64.store (i32.const 20088) (f64.load (i32.const 148))))
+      (else
+        (call $attitude (select (i32.const 345) (i32.const 165) (i32.load (global.get $sim_port))) (i32.const 10) (i32.const 354))
+        (f64.store (i32.const 20072) (select (f64.const 4500) (f64.const 1100) (i32.load (global.get $sim_port))))
+        (f64.store (i32.const 20080) (select (f64.const -305) (f64.const 305) (i32.load (global.get $sim_port))))
+        (f64.store (i32.const 20088) (f64.const -285))))
+    (call $backdrop (local.get $time))
+    (call $sun (local.get $progress) (local.get $time))
+    (call $models (local.get $time) (local.get $progress)))
+
+  ;; Cache only distant geometry, on a fixed grid independent of render history.
+  ;; One 8 m cell subtends roughly 0.04 px at the giant. Keep all local
+  ;; stations, rocks, solar glints and instruments at the full display rate.
+  ;; Bytes 3145728..4067327 contain a private copy of the previous backdrop.
+  (global $cached (mut i32) (i32.const 0))
+  (global $epoch (mut i32) (i32.const 0))
+  (global $full (mut i32) (i32.const 0))
+  (func $backdrop (param $time i32)
+    (local $i i32) (local $t i32) (local $all i32)
+    (local.set $t (i32.and (local.get $time) (i32.const -8)))
+    (local.set $all (i32.eq (global.get $scene) (i32.const 5)))
+    (if (i32.or (i32.ne (local.get $t) (global.get $epoch)) (i32.ne (local.get $all) (global.get $full))) (then (global.set $cached (i32.const 0))))
+    (global.set $epoch (local.get $t)) (global.set $full (local.get $all))
+    (memory.copy (i32.const 21000) (i32.const 20072) (i32.const 24))
+    (local.set $i (i32.const 20072))
+    (loop $snap
+      (f64.store (local.get $i) (f64.mul (f64.const 8)
+          (f64.nearest (f64.mul (f64.load (local.get $i)) (f64.const 0.125)))))
+      (br_if $snap (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 20096))))
+    (local.set $i (i32.const 0))
+    (loop $compare
+      (if (i64.ne (i64.load offset=20000 (local.get $i)) (i64.load offset=21100 (local.get $i)))
+        (then (global.set $cached (i32.const 0))))
+      (br_if $compare (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 96))))
+    (if (global.get $cached)
+      (then (memory.copy (i32.const 65536) (i32.const 3145728) (i32.const 921600)))
+      (else
+        (call $stars (local.get $t))
+        (if (local.get $all) (then (call $planet_full (local.get $t))) (else (call $planet (local.get $t))))
+        (memory.copy (i32.const 21100) (i32.const 20000) (i32.const 96))
+        (memory.copy (i32.const 3145728) (i32.const 65536) (i32.const 921600))
+        (global.set $cached (i32.const 1))))
+    (memory.copy (i32.const 20072) (i32.const 21000) (i32.const 24)))
+)

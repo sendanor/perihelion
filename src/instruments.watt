@@ -88,7 +88,7 @@
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
     (call $panel (i32.sub (local.get $u) (i32.const 35)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 70) (i32.const 14))
     (call $text (i32.sub (local.get $u) (i32.const 25)) (i32.sub (local.get $v) (i32.const 30))
-      (select (i32.const 20224) (; PORT AFT ;) (select (i32.const 20233) (; HAVEN ;) (i32.const 20239) (; KESTREL ;) (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))) (local.get $behind)) (local.get $color))
+      (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))
     ;; White boresight, green flight path marker.
     (call $box (i32.const 310) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))
     (call $box (i32.const 325) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))
@@ -104,7 +104,7 @@
 
   ;; A berth remains safe for as long as the pilot wants to inspect the port.
   (func $berth
-    (if (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
+    (if (i32.and (i32.and (i32.ne (i32.load (global.get $voy_sector)) (i32.const 2)) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
       (then
         (call $panel (i32.const 412) (i32.const 241) (i32.const 148) (i32.const 20))
         (call $text (i32.const 428) (i32.const 248) (i32.const 20249) (; FURNACE / ONLINE ;) (global.get $mint)))))

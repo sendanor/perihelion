@@ -8,17 +8,17 @@ const slot = 'sunwake.flight';
 const tick = 1000 / 60;
 let game, staging, pixels, audio, previous, elapsed = 0;
 
-async function decode(path, address) {
+async function decode(path, address, w = 640, h = 360) {
   const image = new Image();
   image.src = asset(path);
   await image.decode();
   const scratch = document.createElement('canvas');
-  scratch.width = 640;
-  scratch.height = 360;
+  scratch.width = w;
+  scratch.height = h;
   const context = scratch.getContext('2d');
   context.drawImage(image, 0, 0);
-  new Uint8Array(game.memory.buffer, address, 640 * 360 * 4)
-    .set(context.getImageData(0, 0, 640, 360).data);
+  new Uint8Array(game.memory.buffer, address, w * h * 4)
+    .set(context.getImageData(0, 0, w, h).data);
 }
 
 function restore(bytes) {
@@ -206,6 +206,7 @@ async function start() {
   const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
   game = instance.exports;
   await decode('title.png', 1048576);
+  await decode("portraits.png", 4194304, 432, 432);
   staging = new Uint8Array(game.memory.buffer, 1024, 1024);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;

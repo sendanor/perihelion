@@ -100,7 +100,7 @@
   (func $hud
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 39) (global.get $ink))
     (call $box (i32.const 0) (i32.const 39) (i32.const 640) (i32.const 1) (global.get $edge))
-    (call $text (i32.const 14) (i32.const 9) (select (i32.const 17568) (; KESTREL MILL ;) (i32.const 17581) (; HAVEN STATION ;) (i32.lt_u (i32.sub (i32.load (global.get $sim_port)) (i32.const 1)) (i32.const 2))) (global.get $gold))
+    (call $text (i32.const 14) (i32.const 9) (call $destination) (global.get $gold))
     (call $text (i32.const 14) (i32.const 23) (select (i32.const 17595) (; IN FLIGHT ;) (i32.const 17605) (; DOCKED ;) (call $flying)) (global.get $white))
     (call $text (i32.const 118) (i32.const 9) (i32.const 17612) (; RANGE M ;) (global.get $ice))
     (call $number (i32.const 118) (i32.const 23) (i32.trunc_sat_f64_u (call $range)) (global.get $white))
@@ -127,7 +127,7 @@
     (call $text (i32.const 452) (i32.const 311) (i32.const 17687) (; KESTREL ;) (global.get $ice))
     (call $text (i32.const 510) (i32.const 311) (select (i32.const 17695) (; MILL RUNNING ;) (i32.const 17708) (; MILL STOPPED ;) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)))
       (select (global.get $mint) (global.get $gold) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))))
-    (if (i32.and (i32.gt_u (i32.load (global.get $sim_pulse)) (i32.const 0)) (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 2)))
+    (if (i32.and (i32.eqz (i32.load (global.get $voy_sector))) (i32.and (i32.gt_u (i32.load (global.get $sim_pulse)) (i32.const 0)) (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 2))))
       (then (call $button (i32.const 468) (i32.const 51) (i32.const 160) (select (select (i32.const 17721) (; SIGNAL / E ;) (i32.const 17732) (; REPEATING PULSE / E ;) (global.get $deferred))
         (i32.const 17752) (; OBSERVATION LOG / E ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1))) (i32.const 21) (i32.and (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1)) (i32.eqz (global.get $deferred)))))))
 
@@ -161,12 +161,6 @@
         (call $text (i32.const 42) (i32.const 176) (i32.const 18285) (; SHIP   0 CELLS     MILL   5 CELLS ;) (global.get $white))
         (call $box (i32.const 42) (i32.const 218) (i32.const 294) (i32.const 6) (global.get $navy))
         (call $box (i32.const 42) (i32.const 218) (i32.div_s (i32.mul (i32.sub (i32.const 180) (i32.sub (i32.load (global.get $sim_due)) (i32.load (i32.const 0)))) (i32.const 294)) (i32.const 180)) (i32.const 6) (global.get $mint))))
-    (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))
-      (then
-        (call $text (i32.const 42) (i32.const 157) (i32.const 18319) (; KESTREL MILL IS RUNNING AGAIN. ;) (global.get $mint))
-        (call $text (i32.const 42) (i32.const 172) (i32.const 18350) (; YOUR FIVE CATALYST CELLS LIT THE FURNACE. ;) (global.get $white))
-        (call $text (i32.const 42) (i32.const 193) (i32.const 18392) (; PRODUCTION RESTORED  /  CONTRACT SETTLED ;) (global.get $gold))
-        (call $button (i32.const 42) (i32.const 220) (i32.const 294) (select (i32.const 18433) (; FLY TO KESTREL    ENTER ;) (i32.const 18457) (; RETURN TO HAVEN    ENTER ;) (i32.eqz (i32.load (global.get $sim_port)))) (i32.const 15) (i32.const 1))))
     (call $hud)
     (call $button (i32.const 13) (i32.const 328) (i32.const 155) (i32.const 18482) (; FLIGHT GUIDE ;) (i32.const 3) (i32.const 0))
     (call $button (i32.const 175) (i32.const 328) (i32.const 155) (i32.const 18495) (; EXPORT SAVE ;) (i32.const 8) (i32.const 0))
@@ -200,7 +194,9 @@
     (call $button (i32.const 553) (i32.const 328) (i32.const 76) (i32.const 18822) (; DOCK ;) (i32.const 15) (f64.le (call $range) (f64.const 12))))
 
   (func $cockpit
-    (if (call $flying) (then (call $flightView)) (else (call $stationView))))
+    (if (call $flying)
+      (then (call $flightView) (call $scienceHUD))
+      (else (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (then (call $chapter)) (else (call $stationView))))))
 
   (func $logView
     (call $dialog (i32.const 18827) (; SIGNAL LOG ;))
@@ -225,8 +221,8 @@
   (func $routeView
     (local $x i32)
     (call $dialog (i32.const 19233) (; ORBITAL ROUTE ;))
-    (call $text (i32.const 157) (i32.const 112) (i32.const 18530) (; HAVEN ;) (global.get $gold))
-    (call $text (i32.const 404) (i32.const 112) (i32.const 17568) (; KESTREL MILL ;) (global.get $gold))
+    (call $text (i32.const 157) (i32.const 112) (call $nearPort) (global.get $gold))
+    (call $text (i32.const 404) (i32.const 112) (call $farPort) (global.get $gold))
     (call $box (i32.const 166) (i32.const 146) (i32.const 308) (i32.const 1) (global.get $edge))
     (call $box (i32.const 166) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))
     (call $box (i32.const 466) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))

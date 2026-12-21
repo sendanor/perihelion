@@ -55,6 +55,8 @@ try {
   await page.reload()
   await page.waitForSelector('#status',{state:'hidden',timeout:5000})
   await page.keyboard.press('Enter')
+  await page.waitForTimeout(150)
+  await page.keyboard.press("Enter")
   await page.waitForFunction(() => localStorage.getItem('sunwake.flight'),null,{timeout:5000})
   console.log('PASS missing Wasm invalidates new worker, previous game still starts offline')
 } finally {

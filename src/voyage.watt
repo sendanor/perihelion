@@ -158,6 +158,9 @@
     (call $voy_fly (i32.const 1)))
 
   (func $voy_fly (param $sector i32)
+    ;; Shore power tops up the batteries and cools the ship between missions.
+    (i32.store (global.get $sim_power) (i32.const 10000))
+    (i32.store (global.get $sim_heat) (i32.const 0))
     (i32.store (global.get $voy_sector) (local.get $sector))
     (global.set $cached (i32.const 0)) (global.set $warp (i32.const 1))
     (call $command (i32.const 1)) (call $go (i32.const 1)) (global.set $cue (i32.const 4)) (global.set $io (i32.const 1)))

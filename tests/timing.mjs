@@ -38,6 +38,8 @@ try {
     g.boot(0)
     g.frame(0)
     g.key(1)
+    g.frame(0)
+    g.key(1)
     await run(10000)
     return run(30000)
   }, Array.from(readFileSync('dist/game.wasm')))

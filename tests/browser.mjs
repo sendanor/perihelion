@@ -31,6 +31,8 @@ try {
   await page.reload()
   await ready()
   await click(100,171)
+  await snap("origins")
+  await key("Enter")
   await snap('contract')
   await key('Enter')
   assert.equal((await saved())[13],5)

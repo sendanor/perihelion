@@ -1,6 +1,6 @@
 {
   "seed": 1,
-  "versions": {"engine": 1, "simulation": 1, "generator": 1, "catalog": 1, "math": 1, "schema": 1},
+  "versions": {"engine": 2, "simulation": 2, "generator": 2, "catalog": 2, "math": 2, "schema": 2},
   "variant": 1,
   "inputs": [
     {"tick": 1, "command": 1},
@@ -24,7 +24,7 @@
   "terminal_tick": 120000,
   "scheduled_intervals": 105000,
   "outcome": {"phase": 4, "port": 2, "cargo": 0, "stock": 0, "consumed": 5, "pulse": 4},
-  "world_state_hash": "caccc0e11d935a4a9ebb63f1712481aea1e63811a8081952fa06daf3bc255089",
+  "world_state_hash": "654ab848111d035a6e598e5805d86efedf669a4300429b7b91eee26818983b85",
   "event_log_hash": "16d584456ec2a5d42b1bd138869b31909851d2003c4d3e738e96b2a145032355",
   "event_ticks": [0, 1, 1773, 3799, 4373, 29998, 30178, 30178, 30178, 44999],
   "event_kinds": [1, 2, 8, 10, 3, 4, 5, 6, 7, 11]

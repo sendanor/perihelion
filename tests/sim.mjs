@@ -24,7 +24,7 @@ const view = new DataView(memory.buffer)
 const word = p => view.getUint32(p, true)
 const real = p => view.getFloat64(p, true)
 const ledger = () => [word(52), word(56), word(60)]
-const events = () => Array.from({ length: word(128) }, (_, i) => word(160 + i * 36 + 28))
+const events = () => Array.from({ length: word(128) }, (_, i) => word(176 + i * 36 + 28))
 const state = () => bytes.slice(0, 1024)
 
 function launch(variant = 1) {
@@ -59,7 +59,7 @@ function importSave(data, ok = 1) {
 launch()
 const original = state()
 command(999)
-step(16) // Unknown key bit.
+step(256) // Unknown key bit.
 init(-1)
 command(5) // No signal yet.
 command(1) // Outside docking range.
@@ -81,6 +81,52 @@ command(3)
 tick(120)
 assert.ok(game.speed() < 1e-8)
 assert.ok(word(100) < fuel)
+
+// Yaw and pitch 30 degrees. Forward thrust gains speed on all three axes.
+// A 30-degree roll changes the view without changing the forward vector.
+launch()
+tick(15, 2 | 32 | 128)
+assert.deepEqual([word(96), word(164), word(168)], [30, 30, 30])
+tick(60, 4)
+assert.ok(Math.abs(real(80) - 3.75) < 0.01)
+assert.ok(Math.abs(real(88) - 5 * Math.sqrt(3) / 4) < 0.01)
+assert.ok(Math.abs(real(156) - 2.5) < 0.01)
+assert.ok(Math.abs(real(148) - 1.25) < 0.01)
+assert.ok(Math.abs(game.speed() - Math.hypot(real(80), real(88), real(156))) < 1e-8)
+assert.ok(Math.abs(game.range() - Math.hypot(5600 - real(64), real(72), real(148))) < 1e-8)
+const airborne = snapshot()
+const motion = [real(80), real(88), real(156)]
+tick(60, 16 | 64)
+assert.equal(view.getInt32(164, true), -89)
+assert.equal(word(168), 270)
+assert.deepEqual([real(80), real(88), real(156)], motion)
+tick(100, 32)
+assert.equal(word(164), 89)
+command(3)
+tick(120)
+assert.ok(game.speed() < 1e-8, 'Velocity match must stop drift on all axes')
+importSave(airborne)
+assert.deepEqual(snapshot(), airborne)
+command(2)
+tick(6000)
+assert.equal(word(44), 2)
+assert.equal(game.speed(), 0)
+assert.equal(game.range(), 0)
+
+// Angular error from the in-game sine approximation must remain small, even
+// when the ship is inverted or close to the pitch limit. Check impulse too.
+for (const [yaw, pitch, roll] of [[90, 0, 0], [270, 45, 180], [135, -89, 359], [359, -15, 15]]) {
+  launch()
+  view.setUint32(96, yaw, true)
+  view.setInt32(164, pitch, true)
+  view.setUint32(168, roll, true)
+  tick(60, 4)
+  const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180
+  const forward = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]
+  const velocity = [real(80), real(88), real(156)]
+  assert.ok(Math.abs(Math.hypot(...velocity) - 5) < 1e-8)
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(velocity[i] - 5 * forward[i]) < 0.02)
+}
 
 // Boundary fixtures enter through memory only in this test, never in the browser host.
 for (const mode of [0, 2, 3]) {
@@ -106,6 +152,19 @@ for (const [range, speed, angle, docked] of [[13, 0, 0, false], [12, 3, 0, false
   view.setUint32(96, angle, true)
   command(1)
   assert.equal(word(44) === 2, docked)
+}
+
+// Altitude, vertical speed, pitch and bank are independent capture constraints.
+for (const [offset, value, docked] of [
+  [148, 13, false], [156, 3, false], [164, -11, false], [168, 349, false],
+  [148, 12, true], [156, 2, true], [164, -10, true], [168, 350, true]
+]) {
+  launch()
+  view.setFloat64(64, 5600, true)
+  if (offset < 164) view.setFloat64(offset, value, true)
+  else view.setInt32(offset, value, true)
+  command(1)
+  assert.equal(word(44) === 2, docked, 'Docking field ' + offset + ' = ' + value)
 }
 
 // Plain, postponed, dismissed, recorded privately and disclosed must agree on delivery.
@@ -143,14 +202,17 @@ for (const [variant, choices, expected] of [[0, [5, 7], 0], [1, [], 1], [1, [6, 
   }
 
   importSave(pending.slice(0, -1), 0)
-  for (const offset of [8, 56, 160, pending.length - 1]) {
+  for (const offset of [8, 56, 176, pending.length - 1]) {
     const broken = pending.slice()
     broken[offset] ^= 1
     importSave(broken, 0)
   }
   // Check semantic validation independently of the trailing checksum. The
   // production encoder writes valid checksums around these invalid test worlds.
-  for (const [offset, value] of [[8, 2], [52, 5], [96, 360], [100, 10001], [112, 1], [172, 2]]) {
+  for (const [offset, value] of [
+    [8, 1], [28, 1], [52, 5], [96, 360], [100, 10001], [112, 1],
+    [152, 0x7ff80000], [160, 0x7ff00000], [164, -90], [168, 360], [188, 2]
+  ]) {
     importSave(complete)
     view.setUint32(offset, value, true)
     const invalid = snapshot()
@@ -160,4 +222,4 @@ for (const [variant, choices, expected] of [[0, [5, 7], 0], [1, [], 1], [1, [6, 
   importSave(complete)
   assert.equal(word(40), 4)
 }
-console.log('PASS flight, resources, docking limits, survey choices, ledger, checkpoints and rejected imports')
+console.log('PASS 3D flight, resources, docking limits, survey choices, ledger, checkpoints and rejected imports')

@@ -10,6 +10,7 @@ const input = { fixture, binary: Array.from(bytes) }
 
 // Self-contained so Playwright can serialize this function into the browser.
 async function replay({ fixture, binary }) {
+  const worldBytes = 176
   const wasm = new WebAssembly.Module(new Uint8Array(binary))
   const fresh = () => new WebAssembly.Instance(wasm).exports
   let game = fresh()
@@ -53,7 +54,7 @@ async function replay({ fixture, binary }) {
         check(size > 0 && size <= 1024, 'Invalid save length')
         checkpoint = slice(1024, 1024 + size)
       } else if (kind === 'reload') {
-        const before = slice(0, 160 + word(128) * 36)
+        const before = slice(0, worldBytes + word(128) * 36)
         game = fresh()
         view = new DataView(game.memory.buffer)
         new Uint8Array(game.memory.buffer, 1024).set(checkpoint)
@@ -70,7 +71,7 @@ async function replay({ fixture, binary }) {
   }
   check(inputIndex === fixture.inputs.length, 'Unapplied input')
   const event_kinds = [], event_ticks = []
-  for (let i = 0, p = 160; i < word(128); i++, p += 36) {
+  for (let i = 0, p = worldBytes; i < word(128); i++, p += 36) {
     check(wide(p) <= wide(0) && (!i || wide(p - 36) <= wide(p)), 'Out of order event')
     check(word(p + 8) === 0 && wide(p + 12) === i && wide(p + 20) === word(p + 28) && !word(p + 32), 'Event encoding')
     event_kinds.push(word(p + 28))
@@ -82,8 +83,8 @@ async function replay({ fixture, binary }) {
     operations, terminal_tick: wide(0), scheduled_intervals: scheduled,
     outcome: { phase: word(40), port: word(44), cargo: word(52), stock: word(56), consumed: word(60), pulse: word(116) },
     event_kinds, event_ticks,
-    world_state_hash: await digest(slice(0, 160)),
-    event_log_hash: await digest(slice(160, 160 + word(128) * 36))
+    world_state_hash: await digest(slice(0, worldBytes)),
+    event_log_hash: await digest(slice(worldBytes, worldBytes + word(128) * 36))
   }
 }
 

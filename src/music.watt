@@ -1,0 +1,216 @@
+(module
+  ;; "Longitudes" is an eight-chord progression with a six-bar bell phrase.
+  ;; The host copies one block of 4096 mono f32 samples at 24 kHz. Nothing in
+  ;; this section advances the simulation or belongs to the saved universe.
+  (memory (export "memory") 48 48)
+  ;; 3018752..3035135 output. Score and oscillator state follow below.
+  ;; The echoes at 3036000 and 3093600 occupy 14400 and 10649 floats.
+
+  ;; MIDI voicings ordered bass, lower and upper strings, glass, high air.
+  ;; Each chord lasts sixteen eighth notes at 75 BPM in double-length bars.
+  (data (i32.const 3035136)
+    "\21\34\3c\3b\40\00\00\00" ;; Am(add9)
+    "\29\30\39\40\43\00\00\00" ;; Fmaj9
+    "\24\37\40\3e\43\00\00\00" ;; C(add9)
+    "\2b\32\3b\39\40\00\00\00" ;; G6/9
+    "\26\39\41\3c\40\00\00\00" ;; Dm9
+    "\21\34\3c\43\47\00\00\00" ;; Am9
+    "\29\30\39\40\47\00\00\00" ;; Fmaj7 sharp 11
+    "\2b\32\3c\39\43\00\00\00") ;; Gsus
+
+  ;; Zero is a rest. Each other byte selects a raised voice from the chord.
+  ;; Cross-rhythm shifts the accent against every other harmonic change.
+  (data (i32.const 3035200)
+    "\01\00\00\02\00\03\00\00\04\00\00\03\00\00\02\00"
+    "\00\00\01\00\00\00\02\00\00\03\00\01\00\00\00\00"
+    "\02\00\00\01\00\00\03\00\04\00\00\00\02\00\00\00")
+
+  ;; DDS increments for A1 through G#2. Each word is the nearest integer to
+  ;; 2^32 * 55 * 2^(semitone/12) / 24000. Higher octaves are left shifts.
+  (data (i32.const 3035248)
+    "\c9\2f\96\00\03\1e\9f\00\2e\94\a8\00\62\9a\b2\00"
+    "\2d\39\bd\00\a3\79\c8\00\62\65\d4\00\97\06\e1\00"
+    "\0f\68\ee\00\36\95\fc\00\2b\9a\0b\01\c2\83\1b\01")
+
+  (global $music_clock (mut i32) (i32.const 0))
+  (global $music_seed (mut i32) (i32.const 173))
+  (global $music_a (mut i32) (i32.const 0))
+  (global $music_b (mut i32) (i32.const 0))
+  (global $music_tail (mut f32) (f32.const 0))
+  (global $music_bell (mut f32) (f32.const 0))
+  (global $music_ring (mut f32) (f32.const 0))
+  (global $music_drive (mut f32) (f32.const 0))
+  (global $music_noise (mut f32) (f32.const 0))
+  (global $music_shadow (mut f32) (f32.const 0))
+  (global $music_master (mut f32) (f32.const 0))
+
+  ;; One turn wraps naturally in i32. Fold to a parabola and correct its
+  ;; shoulders to keep the upper partials quiet even on small speakers.
+  (func $music_sin (export "music_sin") (param $phase i32) (result f32)
+    (test (args 0) (expect 0))
+    (test (args 1073741824) (expect 1))
+    (test (args -1073741824) (expect -1))
+    (local $x f32) (local $wave f32)
+    (local.set $x (f32.mul (f32.convert_i32_s (local.get $phase)) (f32.const 4.656612873077393e-10)))
+    (local.set $wave (f32.mul (f32.mul (f32.const 4) (local.get $x))
+        (f32.sub (f32.const 1) (f32.abs (local.get $x)))))
+    (f32.mul (local.get $wave)
+      (f32.add (f32.const 0.775) (f32.mul (f32.const 0.225) (f32.abs (local.get $wave))))))
+
+  ;; Tune a score note relative to A1 (MIDI 33).
+  (func $music_tune (param $note i32) (result i32)
+    (local $n i32)
+    (local.set $n (i32.sub (local.get $note) (i32.const 33)))
+    (i32.shl
+      (i32.load offset=3035248 (i32.mul (i32.rem_u (local.get $n) (i32.const 12)) (i32.const 4)))
+      (i32.div_u (local.get $n) (i32.const 12))))
+
+  ;; Each oscillator owns a phase word followed by its increment.
+  (func $music_voice (param $ptr i32) (result f32)
+    (local $phase i32)
+    (local.set $phase (i32.add (i32.load (local.get $ptr)) (i32.load offset=4 (local.get $ptr))))
+    (i32.store (local.get $ptr) (local.get $phase))
+    (call $music_sin (local.get $phase)))
+
+  ;; Retune only the fading-in chord bank. A pair of slightly detuned
+  ;; voices moves against each string. Bass stays centered at concert pitch.
+  (func $music_chord (param $bank i32) (param $score i32)
+    (local $pitch i32)
+    (i32.store offset=4 (local.get $bank) (call $music_tune (i32.load8_u (local.get $score))))
+    (i32.store offset=12 (local.get $bank) (i32.shl (i32.load offset=4 (local.get $bank)) (i32.const 1)))
+    (local.set $pitch (call $music_tune (i32.load8_u offset=1 (local.get $score))))
+    (i32.store offset=20 (local.get $bank) (local.get $pitch))
+    (i32.store offset=28 (local.get $bank) (i32.add (local.get $pitch) (i32.const 97122)))
+    (local.set $pitch (call $music_tune (i32.load8_u offset=2 (local.get $score))))
+    (i32.store offset=36 (local.get $bank) (local.get $pitch))
+    (i32.store offset=44 (local.get $bank) (i32.sub (local.get $pitch) (i32.const 126421)))
+    (i32.store offset=52 (local.get $bank) (call $music_tune (i32.load8_u offset=3 (local.get $score))))
+    (i32.store offset=60 (local.get $bank) (call $music_tune (i32.load8_u offset=4 (local.get $score)))))
+
+  ;; Bright string voices slowly emerge as the moon masks the star.
+  (func $music_pad (param $bank i32) (result f32)
+    (local $bass f32) (local $strings f32) (local $air f32)
+    (local.set $bass (f32.add (f32.mul (f32.const 0.092) (call $music_voice (local.get $bank)))
+        (f32.mul (f32.const 0.038) (call $music_voice (i32.add (local.get $bank) (i32.const 8))))))
+    (local.set $strings (f32.add
+        (f32.mul (f32.const 0.034) (f32.add
+            (call $music_voice (i32.add (local.get $bank) (i32.const 16)))
+            (call $music_voice (i32.add (local.get $bank) (i32.const 24)))))
+        (f32.mul (f32.const 0.026) (f32.add
+            (call $music_voice (i32.add (local.get $bank) (i32.const 32)))
+            (call $music_voice (i32.add (local.get $bank) (i32.const 40)))))))
+    (local.set $air (f32.add (call $music_voice (i32.add (local.get $bank) (i32.const 48)))
+        (call $music_voice (i32.add (local.get $bank) (i32.const 56)))))
+    (f32.add (f32.add (local.get $bass) (local.get $strings))
+      (f32.mul (local.get $air) (f32.add (f32.const 0.016)
+          (f32.mul (f32.const 0.034) (global.get $music_shadow))))))
+
+  ;; The bell is a softly struck FM pair. Damp the modulator first for a
+  ;; brief glass attack, then let the fundamental linger in the delay lines.
+  (func $music_strike (param $score i32) (param $beat i32)
+    (local $voice i32) (local $pitch i32)
+    (local.set $voice (i32.load8_u offset=3035200 (i32.rem_u (local.get $beat) (i32.const 48))))
+    (if (i32.eqz (local.get $voice)) (then (return)))
+    (local.set $pitch (call $music_tune (i32.load8_u (i32.add (local.get $score) (local.get $voice)))))
+    (i32.store (i32.const 3035776) (i32.const 0))
+    (i32.store (i32.const 3035780) (i32.shl (local.get $pitch) (i32.const 1)))
+    (global.set $music_bell (f32.const 1))
+    (global.set $music_ring (f32.const 1)))
+
+  ;; An attack of a few milliseconds prevents clicks on the first sample.
+  (func $music_pluck (result f32)
+    (local $phase i32) (local $mod i32)
+    (local.set $phase (i32.add (i32.load (i32.const 3035776)) (i32.load (i32.const 3035780))))
+    (i32.store (i32.const 3035776) (local.get $phase))
+    (global.set $music_bell (f32.mul (global.get $music_bell) (f32.const 0.999835)))
+    (global.set $music_ring (f32.mul (global.get $music_ring) (f32.const 0.995)))
+    (local.set $mod (i32.trunc_f32_s (f32.mul (f32.const 390000000)
+          (f32.mul (global.get $music_ring) (call $music_sin (i32.mul (local.get $phase) (i32.const 2)))))))
+    (f32.mul (f32.const 0.075)
+      (f32.mul (f32.sub (global.get $music_bell) (global.get $music_ring))
+        (call $music_sin (i32.add (local.get $phase) (local.get $mod))))))
+
+  ;; Thrusters mix a pair of low oscillators with filtered deterministic noise.
+  (func $music_engine (result f32)
+    (local $t i32) (local $wave f32)
+    (local.set $t (global.get $music_clock))
+    (global.set $music_seed (i32.add (i32.mul (global.get $music_seed) (i32.const 1664525)) (i32.const 1013904223)))
+    (global.set $music_noise (f32.add
+        (f32.mul (global.get $music_noise) (f32.const 0.962))
+        (f32.mul (f32.convert_i32_s (global.get $music_seed)) (f32.const 1.4551915228366852e-11))))
+    (local.set $wave (f32.add (call $music_sin (i32.mul (local.get $t) (i32.const 7381975)))
+        (call $music_sin (i32.mul (local.get $t) (i32.const 14953859)))))
+    (f32.mul (global.get $music_drive)
+      (f32.add (f32.mul (f32.const 0.034) (local.get $wave)) (f32.mul (f32.const 0.44) (global.get $music_noise)))))
+
+  ;; A dotted eighth and an incommensurate second reflection feed one
+  ;; another through a damper. Combined feedback stays below unity.
+  (func $music_echo (param $dry f32) (result f32)
+    (local $a i32) (local $b i32) (local $wet f32)
+    (local.set $a (global.get $music_a))
+    (local.set $b (global.get $music_b))
+    (local.set $wet (f32.add (f32.load offset=3036000 (local.get $a)) (f32.load offset=3093600 (local.get $b))))
+    (global.set $music_tail (f32.add (f32.mul (global.get $music_tail) (f32.const 0.72))
+        (f32.mul (local.get $wet) (f32.const 0.14))))
+    (f32.store offset=3036000 (local.get $a)
+      (f32.add (local.get $dry) (f32.mul (global.get $music_tail) (f32.const 0.66))))
+    (f32.store offset=3093600 (local.get $b)
+      (f32.add (f32.mul (local.get $dry) (f32.const 0.77)) (f32.mul (global.get $music_tail) (f32.const 0.74))))
+    (global.set $music_a (i32.rem_u (i32.add (local.get $a) (i32.const 4)) (i32.const 57600)))
+    (global.set $music_b (i32.rem_u (i32.add (local.get $b) (i32.const 4)) (i32.const 42596)))
+    (f32.add (local.get $dry) (f32.mul (global.get $music_tail) (f32.const 0.67))))
+
+  ;; A narrow swell spans the central quarter of the transit.
+  (func $music_transit (export "music_transit") (param $progress i32) (result f32)
+    (test (args 0) (expect 0))
+    (test (args 5000) (expect 1))
+    (test (args 10000) (expect 0))
+    (f32.max (f32.const 0) (f32.sub (f32.const 1)
+        (f32.div (f32.abs (f32.sub (f32.convert_i32_s (local.get $progress)) (f32.const 5000)))
+          (f32.const 1250)))))
+
+  ;; Work in audio time only. Every control input slews toward its target
+  ;; so that a camera cut or burn switch cannot introduce a digital click.
+  (func $music (export "music") (param $scene i32) (param $progress i32) (param $burn i32) (result i32)
+    (local $p i32) (local $t i32) (local $beat i32) (local $score i32)
+    (local $bank i32) (local $other i32) (local $cross f32) (local $pad f32)
+    (local $master f32) (local $drive f32) (local $shadow f32) (local $mix f32)
+    (local.set $master (select (f32.const 0.25) (f32.const 1)
+        (i32.eq (local.get $scene) (i32.const 2))))
+    (if (i32.eq (local.get $scene) (i32.const 1))
+      (then (local.set $drive (select (f32.const 1) (f32.const 0) (local.get $burn)))))
+    (if (i32.or (i32.eq (local.get $scene) (i32.const 1)) (i32.eq (local.get $scene) (i32.const 5)))
+      (then (local.set $shadow (call $music_transit (local.get $progress)))))
+    (local.set $p (i32.const 3018752))
+    (loop $sample
+      (local.set $t (global.get $music_clock))
+      (local.set $beat (i32.div_u (local.get $t) (i32.const 9600)))
+      (local.set $bank (i32.add (i32.const 3035648) (i32.shl (i32.and (local.get $beat) (i32.const 16)) (i32.const 2))))
+      (if (i32.eqz (i32.rem_u (local.get $t) (i32.const 9600)))
+        (then
+          (local.set $score (i32.add (i32.const 3035136) (i32.and
+                (i32.shr_u (local.get $beat) (i32.const 1)) (i32.const 56))))
+          (if (i32.eqz (i32.and (local.get $beat) (i32.const 15)))
+            (then (call $music_chord (local.get $bank) (local.get $score))))
+          (call $music_strike (local.get $score) (local.get $beat))))
+      (global.set $music_master (f32.add (global.get $music_master)
+          (f32.mul (f32.const 0.0007) (f32.sub (local.get $master) (global.get $music_master)))))
+      (global.set $music_drive (f32.add (global.get $music_drive)
+          (f32.mul (f32.const 0.00044) (f32.sub (local.get $drive) (global.get $music_drive)))))
+      (global.set $music_shadow (f32.add (global.get $music_shadow)
+          (f32.mul (f32.const 0.000065) (f32.sub (local.get $shadow) (global.get $music_shadow)))))
+      (local.set $pad (call $music_pad (local.get $bank)))
+      (local.set $cross (f32.div (f32.convert_i32_u (i32.rem_u (local.get $t) (i32.const 153600))) (f32.const 57600)))
+      (if (f32.lt (local.get $cross) (f32.const 1))
+        (then
+          (local.set $other (i32.sub (i32.const 6071360) (local.get $bank)))
+          (local.set $pad (f32.add (f32.mul (local.get $cross) (local.get $pad))
+              (f32.mul (f32.sub (f32.const 1) (local.get $cross)) (call $music_pad (local.get $other)))))))
+      (local.set $mix (f32.add (call $music_engine)
+          (call $music_echo (f32.add (local.get $pad) (call $music_pluck)))))
+      (f32.store (local.get $p) (f32.mul (global.get $music_master)
+          (f32.div (local.get $mix) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $mix) (local.get $mix)))))))
+      (global.set $music_clock (i32.rem_u (i32.add (local.get $t) (i32.const 1)) (i32.const 3686400)))
+      (br_if $sample (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 4))) (i32.const 3035136))))
+    (i32.const 3018752))
+)

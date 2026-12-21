@@ -2,7 +2,7 @@
 const base = self.registration.scope;
 const prefix = 'sunwake:' + base + ':';
 const release = prefix + '__VERSION__';
-const files = ['index.html', 'host.js', 'game.wasm', 'title.png', 'orbit.png'];
+const files = ['index.html', 'host.js', 'game.wasm', 'title.png'];
 const urls = files.map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {

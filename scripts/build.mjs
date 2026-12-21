@@ -22,7 +22,7 @@ function watt(...args) {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
   });
 }
-const entry = ['sim', 'sky', 'pixels', 'cockpit', 'game'].map(body).join('\n');
+const entry = ['sim', 'sky', 'planet', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'game'].map(body).join('\n');
 writeFileSync('build/game.watt', '(module\n' + entry + ')\n');
 watt('build', 'build/game.watt', '-o', 'dist/game.wasm');
 if (process.argv.includes('--test')) {
@@ -33,7 +33,7 @@ if (process.argv.includes('--test')) {
   }
 }
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
-for (const name of ['title.png', 'orbit.png', 'index.html', 'host.js']) {
+for (const name of ['title.png', 'index.html', 'host.js']) {
   copyFileSync('web/' + name, 'dist/' + name);
   version.update(readFileSync('dist/' + name));
 }

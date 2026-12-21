@@ -135,6 +135,7 @@
       (then (memory.copy (i32.const 65536) (i32.const 3145728) (i32.const 921600)))
       (else
         (call $stars (local.get $t))
+        (call $galaxy (local.get $t))
         (if (local.get $all) (then (call $planet_full (local.get $t))) (else (call $planet (local.get $t))))
         (memory.copy (i32.const 21100) (i32.const 20000) (i32.const 96))
         (memory.copy (i32.const 3145728) (i32.const 65536) (i32.const 921600))

@@ -1,0 +1,203 @@
+(module
+  ;; Distant stellar light, additive over an opaque star field. The camera
+  ;; basis lives at 20000..20071. Only the 640 x 360 RGBA framebuffer changes.
+  (memory (export "memory") 48 48)
+
+  ;; Project onto a fixed orthonormal frame. W aims at (-1, 0.5, -0.14);
+  ;; U and V are the apparent major and minor axes of the spiral.
+  (func $galaxy_axes (param $ptr i32) (result f32 f32 f32)
+    (local $x f32) (local $y f32) (local $z f32)
+    (local.set $x (f32.demote_f64 (f64.load (local.get $ptr))))
+    (local.set $y (f32.demote_f64 (f64.load offset=8 (local.get $ptr))))
+    (local.set $z (f32.demote_f64 (f64.load offset=16 (local.get $ptr))))
+    (f32.add (f32.mul (local.get $x) (f32.const -0.37962427))
+      (f32.add (f32.mul (local.get $y) (f32.const -0.85689467)) (f32.mul (local.get $z) (f32.const -0.34873620))))
+    (f32.add (f32.mul (local.get $x) (f32.const -0.26121976))
+      (f32.add (f32.mul (local.get $y) (f32.const -0.26233397)) (f32.mul (local.get $z) (f32.const 0.92894840))))
+    (f32.add (f32.mul (local.get $x) (f32.const -0.88749628))
+      (f32.add (f32.mul (local.get $y) (f32.const 0.44374814)) (f32.mul (local.get $z) (f32.const -0.12424948)))))
+
+  ;; Hash disk coordinates, not screen coordinates. Stars stay fixed on a roll.
+  (func $galaxy_noise (param $k i32) (result f32)
+    (local.set $k (i32.mul (local.get $k) (i32.const 0x7feb352d)))
+    (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 15))))
+    (f32.mul (f32.const 0.003921569)
+      (f32.convert_i32_u (i32.shr_u (i32.mul (local.get $k) (i32.const 0x846ca68b)) (i32.const 24)))))
+
+  ;; Interpolate two samples.
+  (func $galaxy_mix (param $a f32) (param $b f32) (param $f f32) (result f32)
+    (f32.add (local.get $a) (f32.mul (local.get $f) (f32.sub (local.get $b) (local.get $a)))))
+
+  ;; Bilinear noise used for dust and cloud structure at multiple scales.
+  (func $galaxy_cloud (param $x f32) (param $y f32) (result f32)
+    (local $k i32) (local $f f32)
+    (local.set $k (i32.add (i32.trunc_f32_s (f32.floor (local.get $x)))
+        (i32.mul (i32.const 307) (i32.trunc_f32_s (f32.floor (local.get $y))))))
+    (local.set $f (f32.sub (local.get $x) (f32.floor (local.get $x))))
+    (call $galaxy_mix
+      (call $galaxy_mix (call $galaxy_noise (local.get $k))
+        (call $galaxy_noise (i32.add (local.get $k) (i32.const 1))) (local.get $f))
+      (call $galaxy_mix (call $galaxy_noise (i32.add (local.get $k) (i32.const 307)))
+        (call $galaxy_noise (i32.add (local.get $k) (i32.const 308))) (local.get $f))
+      (f32.sub (local.get $y) (f32.floor (local.get $y)))))
+
+  ;; Smooth finite-footprint light profile, one at the center.
+  (func $galaxy_glow (export "galaxy_glow") (param $d2 f32) (param $rate f32) (result f32)
+    (test (args 0 42) (expect 1))
+    (test (args 0.5 2) (expect 0.5))
+    (f32.div (f32.const 1) (f32.add (f32.const 1) (f32.mul (local.get $d2) (local.get $rate)))))
+
+  ;; Add one channel with saturation.
+  (func $galaxy_add (param $ptr i32) (param $value f32)
+    (i32.store8 (local.get $ptr)
+      (i32.trunc_f32_u (f32.min (f32.const 255)
+          (f32.add (local.get $value) (f32.convert_i32_u (i32.load8_u (local.get $ptr))))))))
+
+  ;; A radius-dependent rotation winds a central bar into two spiral arms.
+  ;; Apply three rotations using rational sine and cosine.
+  (func $galaxy_spiral (param $x f32) (param $y f32) (param $r f32) (result f32 f32)
+    (local $t f32) (local $inv f32) (local $c f32) (local $s f32)
+    (local $cos f32) (local $sin f32)
+    (local.set $t (f32.max (f32.const 0)
+        (f32.mul (f32.const 1.77) (f32.sub (local.get $r) (f32.const 0.12)))))
+    (local.set $inv (call $galaxy_glow (local.get $t) (local.get $t)))
+    (local.set $c (f32.sub (f32.mul (f32.const 2) (local.get $inv)) (f32.const 1)))
+    (local.set $s (f32.mul (f32.mul (f32.const 2) (local.get $t)) (local.get $inv)))
+    (local.set $cos (f32.sub (f32.mul (local.get $c) (local.get $c)) (f32.mul (local.get $s) (local.get $s))))
+    (local.set $sin (f32.mul (f32.const 2) (f32.mul (local.get $s) (local.get $c))))
+    (local.set $t (f32.sub (f32.mul (local.get $x) (local.get $cos)) (f32.mul (local.get $y) (local.get $sin))))
+    (local.set $y (f32.add (f32.mul (local.get $x) (local.get $sin)) (f32.mul (local.get $y) (local.get $cos))))
+    (f32.sub (f32.mul (local.get $t) (local.get $c)) (f32.mul (local.get $y) (local.get $s)))
+    (f32.add (f32.mul (local.get $t) (local.get $s)) (f32.mul (local.get $y) (local.get $c))))
+
+  ;; Evaluate starbursts, blue gas, and an older amber core. The two
+  ;; galaxies differ in inclination and size but share the same light model.
+  (func $galaxy_disk (param $ptr i32) (param $x f32) (param $y f32) (param $phase f32)
+    (local $r2 f32) (local $r f32) (local $a f32) (local $b f32) (local $gas f32)
+    (local $halo f32) (local $arm f32) (local $dust f32) (local $grain f32) (local $star f32)
+    (local $bar f32) (local $core f32) (local $slope f32) (local $haze f32) (local $swirl f32) (local $bulge f32) (local $streak f32)
+    (local.set $r2 (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+    (if (f32.gt (local.get $r2) (f32.const 1.69)) (then (return)))
+    (local.set $r (f32.sqrt (local.get $r2)))
+    (call $galaxy_spiral (local.get $x) (local.get $y) (local.get $r))
+    local.set $b
+    local.set $a
+    (local.set $dust (call $galaxy_cloud (f32.mul (local.get $a) (f32.const 13))
+        (f32.mul (local.get $b) (f32.const 26))))
+    (local.set $gas (call $galaxy_cloud (f32.mul (local.get $x) (f32.const 57))
+        (f32.mul (local.get $y) (f32.const 47))))
+    (local.set $grain (call $galaxy_noise
+        (i32.add (i32.trunc_f32_s (f32.mul (local.get $x) (f32.const 138)))
+          (i32.mul (i32.const 997) (i32.trunc_f32_s (f32.mul (local.get $y) (f32.const 95)))))))
+    (local.set $halo (f32.mul (f32.sub (f32.const 1.69) (local.get $r2))
+        (call $galaxy_glow (local.get $r2) (f32.const 2.1))))
+    (local.set $slope (f32.add (local.get $b)
+        (f32.mul (f32.sub (local.get $dust) (f32.const 0.5)) (f32.const 0.13))))
+    (local.set $arm (call $galaxy_glow (f32.mul (local.get $slope) (local.get $slope)) (f32.const 96)))
+    (local.set $bar (call $galaxy_glow
+        (f32.add (local.get $r2) (f32.mul (f32.const 7) (f32.mul (local.get $b) (local.get $b)))) (f32.const 42)))
+    (local.set $gas (f32.add (f32.mul (local.get $dust) (f32.const 0.82))
+        (f32.add (f32.mul (local.get $gas) (f32.const 0.77)) (f32.mul (local.get $grain) (f32.const 0.46)))))
+    (local.set $star (f32.mul (f32.max (f32.const 0) (f32.sub (local.get $grain) (f32.const 0.965)))
+        (f32.mul (f32.const 5600) (f32.add (f32.const 0.6) (local.get $phase)))))
+    (local.set $haze (f32.mul (local.get $halo)
+        (f32.add (f32.mul (local.get $gas) (local.get $gas)) (f32.mul (f32.const 0.004) (local.get $star)))))
+    (local.set $swirl (f32.mul (local.get $haze) (f32.sub (f32.const 1)
+          (call $galaxy_glow (local.get $r2) (f32.const 24)))))
+    (local.set $core (f32.mul (local.get $halo)
+        (f32.add (f32.mul (local.get $bar) (f32.const 190))
+          (f32.mul (local.get $star) (f32.add (local.get $arm) (f32.const 0.12))))))
+    (local.set $bulge
+      (f32.mul (f32.const 415) (call $galaxy_glow (f32.add (local.get $r2) (f32.mul (local.get $y) (local.get $y))) (f32.const 103))))
+    (local.set $streak (f32.mul (local.get $swirl)
+        (call $galaxy_glow (f32.mul (local.get $a) (local.get $a)) (f32.const 69))))
+    (local.set $core (f32.add (local.get $core) (f32.add (local.get $bulge) (f32.mul (local.get $streak) (f32.const 41)))))
+    (call $galaxy_add (local.get $ptr)
+      (f32.add (local.get $core)
+        (f32.mul (local.get $haze) (f32.add (f32.const 21) (f32.mul (local.get $arm) (f32.const 21))))))
+    (call $galaxy_add (i32.add (local.get $ptr) (i32.const 1))
+      (f32.add (f32.mul (local.get $core) (f32.const 0.58))
+        (f32.mul (local.get $swirl) (f32.add (f32.const 11) (f32.mul (local.get $arm) (f32.const 138))))))
+    (call $galaxy_add (i32.add (local.get $ptr) (i32.const 2))
+      (f32.add (f32.mul (local.get $core) (f32.const 0.27))
+        (f32.add (f32.mul (local.get $streak) (f32.const 95))
+          (f32.mul (local.get $swirl) (f32.add (f32.const 43) (f32.mul (local.get $arm) (f32.const 129))))))))
+
+  ;; Intersect a horizontal span with a half-space, base + x * slope >= 0.
+  ;; The callers cap the result to [0,640] before converting to pixels.
+  (func $galaxy_clip (param $start f32) (param $end f32) (param $base f32) (param $slope f32) (result f32 f32)
+    (if (f32.gt (local.get $slope) (f32.const 0))
+      (then (local.set $start (f32.max (local.get $start) (f32.div (f32.neg (local.get $base)) (local.get $slope)))))
+      (else
+        (if (f32.lt (local.get $slope) (f32.const 0))
+          (then (local.set $end (f32.min (local.get $end) (f32.div (f32.neg (local.get $base)) (local.get $slope)))))
+          (else (if (f32.lt (local.get $base) (f32.const 0)) (then (local.set $end (f32.const 0))))))))
+    local.get $start local.get $end)
+
+  ;; Clip to the apparent bounds of the two galaxies, before dividing by W.
+  (func $galaxy_span (param $u f32) (param $v f32) (param $w f32)
+    (param $ru f32) (param $rv f32) (param $rw f32) (result i32 i32)
+    (local $start f32) (local $end f32)
+    f32.const 0 f32.const 640
+    (f32.add (local.get $u) (f32.mul (local.get $w) (f32.const 0.41)))
+    (f32.add (local.get $ru) (f32.mul (local.get $rw) (f32.const 0.41)))
+    call $galaxy_clip
+    (f32.sub (f32.mul (local.get $w) (f32.const 0.41)) (local.get $u))
+    (f32.sub (f32.mul (local.get $rw) (f32.const 0.41)) (local.get $ru))
+    call $galaxy_clip
+    (f32.add (local.get $v) (f32.mul (local.get $w) (f32.const 0.19)))
+    (f32.add (local.get $rv) (f32.mul (local.get $rw) (f32.const 0.19)))
+    call $galaxy_clip
+    (f32.sub (f32.mul (local.get $w) (f32.const 0.28)) (local.get $v))
+    (f32.sub (f32.mul (local.get $rw) (f32.const 0.28)) (local.get $rv))
+    call $galaxy_clip
+    local.set $end local.set $start
+    (i32.trunc_f32_s (f32.min (local.get $start) (f32.const 640)))
+    (i32.trunc_f32_s (f32.ceil (f32.max (local.get $end) (f32.const 0)))))
+
+  ;; Pixel rays in the local galaxy basis. Step one column at a time.
+  (func $galaxy (export "galaxy") (param $time i32)
+    (local $fu f32) (local $fv f32) (local $fw f32) (local $ru f32) (local $rv f32) (local $rw f32)
+    (local $du f32) (local $dv f32) (local $dw f32) (local $u f32) (local $v f32) (local $w f32)
+    (local $row i32) (local $col i32) (local $end i32) (local $column f32) (local $x f32) (local $y f32) (local $p i32) (local $base f32) (local $phase f32)
+    (call $galaxy_axes (i32.const 20000))
+    local.set $fw local.set $fv local.set $fu
+    (if (f32.lt (local.get $fw) (f32.const 0.19)) (then (return)))
+    (call $galaxy_axes (i32.const 20024))
+    local.set $rw local.set $rv local.set $ru
+    (call $galaxy_axes (i32.const 20048))
+    local.set $dw local.set $dv local.set $du
+    (local.set $phase (f32.abs (f32.sub (f32.const 1)
+          (f32.mul (f32.convert_i32_s (i32.and (local.get $time) (i32.const 255))) (f32.const 0.0078125)))))
+    (loop $rows
+      (local.set $base (f32.convert_i32_s (i32.sub (local.get $row) (i32.const 158))))
+      (local.set $u (f32.add (f32.mul (f32.const 320) (f32.sub (local.get $fu) (local.get $ru))) (f32.mul (local.get $du) (local.get $base))))
+      (local.set $v (f32.add (f32.mul (f32.const 320) (f32.sub (local.get $fv) (local.get $rv))) (f32.mul (local.get $dv) (local.get $base))))
+      (local.set $w (f32.add (f32.mul (f32.const 320) (f32.sub (local.get $fw) (local.get $rw))) (f32.mul (local.get $dw) (local.get $base))))
+      (call $galaxy_span (local.get $u) (local.get $v) (local.get $w)
+        (local.get $ru) (local.get $rv) (local.get $rw))
+      local.set $end local.set $col
+      (if (i32.lt_s (local.get $col) (local.get $end))
+        (then
+          (local.set $p (i32.add (i32.const 65536)
+              (i32.add (i32.mul (local.get $row) (i32.const 2560)) (i32.mul (local.get $col) (i32.const 4)))))
+          (local.set $column (f32.convert_i32_s (local.get $col)))
+          (local.set $u (f32.add (local.get $u) (f32.mul (local.get $ru) (local.get $column))))
+          (local.set $v (f32.add (local.get $v) (f32.mul (local.get $rv) (local.get $column))))
+          (local.set $w (f32.add (local.get $w) (f32.mul (local.get $rw) (local.get $column))))
+          (loop $cols
+            (local.set $x (f32.div (f32.mul (local.get $u) (f32.const 3.2)) (local.get $w)))
+            (local.set $y (f32.div (f32.mul (local.get $v) (f32.const 7)) (local.get $w)))
+            (call $galaxy_disk (local.get $p) (local.get $x) (local.get $y) (local.get $phase))
+            (if (f32.gt (local.get $y) (f32.const 1))
+              (then
+                (call $galaxy_disk (local.get $p)
+                  (f32.mul (f32.sub (local.get $y) (f32.const 1.47)) (f32.const 2.9))
+                  (f32.mul (f32.sub (local.get $x) (f32.const 0.48)) (f32.const 6.7))
+                  (local.get $phase))))
+            (local.set $u (f32.add (local.get $u) (local.get $ru)))
+            (local.set $v (f32.add (local.get $v) (local.get $rv)))
+            (local.set $w (f32.add (local.get $w) (local.get $rw)))
+            (local.set $p (i32.add (local.get $p) (i32.const 4)))
+            (br_if $cols (i32.lt_s (local.tee $col (i32.add (local.get $col) (i32.const 1))) (local.get $end))))))
+      (br_if $rows (i32.lt_s (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 360))))))

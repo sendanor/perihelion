@@ -1,0 +1,228 @@
+(module
+  ;; The host supplies an opaque 640 x 360 RGBA8 scene at byte 65536.
+  ;; The transit touches only those pixels. It has no history or private heap.
+  (memory (export "memory") 48 48)
+
+  ;; Keep malformed view input out of the signed coordinate arithmetic.
+  (func $sky_limit (param $v i32) (param $cap i32) (result i32)
+    (select (local.get $v) (local.get $cap) (i32.lt_s (local.get $v) (local.get $cap))))
+
+  ;; A repeatable 8-bit hash for texture coordinates. Never advances the world seed.
+  (func $sky_noise (param $u i32) (result i32)
+    (local.set $u (i32.mul (local.get $u) (i32.const 0x7feb352d)))
+    (i32.shr_u
+      (i32.mul (i32.xor (local.get $u) (i32.shr_u (local.get $u) (i32.const 15))) (i32.const 0x846ca68b))
+      (i32.const 24)))
+
+  ;; Periodic, linearly interpolated value noise. Each cell has 256 subdivisions.
+  (func $sky_wave (param $u i32) (param $mask i32) (result i32)
+    (local $f i32) (local $h i32) (local $a i32) (local $b i32)
+    (local.set $f (i32.and (local.get $u) (i32.const 255)))
+    (local.set $h (i32.shr_u (local.get $u) (i32.const 8)))
+    (local.set $a (call $sky_noise (i32.and (local.get $h) (local.get $mask))))
+    (local.set $b (call $sky_noise (i32.and (i32.add (local.get $h) (i32.const 1)) (local.get $mask))))
+    (i32.add (local.get $a)
+      (i32.shr_s (i32.mul (i32.sub (local.get $b) (local.get $a)) (local.get $f)) (i32.const 8))))
+
+  ;; Approximate polar angle. Follow four sides of a diamond to close the seam.
+  (func $sky_angle (param $x f32) (param $y f32) (result i32)
+    (local $a i32)
+    (local.set $a
+      (i32.trunc_f32_s
+        (f32.div (f32.mul (f32.abs (local.get $x)) (f32.const 65536))
+          (f32.add (f32.abs (local.get $x)) (f32.abs (local.get $y))))))
+    (if (f32.lt (local.get $y) (f32.const 0))
+      (then (local.set $a (i32.sub (i32.const 131072) (local.get $a)))))
+    (select (i32.sub (i32.const 262144) (local.get $a)) (local.get $a)
+      (f32.lt (local.get $x) (f32.const 0))))
+
+  ;; Superimpose turbulent loops and narrow rays moving at three different speeds.
+  ;; Radial shear bends fine strands as they travel away from the photosphere.
+  (func $sky_corona (param $angle i32) (param $r f32) (param $time i32) (result f32)
+    (local $broad i32) (local $thin i32) (local $fine i32) (local $density f32)
+    (local.set $broad (call $sky_wave
+        (i32.add (i32.shr_u (local.get $angle) (i32.const 6)) (local.get $time)) (i32.const 15)))
+    (local.set $thin (call $sky_wave
+        (i32.sub (i32.shr_u (local.get $angle) (i32.const 3)) (i32.mul (local.get $time) (i32.const 3))) (i32.const 127)))
+    (local.set $fine (call $sky_wave
+        (i32.add (i32.shr_u (local.get $angle) (i32.const 1))
+          (i32.add (i32.mul (local.get $time) (i32.const 3))
+            (i32.trunc_f32_s (f32.mul (local.get $r) (f32.const 11))))) (i32.const 511)))
+    (local.set $density
+      (f32.convert_i32_s (i32.add
+          (i32.mul (local.get $broad) (local.get $thin))
+          (i32.mul (local.get $fine) (i32.const 112)))))
+    (f32.div (f32.mul (local.get $density) (f32.const 1.8))
+      (f32.add (f32.const 500) (f32.mul (local.get $r) (local.get $r)))))
+
+  ;; Saturating addition in RGBA, white core through gold to a red outer halo.
+  (func $sky_light (param $rgb i32) (param $flux i32) (result i32)
+    (local $r i32) (local $g i32) (local $b i32)
+    (local.set $r (i32.add (i32.and (local.get $rgb) (i32.const 255)) (local.get $flux)))
+    (local.set $g (i32.add (i32.and (i32.shr_u (local.get $rgb) (i32.const 8)) (i32.const 255))
+        (i32.shr_u (i32.mul (local.get $flux) (i32.const 145)) (i32.const 8))))
+    (local.set $b (i32.add (i32.and (i32.shr_u (local.get $rgb) (i32.const 16)) (i32.const 255))
+        (i32.shr_u (local.get $flux) (i32.const 2))))
+    (i32.or (i32.const 0xff000000)
+      (i32.or (call $sky_limit (local.get $r) (i32.const 255))
+        (i32.or (i32.shl (call $sky_limit (local.get $g) (i32.const 255)) (i32.const 8))
+          (i32.shl (call $sky_limit (local.get $b) (i32.const 255)) (i32.const 16))))))
+
+  ;; Compress the long orbit into a flyby. Near conjunction the apparent
+  ;; separation changes slowly so the glint is visible even at cruise speed.
+  (func $sky_offset (export "sky_offset") (param $progress i32) (result f32)
+    (test (args 5000) (expect 0))
+    (local $u f32)
+    (local.set $u (f32.div (f32.convert_i32_s (i32.sub (i32.const 5000) (local.get $progress))) (f32.const 1000)))
+    (f32.mul (local.get $u)
+      (f32.add (f32.const 15) (f32.mul (f32.const 4) (f32.mul (local.get $u) (local.get $u))))))
+
+  ;; Render the luminous disk and corona. The outer falloff reaches zero
+  ;; exactly at the bounding radius so no rectangular edges are visible.
+  (func $sky_star (param $x f32) (param $y f32) (param $d2 f32) (param $time i32) (result f32)
+    (local $r f32) (local $glow f32)
+    (if (f32.lt (local.get $d2) (f32.const 1681))
+      (then
+        (return (f32.sub (f32.const 1175)
+            (f32.add (f32.mul (local.get $d2) (f32.const 0.31))
+              (f32.convert_i32_s (call $sky_wave
+                  (i32.add (local.get $time)
+                    (i32.trunc_f32_s (f32.add (f32.mul (local.get $x) (f32.const 53)) (f32.mul (local.get $y) (f32.const 4153)))))
+                  (i32.const 1023))))))))
+    (local.set $r (f32.sub (f32.sqrt (local.get $d2)) (f32.const 41)))
+    (local.set $glow
+      (f32.add
+        (f32.div (f32.const 1150) (f32.add (f32.const 1.5) (local.get $r)))
+        (call $sky_corona (call $sky_angle (local.get $x) (local.get $y)) (local.get $r) (local.get $time))))
+    (f32.mul (local.get $glow) (f32.sub (f32.const 1) (f32.mul (local.get $r) (f32.const 0.00625)))))
+
+  ;; Preserve a cool night side during totality. Multiply the red and blue
+  ;; lanes together, using the unused byte between them to hold the carry.
+  (func $sky_dim (param $rgb i32) (param $gain i32) (result i32)
+    (i32.or (i32.const 0xff000000)
+      (i32.or
+        (i32.and (i32.const 0xff00ff)
+          (i32.shr_u (i32.mul (i32.and (local.get $rgb) (i32.const 0xff00ff)) (local.get $gain)) (i32.const 8)))
+        (i32.and (i32.const 0xff00)
+          (i32.shr_u (i32.mul (i32.and (local.get $rgb) (i32.const 0xff00)) (local.get $gain)) (i32.const 8))))))
+
+  ;; The near moon cuts out the photosphere. A thin illuminated rim brightens
+  ;; where the surface normal points toward the receding sun.
+  (func $sky_moon (param $d2 f32) (param $sun2 f32) (param $deviation f32) (param $x f32) (param $y f32) (result i32)
+    (local $edge f32) (local $incident f32) (local $rim f32) (local $albedo i32) (local $base i32) (local $shine f32)
+    (local.set $edge (f32.sub (f32.const 44) (f32.sqrt (local.get $d2))))
+    (local.set $incident (f32.max (f32.const 0)
+        (f32.min (f32.const 1)
+          (f32.div (f32.sub (f32.add (local.get $deviation) (local.get $d2)) (local.get $sun2))
+            (f32.add (f32.const 1) (f32.mul (f32.const 88) (f32.sqrt (local.get $deviation))))))))
+    (local.set $rim (f32.div
+        (f32.add (f32.const 38) (f32.mul (f32.const 300) (local.get $incident)))
+        (f32.add (f32.const 1) (f32.mul (local.get $edge) (local.get $edge)))))
+    ;; At quadrature low-angle light picks out rock on the terminator.
+    ;; At totality the dark side stays silhouetted against the corona.
+    (local.set $albedo (call $sky_wave
+        (i32.trunc_f32_s (f32.add (f32.mul (local.get $x) (f32.const 35))
+            (f32.mul (local.get $y) (f32.const 841)))) (i32.const 1023)))
+    (local.set $shine (f32.div (f32.mul (local.get $incident)
+          (f32.min (local.get $deviation) (f32.const 10000)))
+        (f32.mul (f32.const 10000) (f32.add (f32.const 12) (local.get $edge)))))
+    (local.set $base (i32.trunc_f32_s
+        (f32.mul (local.get $shine) (f32.convert_i32_s (i32.add (local.get $albedo) (i32.const 180))))))
+    (call $sky_light (i32.add (i32.const 0xff170906) (i32.mul (local.get $base) (i32.const 0x030102)))
+      (i32.trunc_f32_s (local.get $rim))))
+
+  ;; The final exposed point of the solar limb forms a diamond ring.
+  ;; The highlight is an optical effect, applied after both disks.
+  (func $sky_glint (param $x f32) (param $y f32) (param $strength f32) (result i32)
+    (local $radius f32) (local $light f32)
+    (local.set $radius (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+    (local.set $light
+      (f32.add
+        (f32.div (f32.const 40500) (f32.add (f32.const 37) (local.get $radius)))
+        (f32.div (f32.const 670)
+          (f32.add (f32.const 1)
+            (f32.add (f32.mul (local.get $radius) (f32.const 0.0007))
+              (f32.mul (local.get $y) (local.get $y)))))))
+    (i32.trunc_f32_s (f32.mul (local.get $light) (local.get $strength))))
+
+  ;; Brief blue scintillation as new background stars become visible.
+  (func $sky_stars (param $time i32) (param $gain i32)
+    (local $i i32) (local $x i32) (local $y i32) (local $address i32) (local $f i32)
+    (loop $stars
+      (local.set $x (i32.rem_u (i32.mul (local.get $i) (i32.const 193)) (i32.const 630)))
+      (local.set $y (i32.add (i32.const 55) (call $sky_noise (local.get $i))))
+      (local.set $f (i32.and (i32.add (local.get $time) (i32.mul (local.get $i) (i32.const 37))) (i32.const 127)))
+      (if (i32.gt_s (local.get $f) (i32.const 63))
+        (then (local.set $f (i32.sub (i32.const 127) (local.get $f)))))
+      (local.set $address
+        (i32.add (i32.const 65556)
+          (i32.add (i32.mul (local.get $y) (i32.const 2560)) (i32.mul (local.get $x) (i32.const 4)))))
+      (if (i32.and
+          (i32.or (i32.gt_s (local.get $y) (i32.const 277)) (i32.gt_s (local.get $x) (i32.const 578)))
+          (i32.lt_u (i32.load8_u (local.get $address)) (i32.const 18)))
+        (then
+          (local.set $f
+            (i32.shr_u (i32.mul (i32.add (local.get $f) (i32.const 5))
+                (i32.sub (i32.const 256) (local.get $gain))) (i32.const 6)))
+          (i32.store (local.get $address) (i32.add (i32.const 0xff100400)
+              (i32.mul (local.get $f) (i32.const 0x010101))))))
+      (br_if $stars (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 260)))))
+
+  ;; progress 0..10000, time in visual ticks at 60 Hz, tilt -100..100.
+  ;; Tilt changes the sight line without changing the course of the ship.
+  (func $sky (export "sky") (param $progress i32) (param $time i32) (param $tilt i32)
+    (local $sx f32) (local $sy f32) (local $ox f32) (local $oy f32)
+    (local $x f32) (local $y f32) (local $my f32) (local $mx f32)
+    (local $deviation f32) (local $moon2 f32) (local $sun2 f32)
+    (local $gain i32) (local $p i32) (local $rgb i32) (local $flux f32)
+    (local $row i32) (local $col i32)
+    (local $gap f32) (local $strength f32) (local $gx f32) (local $gy f32)
+    (local.set $progress (call $sky_limit (local.get $progress) (i32.const 10000)))
+    (local.set $ox (call $sky_offset (local.get $progress)))
+    (local.set $oy (f32.sub (f32.mul (f32.convert_i32_s (local.get $tilt)) (f32.const 0.45))
+        (f32.mul (local.get $ox) (f32.const 0.1))))
+    (local.set $sx (f32.sub (f32.const 140) (f32.mul (f32.convert_i32_s (local.get $progress)) (f32.const 0.003))))
+    (local.set $sy (f32.sub (f32.const 110) (f32.mul (f32.convert_i32_s (local.get $tilt)) (f32.const 0.15))))
+    (local.set $deviation (f32.add (f32.mul (local.get $ox) (local.get $ox)) (f32.mul (local.get $oy) (local.get $oy))))
+    (local.set $gain (i32.trunc_f32_s
+        (f32.min (f32.const 256) (f32.add (f32.const 67) (f32.mul (f32.const 2.23) (f32.sqrt (local.get $deviation)))))))
+    (local.set $gap (f32.sqrt (local.get $deviation)))
+    (if (i32.and (f32.gt (local.get $gap) (f32.const 0)) (f32.lt (local.get $gap) (f32.const 24)))
+      (then
+        (local.set $strength
+          (f32.min (f32.const 1)
+            (f32.min (f32.mul (local.get $gap) (f32.const 0.32))
+              (f32.mul (f32.sub (f32.const 24) (local.get $gap)) (f32.const 0.05)))))
+        (local.set $gx (f32.mul (f32.const -42) (f32.div (local.get $ox) (local.get $gap))))
+        (local.set $gy (f32.mul (f32.const -42) (f32.div (local.get $oy) (local.get $gap))))))
+    (local.set $p (i32.const 65536))
+    (loop $rows
+      (local.set $y (f32.sub (f32.convert_i32_s (local.get $row)) (local.get $sy)))
+      (local.set $my (f32.sub (local.get $y) (local.get $oy)))
+      (local.set $col (i32.const 0))
+      (loop $cols
+        (local.set $x (f32.sub (f32.convert_i32_s (local.get $col)) (local.get $sx)))
+        (local.set $mx (f32.sub (local.get $x) (local.get $ox)))
+        (local.set $sun2 (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+        (local.set $moon2 (f32.add (f32.mul (local.get $mx) (local.get $mx)) (f32.mul (local.get $my) (local.get $my))))
+        (if (f32.lt (local.get $moon2) (f32.const 1936))
+          (then (local.set $rgb (call $sky_moon (local.get $moon2) (local.get $sun2) (local.get $deviation) (local.get $mx) (local.get $my))))
+          (else
+            (local.set $rgb (call $sky_dim (i32.load (local.get $p)) (local.get $gain)))
+            (if (f32.lt (local.get $sun2) (f32.const 40401))
+              (then
+                (local.set $flux (call $sky_star (local.get $x) (local.get $y) (local.get $sun2) (local.get $time)))
+                (local.set $rgb (call $sky_light (local.get $rgb) (i32.trunc_f32_s (local.get $flux))))))))
+        (if (i32.and (f32.gt (local.get $strength) (f32.const 0))
+            (f32.lt (f32.abs (f32.sub (local.get $y) (local.get $gy))) (f32.const 120)))
+          (then
+            (local.set $rgb
+              (call $sky_light (local.get $rgb)
+                (call $sky_glint (f32.sub (local.get $x) (local.get $gx))
+                  (f32.sub (local.get $y) (local.get $gy)) (local.get $strength))))))
+        (i32.store (local.get $p) (local.get $rgb))
+        (local.set $p (i32.add (local.get $p) (i32.const 4)))
+        (br_if $cols (i32.lt_s (local.tee $col (i32.add (local.get $col) (i32.const 1))) (i32.const 640))))
+      (br_if $rows (i32.lt_s (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 360))))
+    (if (i32.lt_s (local.get $gain) (i32.const 256))
+      (then (call $sky_stars (local.get $time) (local.get $gain))))))

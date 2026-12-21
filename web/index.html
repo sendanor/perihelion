@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030619">
+  <title>Sunwake · Echoes of the Ring</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; height: 100vh; height: 100dvh; display: grid; place-items: center;
+           background: #030619; color: #ffe4c2; font: 1rem monospace; }
+    canvas { width: min(100vw, 177.7778vh); width: min(100vw, 177.7778dvh);
+             image-rendering: pixelated; touch-action: none; user-select: none; }
+    #status { position: absolute; text-align: center; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <canvas width="640" height="360" aria-label="Sunwake. Use arrow keys to navigate, Enter to select and Escape to pause."></canvas>
+  <div id="status" role="status">Loading Sunwake…</div>
+  <input type="file" hidden>
+  <script type="module" src="./host.js"></script>
+</body>
+</html>

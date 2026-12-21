@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "npm run build && node scripts/serve.mjs",
-    "test": "node scripts/build.mjs --test && node tests/sim.mjs && node tests/replay.mjs && node tests/sky.mjs && node tests/planet.mjs && node tests/galaxy.mjs && node tests/music.mjs && node tests/ui.mjs"
+    "test": "node scripts/build.mjs --test && node tests/sim.mjs && node tests/replay.mjs && node tests/sky.mjs && node tests/camera.mjs && node tests/planet.mjs && node tests/galaxy.mjs && node tests/music.mjs && node tests/ui.mjs"
   },
   "engines": { "node": ">=22" }
 }

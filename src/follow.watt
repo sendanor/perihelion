@@ -1,0 +1,194 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param x Axial corridor position in metres. Only the centre strip
+  ;; |Y| <= 45 m is clear of every traffic lane (nearest centre 101 m).
+  ;; @param z Negative above the stations. Clear the largest ring at
+  ;; -350 m or keep 8 m off either mouth, except in its narrow bore.
+  ;; @returns {i32} A conservative corridor for speeds <=210 m/s. The
+  ;; 3.5 m maximum tick lies inside the guard margin at every corner.
+  (func $follow_clear (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (if (f64.le (local.get $z) (f64.const -350)) (then (return (i32.const 1))))
+    (if (f64.gt (f64.abs (local.get $y)) (f64.const 45)) (then (return (i32.const 0))))
+    (if (f64.le (f64.abs (f64.sub (local.get $x) (f64.const 2800))) (f64.const 2792)) (then (return (i32.const 1))))
+    (i32.and (f64.le (f64.abs (f64.sub (local.get $x) (f64.const 2800))) (f64.const 2930))
+      (f64.le (call $sim_norm (local.get $y) (local.get $z)) (f64.const 20))))
+
+  ;; @returns {i32} One within a metre of the observation track. Settle
+  ;; transverse drift before flying parallel to the passage.
+  (func $follow_above (param $y f64) (param $z f64) (result i32)
+    (f64.le (call $sim_norm (local.get $y) (f64.add (local.get $z) (f64.const 360))) (f64.const 1)))
+
+  ;; @param target Current ship X in metres.
+  ;; @param rate Signed passage speed in m/s. Trail it by four seconds.
+  ;; @returns {f64} Formation point in corridor metres.
+  (func $follow_trail (param $target f64) (param $rate f64) (result f64)
+    (f64.sub (local.get $target) (f64.mul (local.get $rate) (f64.const 4))))
+
+  ;; @param d Metres to close in the selected frame.
+  ;; @param a Available thrust acceleration in m/s².
+  ;; @returns {f64} Closing speed in m/s. Keep 1.5% braking margin and
+  ;; coast at 74 m/s to cool and recharge before the matching burn.
+  (func $follow_approach (param $d f64) (param $a f64) (result f64)
+    (f64.min (f64.const 74) (f64.min (local.get $d)
+      (f64.sqrt (f64.mul (f64.const 1.97) (f64.mul (local.get $a) (local.get $d)))))))
+
+  ;; @param gap Signed X displacement to the formation point, in metres.
+  ;; @param rate Passage velocity in m/s. Add it to the closing velocity
+  ;; so the control law brakes in the target frame, including on overtakes.
+  ;; @returns Three desired velocity components in corridor m/s. First
+  ;; clear the station mouth diagonally, then intercept along the high track.
+  (func $follow_velocity (param $x f64) (param $y f64) (param $z f64)
+    (param $gap f64) (param $rate f64) (param $a f64) (param $vy f64) (param $vz f64) (result f64 f64 f64)
+    (local $d f64) (local $k f64)
+    (if (call $follow_above (local.get $y) (local.get $z)) (then
+      (if (f64.ne (call $sim_norm (local.get $vy) (local.get $vz)) (f64.const 0))
+        (then (return (f64.const 0) (f64.const 0) (f64.const 0))))
+      (if (f64.gt (f64.abs (local.get $gap)) (f64.const 1)) (then
+        (local.set $rate (f64.add (local.get $rate)
+          (f64.copysign (call $follow_approach (f64.abs (local.get $gap)) (local.get $a)) (local.get $gap))))))
+      (return (local.get $rate) (f64.const 0) (f64.const 0))))
+    (local.set $x (f64.sub (f64.min (f64.const 5435) (f64.max (f64.const 165) (local.get $x))) (local.get $x)))
+    (local.set $z (f64.sub (f64.const -360) (local.get $z)))
+    (local.set $d (call $sim_length (local.get $x) (local.get $y) (local.get $z)))
+    (local.set $k (f64.div (call $follow_approach (local.get $d) (local.get $a)) (local.get $d)))
+    (f64.mul (local.get $k) (local.get $x))
+    (f64.mul (local.get $k) (f64.neg (local.get $y)))
+    (f64.mul (local.get $k) (local.get $z)))
+
+  ;; @returns {i32} Exact velocity match in the one metre capture bands.
+  ;; No maintenance pulses, even with the drive still engaged.
+  (func $follow_joined (param $gap f64) (param $y f64) (param $z f64)
+    (param $relative f64) (param $vy f64) (param $vz f64) (result i32)
+    (i32.and (i32.and (call $follow_above (local.get $y) (local.get $z)) (f64.le (f64.abs (local.get $gap)) (f64.const 1)))
+      (f64.eq (call $sim_length (local.get $relative) (local.get $vy) (local.get $vz)) (f64.const 0))))
+
+  ;; @param id A saved passage ID. A new ship reusing a lane is never the target.
+  ;; @returns {i32} One while this passage is still present at tick t.
+  (func $follow_live (param $id i32) (param $t i32) (result i32)
+    (i32.eq (local.get $id) (call $passage_id (i32.and (local.get $id) (i32.const 7)) (local.get $t))))
+
+  ;; @returns {i32} HUD status from the current shared tick, without advancing.
+  (func $follow_matched (export "follow_matched") (result i32)
+    (test $no_ship_at_boot (args) (expect 0))
+    (local $t i32) (local $id i32) (local $rate f64)
+    (local.set $id (call $lock_id))
+    (local.set $t (i32.load (i32.const 0)))
+    (if (i32.eqz (call $follow_live (local.get $id) (local.get $t))) (then (return (i32.const 0))))
+    (local.set $rate (call $passage_state (local.get $id) (local.get $t) (i32.const 3)))
+    (call $follow_joined
+      (f64.sub (call $follow_trail (call $passage_state (local.get $id) (local.get $t) (i32.const 0)) (local.get $rate))
+        (f64.load (global.get $sim_x)))
+      (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
+      (f64.sub (local.get $rate) (f64.load (global.get $sim_vx)))
+      (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz))))
+
+  ;; @param id Single passage to intercept. Forecast the actual controller
+  ;; and actuator at 60 Hz with local scalars only. Each fractional burn
+  ;; consumes a unit. Demand 120 ticks of formation before loss of contact.
+  ;; @returns {i32} Zero for unsafe or unreachable, one for a viable approach.
+  (func $follow_ready (export "follow_ready") (param $id i32) (result i32)
+    (test $station_is_not_a_ship (args 1) (expect 0))
+    (test $no_passage (args 0) (expect 0))
+    (local $t i32) (local $fuel i32) (local $heat i32) (local $power i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $vx f64) (local $vy f64) (local $vz f64)
+    (local $dx f64) (local $dy f64) (local $dz f64) (local $a f64) (local $length f64) (local $scale f64)
+    (local $target f64) (local $rate f64) (local $gap f64)
+    (local.set $t (i32.load (i32.const 0)))
+    (if (i32.eqz (i32.and (call $course_switchable) (call $follow_live (local.get $id) (local.get $t))))
+      (then (return (i32.const 0))))
+    (if (f64.gt (call $speed) (f64.const 210)) (then (return (i32.const 0))))
+    (local.set $a (call $sim_acceleration))
+    (local.set $fuel (i32.load (global.get $sim_fuel)))
+    (local.set $heat (i32.load (global.get $sim_heat)))
+    (local.set $power (i32.load (global.get $sim_power)))
+    (local.set $x (f64.load (global.get $sim_x)))
+    (local.set $y (f64.load (global.get $sim_y)))
+    (local.set $z (f64.load (global.get $sim_z)))
+    (local.set $vx (f64.load (global.get $sim_vx)))
+    (local.set $vy (f64.load (global.get $sim_vy)))
+    (local.set $vz (f64.load (global.get $sim_vz)))
+    (local.set $rate (call $passage_state (local.get $id) (local.get $t) (i32.const 3)))
+    (local.set $target (call $follow_trail (call $passage_state (local.get $id) (local.get $t) (i32.const 0)) (local.get $rate)))
+    (loop $predict
+      (if (i32.or (i32.gt_u (local.get $t) (i32.const 0xfffffe88))
+          (i32.eqz (call $follow_live (local.get $id) (i32.add (local.get $t) (i32.const 120)))))
+        (then (return (i32.const 0))))
+      (if (i32.eqz (call $follow_clear (local.get $x) (local.get $y) (local.get $z))) (then (return (i32.const 0))))
+      (local.set $gap (f64.sub (local.get $target) (local.get $x)))
+      (if (call $follow_joined (local.get $gap) (local.get $y) (local.get $z)
+          (f64.sub (local.get $rate) (local.get $vx)) (local.get $vy) (local.get $vz))
+        (then (return (i32.const 1))))
+      (if (i32.eqz (local.get $fuel)) (then (return (i32.const 0))))
+      (call $follow_velocity (local.get $x) (local.get $y) (local.get $z) (local.get $gap) (local.get $rate) (local.get $a) (local.get $vy) (local.get $vz))
+      local.set $dz local.set $dy local.set $dx
+      (local.set $dx (f64.sub (local.get $dx) (local.get $vx)))
+      (local.set $dy (f64.sub (local.get $dy) (local.get $vy)))
+      (local.set $dz (f64.sub (local.get $dz) (local.get $vz)))
+      (local.set $length (call $sim_length (local.get $dx) (local.get $dy) (local.get $dz)))
+      (local.set $heat (select (i32.sub (local.get $heat) (i32.const 3)) (i32.const 0) (i32.ge_u (local.get $heat) (i32.const 3))))
+      (local.set $power (select (i32.add (local.get $power) (i32.const 2)) (i32.const 10000) (i32.le_u (local.get $power) (i32.const 9998))))
+      (local.set $scale (f64.const 0))
+      (if (i32.and (f64.gt (local.get $length) (f64.const 0))
+          (i32.and (i32.le_u (local.get $heat) (i32.const 9995)) (i32.ge_u (local.get $power) (i32.const 4)))) (then
+        (local.set $scale (f64.min (f64.const 1) (f64.div (local.get $a) (f64.mul (local.get $length) (f64.const 60)))))
+        (local.set $fuel (i32.sub (local.get $fuel) (i32.const 1)))
+        (local.set $heat (i32.add (local.get $heat) (i32.const 5)))
+        (local.set $power (i32.sub (local.get $power) (i32.const 4)))))
+      (local.set $x (call $sim_advance (local.get $x) (local.get $vx)
+        (local.tee $vx (f64.add (local.get $vx) (f64.mul (local.get $dx) (local.get $scale))))))
+      (local.set $y (call $sim_advance (local.get $y) (local.get $vy)
+        (local.tee $vy (f64.add (local.get $vy) (f64.mul (local.get $dy) (local.get $scale))))))
+      (local.set $z (call $sim_advance (local.get $z) (local.get $vz)
+        (local.tee $vz (f64.add (local.get $vz) (f64.mul (local.get $dz) (local.get $scale))))))
+      (local.set $target (f64.add (local.get $target) (f64.div (local.get $rate) (f64.const 60))))
+      (local.set $t (i32.add (local.get $t) (i32.const 1)))
+      (br $predict))
+    unreachable)
+
+  ;; Convert nonzero direction to guide degrees. Retain the current angle
+  ;; for an indeterminate bearing instead of feeding 0/0 into steering.
+  (func $follow_bearing (param $u f64) (param $v f64) (param $angle i32) (result i32)
+    (if (f64.eq (call $sim_norm (local.get $u) (local.get $v)) (f64.const 0)) (then (return (i32.load (local.get $angle)))))
+    (i32.shr_s (i32.add (call $steer_bearing (local.get $u) (local.get $v)) (i32.const 512)) (i32.const 10)))
+
+  ;; Point the cockpit at the ship itself. The vectoring drive independently
+  ;; aims at the offset formation point. View changes never alter momentum.
+  (func $follow_look (param $id i32) (param $t i32) (param $x f64)
+    (local $y f64) (local $z f64)
+    (local.set $y (f64.sub (call $passage_state (local.get $id) (local.get $t) (i32.const 1)) (f64.load (global.get $sim_y))))
+    (local.set $z (f64.sub (call $passage_state (local.get $id) (local.get $t) (i32.const 2)) (f64.load (global.get $sim_z))))
+    (call $steer_guide (global.get $sim_angle) (global.get $steer_yaw)
+      (call $follow_bearing (local.get $x) (local.get $y) (global.get $sim_angle)))
+    (call $steer_guide (global.get $sim_pitch) (global.get $steer_pitch)
+      (call $follow_bearing (call $sim_norm (local.get $x) (local.get $y)) (local.get $z) (global.get $sim_pitch)))
+    (call $steer_guide (global.get $sim_roll) (global.get $steer_roll) (i32.const 0)))
+
+  ;; Called after the tick advances, before the player's trapezoidal drift.
+  ;; Sample the target at the old tick to avoid a 1.25 m phase lead.
+  (func $follow_drive
+    (local $id i32) (local $t i32) (local $rate f64) (local $x f64)
+    (local $vx f64) (local $vy f64) (local $vz f64)
+    (local.set $id (call $lock_id))
+    (local.set $t (i32.sub (i32.load (i32.const 0)) (i32.const 1)))
+    (if (i32.or (i32.or (f64.gt (call $speed) (f64.const 210)) (i32.eqz (call $follow_live (local.get $id) (local.get $t))))
+        (i32.eqz (call $follow_clear (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z)))))
+      (then (i32.store (global.get $sim_mode) (i32.const 0)) return))
+    (local.set $x (f64.sub (call $passage_state (local.get $id) (local.get $t) (i32.const 0)) (f64.load (global.get $sim_x))))
+    (local.set $rate (call $passage_state (local.get $id) (local.get $t) (i32.const 3)))
+    (call $follow_look (local.get $id) (local.get $t) (local.get $x))
+    (call $follow_velocity (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
+      (call $follow_trail (local.get $x) (local.get $rate)) (local.get $rate) (call $sim_acceleration)
+      (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz)))
+    local.set $vz local.set $vy local.set $vx
+    (if (i32.eqz (i32.load (global.get $sim_fuel))) (then
+      (if (i32.eqz (call $follow_joined (call $follow_trail (local.get $x) (local.get $rate))
+          (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
+          (f64.sub (local.get $rate) (f64.load (global.get $sim_vx)))
+          (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz))))
+        (then (i32.store (global.get $sim_mode) (i32.const 0)))) return))
+    (call $sim_drive (f64.sub (local.get $vx) (f64.load (global.get $sim_vx)))
+      (f64.sub (local.get $vy) (f64.load (global.get $sim_vy)))
+      (f64.sub (local.get $vz) (f64.load (global.get $sim_vz)))))
+)

@@ -25,7 +25,8 @@ The [public game](https://sunwake.quest/) is on [v34](docs/verification.md#sites
 The following guide describes the develop branch. Mayday and the revised
 flight controls are in the v35 candidate. Station collisions, transaction
 feedback, rotating maps, accelerated descent and the orbital view are in
-[the next development build](docs/verification.md#development-build-2ab4ea4e6ba69383).
+[build 2ab4ea4e6ba69383](docs/verification.md#development-build-2ab4ea4e6ba69383).
+The [current local build](docs/verification.md#development-build-1f0e9e47314cd8b9) also lets you plan a second landing from the orbit you actually reached.
 
 ## Free flight
 
@@ -295,7 +296,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes sixteen WATT coverage minimums and checks that adding an
+`npm test` includes eighteen WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -573,8 +574,22 @@ a lift, select **Build lift** separately.
    Choose **Manual re-entry** to keep your current orbit, clock and reserve.
    Coast until the beacon comes within reach, then choose **Autopilot** or
    **Switch site**. If guidance refuses the route, keep coasting and retry.
-   **Survey sites** currently ends the sortie. Starting from that map gives
-   the lander a fresh orbit and reserve.
+   Press **Time** again after a rejected route to resume a safe coast.
+7. For a guided return, open **Survey sites → Plan passes** in orbit.
+   The cyan track shows where you will fly. Gold marks the planned burn.
+   Check the wait for each beacon and choose **Coast / Auto** or **Cape / Auto**.
+   The lander files for clearance and coasts to the chosen approach.
+   Press **T** or tap **Time** up to 32× while waiting. The clock slows
+   to 1× for the radio reply and again when the engines start.
+   **Abort** during the coast holds the current orbit. **End sortie**
+   leaves the lander for the regional survey.
+
+![Return from orbit with both approach windows on a phone](docs/return-pass.png)
+
+On touch screens the distance to the pad stays between the view and time
+controls. An arrow indicates which side of the crop cuts off the marker.
+Use **Wide** to see both brackets. See [return passes](docs/surface.md#plan-a-return-pass)
+for the prediction limits and save behaviour.
 
 ![A working Coast lab, its store and illuminated walkways](docs/inspection.png)
 

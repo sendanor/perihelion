@@ -21,6 +21,27 @@ vertical speed and an orbit whose lowest point clears the atmosphere.
 **Manual re-entry** resumes at the same position, velocity, heat and fuel.
 Landing hints still require quick corrections near the ground.
 
+## Plan a return pass
+
+After lift-off, choose **Survey sites**. Rotate the globe to inspect the
+other hemisphere. **Plan passes** predicts a return to each beacon from
+your current altitude, velocity and reserve. The map is paused. **Back**
+returns to orbit without spending flight time or changing your clearance.
+
+The predictor tries a descent now and at ten-second intervals for up to
+1,000 seconds. Each attempt simulates the intervening physics at 60 Hz.
+The reported wait is the first successful sample. A short window between
+samples can go undetected. If neither site is in reach, fly manually,
+reconsider the approach or end the sortie.
+
+Selecting an automatic approach starts the countdown. **Switch site**
+checks the other beacon and keeps the existing plan if it cannot find
+a safe return. The pilot can take over at any point. At ignition the
+computer checks the landing again. A restored flight keeps the countdown
+and resumes at 1×. The map preview itself is temporary. Older clients
+can reject a save made during the countdown, so finish or cancel the coast
+before moving a save back to an older client.
+
 ## Your first five pieces
 
 This layout takes ten ore and ten seconds of construction time. Plan a pad

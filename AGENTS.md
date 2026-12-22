@@ -1470,7 +1470,7 @@ summarizes the G01 connected career checks.
   charter to store a first-flight rescue. Keep import boundary tests on
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
-  Use four retail, five selected and eight full-coverage parts for this build.
+  Use four retail, five selected and nine full-coverage parts for this build.
   Copy radiopath.watt, impact.watt and salvo.watt into WATTLE alongside the other game imports.
 
 ### Survey selection and the cost of focus
@@ -1485,6 +1485,22 @@ summarizes the G01 connected career checks.
 - Preserve the continuous re-entry comparison in `tests/reentry.mjs`.
   Its two safe burn times are reproducible samples. Calculate new guidance
   from live flight state and never use either test time as a schedule.
+- Keep the post-ascent map (937) distinct from End sortie (1181) and the
+  recovery tug (937 after a failed landing). Opening a chart preserves the
+  exact flight. Preview both sites in scratch space [7159760,7159880).
+  The nested landing trial needs its own backup. The 101 signed XYZ
+  samples at [7339232,7339838) are metres for the paused globe only.
+- Save the remaining 60 Hz coast ticks at v6 lander +172. Zero means no
+  scheduled burn, including all older saves. Only accelerate to 32× during
+  this checked coast. Check radio, danger and ignition after every tick.
+  Recheck the route at ignition and preserve manual authority throughout.
+- Keep the in-world brackets at the true projection. Supply the same
+  metres and screen X to the touch instruments. A crop can hide a label
+  even if a bracket is visible. Run tests/overflight-browser.mjs with
+  no flags, with --touch and with --touch --range after generating
+  the landing fixtures. Compare both sides and Wide on a moving approach.
+- Keep independent 100% gates on the pure journal dates and pass rules.
+  Reject swapped year types and a wrong expectation even with full lines.
 - Clear only the depth rows owned by a view. The camera backup has a
   single slot. Complete restoration before starting another camera pass.
   Compare identical input sequences, saved bytes and rendered frames

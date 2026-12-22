@@ -527,6 +527,43 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 1f0e9e47314cd8b9
+
+Local return-flight build at `9cd384d`. The public release remains
+[version 34](#sites-v34). The landing work is separate from the
+[queued v35 candidate](#candidate-b6705457988df257).
+
+[Return tests](../tests/overflight.mjs) start in a real orbit after lift-off.
+The manual and automatic approaches use the same craft state at
+tick 6,349 with 338.674 m/s in reserve. The independent manual pilot chooses
+the burn time. The computer checks candidate approaches at 600-tick intervals.
+
+| Destination | Coasting ticks | Guided descent ticks | Touchdown clock | Reserve left |
+| --- | ---: | ---: | ---: | ---: |
+| Coast | 34,800 | 4,847 | 45,996 | 109.961 m/s |
+| Cape | 36,000 | 4,695 | 47,044 | 112.231 m/s |
+
+The two methods produce identical saves at each destination. A reduced
+200 m/s reserve permits Coast alone. Asking for Cape retains that Coast plan.
+A refused route stops fast time, then a fresh request can accelerate a safe
+orbit again. Abort during coast holds the actual orbit. The countdown survives
+a cold load and the multiplier returns to one. The local terrain and descent
+tests cover two beacons on one world. Arbitrary sites are still open in MAP02.
+
+Run `node tests/landing.mjs --fixtures`, serve the package and run
+`node tests/overflight-browser.mjs`, then repeat with `--touch` and
+`--touch --range`. The [offline check](../tests/overflight-browser.mjs)
+flies Coast by keyboard and Cape by touch. It inspects the tools on both
+orientations at 320 and 390 CSS pixels on the short side. The range test
+loads Cape at ticks 1 and 36,000 and Coast at 8,100 into a moving cockpit.
+It checks both directions, View, Wide and the return to ordinary controls.
+
+WATT 6604aca and WATTLE produced the same four pieces and linked binary
+(371,285 bytes, SHA-256 `0ce3792d0c49d38979ce70bc7435cd0013e72d6e3a4dc16da1733b3b7c4ccd4e`).
+The WATTLE units passed 100, 105, 74 and 47 tests. Source lint counted
+136 modules, 56 clean, 604 missing documentation findings and 99 missing
+inline-test findings. The source gate prevents new findings.
+
 ## Development build 2ab4ea4e6ba69383
 
 Local package from `1c327e4`, checked separately from the Sites release.
@@ -563,8 +600,8 @@ the offline handover from `b6705457988df257`.
   at the reply on tick 90. Coast and Cape returned to normal on final
   at ticks 2,475 and 3,193 and touched down at ticks 3,368 and 4,157.
   [Re-entry](../tests/reentry.mjs) tested two valid coast intervals of
-  34,800 and 36,000 ticks after ascent. Reopening Survey Sites still
-  resets the sortie. See FL06a in the [roadmap](../PLAN.md).
+  34,800 and 36,000 ticks after ascent. In this earlier build, reopening Survey Sites
+  reset the sortie. See FL06a in the [roadmap](../PLAN.md).
 - [Charts](../tests/globes.mjs) with `--sweep` exercised 361 drag vectors
   on each of two selectable globes in both interface modes. All 2,286
   visible label centres selected their own sites and retained the same
@@ -1208,8 +1245,13 @@ meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
-Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the sixteen units. Exchanging a weapon and a shield also fails at compile time.
+Keep the four fixture thresholds on the tested copies. The isolated
+journal dates reached 5/5 and the pass-rate and chart interpolation
+rules reached 6/6. The test extracts the actual declarations with their
+types and inline cases. Reversed construction and save years fail type
+checking. An incorrect pre-build result fails even with all five lines hit.
+Both native and WATTLE rejected one extra unexecuted statement in each
+of the eighteen units. Exchanging a weapon and a shield also fails at compile time.
 They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant and a body radius distinct from a radio range.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes

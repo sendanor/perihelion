@@ -529,7 +529,13 @@ brought the western gate and the entire 8 × 8 survey inset into view.
 
 ## Development build 6c0c92c189ea8acb
 
-Local flight code at `d830906`. [Passing ships](../src/flyby.watt) use
+Local flight code at `d830906`. The complete `npm test` run passed in an
+isolated directory. Packaging against 1f0e9e47314cd8b9 produced the same
+15 files as the staged distribution. The later camera fixture and rollover
+checks ran against both native and WATTLE builds. Neither changes the
+shipping Wasm or the previous release retained for upgrades.
+
+[Passing ships](../src/flyby.watt) use
 a stable passage ID for each traversal. A ship moving at 75 m/s travels
 1.25 m per tick. The last pose of one ship and first pose of its replacement
 are 17,398.75 m apart. The first ID expires at that transition. A cold

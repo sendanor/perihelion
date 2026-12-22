@@ -131,7 +131,17 @@ reject(786)
 home()
 visit(3)
 const bid=g.funds()
+// A new Wisp order appears once at this port, then disappears on delivery.
+function canDeliver() {
+  g.frame(1000)
+  const first=g.actionCount.value
+  check()
+  const ids=Array.from({length:g.actionCount.value-first},(_,i)=>word(10016+20*(first+i)))
+  return ids.includes(786)
+}
+assert.equal(canDeliver(),true)
 act(786)
+assert.equal(canDeliver(),false)
 assert.equal(g.funds(),bid+2)
 assert.deepEqual([g.sable_stores(),g.sable_pell()],[39,55])
 resume(save())
@@ -210,3 +220,43 @@ for(let i=0;i<64;i++){
 }
 check()
 console.log('Caravan migration and dome, two clocks, radio, alliance, refusal, Wisp trade, ashfall and reload passed')
+
+// Two Pell flights earn a berth. Both wet routes are legal nursery
+// records, but a v6 import must match the pilot who actually flew it.
+for (const iris of [0,1]) {
+  g=fresh()
+  g.boot(0)
+  key(1)
+  if(iris) select(51)
+  else key(1)
+  key(1)
+  key(1)
+  fly()
+  key(1)
+  step(180)
+  key(19)
+  select(108)
+  select(613)
+  select(100)
+  visit(1)
+  g.contact_act(360)
+  home()
+  visit(1)
+  for(const id of [361,362,366]) g.contact_act(id)
+  assert.equal(g.pell_stage(),6)
+  for(const id of [720,722,724,730]) g.garden_act(id)
+  const route=7100788
+  assert.equal(word(route),2+iris)
+  const original=save()
+  assert.equal(original[28],6)
+  resume(original)
+  const v=new DataView(g.memory.buffer)
+  v.setUint32(route,3-iris,true)
+  assert.equal(g.garden_valid(7100768,g.year()),1)
+  const invalid=save()
+  v.setUint32(route,2+iris,true)
+  new Uint8Array(g.memory.buffer,5440000,invalid.length).set(invalid)
+  assert.equal(g.unpack(invalid.length),0)
+  assert.deepEqual(save(),original)
+}
+console.log('PASS Pell route and staged founder identity for Mara and Iris')

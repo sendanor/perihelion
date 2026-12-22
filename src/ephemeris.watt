@@ -1,0 +1,108 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; Home polar plane, +X east at the +Z pole. Time is an unsigned
+  ;; count of 60 Hz simulation ticks from one epoch for every track.
+  (distinct $Turn f64)
+  (distinct $Epoch i64)
+
+  ;; @param track 1 and 2 are station slots. 3 is the hollow rock.
+  ;; @returns {i32} Ticks per revolution, or zero for an unknown track.
+  (func $period (export "period") (param $track i32) (result i32)
+    (test $inner (args 1) (expect 48000))
+    (test $outer (args 2) (expect 60000))
+    (test $rock (args 3) (expect 72000))
+    (test $absent (args 0) (expect 0))
+    (test $past_rock (args 4) (expect 0))
+    (select (i32.add (i32.const 36000) (i32.mul (local.get $track) (i32.const 12000)))
+      (i32.const 0) (i32.lt_u (i32.sub (local.get $track) (i32.const 1)) (i32.const 3))))
+
+  ;; @param track Track number, starting at one.
+  ;; @returns {f64} Metres from the centre, or zero. Precompute the cube
+  ;; root of mu * (period / (60 * tau))² with descent's mu = 150000000.
+  (func $radius (export "radius") (param $track i32) (result f64)
+    (test $unknown (args -1) (expect 0))
+    (test $inner (args 1) (expect 13447.364145683627))
+    (test $outer (args 2) (expect 15604.283815032491))
+    (test $rock (args 3) (expect 17621.031929796816))
+    (if (i32.eq (local.get $track) (i32.const 1)) (then (return (f64.const 13447.364145683627))))
+    (if (i32.eq (local.get $track) (i32.const 2)) (then (return (f64.const 15604.283815032491))))
+    (select (f64.const 17621.031929796816) (f64.const 0) (i32.eq (local.get $track) (i32.const 3))))
+
+  ;; @param track Valid orbit number.
+  ;; @param tick Shared epoch. Reduce in integers before converting to f64.
+  ;; @returns {$Turn} Clockwise phase from +Z, including initial offset.
+  (func $phase (param $track i32) (param $tick $Epoch) (result $Turn)
+    (local $p i64) (local $start f64)
+    (local.set $p (i64.extend_i32_u (call $period (local.get $track))))
+    (local.set $start (select (f64.const 0.75) (f64.const 0.25) (i32.eq (local.get $track) (i32.const 3))))
+    (wrap $Turn (f64.add (select (f64.const 0) (local.get $start) (i32.eq (local.get $track) (i32.const 1)))
+      (f64.div (f64.convert_i64_u (i64.rem_u (unwrap $Epoch (local.get $tick)) (local.get $p)))
+        (f64.convert_i64_u (local.get $p))))))
+
+  ;; @param turn Positive angle in revolutions.
+  ;; @returns {f64} Sine. Fold into the nearest quarter before evaluating
+  ;; the series so there are no degree steps during a close rendezvous.
+  (func $wave (param $turn $Turn) (result f64)
+    (local $x f64) (local $xx f64) (local $y f64) (local $n f64)
+    (local.set $x (unwrap $Turn (local.get $turn)))
+    (local.set $x (f64.sub (local.get $x) (f64.nearest (local.get $x))))
+    (if (f64.gt (f64.abs (local.get $x)) (f64.const 0.25))
+      (then (local.set $x (f64.sub (f64.copysign (f64.const 0.5) (local.get $x)) (local.get $x)))))
+    (local.set $x (f64.mul (local.get $x) (f64.const 6.283185307179586)))
+    (local.set $xx (f64.mul (local.get $x) (local.get $x)))
+    (local.set $n (f64.const 19))
+    (local.set $y (f64.const 1))
+    (loop $term
+      (local.set $y (f64.sub (f64.const 1) (f64.div (f64.mul (local.get $xx) (local.get $y))
+        (f64.mul (local.get $n) (f64.sub (local.get $n) (f64.const 1))))))
+      (br_if $term (f64.gt (local.tee $n (f64.sub (local.get $n) (f64.const 2))) (f64.const 1))))
+    (f64.mul (local.get $x) (local.get $y)))
+
+  ;; @param track Track number, starting at one.
+  ;; @param tick Unsigned shared tick.
+  ;; @param component 0 X, 1 Z in metres, 2 Vx, 3 Vz in m/s.
+  ;; @returns {f64} Component of a circular state, zero on invalid input.
+  (func $state (export "state") (param $track i32) (param $tick i64) (param $component i32) (result f64)
+    (test $origin (args 1 0 0) (expect 0))
+    (test $second_slot (args 2 0 1) (expect 0))
+    (test $quarter_velocity (args 1 12000 2) (expect 0))
+    (test $bad_track (args 4 0 1) (expect 0))
+    (test $bad_axis (args 3 0 4) (expect 0))
+    (local $a f64) (local $r f64)
+    (local.set $r (call $radius (local.get $track)))
+    (if (i32.or (f64.eq (local.get $r) (f64.const 0)) (i32.gt_u (local.get $component) (i32.const 3)))
+      (then (return (f64.const 0))))
+    (local.set $a (unwrap $Turn (call $phase (local.get $track) (wrap $Epoch (local.get $tick)))))
+    (if (i32.ge_u (local.get $component) (i32.const 2))
+      (then
+        (local.set $r (f64.div (f64.mul (local.get $r) (f64.const 376.99111843077515))
+          (f64.convert_i32_u (call $period (local.get $track)))))
+        (local.set $a (f64.add (local.get $a) (f64.const 0.25)))))
+    (if (i32.and (local.get $component) (i32.const 1))
+      (then (local.set $a (f64.add (local.get $a) (f64.const 0.25)))))
+    (f64.mul (local.get $r) (call $wave (wrap $Turn (local.get $a)))))
+
+  ;; @param track Track number, starting at one.
+  ;; @param tick Unsigned shared tick.
+  ;; @returns {i32} 1 for sunlight, 0 for planetary shadow, -1 if invalid.
+  ;; The same sun vector as landscape.watt has squared length 0.99914724.
+  (func $lit (export "lit") (param $track i32) (param $tick i64) (result i32)
+    (test $no_body (args 0 0) (expect -1))
+    (test $last_light (args 1 32653) (expect 1))
+    (test $first_dark (args 1 32654) (expect 0))
+    (test $last_dark (args 2 37716) (expect 0))
+    (test $first_light (args 2 37717) (expect 1))
+    (test $rock_shadow (args 3 0) (expect 0))
+    (local $dot f64) (local $r f64)
+    (local.set $r (call $radius (local.get $track)))
+    (if (f64.eq (local.get $r) (f64.const 0)) (then (return (i32.const -1))))
+    (local.set $dot (f64.sub
+      (f64.mul (f64.const 0.8532) (call $state (local.get $track) (local.get $tick) (i32.const 0)))
+      (f64.mul (f64.const 0.246) (call $state (local.get $track) (local.get $tick) (i32.const 1)))))
+    (i32.or (f64.ge (local.get $dot) (f64.const 0))
+      (f64.le (f64.mul (local.get $dot) (local.get $dot))
+        (f64.mul (f64.const 0.99914724) (f64.sub (f64.mul (local.get $r) (local.get $r)) (f64.const 100000000))))))
+)

@@ -495,7 +495,9 @@
     (local.set $c (f32.div (f32.const 1) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $j) (local.get $j))))))
     (local.set $e (f32.mul (local.get $j) (local.get $c)))
     (local.set $p (i32.const 65536)) (local.set $row (i32.const 0))
-    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
+    (global.set $model_top (i32.const 32))
+    (global.set $model_end (i32.const 318))
+    (memory.fill (i32.const 2179072) (i32.const 0) (i32.const 732160))
     (loop $rows
       (local.set $v (f32.mul (f32.sub (f32.convert_i32_s (local.get $row)) (f32.const 180)) (f32.const 0.003571429)))
       (local.set $f (f32.sub (local.get $c) (f32.mul (local.get $e) (local.get $v))))
@@ -667,7 +669,7 @@
     (global.set $model_light (i32.const 256))
     (global.set $model_face (i32.const 0))
     (global.set $model_sign (f32.const 1))
-    (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
+    (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3816))
     (call $land_axis (i32.const 20000) (f32.sub (f32.mul (local.get $c) (local.get $ex)) (f32.mul (local.get $e) (local.get $nx)))
       (f32.sub (f32.mul (local.get $c) (local.get $ey)) (f32.mul (local.get $e) (local.get $ny)))
       (f32.sub (f32.mul (local.get $c) (local.get $ez)) (f32.mul (local.get $e) (local.get $nz))))
@@ -681,6 +683,8 @@
     (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
     (if (local.get $drive) (then
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
+    (global.set $model_top (i32.const 40))
+    (global.set $model_end (i32.const 276))
     (global.set $sample_y (f32.const 158)))
 
   ;; A banded planet seen through the evening haze. Direction-space

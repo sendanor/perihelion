@@ -8,6 +8,9 @@
   ;; Camera vertices: 32000..32127. Screen vertices: 32128..32255.
   ;; First intersection on each scanline: 33000 + 12*y (x, inverse z, stamp).
   ;; 2097152..3018751 is a frame-local reciprocal depth buffer, cleared to zero.
+  ;; The lander and inspection lens have taller viewports than the ship.
+  (global $model_top (mut i32) (i32.const 40))
+  (global $model_end (mut i32) (i32.const 276))
   (global $model_face (mut i32) (i32.const 0))
   (global $model_paint (mut i32) (i32.const 0))
   (global $model_x (mut f32) (f32.const 0))
@@ -74,9 +77,9 @@
     (local.set $start (f32.load offset=4 (local.get $a)))
     (local.set $end (f32.load offset=4 (local.get $b)))
     (local.set $dy (f32.sub (local.get $end) (local.get $start)))
-    (local.set $i (i32.trunc_f32_s (f32.min (f32.const 276)
-          (f32.max (f32.const 40) (f32.ceil (f32.min (local.get $start) (local.get $end)))))))
-    (local.set $end (f32.min (f32.const 276) (f32.max (local.get $start) (local.get $end))))
+    (local.set $i (i32.trunc_f32_s (f32.min (f32.convert_i32_u (global.get $model_end))
+          (f32.max (f32.convert_i32_u (global.get $model_top)) (f32.ceil (f32.min (local.get $start) (local.get $end)))))))
+    (local.set $end (f32.min (f32.convert_i32_u (global.get $model_end)) (f32.max (local.get $start) (local.get $end))))
     (if (f32.ge (f32.convert_i32_s (local.get $i)) (local.get $end)) (then (return)))
     (local.set $x (f32.load (local.get $a)))
     (local.set $w (f32.load offset=8 (local.get $a)))
@@ -207,7 +210,7 @@
     (local.set $d (f32.div (f32.const 1) (local.get $d)))
     (local.set $u (i32.trunc_sat_f32_s (f32.nearest (f32.add (select (f32.const 320) (global.get $sample_x) (global.get $film_pass)) (f32.mul (f32.load (i32.const 32004)) (f32.mul (f32.const 320) (local.get $d)))))))
     (local.set $v (i32.trunc_sat_f32_s (f32.nearest (f32.add (select (f32.const 158) (global.get $sample_y) (global.get $film_pass)) (f32.mul (f32.load (i32.const 32008)) (f32.mul (f32.const 320) (local.get $d)))))))
-    (if (i32.or (i32.ge_u (local.get $u) (i32.const 640)) (i32.ge_u (i32.sub (local.get $v) (i32.const 40)) (i32.const 236))) (then return))
+    (if (i32.or (i32.ge_u (local.get $u) (i32.const 640)) (i32.ge_u (i32.sub (local.get $v) (global.get $model_top)) (i32.sub (global.get $model_end) (global.get $model_top)))) (then return))
     (local.set $p (i32.add (i32.mul (local.get $v) (i32.const 2560)) (i32.mul (local.get $u) (i32.const 4))))
     ;; A point source either clears the silhouette or it does not. Reuse
     ;; one visibility decision in all four film samples to avoid striping.
@@ -233,7 +236,7 @@
     (local.set $b (i32.sub (i32.const 0) (local.get $r)))
     (loop $rows
       (local.set $j (i32.add (local.get $b) (local.get $v)))
-      (if (i32.lt_u (i32.sub (local.get $j) (i32.const 40)) (i32.const 236))
+      (if (i32.lt_u (i32.sub (local.get $j) (global.get $model_top)) (i32.sub (global.get $model_end) (global.get $model_top)))
         (then
           (local.set $a (i32.sub (i32.const 0) (local.get $r)))
           (loop $cols

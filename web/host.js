@@ -80,6 +80,8 @@ function present() {
     const scale = labels[i+12], pitch = labels[i+13], count = labels[i+14];
     if (!count) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
+    // On touch this cue is already in the responsive flight strip.
+    if (y === 570 && game.scene.value === 49 && game.touchUI.value) continue;
     screen.fillStyle = 'rgb(' + labels[i+8] + ',' + labels[i+9] + ',' + labels[i+10] + ')';
     screen.font = scale === 4 ? 'italic 900 68px system-ui, sans-serif'
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';

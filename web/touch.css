@@ -325,3 +325,8 @@ body:not(.phone) #credits {
   .phone #shell[data-page="54"] #view {width:min(65%,220dvh)}
   .phone #shell[data-page="54"] #deck {padding:10px}
 }
+
+@media (orientation:portrait) {
+  .phone #shell[data-page="54"] #view {height:min(78vw,45dvh);container-type:size}
+  .phone #shell[data-page="54"] canvas {width:223.78cqh;left:50%;transform:translateX(-50%)}
+}

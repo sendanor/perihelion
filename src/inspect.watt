@@ -49,6 +49,7 @@
     (if (i32.eq (local.get $id) (i32.const 1004)) (then (global.set $lens_radius (i32.const 15)) return))
     (if (i32.eq (local.get $id) (i32.const 1005)) (then (global.set $lens_radius (i32.const 82)) return))
     (local.set $n (i32.load8_u offset=295 (global.get $foot_base)))
+    (if (i32.eqz (local.get $n)) (then return))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1002)) (i32.const 2))
       (then (global.set $lens_order (i32.rem_u (i32.add (i32.add (global.get $lens_order) (local.get $n))
         (select (i32.const 1) (i32.const -1) (i32.eq (local.get $id) (i32.const 1003)))) (local.get $n))))))

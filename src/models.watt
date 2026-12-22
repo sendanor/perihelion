@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (memory (export "memory") 48 48)
   ;; Convex faces are clipped in camera space at one metre. In screen space

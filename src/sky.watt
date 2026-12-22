@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; The host supplies an opaque 640 x 360 RGBA8 scene at byte 65536.
   ;; The transit touches only those pixels. It has no history or private heap.

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Scene 0 title, 1 cockpit, 2 pause, 3 guide, 4 settings, 5 observatory,
   ;; 6 replace flight, 7 observation log, 8 map, 9 origins, 10 journal, 11 jump,

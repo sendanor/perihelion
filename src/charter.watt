@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 63000) "FRONTIER  /  B\00")
   (data (i32.const 63020) "KESTREL CHARTER\00")

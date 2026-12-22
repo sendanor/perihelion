@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Frontier charter, [3200,3840). The first 64 bytes are shared, followed
   ;; by quarry (128), research (192), route (128) and district service (128).

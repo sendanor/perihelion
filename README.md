@@ -2,6 +2,10 @@
 
 [Play Sunwake Quest](https://sunwake.quest/) · Hosted on ChatGPT Sites · © 2026 Sendanor · [info@sendanor.fi](mailto:info@sendanor.fi)
 
+Sunwake Quest uses the [Functional Source License 1.1 with the MIT future license](LICENSE)
+(`FSL-1.1-MIT`). Each version becomes available under the MIT license two
+years after Sendanor first makes that version available.
+
 A first-person 3D spaceflight game written in [WATT](https://wattlang.site/).
 The furnace at Kestrel Mill has gone cold. You have the five catalyst cells
 that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.

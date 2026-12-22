@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; District dates use year + 1. Preserve the old supply and stop
   ;; records. A locally restored line uses its own twenty-cell battery.

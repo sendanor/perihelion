@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 38000) "CHOOSE YOUR PILOT\00")
   (data (i32.const 38018) "01 / DEPARTURE\00")

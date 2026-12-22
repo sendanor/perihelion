@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Rill depot stores dates as year + 1. Offsets 0 and 4 date the
   ;; sampler and its observation. Four pairs from 8 through 36 record

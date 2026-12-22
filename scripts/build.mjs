@@ -2,12 +2,18 @@ import { link } from './link.mjs';
 import { compact } from './compact.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 
 const sibling = '../watt/target/debug/watt';
 const cli = process.env.WATT || (existsSync(sibling) ? sibling : 'watt');
 mkdirSync('build', { recursive: true });
 mkdirSync('dist', { recursive: true });
+
+const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n';
+for (const path of readdirSync('src', {recursive:true})) {
+  if (path.endsWith('.watt') && !readFileSync('src/' + path, 'utf8').replaceAll('\r\n', '\n').startsWith(header))
+    throw Error('Missing Sendanor copyright or FSL-1.1-MIT header in src/' + path);
+}
 
 // WATT links pure functions with import-source. Only the entry can own memory.
 // Assemble stateful parts first, then emit compact stack syntax for the compiler.
@@ -42,7 +48,7 @@ function compile(name, code, target) {
   const parts = compact(code, 2).map((entry,i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
-    writeFileSync(file, '(module\n' + entry + ')\n');
+    writeFileSync(file, header + '\n(module\n' + entry + ')\n');
     sources.push(file);
     watt('build', file, '-o', base + '.wasm');
     return readFileSync(base + '.wasm');

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 7020000) "ECLIPSE RECORDED / DISTANT VOICES\00")
   (data (i32.const 7020034) "D2  LIO SEALED THE SITE. D3  DOUBLE ECHO ADDED.\00")

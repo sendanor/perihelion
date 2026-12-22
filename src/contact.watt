@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 5400000) "PELL / A TONE IN THE TIDE. CHECK RADIO AT PORT.\00")
   (data (i32.const 5400048) "PELL / A DELAYED REPLY. CHECK RADIO AT PORT.\00")

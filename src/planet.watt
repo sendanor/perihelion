@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Trace rays in planet radii. Read the camera at 20000..20095 and draw
   ;; directly into the scene at 65536. There is no texture or depth buffer.

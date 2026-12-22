@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Persistent surface sites: 3 x 28 bytes at 3300. Signed east and
   ;; unsigned north cells, cargo, agreement, survey date, repair date,

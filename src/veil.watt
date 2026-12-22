@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; The chart owns [4096,4608). A ferry carries us between corridors.
   ;; The local approach is flown with the pilot's ship and its own fuel.

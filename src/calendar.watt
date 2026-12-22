@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; The night line burns one cell per active year in [old,new). Events at
   ;; 20 and 40 deliver AFTER that year's burn. The three one-shot event

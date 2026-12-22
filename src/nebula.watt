@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Bake a ribbon of ionized gas in galactic coordinates. One byte per
   ;; texel, 1024 x 120, at 4067400..4190279. The texture survives yaw,

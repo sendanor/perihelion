@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 43303) "TUG RELEASED. PRESS F TO FOLLOW THE ROUTE.\00")
   (data (i32.const 43346) "SHIP RECORD\00")

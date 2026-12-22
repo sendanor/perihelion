@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 50000) "SHORT ON CREDITS. MINE ORE OR FLY FREIGHT.\00")
   (data (i32.const 50043) "MINE MORE ORE IN SITES.\00")

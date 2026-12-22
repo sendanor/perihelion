@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; The Veil uses a contiguous file buffer above the glyph buffer. The v4
   ;; envelope remains intact at the start of v5, including its checksum.

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; "Longitudes" is an eight-chord progression with a six-bar bell phrase.
   ;; The host copies one block of 4096 mono f32 samples at 24 kHz. Nothing in

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; The 128-byte campaign extension is separate from the original replay.
   ;; Coordinates are local to the selected corridor. Sector 0 is Haven to

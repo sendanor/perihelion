@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 5390000) "WISP / A STEADY PULSE. TWO MODELS FIT.\00")
   (data (i32.const 5390039) "FIELD LOCK. OPEN CREW AT BERTH.\00")

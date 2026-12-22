@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; One correlator can take a timed exposure from exactly one instrument.
   ;; 0 platform, 4 integration ticks, 8 dispatch year, 12 pulse count,

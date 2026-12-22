@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; RGBA8 words are ABGR in Wasm little-endian memory.
   (global $ink i32 (i32.const 0xff190c06))

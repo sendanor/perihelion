@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Bell, a survey platform in the home corridor. The guild deputy
   ;; operates the second seat on KV-17. Ship and founder stay together.

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   (data (i32.const 5380000) "BUOY A / 60 M OFF CHART. MODEL OR MANEUVER?\00")
   (data (i32.const 5380044) "BOTH BUOYS READ / SURVEY GRANT +60 CR\00")

@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Dynamics in the local frame of two co-orbiting stations.
   ;; Keep unit conversions at the scalar ABI used by import-source.

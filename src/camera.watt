@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Camera memory, shared by projection, sphere intersections and mesh rasterization:
   ;; 20000 forward, 20024 right, 20048 down, 20072 eye. Each is three f64s.

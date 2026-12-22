@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Four independent subpixel samples of the foreground, interleaved at
   ;; native display resolution. The unchanged sky stays transparent in

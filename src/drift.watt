@@ -1,3 +1,6 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
 (module
   ;; Osprey keeps its holding circle on quiet passages too. Interpolate
   ;; between integer angular samples for smooth motion at 60 Hz.

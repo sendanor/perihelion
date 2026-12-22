@@ -1473,6 +1473,13 @@ summarizes the G01 connected career checks.
   Use four retail, five selected and eight full-coverage parts for this build.
   Copy radiopath.watt into WATTLE alongside the other game imports.
 
+### Planetary weather
+
+- The creator wants different weather on each world, including storms,
+  lightning and mist as well as fires and lava. Follow WX01–WX03. Preserve
+  local geography, clock, consequences and warnings across scales. Keep
+  harmful flashes out of reduced-motion mode and offer visual cues when muted.
+
 ### Ship life support
 
 - Follow LS01–LS02 and the Cookbook ship design and rescue networks

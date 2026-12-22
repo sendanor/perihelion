@@ -59,6 +59,7 @@ function isolate(name,body){
   writeFileSync('build/'+name+'-check.watt',source)
   return source
 }
+const duration=isolate('duration',pure('siteworks',['works_ticks'],['ModuleOre','WorkTicks']))
 const journal=isolate('journal',pure('register',['book_year_valid','book_stamp_valid'],
   ['BuildYear','SaveYear','LogYear','LogStamp']))
 isolate('pass',pure('overflight',['pass_rate'])+pure('groundtrack',['track_pixel']))
@@ -72,10 +73,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['salvo','lifesupport','weather','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -95,6 +96,16 @@ assert.notEqual(narrow,optics)
 writeFileSync('build/optics-narrow.watt',narrow)
 check('build/optics-narrow.watt',1,'lens_factor@narrow',14)
 console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
+
+const wrongDuration=duration.replace('$lab_duration (args 3) (expect 180)','$lab_duration (args 3) (expect 179)')
+assert.notEqual(wrongDuration,duration)
+writeFileSync('build/duration-wrong.watt',wrongDuration)
+check('build/duration-wrong.watt',1,'works_ticks@lab_duration',1)
+const wrongUnit=duration.replace('(wrap $WorkTicks (i32.mul','(wrap $ModuleOre (i32.mul')
+assert.notEqual(wrongUnit,duration)
+writeFileSync('build/duration-unit.watt',wrongUnit)
+assert.match(check('build/duration-unit.watt',2),/TYPE_MISMATCH/)
+console.log('PASS distinct construction time and ore units, wrong laboratory duration rejected')
 
 const reversedYears=journal.replace('(local.get $built) (local.get $now)))','(local.get $now) (local.get $built)))')
 assert.notEqual(reversedYears,journal)

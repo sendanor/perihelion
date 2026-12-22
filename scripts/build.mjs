@@ -97,6 +97,8 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 `);
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
+// TODO: Record how title.png and portraits.png were generated and edited,
+// including any reference images and reuse terms, keyed by each PNG's hash.
 for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js', 'sunwake-eclipse.png', 'sunwake-square.png']) {
   if (name === 'index.html') writeFileSync('dist/' + name, readFileSync('web/' + name, 'utf8').replaceAll('__SITE__',site));
   else copyFileSync('web/' + name, 'dist/' + name);

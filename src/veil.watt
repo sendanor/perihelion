@@ -52,7 +52,9 @@
         (return (i32.or (i32.eq (local.get $port) (i32.const 2))
           (i32.and (i32.eqz (local.get $timer)) (i32.eq (local.get $port) (i32.const 1)))))))
     (i32.and (i32.eq (local.get $port) (i32.const 2)) (i32.le_u (local.get $y) (i32.const 996))))
+  ;; Reset preview orientation and route options for the newly selected world.
   (func $select_world (param $id i32)
+    (call $globe_home)
     (i32.store (global.get $selection) (local.get $id))
     (i32.store (global.get $sounded) (i32.const 0))
     (i32.store (global.get $loopRoute) (i32.const 0))
@@ -271,6 +273,7 @@
         (i32.add (i32.const 45) (i32.rem_u (call $sky_noise (i32.add (local.get $n) (i32.const 1234))) (i32.const 218)))
         (select (global.get $ice) (global.get $edge) (i32.eqz (i32.and (local.get $n) (i32.const 7)))))
       (br_if $dust (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 150))))
+    (call $globe_hint (i32.const 265))
     (call $world_disc (local.get $key) (i32.const 151) (i32.const 157) (i32.const 95) (local.get $now))
     (call $text (i32.const 20) (i32.const 48) (call $veil_name (local.get $key)) (global.get $white))
     (call $number (i32.const 210) (i32.const 48) (local.get $key) (global.get $cyan))

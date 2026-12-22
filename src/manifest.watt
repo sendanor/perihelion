@@ -151,5 +151,6 @@
       (else
         (local.set $ok (call $campaign_unpack (local.get $n)))
         (if (local.get $ok) (then (memory.fill (global.get $aid) (i32.const 0) (i32.const 64))))))
+    (if (local.get $ok) (then (call $globe_home)))
     (local.get $ok))
 )

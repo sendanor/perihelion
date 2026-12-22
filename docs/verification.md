@@ -603,6 +603,13 @@ WATT gate for the standalone field separate. A test-only ledger
 export exercises an unaffordable forecast at both pads and then
 retries with a full reserve, without changing production exports.
 
+A clean archive of `05a58f2` passed all 96 commands of `npm test`.
+Packaging against the retained cabin release produced the same 17
+files byte for byte. Later tests through `29d19fa` preserve the game
+sources and add the reduced-motion, construction and climate controls.
+They reject a climate ID in place of time and lightning beginning one
+point above the intended threshold even at full measured line coverage.
+
 **Optical cost.** With other builds active, the paired Node replay above
 used the same pose for a front and a calm clock. It alternated 40 warmups
 and 80 timed HD touch frames per state. Values below are milliseconds
@@ -624,6 +631,32 @@ advances local weather only. The precipitation renderer approximates
 local down near the two polar sites. Free equatorial landings, shared
 visibility limits in routing, other playable climates, fire and lava
 remain open in [the roadmap](../PLAN.md#regional-weather-and-surface-hazards).
+
+### Surface horizon study
+
+These are isolated builds outside the weather package. The columns
+show the package, a reduced atmospheric rim and the same reduced rim
+with a limit on haze at grazing angles. From top to bottom the views
+are the dry Cape far-side control, water on the far side of Coast,
+the Coast strip, the rover and the Cape storm.
+
+![Three horizon treatments at matched camera positions](horizon-study.png)
+
+On the dry control, take the mean of the RGB channels weighted by
+0.2126, 0.7152 and 0.0722 along row 164 at x = 230…409. The original
+184 dropped to 154 when scaling the rim by the fraction of the climb
+from 110 to 420 m, clamped to 0…1. A separate trial reducing haze over
+the entire ground changed 84,739 pixels on the same view and tripped
+the [far-side light check](../tests/freeflight.mjs). Discard that trial.
+
+The right column instead used the greater of 44 times the ground ray's
+angular offset and the complement of the climb fraction in the haze
+denominator after the initial 1. This reached 130 with 5,358 changed
+pixels on the dry control. The orbital frame was unchanged. All nine
+sampled views retained depth and save bytes, and the six far-side
+flights passed. Prefer the narrower adjustment for a moving-camera
+trial. Revisit if the shoreline loses its glint, mountains shimmer or
+the frame cost rises. No change to production rendering from this study.
 
 ## Development build 7e5300b5994925dc
 

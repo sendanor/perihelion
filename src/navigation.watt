@@ -1,0 +1,125 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The 32-bit job clock stops at 0xffffff00. Keep 300000 ticks for
+  ;; a later coast home (longest synodic period plus transit < 286000).
+  ;; Only the current pace and the deliberate override prompt are transient.
+  (global $nav_speed (export "nav_speed") (mut i32) (i32.const 1))
+  (func $nav_fuel (result i32) (i32.load (global.get $sim_fuel)))
+  (func $nav_radio (result i32) (i32.load offset=36 (global.get $nav)))
+  (func $nav_log (param $track i32) (result i32)
+    (i32.add (i32.const 7103976) (i32.mul (local.get $track) (i32.const 4))))
+
+  ;; @param dv Magnitude of an impulse in mm/s.
+  ;; @param accel Drive acceleration in m/s².
+  ;; @returns {i32} Fuel quanta, rounded up separately at each end.
+  (func $nav_units (export "nav_units") (param $dv i32) (param $accel f64) (result i32)
+    (test $one_pulse (args 100 6) (expect 1))
+    (test $fraction (args 101 6) (expect 2))
+    (test $lighter (args 1000 7.6) (expect 8))
+    (i32.trunc_sat_f64_u (f64.ceil (f64.div (f64.convert_i32_u (i32.mul (local.get $dv) (i32.const 60)))
+      (f64.mul (local.get $accel) (f64.const 1000))))))
+  (func $nav_price (param $fast i32) (param $arrival i32) (result i32)
+    (call $nav_units (call $nav_cost (call $nav_track) (local.get $fast)
+      (i32.xor (call $nav_inbound) (local.get $arrival))) (call $sim_acceleration)))
+  (func $nav_total (param $fast i32) (result i32)
+    (i32.add (call $nav_price (local.get $fast) (i32.const 0)) (call $nav_price (local.get $fast) (i32.const 1))))
+  (func $nav_need (result i32)
+    (i32.add (call $nav_total (call $nav_fast))
+      (select (i32.const 0) (call $nav_total (i32.const 0)) (call $nav_inbound))))
+  (func $nav_room (param $end i32) (param $back i32) (result i32)
+    (i32.le_u (local.get $end) (select (i32.const 0xffffff00) (i32.const 0xfffb6b20) (local.get $back))))
+  (func $nav_afford (result i32)
+    (i32.and (i32.ge_u (call $nav_fuel) (call $nav_need))
+      (i32.and (i32.gt_u (call $nav_end) (call $nav_now)) (call $nav_room (call $nav_end) (call $nav_inbound)))))
+  (func $nav_pay (param $arrival i32)
+    (local $cost i32)
+    (local.set $cost (call $nav_price (call $nav_fast) (local.get $arrival)))
+    (i32.store (global.get $sim_fuel) (i32.sub (call $nav_fuel) (local.get $cost)))
+    (i32.store (global.get $sim_spent) (i32.add (i32.load (global.get $sim_spent)) (local.get $cost)))
+    (global.set $cue (i32.const 4)))
+
+  ;; Stop at each decision, drop the last displayed controls and save
+  ;; the quiescent state. A second tap cannot execute a new command.
+  (func $nav_stop (param $stage i32)
+    (i32.store offset=12 (global.get $nav) (local.get $stage))
+    (global.set $nav_speed (i32.const 1))
+    (global.set $item (i32.const 0))
+    (global.set $count (i32.const 0))
+    (global.set $warning (i32.const 0))
+    (global.set $io (i32.const 1)))
+  (func $nav_reset
+    (i32.store offset=16 (global.get $nav) (i32.const 0))
+    (i32.store offset=20 (global.get $nav) (i32.const 0))
+    (i32.store offset=36 (global.get $nav) (i32.const 0))
+    (call $nav_stop (i32.const 0)))
+  (func $nav_open
+    (if (i32.eqz (call $at_home_port)) (then return))
+    (call $rig_save)
+    (i32.store (global.get $nav) (i32.const 1))
+    (call $nav_reset)
+    (call $go (i32.const 63)))
+  (func $nav_close
+    (call $nav_reset)
+    (memory.fill (global.get $nav) (i32.const 0) (i32.const 12))
+    (call $go (i32.const 48)))
+  (func $nav_launch
+    (if (i32.eqz (call $nav_afford)) (then return))
+    (i32.store offset=16 (global.get $nav) (call $nav_start))
+    (i32.store offset=20 (global.get $nav) (call $nav_fuel))
+    (call $nav_stop (select (i32.const 2) (i32.const 1) (i32.eq (call $nav_now) (i32.load offset=16 (global.get $nav))))))
+
+  ;; Keep enough time to take a later home window even if the player
+  ;; skips this opportunity. Outbound waiting can always be cancelled.
+  (func $nav_skip_ok (result i32)
+    (i32.or (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_now) (i32.const 0xfffb6b20))))
+  (func $nav_clock
+    (call $step (i32.const 0))
+    (call $voy_tick)
+    (call $frontier_tick))
+
+  ;; Shadow intervals span thousands of ticks. At most one ingress or
+  ;; egress fits a 256 tick slice. Bisect the leading edge before ticking.
+  (func $nav_limit (param $lo i32) (param $hi i32) (result i32)
+    (local $mid i32)
+    (if (i32.or (i32.eqz (call $nav_sun (global.get $nav) (local.get $lo)))
+                (call $nav_sun (global.get $nav) (local.get $hi))) (then (return (local.get $hi))))
+    (loop $split
+      (if (i32.gt_u (i32.sub (local.get $hi) (local.get $lo)) (i32.const 1))
+        (then
+          (local.set $mid (i32.add (local.get $lo) (i32.shr_u (i32.sub (local.get $hi) (local.get $lo)) (i32.const 1))))
+          (if (call $nav_sun (global.get $nav) (local.get $mid))
+            (then (local.set $lo (local.get $mid))) (else (local.set $hi (local.get $mid))))
+          (br $split))))
+    (global.set $cue (i32.const 5))
+    (global.set $warning (i32.const 5))
+    (local.get $hi))
+  (func $nav_tick
+    (local $stage i32) (local $end i32) (local $stop i32) (local $left i32)
+    (local.set $stage (call $nav_stage))
+    (if (i32.and (i32.ne (local.get $stage) (i32.const 1)) (i32.ne (local.get $stage) (i32.const 4))) (then return))
+    (local.set $end (select (call $nav_start) (call $nav_end) (i32.eq (local.get $stage) (i32.const 1))))
+    (local.set $left (i32.sub (local.get $end) (call $nav_now)))
+    (local.set $stop (select (local.get $end) (i32.add (call $nav_now) (global.get $nav_speed))
+      (i32.le_u (local.get $left) (global.get $nav_speed))))
+    (if (i32.eq (local.get $stage) (i32.const 4))
+      (then (local.set $stop (call $nav_limit (call $nav_now) (local.get $stop)))))
+    (loop $run
+      (call $nav_clock)
+      (br_if $run (i32.lt_u (call $nav_now) (local.get $stop))))
+    (if (i32.eq (call $nav_now) (local.get $end))
+      (then (global.set $cue (i32.const 3)) (call $nav_stop (select (i32.const 2) (i32.const 6)
+        (i32.eq (local.get $stage) (i32.const 1)))) return))
+    (if (i32.eq (global.get $warning) (i32.const 5)) (then (call $nav_stop (i32.const 5)) return))
+    (if (i32.lt_u (i32.rem_u (call $nav_now) (i32.const 4096)) (global.get $nav_speed))
+      (then (global.set $io (i32.const 1)))))
+
+  ;; After matching, the last survey stamp is also the contact epoch.
+  ;; No docking or radio acknowledgement is implicit in this burn.
+  (func $nav_match
+    (if (f64.gt (call $nav_range) (f64.const 1.6)) (then return))
+    (call $nav_pay (i32.const 1))
+    (if (i32.eqz (call $nav_inbound)) (then (i32.store (call $nav_log (call $nav_track)) (call $nav_now))))
+    (call $nav_stop (i32.const 7)))
+)

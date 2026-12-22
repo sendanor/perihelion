@@ -24,7 +24,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const contacts=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
-  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice;
+  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice, radio;
+  let shownEpoch;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -42,12 +43,23 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function button(label, fn, cls='') {
     const b=node('button',cls,label);
     b.type='button';
-    b.onclick=()=>{unlock();fn();outputs();drawnAt=-Infinity};
+    b.onclick=e=>{unlock();fn(e);outputs();drawnAt=-Infinity};
     return b;
   }
   function command(id,label,cls='') {
     const s=screen();
-    const b=button(label,()=>game.touch_action(s,id),cls);
+    // A held tap may outlive two course changes and see the same port
+    // again. Check the original frame, even when the element is reused.
+    const addressed=s===64 || s===1 && [15,16,1121,1124].includes(id);
+    let pressed;
+    const b=button(label,e=>{
+      if(addressed && (e.detail?pressed:shownEpoch)!==game.berth_epoch.value)return;
+      game.touch_action(s,id);
+    },cls);
+    if(addressed){
+      b.onpointerdown=()=>{pressed=shownEpoch};
+      b.onpointercancel=()=>{pressed=undefined};
+    }
     b.dataset.action=String(id);
     return b;
   }
@@ -150,11 +162,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
   }
   function briefing(s,runs) {
-    if(s===3) return 'Tap a job to accept it, then undock. Autopilot flies and docks for you. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
+    if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
-    if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
-      .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
+    if(s===1){
+      const citation=runs.filter(r=>r.y===60).sort((a,b)=>a.x-b.x).map(r=>r.t).join(' ');
+      const report=runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
+        .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
+      return citation?citation+'\n'+report:report;
+    }
     // Keep the selected tool's name even when it also labels a button.
     if(s===59)runs=runs.map(r=>r.y===121 && r.x>=329?{...r,y:136}:r);
     if([55,57,59].includes(s))runs=runs.map(r=>r.y===17?{...r,y:28}:r);
@@ -232,6 +248,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     while(note.childElementCount>i)note.lastChild.remove();
   }
+  // Keep the tower conversation separate from overheard traffic.
+  // Read only the paused frame. WATT controls permissions and timing.
+  function radioReport(runs){
+    const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(' ').replace(/\s+/g,' ');
+    const rows=[35,69,85,116,133,151,170,187,207];
+    const parts=rows.map(row);
+    const key=parts.join('|');
+    if(note.dataset.record===key)return;
+    note.dataset.record=key;
+    note.replaceChildren();
+    for(const [i,t] of parts.entries())if(t)note.append(node('div','line-'+rows[i],t));
+  }
   // Pair the two WATT log columns at phone width.
   function registerReport(runs) {
     const key=runs.map(r=>r.t).join('|');
@@ -270,7 +298,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const [id,title] of actions){
       const label=id===1120?'Free flight':id===20?'Map':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===63){
@@ -530,7 +558,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     advice=node('span','');
     advice.id='patrol';
     advice.setAttribute('role','status');
-    note.append(destination,advice);
+    radio=command(1124,'','berth-radio');
+    note.append(destination,advice,radio);
     task=node('div','task');
     gauges=node('div','gauges');
     info=node('div','angles');
@@ -550,6 +579,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
+    radio.hidden=!actions.has(1124);
+    if(!radio.hidden){
+      const permit=game.berth_status();
+      const label=['No permit','Waiting','Clear','Expired','Booked'][permit];
+      setText(radio,'Radio\n'+label);
+      radio.dataset.permit=String(permit);
+    }
     const hidden=!actions.has(1121);
     if(destination.hidden!==hidden)destination.hidden=hidden;
     if(!destination.hidden && destination.textContent!==port){
@@ -582,7 +618,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const tip=extra?msg:idle && status?.startsWith('TUG RELEASED')?'Tug released · Tap target arrow':
       idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
       game.course_hold() && /^(HAVEN|KESTREL) /.test(msg)?msg+' · '+(ready?'Tap Dock':'Dock manually'):msg;
-    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:tip);
+    const need=ready && !radio.hidden && [0,3].includes(game.berth_status());
+    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:need?'Aligned · Request berth on Radio':tip);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();
@@ -595,7 +632,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(!active)return;
     const s=screen();
     mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
-      s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+      s===64?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
@@ -630,12 +667,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       last=key;
     }
     if(!changed && now<readAt)return;
+    shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
     else if(mode==='duel')duelStatus(lines());
+    else if(s===64)radioReport(lines());
     else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
@@ -651,7 +690,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   }
   return {render,release,steer,due,
     paused:()=>!!panorama?.open,
-    hidden:()=>active && ['home','pilots','dialog'].includes(mode),
+    hidden:()=>active && ['home','pilots','dialog','radio'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
     axes(){const value=mask|pulse|lateral;pulse=0;return value}};
 }

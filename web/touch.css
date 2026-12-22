@@ -698,3 +698,71 @@ dialog.panorama {
   }
   .phone #shell.scenic[data-page="53"] .facilities {display:grid}
 }
+
+/* Berth radio shares the flight strip with the current target. Keep the
+   advisory visible even when the channel has a permit to report. */
+.phone .notice:has(.berth-radio:not([hidden])) {
+  grid-template-columns:clamp(94px,31%,145px) minmax(0,1fr) clamp(70px,22%,100px);
+  font-size:11px;padding-inline:4px;gap:4px
+}
+.phone .berth-radio {
+  min-height:44px;padding:2px 0;white-space:pre-line;
+  font-size:10px;line-height:1.35;color:var(--gold);border-color:#b6763d
+}
+.phone .berth-radio:is([data-permit="2"],[data-permit="4"]) {color:var(--glow);border-color:#52a7ab}
+.phone .berth-radio::first-line {font-size:12px;color:#fff}
+@media (orientation:portrait) and (min-width:380px),(orientation:landscape) and (min-width:750px) {
+  .phone .notice:has(.berth-radio:not([hidden])) {font-size:12px;gap:6px}
+  .phone .berth-radio {font-size:11px}
+}
+
+/* WATT supplies every entry in this paused transmission. Only the transcript
+   can scroll. Each action owns a fixed slot across replies and warnings. */
+.phone #shell[data-mode=radio] #view {display:none}
+.phone #shell[data-mode=radio] #deck {
+  width:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;
+  padding:clamp(12px,3.8vw,22px);overflow:hidden;
+  background:radial-gradient(ellipse at 15% 0%,#123d54,#081828 48%,#040c16 88%)
+}
+.phone [data-mode=radio] .brief {
+  width:100%;max-width:580px;overflow:auto;align-self:center;max-height:100%;margin:0 auto;
+  font-size:clamp(12px,3.45vw,16px);line-height:1.4
+}
+.phone [data-mode=radio] .brief div {padding-block:3px}
+.phone [data-mode=radio] .brief .line-35 {
+  display:flex;align-items:center;gap:9px;font-weight:760;color:var(--glow);
+  letter-spacing:.075em;border-bottom:1px solid #47708a;padding-bottom:10px;margin-bottom:8px
+}
+.phone [data-mode=radio] .line-35::before {
+  content:"";width:3px;height:18px;margin-inline:8px;background:var(--glow);
+  box-shadow:6px 0 0 -0.5px var(--glow),-6px 0 0 -0.5px var(--glow);
+  transform:skewY(-18deg)
+}
+.phone [data-mode=radio] :is(.line-69,.line-85) {color:var(--ice);font-size:.94em}
+.phone [data-mode=radio] .brief :is(.line-116,.line-133,.line-151) {
+  border-left:3px solid #61d9de;background:#133349;padding-inline:10px
+}
+.phone [data-mode=radio] .brief .line-116 {margin-top:10px;padding-top:9px;color:var(--glow);font-weight:750}
+.phone [data-mode=radio] .brief .line-151 {padding-bottom:9px;margin-bottom:9px}
+.phone [data-mode=radio] .line-187 {font-weight:730;color:white}
+.phone [data-mode=radio] .line-207 {color:var(--gold)}
+.phone [data-mode=radio] .choices {
+  width:100%;max-width:580px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(3,clamp(46px,7dvh,60px));gap:7px
+}
+.phone [data-mode=radio] .choices button {font-size:clamp(12px,3.5vw,15px);padding:4px;min-height:44px}
+.phone [data-action="1129"] {grid-area:1/1}
+.phone [data-action="1125"] {grid-area:1/2}
+.phone [data-action="1126"] {grid-area:2/1}
+.phone [data-action="1127"] {grid-area:2/2}
+.phone [data-action="1128"] {grid-area:3/1;color:var(--gold);border-color:#b6763d}
+.phone [data-action="1130"] {grid-area:3/2;color:#fff1eb;background:#702918;border-color:#ff8c63}
+@media (orientation:landscape) {
+  .phone #shell[data-mode=radio] #deck {
+    grid-template-columns:minmax(0,1fr) 37%;grid-template-rows:minmax(0,1fr);align-items:center;
+    padding:clamp(8px,2.4dvh,18px) clamp(10px,2.5vw,26px)
+  }
+  .phone [data-mode=radio] .brief {font-size:clamp(12px,3.6dvh,16px)}
+  .phone [data-mode=radio] .choices {grid-template-rows:repeat(3,clamp(48px,16dvh,68px))}
+  .phone [data-mode=radio] .choices button {font-size:clamp(11px,1.8vw,15px)}
+}

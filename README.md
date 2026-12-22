@@ -11,10 +11,12 @@ Listen for a repeating signal. You can finish the job without investigating it.
 
 ## First flight
 
-Choose **New Flight**. Press **Enter** to accept, then **Enter** to undock.
+Choose **New Flight**, then select **Mara** or **Iris**. Press **Enter** to
+accept the contract, then **Enter** to undock.
 Press **F** for guided flight and docking. Watch the light across the rings.
 At Kestrel press **Enter** to transfer the cells. Stay for the furnace restart.
-You can return to Haven and see the spiral galaxy on the way home.
+Press **Enter** to open the flight journal. Take freight home for the
+independent courier ending or follow the signal to Echo.
 
 | Control | Action |
 | --- | --- |
@@ -22,27 +24,59 @@ You can return to Haven and see the spiral galaxy on the way home.
 | A / D, ↑ / ↓, Q / R | Yaw, pitch, roll |
 | F, M, C | Toggle autopilot, match velocity, coast |
 | T, Tab | Change time rate, open or close navigation |
-| E | Inspect the signal when detected |
+| E | Inspect a pulse, expose the camera or tune the tidal sensor |
+| J | Open or close your dated ship record |
 | Enter | Accept, launch, dock or transfer |
 | H, Esc | Flight guide, pause or back |
 
-Drag the canopy to steer or use the on-screen controls. Landscape works best.
+Press anywhere on the canopy and drag away from the point of contact.
+Small movements give fine steering. Release to damp the turn. You can also
+use the on-screen controls. Landscape works best.
 Manual docking needs range ≤12 m and relative speed ≤2 m/s. Level the ship
 within 10° and align to 0° outbound or 180° inbound. Use **F** to recover
-a bad approach. The rocks are scenery. This is one complete courier route
-in the local frame of two co-orbiting stations.
+a bad approach. The pause menu offers a rescue tug if you run out of fuel.
+The tug returns you to the start of the leg and recalls an active survey.
+Traffic and rocks are scenery. Each route uses a local co-orbiting frame.
+
+## The Silent Orbit
+
+![Choose a pilot](docs/pilots.png)
+
+Mara reads radio frequency. Iris sees the phase difference between waves
+and a speed pattern in the canopy. Both can finish all three endings.
+Use **←** and **→** or drag the orange dial to tune a receiver. Lock with
+**Enter**. Evidence, repairs and permission to send a report are separate.
+
+You can configure the recovered [Lark controller](src/controller.watt) to
+expose a satellite camera in one of two bands or trigger it yourself with
+**E**. The mission clock for the camera is 90 seconds. A missed window
+leaves the pilot free to retry or take another job. The research crew can
+fit a standard sensor for four credits or build a lab with a wider lock
+for eight. Keep two for a round trip to Lyra.
+
+![Crossing to Lyra](docs/passage.png)
+
+The crossing takes seven ship seconds and twelve years at home. Try taking
+a measurement while flying past the distant ocean. The shore array offers
+another chance. Return to Kestrel to see what happened while you were away.
+The independent freight route stays open after the story.
 
 **Observatory** lets you drag the moon through totality or use the arrows.
 Settings include a plain delivery without the signal, volume and ambient motion.
 Progress saves in this browser. Export from pause before clearing storage or
 switching devices. A valid import replaces the active flight. On localhost or
 HTTPS, allow a full first load for offline caching. A host or embedded browser
-may restrict workers, storage, downloads or offline access.
+may restrict workers, storage, downloads or offline access. Look for **Offline
+ready** on the title screen. Original v2 saves continue as Mara. Exported v3
+saves include your pilot, steering, observations, passage and satellite state.
 
 ## Build and play locally
 
-Use Node 22+ and the native WATT CLI. With a sibling WATT checkout, run
-`cargo build --manifest-path ../watt/Cargo.toml` if needed. The build looks for
+Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
+WATT 0.1.0 at revision
+`4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
+With a sibling WATT checkout, run
+`cargo build --locked --manifest-path ../watt/Cargo.toml` if needed. The build looks for
 `WATT` in the environment, then `../watt/target/debug/watt`, then `watt` on PATH.
 
 ```sh
@@ -59,14 +93,23 @@ service worker take over.
 
 Run the optional browser checks from a second shell while the server is running.
 Set `CHROME_PATH` to an installed executable or install Chromium with Playwright.
+Run the two expedition commands in order. The first exports the ship at Echo
+to `build/echo.sav`. The second imports it in a fresh browser. The public test
+requires internet access and compares the deployed Wasm with your local build.
 
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/replay.mjs --browser
+node tests/campaign.mjs --browser
 node tests/browser.mjs
+node tests/manual.mjs
+node tests/expedition.mjs --outbound
+node tests/expedition.mjs --resume
+node tests/upgrade.mjs
 node tests/update.mjs
 node tests/timing.mjs
+node tests/public.mjs
 ```
 
 To repeat the build inside WATTLE, run the following from the project root
@@ -87,7 +130,7 @@ cmp dist/game.wasm "$disk/files/sunwake.wasm"
 ## Inside the game
 
 This public demo explores AI-assisted game development in WATT. The opening
-illustration was made with generative AI. During flight, Wasm computes the
+illustration and portrait atlas were made with generative AI. During flight, Wasm computes the
 three-dimensional view, instruments, eclipse and score from game state.
 There is no runtime AI or external asset service.
 
@@ -99,5 +142,9 @@ There is no runtime AI or external asset service.
   [pixels](src/pixels.watt) and [music](src/music.watt) run in that same module.
 - The [host](web/host.js) connects canvas, input, storage, audio and timing.
   The [worker](web/sw.js) caches a complete release.
-- See [AGENTS.md](AGENTS.md) for design sources, playtest goals, engineering
+- [Voyage](src/voyage.watt), [journal](src/journal.watt), [receiver](src/receiver.watt)
+  and [records](src/records.watt) connect the campaign to the flight simulation.
+  The [jump](src/jump.watt) is a real-time procedural effect.
+- See [PLAN.md](PLAN.md) for acceptance criteria and [AGENTS.md](AGENTS.md)
+  for design sources, playtest goals, engineering
   lessons and WATT development feedback.

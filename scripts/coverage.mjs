@@ -14,7 +14,7 @@ delete env.GAME_WASM
 const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander','trail','base','pilot','clearance','duel','shipyard','register','fitters','customs','dispatch','intercept','strata','icepath','icewalk','echo','traces','storm','underground']
 // Use the gap between the coast camera backup and 3D terrain picker.
 const meter = statements(id => {
-  assert.ok(id+1 < 8000)
+  assert.ok(id < 5400, "Selected probes reached the berth radio labels")
   return '(i32.store8 (i32.const '+(7292000+id)+') (i32.const 1))'
 })
 
@@ -37,7 +37,7 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(meter.count)
-for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','orbits','course','ascent','descent','footprint']){
+for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','orbits','course','berth','braking','ascent','descent','footprint']){
   run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'build/game.wasm',DESCENT_WASM:'build/game.wasm',FOOTPRINT_WASM:'build/game.wasm',LINE_COUNT:String(meter.count)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,meter.count)

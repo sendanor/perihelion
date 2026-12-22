@@ -107,11 +107,39 @@
       (f64.convert_i32_u (i32.add (call $refit_mass)
           (i32.mul (i32.const 40) (i32.load (global.get $sim_cargo)))))))
 
-  ;; Nominal stopping margin in metres, including the 12 m capture envelope.
+  ;; @param a Full thrust deceleration in m/s².
+  ;; @param speed Current speed in m/s.
+  ;; @param budget Smaller of charge and thermal headroom, both in gauge units.
+  ;; @returns {f64} Deceleration giving the same stopping distance as a full
+  ;; burn followed by alternating drive and recharge ticks. Each full tick
+  ;; costs two net units at 60 Hz. The slower tail adds v_tail² / (2a).
+  (func $brake_limit (export "brake_limit") (param $a f64) (param $speed f64) (param $budget i32) (result f64)
+    (test $stationary (args 5 0 0) (expect 5))
+    (test $enough_for_stop (args 5 100 2400) (expect 5))
+    (test $half_speed_on_reserve (args 5 100 1200) (expect 4))
+    (test $empty_charge (args 5 100 0) (expect 2.5))
+    (local $tail f64)
+    (local.set $tail (f64.sub (local.get $speed)
+      (f64.div (f64.mul (local.get $a) (f64.convert_i32_u (local.get $budget))) (f64.const 120))))
+    (if (f64.le (local.get $tail) (f64.const 0)) (then (return (local.get $a))))
+    (local.set $tail (f64.div (local.get $tail) (local.get $speed)))
+    (f64.div (local.get $a) (f64.add (f64.const 1) (f64.mul (local.get $tail) (local.get $tail)))))
+
+  ;; @returns {f64} Braking estimate shared by the margin gauge and guidance.
+  ;; Cooling supports three burns per five ticks. Use the more conservative
+  ;; electrical limit of one burn per two ticks for either exhausted gauge.
+  (func $sim_braking (result f64)
+    (local $charge i32) (local $cool i32)
+    (local.set $charge (i32.load (global.get $sim_power)))
+    (local.set $cool (i32.sub (i32.const 10000) (i32.load (global.get $sim_heat))))
+    (call $brake_limit (call $sim_acceleration) (call $speed)
+      (select (local.get $charge) (local.get $cool) (i32.lt_u (local.get $charge) (local.get $cool)))))
+
+  ;; Stopping margin in metres, including the 12 m capture envelope.
   (func $margin (export "margin") (result f64)
     (test (args) (expect 5588))
     (f64.sub (f64.sub (call $range) (f64.const 12))
-      (call $sim_stop (call $speed) (call $sim_acceleration))))
+      (call $sim_stop (call $speed) (call $sim_braking))))
 
   ;; Shortest signed turn in degrees, given angles between 0 and 359.
   (func $sim_error (param $target i32) (param $angle i32) (result i32)
@@ -390,7 +418,7 @@
     (call $sim_steer (local.get $keys) (local.get $pilot))
     (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
       (then
-        (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_acceleration))
+        (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_braking))
             (f64.max (call $range) (f64.const 1))))))
     (if (i32.or (i32.load (global.get $sim_mode)) (i32.and (local.get $keys) (i32.const 8)))
       (then

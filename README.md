@@ -219,7 +219,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes eleven WATT coverage minimums and checks that adding an
+`npm test` includes twelve WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
@@ -243,6 +243,10 @@ compare two launch windows per orbit. Run `node tests/orbits.mjs` for
 twelve game flights. After `node tests/landing.mjs --fixtures`, run
 `node tests/orbits-browser.mjs` against the local server. The separate
 `node tests/gravity.mjs` experiment measures six moving-moon passes.
+
+The isolated [home traffic rules](src/traffic.watt) exercise addressed
+berth requests, expiration and manual override with `node tests/traffic.mjs`.
+They are still outside the playable cockpit.
 
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
 With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
@@ -331,6 +335,9 @@ EPHEMERIS_WASM="$disk/files/ephemeris.wasm" node tests/ephemeris.mjs
 "$WATT" disk put "$disk" transfer.watt src/transfer.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build transfer.watt transfer.wasm
 TRANSFER_WASM="$disk/files/transfer.wasm" node tests/transfer.mjs
+"$WATT" disk put "$disk" traffic.watt src/traffic.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build traffic.watt traffic.wasm
+TRAFFIC_WASM="$disk/files/traffic.wasm" node tests/traffic.mjs
 for part in game-0 game-1 game-2; do
   "$WATT" disk put "$disk" "$part.watt" "build/$part.watt"
   "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build "$part.watt" "$part.wasm"
@@ -339,6 +346,8 @@ done
 node scripts/link.mjs build/guest.wasm build/game.link.json "$disk/files/game-0.wasm" "$disk/files/game-1.wasm" "$disk/files/game-2.wasm"
 cmp build/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
+GAME_WASM=build/guest.wasm node tests/course.mjs
+GAME_WASM=build/guest.wasm node tests/orbits.mjs
 GAME_WASM=build/guest.wasm node tests/underground.mjs
 GAME_WASM=build/guest.wasm node tests/traces.mjs
 GAME_WASM=build/guest.wasm node tests/icewalk.mjs

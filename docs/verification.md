@@ -545,6 +545,11 @@ impossible saved flags. The pursuit still uses the original departure.
 The zero-range marker follows the berth axis so the opposite port
 cannot be labelled as the current berth.
 
+The four [campaign journeys](../tests/campaign.mjs) preserve the original
+final hashes in Node and Chrome. Each then leaves home without a course,
+loads a v6 save in a new instance and returns to the departure port.
+The ending, payment counter, runs and funds survive all three outcomes.
+
 [Chrome 159](../tests/course-browser.mjs) tested keyboard, pointer and
 touch offline. At 320 × 568 and 390 × 844 in both orientations, seven
 layouts each passed text fit, centre hit and 44 px button checks.
@@ -559,6 +564,18 @@ callback intervals, p95 16.7 ms and max 33.4 ms. Peak Wasm memory was
 with autopilot recorded 1,567 intervals, p95 33.4 ms and max 83.2 ms
 during concurrent test work. These are browser callbacks on the
 development host. Device performance and frame presentation remain unverified.
+
+## Corridor radio rules
+
+The [traffic tests](../tests/traffic.mjs) verify all four station and
+ship pairs. At 60 Hz the proposed 90-tick wait is 1.5 seconds, then
+the permit lasts 120 seconds. Check both edges across a 32-bit clock
+rollover. A different ship or port cannot use the grant. An automatic
+attempt must wait without clearance. A pilot can enter deliberately
+after a separate warning. On lost alignment even a confirmed attempt
+must hold. If a grant arrives during confirmation the arrival is legal.
+The clock and duration are design choices to evaluate during AT02.
+This isolated rule has no UI, inventory, save or fine side effects.
 
 ## WATT source checks
 
@@ -576,7 +593,8 @@ and 100 inline test findings remain. A diagnostic may overlap a
 different rule on the same function. The [course](../tests/course.mjs),
 [flotilla](../tests/flotilla.mjs) and [orbital](../tests/orbits.mjs)
 suites exercise stateful exports through real transitions. Keep their
-remaining inline findings visible for review.
+remaining inline findings visible for review. Adding the isolated traffic
+module brought the count to 111 modules, 21 clean, with no new findings.
 
 ## Sites v28
 
@@ -719,15 +737,15 @@ primary body.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 19/19 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the eleven units.
-They also rejected a sample used as a blend weight with TYPE_MISMATCH.
+WATTLE rejected one extra unexecuted statement in each of the twelve units.
+They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes
 104 for key 1, 71 for key 307, 54 for −1, 0 for 0 and 41 for 306.
@@ -737,6 +755,11 @@ gives 0.1509803980588913 at (−0.25, 0.5). These checks catch a zero
 multiplier, a changed row stride and truncation in place of floor.
 `npm test` runs the positive and negative controls. Check results in
 [coverage-thresholds](../tests/coverage-thresholds.mjs).
+
+The [shared statement scanner](../scripts/statements.mjs) has a
+[hand-labelled comparison](../tests/statements.mjs). Both diagnostics
+produced byte-identical coverage reports and instrumented game and
+ledger Wasm before and after the extraction at 25fb214.
 
 For the larger game we count lines beginning folded statements in each
 function and control body, before lowering to stack syntax. A line with

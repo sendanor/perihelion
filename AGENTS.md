@@ -1321,3 +1321,18 @@ summarizes the G01 connected career checks.
   native focus for links and fields, tool selection and fixed journeys.
   Check the paid freight leg with and without a diversion, including a
   return to sender. Braking eligibility alone cannot promise arrival.
+
+### AT02 integration constraints
+
+- The isolated traffic module uses the active hull ID, not the pilot.
+  Bind the address at request time and cancel on a course or hull change.
+  Never restore a pending override. Bind its action to the latest displayed
+  address and recheck alignment and grant on the actual simulation tick.
+  Clear contact on departure, abort or return, even if the same station
+  comes up again. Test expired clearance, approach changes and late grants.
+- Keep guidance and warnings out of the economy. Charge only at one
+  committed unauthorized capture. Maintain a recovery option without
+  requiring cash and keep the original delivery and legacy replay viable.
+- Both coverage modes use scripts/statements.mjs for selecting lines.
+  Preserve separate probes, the hand-labelled test, unreached guards and
+  the camera's full memory comparisons.

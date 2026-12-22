@@ -847,3 +847,12 @@ summarizes the G01 connected career checks.
 - Keep the scope explicit. F03 is one contracted project per surface lab.
   Equipment transfers, terrain collision in flight, manual ascent,
   underground construction and orbital construction remain open.
+- Public Sites version 21 passed public.mjs and sharing.mjs on both
+  origins. Chrome 159 fetched sitemap.xml as XML with HTTP 200 and
+  identical bytes on each, containing only https://sunwake.quest/.
+  Both robots.txt files advertise the canonical sitemap. Automated
+  offline checks cover the game files. A separate hosting challenge
+  script on the original origin logged a network error after simulated
+  disconnection. The game launched and resumed offline on both.
+  On the custom domain, base-browser.mjs and sitepreview.mjs --browser
+  also passed. Keep the 320 px thumb scroll and matched camera tests.

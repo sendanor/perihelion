@@ -1,0 +1,70 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  (distinct $District i32)
+  (distinct $Grant i32)
+
+  ;; @param dx Easting relative to the field beacon in projected metres.
+  ;; @param dy Northing relative to the same beacon in projected metres.
+  ;; @returns {i32} Includes the boundary of the 256 m local control area.
+  (func $local_field (export "local_field") (param $dx f64) (param $dy f64) (result i32)
+    (test $edge (args 0 -256) (expect 1))
+    (test $diagonal (args 182 182) (expect 0))
+    (f64.le (f64.add (f64.mul (local.get $dx) (local.get $dx))
+      (f64.mul (local.get $dy) (local.get $dy))) (f64.const 65536)))
+
+  ;; @param inhabited World policy. Zero exempts the entire uninhabited body.
+  ;; @param x Actual planet-centred contact east coordinate in metres.
+  ;; @param y Actual north coordinate in metres.
+  ;; @param z Signed polar coordinate in metres. Only the near face has local towers.
+  ;; @returns {i32} 0 exempt, 1 Coast, 2 Cape, 3 planetary control elsewhere.
+  ;; The lander supplies a validated finite position on the surface.
+  (func $district (export "district") (param $inhabited i32)
+      (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (test $empty_world (args 0 56 56 9999) (expect 0))
+    (test $ice_field (args 1 56 56 9999) (expect 1))
+    (test $basalt_field (args 1 1500 -1200 9814) (expect 2))
+    (test $far_face (args 1 1500 -1200 -9814) (expect 3))
+    (test $remote (args 1 650 2100 9755) (expect 3))
+    (if (i32.eqz (local.get $inhabited)) (then (return (i32.const 0))))
+    (if (f64.gt (local.get $z) (f64.const 0))
+      (then
+        (if (call $local_field (f64.sub (local.get $x) (f64.const 56))
+            (f64.sub (local.get $y) (f64.const 56))) (then (return (i32.const 1))))
+        (if (call $local_field (f64.sub (local.get $x) (f64.const 1500))
+            (f64.add (local.get $y) (f64.const 1200))) (then (return (i32.const 2))))))
+    (i32.const 3))
+
+  ;; @param place Jurisdiction resolved from the actual touchdown.
+  ;; @param permit District named by the active grant, zero for none.
+  ;; @returns {i32} District to cite or zero for an authorized or exempt landing.
+  (func $unlicensed (param $place $District) (param $permit $Grant) (result i32)
+    (select (i32.const 0) (unwrap $District (local.get $place))
+      (i32.eq (unwrap $District (local.get $place)) (unwrap $Grant (local.get $permit)))))
+
+  ;; @param prior Lander stage before this physics step, 1 descending or 2 climbing.
+  ;; @param final Stage after all hazards and rescue checks. Only 3 means parked.
+  ;; @param zone District at contact, independent of the selected beacon.
+  ;; @param grant Current permit ID. Pass zero for absent, cancelled or pending.
+  ;; @param rescue Nonzero only on an emergency recovery.
+  ;; @returns {i32} Cite this district once on the flight-to-ground transition.
+  (func $landing_breach (export "landing_breach") (param $prior i32) (param $final i32)
+      (param $zone i32) (param $grant i32) (param $rescue i32) (result i32)
+    (test $ignored_call (args 1 3 1 0 0) (expect 1))
+    (test $landed_as_cleared (args 1 3 2 2 0) (expect 0))
+    (test $manual_diversion (args 1 3 2 1 0) (expect 2))
+    (test $early_return (args 2 3 3 2 0) (expect 3))
+    (test $rescue (args 1 3 1 0 1) (expect 0))
+    (test $splashdown (args 1 5 1 0 0) (expect 0))
+    (test $still_parked (args 3 3 1 0 0) (expect 0))
+    (test $rover_return (args 7 3 2 0 0) (expect 0))
+    (test $remote_base (args 9 3 2 0 0) (expect 0))
+    (test $vacant (args 1 3 0 2 0) (expect 0))
+    (if (local.get $rescue) (then (return (i32.const 0))))
+    (if (i32.ne (local.get $final) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (local.get $prior) (i32.const 1)) (i32.const 1))
+      (then (return (i32.const 0))))
+    (call $unlicensed (wrap $District (local.get $zone)) (wrap $Grant (local.get $grant))))
+)

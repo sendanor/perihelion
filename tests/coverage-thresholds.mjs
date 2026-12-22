@@ -28,7 +28,7 @@ function check(path,status,failure,total=18){
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:16,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){
@@ -85,3 +85,12 @@ assert.notEqual(swapped,traffic)
 writeFileSync('build/wrong-address.watt',swapped)
 assert.match(check('build/wrong-address.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping approach and hull rejected before execution')
+
+// Exchanging actual land and planned clearance would cite the wrong tower.
+const surface=readFileSync('src/jurisdiction.watt','utf8')
+const reversed=surface.replace('(wrap $District (local.get $zone)) (wrap $Grant (local.get $grant))',
+  '(wrap $Grant (local.get $grant)) (wrap $District (local.get $zone))')
+assert.notEqual(reversed,surface)
+writeFileSync('build/wrong-district.watt',reversed)
+assert.match(check('build/wrong-district.watt',2),/TYPE_MISMATCH/)
+console.log('PASS swapping actual district and granted clearance rejected before execution')

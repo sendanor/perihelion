@@ -181,7 +181,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
-      .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===62){
@@ -346,7 +346,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       if(paths){
         controls.querySelector('[data-action="995"]').after(paths);
         // Keep launch modes together. The optional links share the Back row.
-        for(const id of [992,993,940]){
+        for(const id of [1138,992,993,940]){
           const action=controls.querySelector('[data-action="'+id+'"]');
           if(action)controls.append(action);
         }
@@ -496,7 +496,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const [id,title] of actions){
       // Keep five thumb targets on one row without splitting words.
       const label=id===1131?caption(title).replace('RADIO L / ','Radio\n'):
-        id===934?(manual?'Auto':'Manual'):id===936?'Abort':caption(title);
+        id===934?(manual?'Auto':'Manual'):id===936&&piloting()?'Abort':caption(title);
       let b=controls.children[i++];
       if(b?.dataset.action===String(id)) setText(b,label);
       else {

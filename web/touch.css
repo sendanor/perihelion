@@ -400,8 +400,14 @@ body:not(.phone) #credits {
   min-height:clamp(44px,6.8dvh,60px);padding:4px 2px;font-size:12px;letter-spacing:0;overflow-wrap:anywhere
 }
 .phone #shell[data-page="48"] [data-action="1100"] {color:var(--glow);border-color:#52a7ab}
-.phone #shell[data-page="48"] [data-action="940"]:nth-child(7) {grid-column:1/-1}
-.phone #shell[data-page="48"] [data-action="940"]:nth-child(8) {grid-column:span 2}
+/* Site preview, four flight choices, then links and Back. The launch
+   positions stay fixed when a player builds a first or second base. */
+.phone #shell[data-page="48"] .choices {grid-template-columns:repeat(12,minmax(0,1fr))}
+.phone #shell[data-page="48"] .choices button {grid-column:span 4}
+.phone #shell[data-page="48"] .choices :is([data-action="931"],[data-action="932"],[data-action="933"],[data-action="1138"]) {grid-column:span 3}
+.phone #shell[data-page="48"] [data-action="1138"] {border-color:#b6763d;color:var(--gold)}
+.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(8) {grid-column:1/-1}
+.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(9) {grid-column:span 8}
 /* Frame the whole orbital plot, x=0..315 and y=42..303. */
 .phone #shell[data-page="63"] #view {
   width:min(100%,54dvh);aspect-ratio:316/262;align-self:center;pointer-events:none

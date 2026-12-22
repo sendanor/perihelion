@@ -55,7 +55,6 @@ src/habitat.watt NO_INLINE_TEST $habitat_valid $lum_log
 src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_vertex $hab_walk $hab_x $hab_y
 src/icepath.watt MISSING_DOC $ice_bored
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
-src/inspect.watt MISSING_DOC $lens_act $lens_drag $lens_draw $lens_go $lens_move $lens_open $lens_tick
 src/instruments.watt MISSING_DOC $guidance $guide_port
 src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq
 src/intercept.watt NO_INLINE_TEST $sortie_axis

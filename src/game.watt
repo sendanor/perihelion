@@ -325,9 +325,8 @@
       (br $next)))
     (if (local.get $state)
       (then (global.set $lock_press (call $ship_at (local.get $x) (local.get $y)))
-        (if (i32.eq (global.get $scene) (i32.const 54))
-          (then (global.set $lens_start_radius (global.get $lens_radius))))
-        (global.set $drag (i32.const 1)) (global.set $stick_x (local.get $x)) (global.set $stick_y (local.get $y))))
+        (global.set $drag (i32.const 1)) (global.set $stick_x (local.get $x)) (global.set $stick_y (local.get $y))
+        (if (i32.eq (global.get $scene) (i32.const 54)) (then (call $lens_anchor)))))
     (if (i32.and (global.get $drag) (i32.eq (global.get $scene) (i32.const 5)))
       (then
         (global.set $tilt (call $clamp (i32.sub (local.get $y) (i32.const 180)) (i32.const -100) (i32.const 100)))

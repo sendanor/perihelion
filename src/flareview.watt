@@ -97,6 +97,6 @@
     (call $text (i32.const 16) (i32.const 330) (i32.const 7057960) (global.get $ice))
     (call $number (i32.const 130) (i32.const 330)
       (i32.add (call $works_total (local.get $p) (i32.const 0) (i32.load8_u offset=294 (local.get $p)))
-        (call $deep_spent (local.get $p) (call $base_index))) (global.get $white))
+        (i32.add (call $ice_extra (local.get $p)) (call $deep_spent (local.get $p) (call $base_index)))) (global.get $white))
     (call $button (i32.const 485) (i32.const 320) (i32.const 139) (i32.const 7053704) (i32.const 1089) (i32.const 0)))
 )

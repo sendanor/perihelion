@@ -42,6 +42,7 @@
       (br_if $seams (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4))))
     (local.set $p (i32.add (local.get $lander) (i32.const 256)))
     (local.set $held (call $works_total (local.get $p) (i32.const 0) (i32.load8_u offset=294 (local.get $p))))
+    (local.set $held (i32.add (local.get $held) (call $ice_extra (local.get $p))))
     (local.set $p (i32.add (local.get $p) (i32.const 512)))
     (local.set $held (i32.add (local.get $held)
       (call $works_total (local.get $p) (i32.const 0) (i32.load8_u offset=294 (local.get $p)))))

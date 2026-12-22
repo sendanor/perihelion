@@ -32,6 +32,37 @@ async function open(mobile){
   const shot=id=>page.screenshot({path:'build/landing-time-'+id+'.png'})
   const blur=()=>page.evaluate(()=>window.dispatchEvent(new Event('blur')))
   await restore('orbit')
+  if(mobile && process.argv.includes('--brake')){
+    const session=await page.context().newCDPSession(page)
+    const primary=page.locator('[data-action="971"]')
+    const label=name=>page.waitForFunction(name=>
+      document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase()===name,name,
+      {timeout:30000})
+    const credits=()=>page.locator('.landing-data b').last().innerText().then(Number)
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      const name=width===320||width===844?'unload':'sample'
+      await restore('brake-'+name)
+      await label('brake')
+      const balance=await credits()
+      const r=await primary.boundingBox()
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]})
+      await label(name)
+      const cancel=width===390||width===844
+      await session.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]})
+      await wait(300)
+      assert.equal((await primary.innerText()).trim().toLowerCase(),name)
+      assert.equal(await credits(),balance)
+      await shot('rover-'+name+'-'+width)
+      await primary.tap()
+      await label(name==='unload'?'board':'brake')
+      assert.equal(await credits(),balance+Number(name==='unload'))
+      console.log('PASS Brake to',name,width,height,cancel?'cancel':'release',balance,await credits())
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(mobile && process.argv.includes('--fullscreen')){
     const toggle=page.locator('.viewtools #fullscreen')
     async function check(active){
@@ -227,7 +258,7 @@ async function open(mobile){
   assert.deepEqual(errors,[])
   await page.close()
 }
-const controlsOnly=process.argv.includes('--held')||process.argv.includes('--fullscreen')
+const controlsOnly=['--held','--fullscreen','--brake'].some(flag=>process.argv.includes(flag))
 try{
   if(!controlsOnly)await open(false)
   await open(true)

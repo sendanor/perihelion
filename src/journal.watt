@@ -136,7 +136,8 @@
     (if (call $system_id) (then (return (call $veil_name (call $system_id)))))
     (select (i32.const 38249) (; MERIDIAN ;) (i32.const 38258) (; KESTREL MILL ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))))
   (func $destination (result i32)
-    (select (call $farPort) (call $nearPort) (i32.lt_u (i32.sub (i32.load (global.get $sim_port)) (i32.const 1)) (i32.const 2))))
+    (if (call $course_idle) (then (return (i32.const 7291300))))
+    (select (call $farPort) (call $nearPort) (i32.lt_u (i32.sub (call $course_port) (i32.const 1)) (i32.const 2))))
 
   ;; A docked pilot sees the current chapter without losing the live view.
   (func $chapter
@@ -172,7 +173,11 @@
         (call $text (i32.const 42) (i32.const 174) (i32.const 63380) (global.get $ice))
         (call $number (i32.const 236) (i32.const 174) (i32.div_u (call $mill_date) (i32.const 60)) (global.get $cyan))
         (call $text (i32.const 42) (i32.const 194) (i32.const 64520) (global.get $gold))))
-    (call $button (i32.const 42) (i32.const 220) (i32.const 294) (i32.const 38926) (; OPEN FLIGHT JOURNAL    ENTER ;) (i32.const 15) (i32.const 1))
+    (if (call $course_available)
+      (then
+        (call $button (i32.const 42) (i32.const 220) (i32.const 166) (i32.const 7291320) (i32.const 15) (i32.const 1))
+        (call $button (i32.const 213) (i32.const 220) (i32.const 123) (i32.const 7291350) (i32.const 1120) (i32.const 0)))
+      (else (call $button (i32.const 42) (i32.const 220) (i32.const 294) (i32.const 38926) (; OPEN FLIGHT JOURNAL    ENTER ;) (i32.const 15) (i32.const 1))))
     (call $hud)
     (call $button (i32.const 13) (i32.const 328) (i32.const 155) (i32.const 38955) (; FLIGHT GUIDE ;) (i32.const 3) (i32.const 0))
     (call $button (i32.const 175) (i32.const 328) (i32.const 155) (i32.const 38968) (; EXPORT SAVE ;) (i32.const 8) (i32.const 0))
@@ -213,6 +218,9 @@
     (call $text (i32.const 270) (i32.const 154) (local.get $c) (global.get $gold)))
   (func $option (param $label i32) (param $action i32)
     (call $button (i32.const 270) (i32.add (i32.const 181) (i32.mul (global.get $count) (i32.const 28))) (i32.const 344) (local.get $label) (local.get $action) (i32.const 0)))
+
+  (func $free_option
+    (if (call $course_available) (then (call $option (i32.const 7291370) (i32.const 1120)))))
 
   (func $millPage
     (if (i32.load (global.get $voy_years))
@@ -326,7 +334,6 @@
   (data (i32.const 42508) "THE FIRST CREW TO MAKE IT HOME NAMES A PASS FOR VELL.\00")
   (data (i32.const 42562) "FLIGHT COMPLETE   /   PATHFINDER\00")
   (data (i32.const 42595) "RETURN TO KESTREL   /   12 MORE YEARS\00")
-  (data (i32.const 42633) "KEEP FLYING\00")
   (data (i32.const 42645) "MAIN MENU\00")
   (data (i32.const 7111400) "SUNWAKE QUEST  /  THE END\00")
   (data (i32.const 42675) "KESTREL  /  RETURN PASSAGE\00")
@@ -388,7 +395,7 @@
         (call $copy (i32.const 42455) (; KESTREL SHIPS NOW FOLLOW THE TIDE THROUGH THE RINGS. ;) (i32.const 42508) (; THE FIRST CREW TO MAKE IT HOME NAMES A PASS FOR VELL. ;) (i32.const 42562) (; FLIGHT COMPLETE   /   PATHFINDER ;))))
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2)) (then (call $option (i32.const 42595) (; RETURN TO KESTREL   /   12 MORE YEARS ;) (i32.const 72))))
     ;; TODO: Label this return to the berth clearly and distinguish it from undocking for free flight.
-    (call $option (i32.const 42633) (; KEEP FLYING ;) (i32.const 52))
+    (call $option (i32.const 39345) (; RETURN TO BERTH ;) (i32.const 52))
     (call $option (i32.const 42645) (; MAIN MENU ;) (i32.const 7))
     (call $text (i32.const 26) (i32.const 310) (i32.const 7111400) (; SUNWAKE QUEST  /  THE END ;) (global.get $mint)))
 

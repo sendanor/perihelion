@@ -186,6 +186,58 @@ touch-only delivery, simultaneous controls, rotation and offline resume.
 Over 1,781 intervals, Chrome measured 16.8 ms p95, 33.4 ms maximum,
 12.8 ms p95 for a jump draw and 9,764,864 peak Wasm bytes.
 
+## F04b Flare Watch
+
+Local release candidate `a0fee260c8dcfad1` uses 310,471 Wasm bytes.
+The clean distribution matched all 13 files. The linked WATTLE game
+and native game have SHA-256
+`04173a3ff259232a8bbf21261267c1a1c93ca78cb181cce843a6d013735d6c08`.
+The nine offline assets total 1,193,825 bytes at gzip level 9.
+Six v24 snapshots and eleven later local saves loaded in fresh instances
+and re-exported unchanged.
+
+[Flare Watch](../tests/underground.mjs) compares three Coast laboratories.
+Build costs include the pad, all links and one generator, store and lab.
+The lower route sinks two shafts and connects the lab via tile 99.
+The comparison uses a fixed dose of three game units at orbital ascent.
+It tests the exposed detector alone. Ordinary research can continue.
+
+| Lab | Build ore | Dose blocked | Repair ore | Local generators | Survey transmission |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Surface | 10 | 0 | 3 | 1 | No underground map |
+| 16 m | 12 | 2 | 1 | 1 | One generator |
+| 32 m | 18 | 3 | 0 | 1 | Two generators |
+
+Two ore failed to repair the exposed surface detector. Its reading
+survived. In a combined flight, a surface lab and a 16 m lab shared
+the pad. Both detectors opened on one ascent. Four ore recovered both
+measurements for ten credits. Another ascent paid nothing for an
+already recovered detector. Adding one spent ore to the cargo and
+recomputing the checksum failed import without changing the flight.
+
+[Rook Survey](../tests/traces.mjs) received no Lark packets. It
+classified pad exhaust as ambiguous, a shaft as possible venting and
+an upper generator as evidence of a powered base. One lower generator
+kept the vent result. A second exposed grid harmonics. Returning from
+a rescue produced no report. A repeat retained the previous distinct
+observation. Both sites persisted through a fresh instance. In the
+combined detector flight Rook retained grid and heat observations
+while Lark kept its five-piece and three-piece survey prefixes.
+
+The choice of two depths trades cheaper repairs against excavation,
+radio power and discovery. Keep a fixed dose for reproducible comparisons.
+Revisit attenuation when active cooling or shutdown can hide a signal.
+A visibly damaged collector and a variable solar weather model remain
+possible extensions. This test makes no claim about damage to other rooms.
+
+[Chrome](../tests/underground-browser.mjs) ran the detector recovery
+offline on desktop and with touch. Initially the phone highlighted the
+surface button while the selected lab was at 16 m. A long report also
+pushed the action out of view. The revised test checks selection,
+button bounds and text at 320 × 568 and 390 × 844 in both orientations,
+then repairs, reloads and checks that the paid action is gone.
+[Desktop](flare-watch.png) · [Touch](flare-touch.png)
+
 ## Critical rules and measurement boundaries
 
 WATT measured controller 4/4, flight 17/17 and intercept 28/28. Each
@@ -204,15 +256,15 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,670/4,673 selected statement lines across
-  35 files in build `f95cc1a119324258`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,730/4,733 selected statement lines across
+  37 files in build `a0fee260c8dcfad1`. It inserts hit bytes in a separate
   build. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 90 files, 61 programs reached 13,336/13,340 selected statement
-  lines. See `build/full-lines/coverage.json`. The initial underground
-  check was 13,124/13,340. Tests now exercise 212 of those missing
-  lines. Consolidating the duplicate voyage check removed a covered line.
+  Across 93 files, 62 programs reached 13,450/13,454 selected statement
+  lines. See `build/full-lines/coverage.json`. The earlier underground
+  check moved from 13,124/13,340 to 13,336/13,340. New tests
+  exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
   The bounded site check added one.
 - Prior build `c5c085e28991a057` measured 4,332/4,424 in 32 files and
   12,572/12,891 in 86 files.
@@ -224,7 +276,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | Source | Why it remains | Recheck when |
 | --- | --- | --- |
 | echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
-| lander.watt 151–152 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
+| lander.watt 157–158 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
 | relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
 
 | File | Hit / eligible | Successful and rejected cases |
@@ -258,11 +310,13 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | siteworks | 218/218 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
 | clearance | 75/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 269/271 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
-| trail | 215/215 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
+| lander | 277/279 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| trail | 217/217 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |
 | echo | 50/51 | Deck power, hidden rooms, history, repeated receipt and forged maps. |
+| traces | 14/14 | Independent spectra, repeated passes, rescue, both sites and fabricated observations. |
+| storm | 36/36 | Expose two detectors on one flight, recover exact costs, refuse insufficient ore and reject duplicate payouts. |
 | underground | 124/124 | Pointer, keyboard, stale orders, gear and underground research. |
 
 Other rules have functional controls. Test pairs include operational and

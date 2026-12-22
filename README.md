@@ -12,7 +12,7 @@ that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
 Listen for a repeating signal. You can finish the job without investigating it.
 
 The public game is currently on Sites v24. The ship registry, local Kite
-service, surface warrants, in-flight patrols and underground labs are
+service, surface warrants, in-flight patrols, underground labs and Flare Watch are
 available on develop.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
@@ -180,6 +180,7 @@ node tests/beacons.mjs --browser
 node tests/freeflight-browser.mjs
 node tests/base-browser.mjs
 node tests/underground.mjs --fixtures
+node tests/traces.mjs
 node tests/underground-browser.mjs
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
@@ -224,6 +225,7 @@ node scripts/link.mjs build/guest.wasm build/game.link.json "$disk/files/game-0.
 cmp dist/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
 GAME_WASM=build/guest.wasm node tests/underground.mjs
+GAME_WASM=build/guest.wasm node tests/traces.mjs
 STRATA_WASM=build/guest.wasm node tests/strata.mjs
 ```
 
@@ -352,6 +354,29 @@ changes the view. Excavation is permanent. Check the cost before building.
 
 [See the touch controls](docs/ice-phone.png). A save inside the editor
 returns to Base Ops. Reopen Underground to continue construction.
+
+## Flare Watch
+
+Land and open **Base Ops → Flare Watch**. Choose a level with a working
+lab and **Open Detector**. You can close it before takeoff. Reach orbit,
+return to the same pad and read the detector for 5 credits. Each level
+pays once. You can expose detectors on several levels during one ascent.
+
+| Lab | Repair ore | What Rook Survey can pick up |
+| --- | ---: | --- |
+| Surface | 3 | Residual warmth at the pad could just be exhaust. |
+| 16 m | 1 | One generator gives away a powered facility. |
+| 32 m | 0 | A shaft leaves a vent trace. A second generator enables radio and reveals the grid. |
+
+Carry repair ore in the ship. A damaged detector keeps the reading until
+you return with enough ore. Other research stays available. A deeper lab
+can run on one generator if you want to keep its radio quiet. An active
+upper generator will still be detectable.
+
+Rook samples the site on your return to orbit without receiving a map.
+**Now** and **Prior** show the latest and previous distinct observations.
+Lark's floor plans change only when you send a new survey and update the
+map. [Desktop view](docs/flare-watch.png) · [Touch controls](docs/flare-touch.png)
 
 ## Run the observatory
 

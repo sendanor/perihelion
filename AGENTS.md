@@ -1043,18 +1043,17 @@ summarizes the G01 connected career checks.
   for the second deck. Validate every prefix against the pad and earlier
   links. Include both sites' excavation surcharges in the ore ledger.
 - Build `f95cc1a119324258` fixes the tail check. Keep land_zero valid
-  for arbitrary byte lengths. The 50-byte site tail follows the chart.
+  for arbitrary byte lengths. The original 50-byte site tail followed the chart.
   A word overread falsely rejected a legal pad on the next site's A1.
   Include both sites' last bytes and a cold return through the Veil.
 - The six bytes +456..461 are paired deck records for sent, received
-  and previous maps. +462..511 stay reserved. Keep each chart limited
+  and previous maps. Flare Watch now occupies +464..466. Keep each chart limited
   to its historical prefix and its own depth. Do not copy the owner's
   terrain marker to the observer scratch buffer at 7058500..7059011.
   Comparing a pad-only save and a lab save before transmission catches
   leaks through graphics, marker placement and tool text.
 - A 16 m grid and instant, permanent excavation are current design choices.
-  Measure under a common hazard before claiming protection. A user-sent
-  chart does not implement independent discovery. See F04b and F04c.
+  Test interior access and stored equipment separately under F04c.
 - Keep WATT line requirements on the actual unit being tested. Seeded
   strata, footprint and descent coverage copies live only under build/.
   Run their negative controls with npm test and the linked statement
@@ -1083,3 +1082,21 @@ summarizes the G01 connected career checks.
   `stdio: ['ignore','pipe','pipe']` in the process runner. On this host an
   unused stdin pipe could report EPERM even when the child completed.
   Verify both the real exit status and the expected missing line.
+
+### Flare Watch · a0fee260c8dcfad1
+
+- Scene 61 opens locally from Base Ops. Keep the saved landing stage at 9.
+  Record closed, open, exposed or paid for each detector at site +464..466.
+  Reserve +462..463 and +467..511. Charge repairs only on recovery. Include
+  the ore in base_material after payment. A single ascent must expose all
+  open detectors at the selected site and leave the other site alone.
+- Keep observations separate from building records. Use lander +164..167
+  for Coast and Cape pairs. Derive a spectrum at orbital handoff. Rook sees
+  only that evidence. Keep the previous distinct result when two passes
+  agree. Permanent construction makes these observations monotone. Revisit
+  validation before adding demolition, shutdown or a decaying heat source.
+- On touch screens derive the pressed level from WATT's selected title.
+  The first button can be a different level. The 320 px landscape check
+  caught controls below the report. Put the controls first and verify
+  the action rectangle and label again after rotation. A read-only
+  cutaway has no cursor. Skip its draw before projecting a missing tile.

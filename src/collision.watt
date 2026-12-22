@@ -35,6 +35,123 @@
     (local.get $mill)
     (f64.ge (local.get $mill) (f64.const 0)))
 
+  ;; @param p Ship-relative player centre on one axis, metres.
+  ;; @param d Relative displacement during the sweep, metres.
+  ;; @param lo Lower face after expansion by the pilot's 4 m envelope.
+  ;; @param hi Upper face after expansion.
+  ;; @returns {f64} Entry fraction along the infinite line. For parallel
+  ;; travel, -2 is open throughout [0,1] and 2 excludes the entire step.
+  (func $hull_entry (export "hull_entry") (param $p f64) (param $d f64)
+      (param $lo f64) (param $hi f64) (result f64)
+    (test $front (args 5 -4 -3 3) (expect 0.5))
+    (test $rear (args -7 4 -3 3) (expect 1))
+    (test $parallel (args 1 0 -3 3) (expect -2))
+    (test $tangent (args 3 0 -3 3) (expect 2))
+    (if (f64.eq (local.get $d) (f64.const 0)) (then
+      (return (select (f64.const -2) (f64.const 2)
+        (i32.and (f64.gt (local.get $p) (local.get $lo)) (f64.lt (local.get $p) (local.get $hi)))))))
+    (f64.div (f64.sub (select (local.get $lo) (local.get $hi) (f64.gt (local.get $d) (f64.const 0)))
+      (local.get $p)) (local.get $d)))
+
+  ;; Clip relative motion to three open slabs. Exit is the negative
+  ;; entry for reversed travel. Return the earlier hit and normal axis
+  ;; (1 X, 2 Y, 3 Z). An existing overlap returns a negative entry so a ship
+  ;; materialising around the pilot cannot charge an internal face.
+  (func $hull_clip (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64)
+      (param $aft f64) (param $fore f64) (param $width f64) (param $top f64) (param $bottom f64)
+      (param $best f64) (param $axis i32) (result f64 i32)
+    (local $tx f64) (local $ty f64) (local $tz f64) (local $enter f64) (local $exit f64)
+    (local.set $tx (call $hull_entry (local.get $x) (local.get $dx) (local.get $aft) (local.get $fore)))
+    (local.set $ty (call $hull_entry (local.get $y) (local.get $dy) (f64.neg (local.get $width)) (local.get $width)))
+    (local.set $tz (call $hull_entry (local.get $z) (local.get $dz) (local.get $top) (local.get $bottom)))
+    (local.set $enter (f64.max (local.get $tx) (f64.max (local.get $ty) (local.get $tz))))
+    (if (f64.ge (local.get $enter) (local.get $best)) (then (return (local.get $best) (local.get $axis))))
+    (local.set $exit (f64.neg (f64.max
+      (call $hull_entry (local.get $x) (f64.neg (local.get $dx)) (local.get $aft) (local.get $fore))
+      (f64.max
+        (call $hull_entry (local.get $y) (f64.neg (local.get $dy)) (f64.neg (local.get $width)) (local.get $width))
+        (call $hull_entry (local.get $z) (f64.neg (local.get $dz)) (local.get $top) (local.get $bottom))))))
+    (if (f64.le (local.get $exit) (f64.max (local.get $enter) (f64.const 0)))
+      (then (return (local.get $best) (local.get $axis))))
+    (local.get $enter)
+    (select (i32.const 1) (select (i32.const 2) (i32.const 3) (f64.eq (local.get $enter) (local.get $ty)))
+      (f64.eq (local.get $enter) (local.get $tx))))
+
+  ;; Relative metres in the passing model's nose-positive frame. These
+  ;; expanded bounds follow model_ship's bridge, keel, nacelles, fins
+  ;; and optional freight pods. Exhaust glints have no physical mass.
+  (func $hull_sweep (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (param $cargo f64) (result f64 i32)
+    (local $t f64) (local $axis i32)
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 7) (f64.const 39) (f64.const 12) (f64.const -10) (f64.const 10) (f64.const 2) (i32.const 0)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const -40) (f64.const 20) (f64.const 15) (f64.const -14) (f64.const 11) (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const -48) (f64.const -16) (f64.const 24) (f64.const -12) (f64.const 10) (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const -38) (f64.const -8) (f64.const 44) (f64.const -12) (f64.const 3) (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const -21) (f64.const 4) (f64.const 32) (f64.const -10) (f64.const 6) (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (if (f64.ne (local.get $cargo) (f64.const 0)) (then
+      (call $hull_clip (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const -26) (f64.const 15) (f64.const 29) (f64.const -14) (f64.const 12) (local.get $t) (local.get $axis)) local.set $axis local.set $t))
+    (local.get $t) (local.get $axis))
+
+  ;; @param tick Start of the segment, before step increments the clock.
+  ;; @param ticks Duration in simulation ticks, one or 600.
+  ;; Sweep only a single continuous passage. Check its ID at the far
+  ;; endpoint of the particular tick containing the contact. This keeps
+  ;; real late hits when the full ten-second horizon crosses a replacement.
+  (func $hull_pass (param $id i32) (param $tick i32) (param $ticks i32)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $sign f64) (local $vx f64)
+    (local $t f64) (local $axis i32) (local $end i32)
+    (local.set $y (f64.sub (f64.load (global.get $sim_y)) (call $passage_state (local.get $id) (local.get $tick) (i32.const 1))))
+    (if (f64.gt (f64.abs (local.get $y)) (f64.add (f64.const 44) (f64.abs (local.get $dy))))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.set $z (f64.sub (f64.load (global.get $sim_z)) (call $passage_state (local.get $id) (local.get $tick) (i32.const 2))))
+    (if (f64.gt (f64.abs (local.get $z)) (f64.add (f64.const 14) (f64.abs (local.get $dz))))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.set $x (f64.sub (f64.load (global.get $sim_x)) (call $passage_state (local.get $id) (local.get $tick) (i32.const 0))))
+    (local.set $vx (call $passage_state (local.get $id) (local.get $tick) (i32.const 3)))
+    (local.set $sign (f64.copysign (f64.const 1) (local.get $vx)))
+    (local.set $dx (f64.sub (local.get $dx) (f64.div (f64.mul (local.get $vx) (f64.convert_i32_u (local.get $ticks))) (f64.const 60))))
+    (if (f64.gt (f64.abs (local.get $x)) (f64.add (f64.const 48) (f64.abs (local.get $dx))))
+      (then (return (f64.const 2) (i32.const 0))))
+    (call $hull_sweep (f64.mul (local.get $sign) (local.get $x)) (local.get $y) (local.get $z)
+      (f64.mul (local.get $sign) (local.get $dx)) (local.get $dy) (local.get $dz)
+      (call $passage_state (local.get $id) (local.get $tick) (i32.const 6))) local.set $axis local.set $t
+    (if (i32.or (f64.gt (local.get $t) (f64.const 1)) (f64.lt (local.get $t) (f64.const 0)))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.set $end (i32.add (local.get $tick) (i32.trunc_f64_u (f64.max (f64.const 1)
+      (f64.ceil (f64.mul (local.get $t) (f64.convert_i32_u (local.get $ticks))))))))
+    (if (i32.ne (local.get $id) (call $passage_id (i32.and (local.get $id) (i32.const 7)) (local.get $end)))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.get $t) (local.get $axis))
+
+  ;; First physical entry among both stations and the six rendered lanes.
+  ;; Results are fraction, port or passage ID, and normal axis for traffic.
+  ;; Simultaneous hits prefer solid station geometry, then lower lane ID.
+  (func $impact_first (param $dx f64) (param $dy f64) (param $dz f64) (param $tick i32) (param $ticks i32)
+      (result f64 i32 i32)
+    (local $t f64) (local $object i32) (local $axis i32)
+    (local $lane i32) (local $id i32) (local $candidate f64) (local $normal i32)
+    (call $impact_probe (local.get $dx) (local.get $dy) (local.get $dz)) local.set $object local.set $t
+    (loop $contacts
+      (local.set $id (call $passage_id (local.get $lane) (local.get $tick)))
+      (call $hull_pass (local.get $id) (local.get $tick) (local.get $ticks)
+        (local.get $dx) (local.get $dy) (local.get $dz)) local.set $normal local.set $candidate
+      (if (i32.and (i32.ne (local.get $normal) (i32.const 0))
+            (i32.or (i32.eqz (local.get $object)) (f64.lt (local.get $candidate) (local.get $t))))
+        (then
+          (local.set $object (local.get $id))
+          (local.set $t (local.get $candidate))
+          (local.set $axis (local.get $normal))))
+      (br_if $contacts (i32.lt_u (local.tee $lane (i32.add (local.get $lane) (i32.const 1))) (i32.const 6))))
+    (local.get $t) (local.get $object) (local.get $axis))
+
   ;; Suppress a straight-line warning on a fuelled, controlled approach
   ;; only if the pilot can still arrest closing speed before the wall.
   ;; @param port First station on the current velocity vector.
@@ -50,21 +167,37 @@
       (f64.ge (f64.mul (call $sim_acceleration) (f64.convert_i32_u (i32.load (global.get $sim_fuel))))
         (f64.mul (call $speed) (f64.const 60)))))
 
-  ;; Ten seconds of straight flight. Pack port in the low two bits so the
-  ;; heading and time queries require no shared or persisted prediction.
-  (func $impact_prediction (result i32)
-    (local $t f64) (local $port i32)
-    (if (i32.or (i32.eqz (call $flying)) (call $aid_towing)) (then (return (i32.const 0))))
-    (call $impact_probe
+  ;; Straight-line forecast in the present scene. Return a UI code with
+  ;; tenths in bits 2..8 and 1/3 for stations or 2 for traffic in bits 0..1,
+  ;; followed by the full passage ID (zero for a station or no alarm).
+  (func $impact_forecast (result i32 i32)
+    (local $t f64) (local $object i32) (local $axis i32)
+    (if (i32.or (i32.eqz (call $flying)) (call $aid_towing)) (then (return (i32.const 0) (i32.const 0))))
+    (call $impact_first
       (f64.mul (f64.const 10) (f64.load (global.get $sim_vx)))
       (f64.mul (f64.const 10) (f64.load (global.get $sim_vy)))
-      (f64.mul (f64.const 10) (f64.load (global.get $sim_vz)))) local.set $port local.set $t
-    (if (i32.eqz (local.get $port)) (then (return (i32.const 0))))
-    (if (call $impact_braking (local.get $port) (local.get $t)) (then (return (i32.const 0))))
-    (i32.add (local.get $port) (i32.shl (i32.trunc_f64_u
-      (f64.ceil (f64.mul (local.get $t) (f64.const 100)))) (i32.const 2))))
+      (f64.mul (f64.const 10) (f64.load (global.get $sim_vz)))
+      (i32.load (i32.const 0)) (i32.const 600)) local.set $axis local.set $object local.set $t
+    (if (i32.eqz (local.get $object)) (then (return (i32.const 0) (i32.const 0))))
+    (if (i32.eqz (local.get $axis)) (then
+      (if (call $impact_braking (local.get $object) (local.get $t))
+        (then (return (i32.const 0) (i32.const 0))))))
+    (i32.add (select (i32.const 2) (local.get $object) (local.get $axis))
+      (i32.shl (i32.trunc_f64_u (f64.ceil (f64.mul (local.get $t) (f64.const 100)))) (i32.const 2)))
+    (select (local.get $object) (i32.const 0) (local.get $axis)))
 
-  ;; @returns {i32} One far endpoint, three near endpoint, zero no imminent station entry.
+  ;; Packed alarm for the cockpit and time compression controls.
+  (func $impact_prediction (result i32)
+    (call $impact_forecast) drop)
+
+  ;; @returns {i32} ID of the first impending ship strike, or zero.
+  (func $impact_ship (export "impact_ship") (result i32)
+    (test $docked_no_traffic (args) (expect 0))
+    (local $id i32)
+    (call $impact_forecast) local.set $id drop
+    (local.get $id))
+
+  ;; @returns {i32} One far endpoint, three near, two moving ship, zero clear.
   (func $impact_port (export "impact_port") (result i32)
     (test $docked_no_alarm (args) (expect 0))
     (i32.and (call $impact_prediction) (i32.const 3)))
@@ -92,18 +225,22 @@
       (then (return (select (i32.const 1) (i32.const 2) (f64.lt (local.get $r) (f64.const 0))))))
     (select (i32.const 4) (i32.const 5) (f64.lt (local.get $d) (f64.const 0))))
 
-  ;; @returns {i32} Direction of travel relative to the live ship, without
+  ;; @returns {i32} Closing direction relative to the live ship, without
   ;; consulting the last rendered camera. 0 front, 1 port, 2 starboard,
   ;; 3 aft, 4 above, 5 below. Interpret only when impact_port is nonzero.
   (func $impact_side (export "impact_side") (result i32)
     (test $stationary_no_direction (args) (expect 0))
     (local $sy f64) (local $cy f64) (local $sp f64) (local $cp f64) (local $sr f64) (local $cr f64)
+    (local $id i32) (local $vx f64)
     (local $h f64) (local $r f64) (local $d f64)
+    (local.set $id (call $impact_ship))
+    (local.set $vx (f64.sub (f64.load (global.get $sim_vx))
+      (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3))))
     (call $steer_pair (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))) local.set $cy local.set $sy
     (call $steer_pair (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch))) local.set $cp local.set $sp
     (call $steer_pair (call $steer_angle (global.get $sim_roll) (global.get $steer_roll))) local.set $cr local.set $sr
-    (local.set $h (f64.add (f64.mul (local.get $cy) (f64.load (global.get $sim_vx))) (f64.mul (local.get $sy) (f64.load (global.get $sim_vy)))))
-    (local.set $r (f64.sub (f64.mul (local.get $cy) (f64.load (global.get $sim_vy))) (f64.mul (local.get $sy) (f64.load (global.get $sim_vx)))))
+    (local.set $h (f64.add (f64.mul (local.get $cy) (local.get $vx)) (f64.mul (local.get $sy) (f64.load (global.get $sim_vy)))))
+    (local.set $r (f64.sub (f64.mul (local.get $cy) (f64.load (global.get $sim_vy))) (f64.mul (local.get $sy) (local.get $vx))))
     (local.set $d (f64.sub (f64.mul (local.get $cp) (f64.load (global.get $sim_vz))) (f64.mul (local.get $sp) (local.get $h))))
     (call $impact_axis
       (f64.add (f64.mul (local.get $cp) (local.get $h)) (f64.mul (local.get $sp) (f64.load (global.get $sim_vz))))
@@ -232,24 +369,47 @@
     (call $impact_component (global.get $sim_vz) (local.get $nz) (local.get $dot))
     (call $impact_loss (f64.abs (local.get $dot))))
 
+  ;; @param id Continuous contact across the current tick.
+  ;; @param axis Struck face, X=1, Y=2, Z=3.
+  ;; @param t Time of first contact as a fraction of this tick.
+  ;; @returns {f64} Carry distance for the unspent tick in world metres.
+  ;; Resolve in the moving frame before adding its X velocity back.
+  (func $hull_bounce (param $id i32) (param $axis i32) (param $t f64) (result f64)
+    (local $speed f64) (local $normal i32) (local $dot f64)
+    (local.set $speed (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3)))
+    (f64.store (global.get $sim_vx) (f64.sub (f64.load (global.get $sim_vx)) (local.get $speed)))
+    (local.set $normal (select (global.get $sim_vx)
+      (select (global.get $sim_vy) (global.get $sim_vz) (i32.eq (local.get $axis) (i32.const 2)))
+      (i32.eq (local.get $axis) (i32.const 1))))
+    (local.set $dot (f64.load (local.get $normal)))
+    (call $impact_component (global.get $sim_vx) (f64.convert_i32_u (i32.eq (local.get $normal) (global.get $sim_vx))) (local.get $dot))
+    (call $impact_component (global.get $sim_vy) (f64.convert_i32_u (i32.eq (local.get $normal) (global.get $sim_vy))) (local.get $dot))
+    (call $impact_component (global.get $sim_vz) (f64.convert_i32_u (i32.eq (local.get $normal) (global.get $sim_vz))) (local.get $dot))
+    (f64.store (global.get $sim_vx) (f64.add (f64.load (global.get $sim_vx)) (local.get $speed)))
+    (call $impact_loss (f64.abs (local.get $dot)))
+    (f64.mul (f64.sub (f64.const 1) (local.get $t)) (f64.div (local.get $speed) (f64.const 60))))
+
   ;; @param x Integrated world X for this tick, metres.
   ;; @param y Integrated lateral displacement endpoint, metres.
   ;; @param z Integrated vertical displacement endpoint, metres.
   ;; Commit the original endpoint on clear flight. At contact consume
   ;; the remainder of this tick and release guidance to the pilot.
   (func $impact_move (param $x f64) (param $y f64) (param $z f64)
-    (local $dx f64) (local $dy f64) (local $dz f64) (local $t f64) (local $port i32)
+    (local $dx f64) (local $dy f64) (local $dz f64) (local $t f64) (local $object i32) (local $axis i32)
     (local.set $dx (f64.sub (local.get $x) (f64.load (global.get $sim_x))))
     (local.set $dy (f64.sub (local.get $y) (f64.load (global.get $sim_y))))
     (local.set $dz (f64.sub (local.get $z) (f64.load (global.get $sim_z))))
-    (call $impact_probe (local.get $dx) (local.get $dy) (local.get $dz)) local.set $port local.set $t
-    (if (local.get $port) (then
+    (call $impact_first (local.get $dx) (local.get $dy) (local.get $dz)
+      (i32.sub (i32.load (i32.const 0)) (i32.const 1)) (i32.const 1)) local.set $axis local.set $object local.set $t
+    (if (local.get $object) (then
       (local.set $x (f64.add (f64.load (global.get $sim_x)) (f64.mul (local.get $dx) (local.get $t))))
       (local.set $y (f64.add (f64.load (global.get $sim_y)) (f64.mul (local.get $dy) (local.get $t))))
       (local.set $z (f64.add (f64.load (global.get $sim_z)) (f64.mul (local.get $dz) (local.get $t))))
       (call $course_release)
       (i32.store (global.get $sim_mode) (i32.const 0))
-      (call $impact_bounce (local.get $port) (local.get $x) (local.get $y) (local.get $z))))
+      (if (local.get $axis)
+        (then (local.set $x (f64.add (local.get $x) (call $hull_bounce (local.get $object) (local.get $axis) (local.get $t)))))
+        (else (call $impact_bounce (local.get $object) (local.get $x) (local.get $y) (local.get $z))))))
     (f64.store (global.get $sim_x) (local.get $x))
     (f64.store (global.get $sim_y) (local.get $y))
     (f64.store (global.get $sim_z) (local.get $z)))

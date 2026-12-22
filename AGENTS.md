@@ -1473,6 +1473,14 @@ summarizes the G01 connected career checks.
   Use four retail, five selected and eight full-coverage parts for this build.
   Copy radiopath.watt into WATTLE alongside the other game imports.
 
+### Ship life support
+
+- Follow LS01–LS02 and the Cookbook ship design and rescue networks
+  recipes. The ship needs a crew-rated air loop and emergency supply.
+  Model a fault on the ship clock. Do not equate empty propellant with
+  lost air, or substitute colony trade and seed-cargo cooling. Show
+  endurance alongside Mayday ETA, including on mobile.
+
 ### Flight continuity and controls
 
 - The creator wants controls relative to the cockpit even when inverted

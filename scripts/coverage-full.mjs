@@ -1,3 +1,4 @@
+import {measuredModules,independentTests} from './modules.mjs'
 // Optional full campaign diagnostic. Run from the repository root with
 // node scripts/coverage-full.mjs. Only build/full-lines contains probes.
 import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync, existsSync } from 'node:fs'
@@ -25,7 +26,7 @@ const meter = statements(id => {
 mkdirSync(root+'/build',{recursive:true})
 for (const folder of ['scripts','src','web','LICENSE']) cpSync(folder,root+'/'+folder,{recursive:true})
 for (const file of readdirSync('src').sort()) {
-  if (!file.endsWith('.watt') || ['flight.watt','controller.watt','samples.watt','ephemeris.watt','transfer.watt','gravity.watt','traffic.watt','jurisdiction.watt'].includes(file)) continue
+  if (!file.endsWith('.watt') || measuredModules.includes(file.slice(0,-5))) continue
   writeFileSync(root+'/src/'+file,meter.measure(file.slice(0,-5),readFileSync('src/'+file,'utf8')))
 }
 const count=meter.count
@@ -48,7 +49,7 @@ const commands=JSON.parse(readFileSync('package.json','utf8')).scripts.test.spli
 const tests=['descent','footprint'].map(name=>['tests/'+name+'.mjs'])
 for(const command of commands){
   const [node,file,...args]=command.split(' ')
-  if (['scripts/build.mjs','tests/assets.mjs','tests/compact.mjs','tests/statements.mjs','tests/edges.mjs','tests/ephemeris.mjs','tests/transfer.mjs','tests/gravity.mjs','tests/traffic.mjs','tests/jurisdiction.mjs','tests/link.mjs','tests/duel.mjs','tests/strata.mjs','tests/icepath.mjs','tests/coverage-thresholds.mjs','tests/surface-coverage.mjs'].includes(file)) continue
+  if (['scripts/build.mjs','tests/assets.mjs','tests/compact.mjs','tests/statements.mjs','tests/edges.mjs',...independentTests,'tests/link.mjs','tests/duel.mjs','tests/strata.mjs','tests/icepath.mjs','tests/coverage-thresholds.mjs','tests/surface-coverage.mjs'].includes(file)) continue
   assert.ok(node==='node' && /^tests\/[\w-]+\.mjs$/.test(file),command)
   tests.push([file,...args])
 }

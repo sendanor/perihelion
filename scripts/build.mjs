@@ -1,3 +1,4 @@
+import { gameImports } from './modules.mjs';
 import { link } from './link.mjs';
 import { compact } from './compact.mjs';
 import { execFileSync } from 'node:child_process';
@@ -31,7 +32,7 @@ function body(name) {
     .replace(/^  \(import-source .*$/gm, line => { imports.add(line); return ''; })
     .replaceAll('(call $drift ', '(call $sim_advance ');
 }
-for (const name of ['flight','controller','samples','ephemeris','transfer','traffic','jurisdiction']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
+for (const name of gameImports) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
 function watt(...args) {
   execFileSync(cli, args, {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }

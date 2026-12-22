@@ -1,3 +1,4 @@
+import {measuredModules} from './modules.mjs'
 // Diagnostic build only. Count distinct source lines beginning executable
 // statements in function and control bodies, before stack-syntax lowering.
 // Exclude declarations, operands, inline tests and standalone stack tokens.
@@ -28,7 +29,7 @@ for(const file of files){
   const path=root+'/src/'+file+'.watt'
   writeFileSync(path,meter.measure(file,readFileSync(path,'utf8')))
 }
-for(const file of ['flight','controller','samples','ephemeris','transfer','gravity','traffic','jurisdiction']){
+for(const file of measuredModules){
   const path='build/'+file+'.json'
   execFileSync(env.WATT,['test','src/'+file+'.watt','--coverage','--report',path],{cwd:root,env,stdio:'inherit'})
   console.log(file,JSON.parse(readFileSync(root+'/'+path)).run.coverage)

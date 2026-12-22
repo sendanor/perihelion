@@ -28,7 +28,7 @@ function check(path,status,failure,total=18){
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:24,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){
@@ -94,3 +94,11 @@ assert.notEqual(reversed,surface)
 writeFileSync('build/wrong-district.watt',reversed)
 assert.match(check('build/wrong-district.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping actual district and granted clearance rejected before execution')
+
+// A physical body radius and a transmitter range must not be interchanged.
+const pathSource=readFileSync('src/radiopath.watt','utf8')
+const mixed=pathSource.replace('(unwrap $RadioRange (local.get $reach))','(unwrap $RadioRange (local.get $radius))')
+assert.notEqual(mixed,pathSource)
+writeFileSync('build/wrong-radio-range.watt',mixed)
+assert.match(check('build/wrong-radio-range.watt',2),/TYPE_MISMATCH/)
+console.log('PASS body radius cannot serve as radio range')

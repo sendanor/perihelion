@@ -146,7 +146,7 @@
   (func $act (param $id i32)
     ;; Only commit construction or rover context at the drawn revision. Movement
     ;; and editing remain immediate, even between two rendered frames.
-    (if (i32.or (i32.eq (local.get $id) (i32.const 971))
+    (if (i32.or (i32.or (i32.eq (local.get $id) (i32.const 971)) (i32.eq (local.get $id) (i32.const 975)))
           (i32.or (i32.eq (local.get $id) (i32.const 957)) (i32.eq (local.get $id) (i32.const 1068))))
       (then (if (i32.ne (global.get $site_drawn) (global.get $site_epoch)) (then return))))
     ;; Retire the last presented menu before dispatch. A part choice, gift,

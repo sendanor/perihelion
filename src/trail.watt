@@ -289,6 +289,9 @@
   ;; Select a cell in 0–1975 and request a save. Ignore invalid indices. Route only on command.
   (func $bug_select (param $cell i32)
     (if (i32.ge_u (local.get $cell) (i32.const 1976)) (then return))
+    ;; Retire Drive Here even if later edits return to the same cell.
+    (if (i32.eq (local.get $cell) (call $bug_goal)) (then return))
+    (call $site_changed)
     (i32.store offset=20 (global.get $bug) (local.get $cell))
     (global.set $io (i32.const 1)))
   ;; Convert a 640 × 360 canvas point to a waypoint using 7 pixels per cell and north up.

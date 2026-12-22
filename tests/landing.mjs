@@ -240,6 +240,34 @@ assert.equal(stage(),8)
 reload()
 assert.equal(g.scene.value,52)
 const selected=()=>v().getUint32(ship+152,true)
+// A Drive Here press owns the displayed destination, even across a round trip.
+const mapSave=save()
+for(const change of [()=>g.key(6),()=>g.key(5),()=>g.key(3),()=>g.key(4),
+  ()=>{g.key(6);g.key(5)},()=>g.pointer(110,174,1)]){
+  reload(mapSave)
+  act(976)
+  frame()
+  const e=g.site_epoch.value
+  change()
+  const moved=save()
+  g.touch_action(52,975)
+  assert.equal(g.scene.value,52,'no route from an unpresented destination')
+  frame()
+  g.site_touch(52,975,e)
+  assert.equal(g.scene.value,52,'no route from an earlier press')
+  assert.deepEqual(save(),moved)
+}
+reload(mapSave)
+act(976)
+frame()
+const routeEpoch=g.site_epoch.value
+assert.equal(selected(),1454)
+g.pointer(19+7*(1454%52),311-7*Math.floor(1454/52),1)
+assert.equal(g.site_epoch.value,routeEpoch,'same waypoint preserves press')
+g.site_touch(52,975,routeEpoch)
+assert.equal(g.scene.value,51)
+assert.equal(mode(),1)
+reload(mapSave)
 const initial=selected()
 for(const [key,offset] of [[3,52],[5,51],[4,-1],[6,0]]){
   g.key(key)

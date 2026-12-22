@@ -113,6 +113,7 @@
       (local.set $dest (i32.add (local.get $dest) (i32.const 2560)))
       (br_if $rows (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 216)))))
 
+  ;; Extend the pilot hit rectangles over both portraits without adding tab stops.
   (func $choose
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
     (call $type (i32.const 68) (i32.const 14) (i32.const 38000) (; CHOOSE YOUR PILOT ;) (i32.const 2) (i32.const 12) (global.get $white))
@@ -129,12 +130,15 @@
     (call $text (i32.const 356) (i32.const 314) (i32.const 38137) (; FEEL THE PHASE OF A RADIO WAVE. ;) (global.get $ice))
     (call $text (i32.const 68) (i32.const 338) (i32.const 38169) (; ARROWS SELECT     ENTER CONFIRM     ESC BACK ;) (global.get $white)))
 
+  ;; @returns {i32} Address of the current lane origin label, accounting for sector and remote system.
   (func $nearPort (result i32)
     (if (call $system_id) (then (return (i32.const 5374150))))
     (select (i32.const 38214) (; ECHO RELAY ;) (select (i32.const 38225) (; LYRA GATE ;) (i32.const 38235) (; HAVEN STATION ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1))))
+  ;; @returns {i32} Address of the far endpoint label. Only a visited remote system uses its own name.
   (func $farPort (result i32)
     (if (call $system_id) (then (return (call $veil_name (call $system_id)))))
     (select (i32.const 38249) (; MERIDIAN ;) (i32.const 38258) (; KESTREL MILL ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))))
+  ;; @returns {i32} Address of the berth or approach label. Use NO TARGET during a free departure.
   (func $destination (result i32)
     (if (call $course_idle) (then (return (i32.const 7291300))))
     (select (call $farPort) (call $nearPort) (i32.lt_u (i32.sub (call $course_port) (i32.const 1)) (i32.const 2))))
@@ -205,23 +209,31 @@
     (call $box (i32.const 270) (i32.const 94) (i32.const 344) (i32.const 1) (global.get $edge))
     (call $text (i32.const 26) (i32.const 332) (i32.const 39053) (; UP / DOWN   SELECT     ENTER   CONFIRM     ESC   RETURN TO BERTH ;) (global.get $ice)))
 
+  ;; @returns {i32} Balance in credits including charter operations, before protected story reserves.
   (func $credits (result i32) (i32.add (i32.load (global.get $net)) (call $base_credits)))
+  ;; @returns {i32} Contract and settled freight proceeds less lab and gate costs, in credits.
   (func $base_credits (result i32)
     (i32.sub (i32.sub (i32.add (i32.const 12) (i32.mul (i32.const 3) (i32.load (global.get $runs)))) (select (i32.const 8) (select (i32.const 4) (i32.const 0) (i32.load (global.get $voy_lab))) (i32.eq (i32.load (global.get $voy_lab)) (i32.const 2))))
       (select (i32.const 2) (i32.const 0) (i32.or (i32.load (global.get $voy_years)) (i32.load (global.get $voy_warpTime))))))
 
+  ;; @param title Text address for the page headed by the current founder and portrait.
   (func $pilotPage (param $title i32)
     (call $page (i32.load (global.get $voy_origin)) (select (i32.const 39118) (; IRIS / AURI NAVIGATOR ;) (i32.const 39140) (; MARA / HUMAN COURIER ;) (i32.load (global.get $voy_origin))) (local.get $title)))
+  ;; Draw three journal lines from static text addresses above the first selectable row.
   (func $copy (param $a i32) (param $b i32) (param $c i32)
     (call $text (i32.const 270) (i32.const 111) (local.get $a) (global.get $white))
     (call $text (i32.const 270) (i32.const 129) (local.get $b) (global.get $white))
     (call $text (i32.const 270) (i32.const 154) (local.get $c) (global.get $gold)))
+  ;; @param label Text address for the next 28-pixel journal row.
+  ;; @param action Action ID shared by keyboard focus and the touch deck.
   (func $option (param $label i32) (param $action i32)
     (call $button (i32.const 270) (i32.add (i32.const 181) (i32.mul (global.get $count) (i32.const 28))) (i32.const 344) (local.get $label) (local.get $action) (i32.const 0)))
 
+  ;; Append an unassigned departure only at an eligible home berth, preserving existing route indices.
   (func $free_option
     (if (call $course_available) (then (call $option (i32.const 7291370) (i32.const 1120)))))
 
+  ;; Offer jobs, survey review or the return crossing according to the saved stage at Kestrel.
   (func $millPage
     (if (i32.load (global.get $voy_years))
       (then
@@ -257,6 +269,7 @@
     (call $option (i32.const 49050) (; FREIGHT TO HAVEN   /   +3 CR ;) (i32.const 53))
     (call $option (i32.const 39345) (; RETURN TO BERTH ;) (i32.const 52)))
 
+  ;; Offer survey and return choices at Echo without dispatching a probe during rendering.
   (func $echoPage
     (if (i32.eqz (i32.load (global.get $voy_proof)))
       (then
@@ -342,6 +355,7 @@
   (data (i32.const 42740) "SHIP SECONDS\00")
   (global $sheet (mut i32) (i32.const 0))
 
+  ;; Restore the appropriate chapter at the current berth. The trigger editor owns its own choices.
   (func $journal
     (if (i32.eq (global.get $sheet) (i32.const 1))
       (then
@@ -380,6 +394,7 @@
     (call $option (i32.const 42078) (; FLY TO KESTREL ;) (i32.const 60))
     (call $option (i32.const 41867) (; RETURN TO BERTH ;) (i32.const 52)))
 
+  ;; Allow returning to the berth separately from an unassigned departure after a retained ending.
   (func $finale
     (if (i32.eq (i32.load (global.get $voy_ending)) (i32.const 1))
       (then
@@ -399,6 +414,7 @@
     (call $option (i32.const 42645) (; MAIN MENU ;) (i32.const 7))
     (call $text (i32.const 26) (i32.const 310) (i32.const 7111400) (; SUNWAKE QUEST  /  THE END ;) (global.get $mint)))
 
+  ;; Display elapsed years and ship time while a committed crossing advances on the simulation clock.
   (func $passage
     (call $jump (select (i32.load (global.get $voy_warpTime)) (i32.const 210) (global.get $motion)))
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 32) (global.get $ink))
@@ -409,6 +425,7 @@
     (call $number (i32.const 595) (i32.const 13) (i32.div_u (i32.load (global.get $voy_warpTime)) (i32.const 60)) (global.get $white))
     (call $box (i32.const 0) (i32.const 356) (i32.div_u (i32.mul (i32.load (global.get $voy_warpTime)) (i32.const 640)) (i32.const 420)) (i32.const 4) (global.get $cyan)))
 
+  ;; Reset the temporary editor sheet and resume the ending or journal for this sector.
   (func $voy_open
     (global.set $sheet (i32.const 0))
     (call $go (select (i32.const 13) (i32.const 10) (i32.and (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2)) (i32.ge_u (i32.load (global.get $voy_ending)) (i32.const 2))))))

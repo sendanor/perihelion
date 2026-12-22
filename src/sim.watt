@@ -77,6 +77,7 @@
   ;; Target in the co-rotating frame. Both ports have zero local velocity.
   (func $sim_port_x (param $port i32) (result f64)
     (select (f64.const 5600) (f64.const 0) (i32.lt_u (local.get $port) (i32.const 3))))
+  ;; @returns {f64} Lane coordinate in metres of the active approach, or the reference endpoint while idle.
   (func $sim_target (result f64)
     (call $sim_port_x (call $course_port)))
 
@@ -89,6 +90,7 @@
     (call $sim_length (f64.sub (call $sim_port_x (local.get $port)) (f64.load (global.get $sim_x)))
       (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))))
 
+  ;; @returns {f64} Three-dimensional range to the selected port in metres. Ignore while idle.
   (func $range (export "range") (result f64)
     (test (args) (expect 5600))
     (call $sim_range_to (call $course_port)))
@@ -131,6 +133,7 @@
 
   ;; Instruments, manual and automatic capture share the same envelope.
   (func $dock_ready (export "dock_ready") (result i32)
+    (test $stationary_outside_capture (args) (expect 0))
     (if (call $course_idle) (then (return (i32.const 0))))
     (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 0))))
     (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 0))))
@@ -140,6 +143,8 @@
       (then (return (i32.const 0))))
     i32.const 1)
 
+  ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
+  ;; Outside the capture envelope the manifest and fuel remain untouched.
   (func $sim_dock
     (local $need i32)
     (if (i32.eqz (call $dock_ready)) (then return))
@@ -254,15 +259,21 @@
   (global $steer_x (mut i32) (i32.const 0))
   (global $steer_y (mut i32) (i32.const 0))
 
+  ;; Release unsaved stick input without changing saved angular rates.
   (func $steer_release
     (global.set $steer_x (i32.const 0))
     (global.set $steer_y (i32.const 0)))
 
+  ;; Reset the three axes and their reserved words at [3000,3096) on a hard attitude reset.
   (func $steer_clear
     (call $steer_release)
     (memory.fill (global.get $steer_yaw) (i32.const 0) (i32.const 96)))
 
+  ;; @param ptr Read-only candidate containing 96 bytes of steering state.
+  ;; @returns {i32} Zero for offsets outside −512..511, rates outside −1536..1536
+  ;; or nonzero reserved words. Angles use 1/1024 degree units, rates use one tick.
   (func $steer_valid (export "steer_valid") (param $ptr i32) (result i32)
+    (test $neutral_steering_record (args 3000) (expect 1))
     (local $i i32)
     (loop $axes
       (if (i32.gt_u (i32.add (i32.load (local.get $ptr)) (i32.const 512)) (i32.const 1023))
@@ -289,6 +300,7 @@
     (f64.add (local.get $start) (f64.mul (local.get $fraction)
         (f64.sub (call $sim_sine (i32.add (local.get $degree) (i32.const 1))) (local.get $start)))))
 
+  ;; @param value Signed angle in 1/1024 degrees. Return normalized sine then cosine to preserve thrust magnitude.
   (func $steer_pair (param $value i32) (result f64 f64)
     (local $degree i32) (local $fraction f64)
     (local $c f64) (local $s f64) (local $radius f64)
@@ -346,6 +358,8 @@
       (then (local.set $rounded (i32.rem_u (i32.add (local.get $rounded) (i32.const 360)) (i32.const 360)))))
     (i32.store (local.get $angle) (local.get $rounded)))
 
+  ;; @param keys Manual yaw, pitch and roll bits for this 60 Hz tick.
+  ;; @param pilot When set, turn toward the selected docking axis and level both other axes.
   (func $sim_steer (param $keys i32) (param $pilot i32)
     (call $steer_axis (global.get $sim_angle) (global.get $steer_yaw) (call $steer_input (local.get $keys) (i32.const 1) (global.get $steer_x)) (local.get $pilot) (call $sim_axis))
     (call $steer_axis (global.get $sim_pitch) (global.get $steer_pitch) (call $steer_input (local.get $keys) (i32.const 16) (global.get $steer_y)) (local.get $pilot) (i32.const 0))

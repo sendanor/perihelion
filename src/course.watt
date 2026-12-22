@@ -7,8 +7,10 @@
   ;; The original sim_port remains the departure leg for the freight
   ;; manifest, pursuit trajectory and rescue tug, even after a diversion.
   (global $course i32 (i32.const 7104000))
+  ;; @returns {i32} A free departure with no selected port suppresses aiming and capture.
   (func $course_idle (export "course_idle") (result i32)
     (i32.eq (i32.load (global.get $course)) (i32.const 1)))
+  ;; @returns {i32} A guided diversion needs a fresh manual capture command.
   (func $course_hold (export "course_hold") (result i32)
     (i32.shr_u (i32.load (global.get $course)) (i32.const 2)))
   ;; @returns {i32} The current approach, 1 for Kestrel or 3 for Haven.
@@ -21,6 +23,7 @@
   (func $course_holding (result i32)
     (if (call $course_hold) (then (return (call $dock_ready))))
     i32.const 0)
+  ;; Drop the capture hold on pilot input. Preserve the selected course and launch leg.
   (func $course_release
     (i32.store (global.get $course) (i32.and (i32.load (global.get $course)) (i32.const 3))))
 
@@ -29,6 +32,7 @@
   (func $course_switchable (export "course_switchable") (result i32)
     (i32.and (call $flying) (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))
       (i32.eqz (i32.or (call $system_id) (i32.load (global.get $voy_sector)))))))
+  ;; @returns {i32} Free launch requires a home berth and no landing, transfer or encounter.
   (func $course_available (result i32)
     (i32.and (call $at_home_port)
       (i32.eqz (i32.or (call $landing) (i32.or (call $nav_track) (call $duel_status))))))
@@ -51,6 +55,9 @@
   ;; @returns {i32} Necessary braking budget, not a flight guarantee.
   ;; With no fuel, offer only a berth inside the capture sphere.
   (func $course_viable (export "course_viable") (param $port i32) (result i32)
+    (test $unknown_berth (args 2) (expect 0))
+    (test $dry_beyond_capture (args 1) (expect 0))
+    (test $dry_inside_capture (args 3) (expect 1))
     (local $fuel f64)
     (if (i32.and (i32.ne (local.get $port) (i32.const 1)) (i32.ne (local.get $port) (i32.const 3)))
       (then (return (i32.const 0))))
@@ -63,6 +70,7 @@
 
   ;; @returns {i32} Next viable approach, zero if the choice must stay.
   (func $course_next (export "course_next") (result i32)
+    (test $no_cycle_before_departure (args) (expect 0))
     (local $next i32)
     (if (i32.eqz (call $course_switchable)) (then (return (i32.const 0))))
     (if (i32.and (call $course_idle) (call $course_viable (call $course_port)))
@@ -90,6 +98,7 @@
     (global.set $warp (i32.const 1))
     (call $rig_save)
     (i32.const 1))
+  ;; Choose the next feasible approach, leaving the old target intact if none qualifies.
   (func $course_cycle
     (drop (call $course_choose (call $course_next))))
 

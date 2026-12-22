@@ -38,13 +38,18 @@
 
   ;; Requests are single-consumer mailboxes, polled after input and each tick.
   (func (export "request") (result i32) (global.get $io) (global.set $io (i32.const 0)))
+  ;; @returns {i32} Consume the pending audio cue. Zero means no sound is waiting.
   (func (export "sound") (result i32) (global.get $cue) (global.set $cue (i32.const 0)))
+  ;; @returns {i32} Mixer level from settings, independent of pending cues.
   (func (export "volume") (result i32) (global.get $volumeLevel))
+  ;; @param ok Zero keeps the save failure warning visible until the next successful write.
   (func (export "storage") (param $ok i32) (global.set $storageError (i32.eqz (local.get $ok))))
+  ;; @param valid Nonzero only after unpack succeeds. Otherwise initialize the chosen observatory.
   (func $boot (export "boot") (param $valid i32)
     (global.set $hasSave (local.get $valid))
     (if (local.get $valid) (then (global.set $variant (i32.load (global.get $sim_observatory)))) (else (call $init (global.get $variant)))))
 
+  ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
     (global.set $nav_speed (i32.const 1))
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $nav_track) (i32.const 0)))
@@ -62,28 +67,35 @@
     (global.set $legacyOpen (i32.const 0))
     (global.set $scene (local.get $to)) (global.set $count (i32.const 0)) (global.set $item (i32.const 0)) (global.set $touch (i32.const 0)) (global.set $drag (i32.const 0)) (global.set $warning (i32.const 0)))
 
+  ;; @param label Address of a zero-terminated notice for the next 160 display ticks.
   (func $message (param $label i32)
     (global.set $notice (local.get $label)) (global.set $timeout (i32.const 160)))
 
+  ;; @param ok Resume a validated import on success. A rejected file keeps the active career.
   (func (export "imported") (param $ok i32)
     (if (local.get $ok)
       (then (global.set $hasSave (i32.const 1)) (global.set $warp (i32.const 1)) (global.set $variant (i32.load (global.get $sim_observatory))) (call $go (i32.const 1)) (call $message (i32.const 16384) (; FLIGHT RESTORED ;)))
       (else (global.set $warning (i32.const 16400) (; INVALID SAVE. CURRENT FLIGHT KEPT. ;)))))
 
+  ;; @returns {i32} Odd port IDs are in flight, even IDs are secured to a berth.
   (func $flying (result i32) (i32.and (i32.load (global.get $sim_port)) (i32.const 1)))
+  ;; @returns {i32} Physical position on the lane in basis points, clamped outside the two stations.
   (func $progress (export "progress") (result i32)
     (call $clamp (i32.trunc_sat_f64_s (f64.div (f64.load (global.get $sim_x)) (f64.const 0.56))) (i32.const 0) (i32.const 10000)))
 
+  ;; Pause an active simulation and request a checkpoint. Do not disturb an already open menu.
   (func $pause (export "suspend")
     (if (i32.or (i32.ge_u (global.get $scene) (i32.const 49)) (i32.eq (global.get $scene) (i32.const 1)))
       (then (call $go (i32.const 2)) (global.set $io (i32.const 1)))))
 
+  ;; Clear the old voyage before starting a fresh career.
   (func $newFlight
     (call $voy_reset (i32.const 0))
     (call $init (global.get $variant))
     (global.set $warp (i32.const 1)) (global.set $hasSave (i32.const 1)) (global.set $io (i32.const 1)) (global.set $deferred (i32.const 0)) (global.set $tilt (i32.const 0)) (global.set $timeout (i32.const 0))
     (call $go (i32.const 1)))
 
+  ;; Execute the context key according to the current contract and flight leg.
   (func $context
     (local $old i32) (local $place i32)
     (local.set $old (i32.load (global.get $sim_phase))) (local.set $place (i32.load (global.get $sim_port)))
@@ -173,6 +185,8 @@
       (if (i32.eq (i32.load offset=10016 (i32.mul (local.get $i) (i32.const 20))) (local.get $id))
         (then (call $act (local.get $id)) return))
       (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next))))
+  ;; @param dx Horizontal displacement in logical pixels relative to the touch origin.
+  ;; @param dy Vertical displacement. Only a live helm consumes the pair.
   (func $touch_stick (export "touch_stick") (param $dx i32) (param $dy i32)
     (local $limit i32)
     (local.set $limit (select (i32.const 56) (i32.const 60) (i32.eq (global.get $scene) (i32.const 49))))
@@ -199,6 +213,7 @@
   ;; of jitter and use a quadratic response for fine lining up at the dock.
   (global $stick_x (mut i32) (i32.const 0))
   (global $stick_y (mut i32) (i32.const 0))
+  ;; @returns {i32} Signed angular step, capped at 1536 units per tick after a four-pixel dead zone.
   (func $stick_rate (param $delta i32) (param $limit i32) (result i32)
     (local $x i32)
     (local.set $x (select (i32.sub (i32.const 0) (local.get $delta)) (local.get $delta) (i32.lt_s (local.get $delta) (i32.const 0))))
@@ -208,6 +223,7 @@
     (i32.div_s (i32.mul (i32.mul (local.get $x) (local.get $x)) (select (i32.const -1536) (i32.const 1536) (i32.lt_s (local.get $delta) (i32.const 0))))
       (i32.mul (local.get $limit) (local.get $limit))))
 
+  ;; @param state Logical canvas event. Zero moves, one presses, two releases the capture.
   (func $pointer (export "pointer") (param $x i32) (param $y i32) (param $state i32)
     (local $i i32) (local $at i32)
     (if (i32.eq (local.get $state) (i32.const 2)) (then (call $steer_release) (global.set $touch (i32.const 0)) (global.set $drag (i32.const 0)) (return)))
@@ -262,6 +278,7 @@
         (if (i32.eq (global.get $scene) (i32.const 5))
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
+  ;; @param id Logical command after host mapping. Scene bindings precede generic menu focus.
   (func $key (export "key") (param $id i32)
     (if (i32.and (i32.eq (global.get $scene) (i32.const 63)) (i32.eq (local.get $id) (i32.const 2)))
       (then (call $pause) return))
@@ -378,6 +395,7 @@
     (if (i32.or (i32.or (i32.eq (local.get $id) (i32.const 4)) (i32.eq (local.get $id) (i32.const 6))) (i32.eq (local.get $id) (i32.const 12)))
       (then (global.set $item (i32.rem_u (i32.add (global.get $item) (i32.const 1)) (global.get $count))))))
 
+  ;; @param keys Held controls for one scheduler step. Each activity owns its clock and warp stops.
   (func $update (export "update") (param $keys i32)
     (local $n i32) (local $old i32) (local $signal i32) (local $before i32) (local $flyingBefore i32)
     (if (i32.eq (global.get $scene) (i32.const 5))
@@ -473,6 +491,7 @@
   (data (i32.const 11052) "\40\00\40\00\38\01\0c\06\04\04\02\08\02\08\02\08\04\04\0c\06\38\01\40\00\40\00")
   (data (i32.const 11078) "\00\00\00\00\00\02\ff\1f\00\02\00\00\20\00\ff\1f\20\00\00\00\00\01\ff\1f\00\01")
   (data (i32.const 11104) "\00\00\00\08\fc\09\02\0e\01\10\01\0e\01\0a\01\08\01\00\02\00\fc\03\00\00\00\00")
+  ;; Draw the selected menu glyph at the given logical canvas coordinates.
   (func $icon (param $x i32) (param $y i32) (param $index i32) (param $c i32)
     (local $row i32)
     (loop $line
@@ -498,6 +517,7 @@
     (call $touch_label (local.get $label))
     (call $hit (i32.const 45) (local.get $y) (i32.const 161) (i32.const 26) (local.get $id)))
 
+  ;; Register one 22-pixel action. The touch cockpit delegates painting to the native button deck.
   (func $button (param $x i32) (param $y i32) (param $w i32) (param $label i32) (param $id i32) (param $selected i32)
     (local $n i32)
     (call $touch_label (local.get $label))
@@ -516,6 +536,7 @@
 
   (data (i32.const 39015) "SUNWAKE\00")
   (data (i32.const 7111350) "QUEST\00")
+  ;; Draw the start menu and offer continuation only when a validated save exists.
   (func $title
     (local $y i32) (local $i i32) (local $p i32) (local $x i32)
     ;; TODO: The long nose and red bands in web/title.png recall an X-wing.
@@ -561,11 +582,13 @@
     (call $text (i32.const 159) (i32.const 307) (i32.const 16570) (; [ENTER] ;) (global.get $gold))
     (call $text (i32.const 207) (i32.const 307) (i32.const 16578) (; SELECT ;) (global.get $white)))
 
+  ;; @param label Static title address for the shared modal panel.
   (func $dialog (param $label i32)
     (call $panel (i32.const 136) (i32.const 51) (i32.const 368) (i32.const 258))
     (call $box (i32.const 156) (i32.const 95) (i32.const 327) (i32.const 1) (global.get $edge))
     (call $type (i32.const 157) (i32.const 69) (local.get $label) (i32.const 2) (i32.const 12) (global.get $white)))
 
+  ;; Paint the active menu above its frozen backdrop and rebuild its available actions.
   (func $overlays
     (if (i32.eq (global.get $scene) (i32.const 2))
       (then
@@ -616,6 +639,7 @@
     (if (i32.eq (global.get $scene) (i32.const 8)) (then (call $routeView))))
 
   ;; The host clock affects only cosmetics. Flight time comes from the fixed tick.
+  ;; @param now Presentation time. Rebuild the draw list and hit table without advancing the simulation.
   (func $frame (export "frame") (param $now i32)
     (global.set $runsDrawn (i32.const 0))
     (global.set $film_width (i32.const 0))

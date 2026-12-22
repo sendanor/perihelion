@@ -3,6 +3,9 @@
 
 (interface $Flight
   (func $stop (param f64 f64) (result f64))
+  (func $advance (param f64 f64 f64) (result f64))
+  (func $norm (param f64 f64) (result f64))
+  (func $sine (param i32) (result f64))
   (func $cruise (param f64 f64) (result f64)))
 
 (test-suite $FlightEdges
@@ -10,6 +13,14 @@
   ;; Zero speed is valid. Zero braking authority is not.
   (test $stop (args 0 5) (expect 0))
   (test $stop (args 0 0) (expect -1))
+
+  ;; A symmetric reversal has no net displacement in the current tick.
+  (test $advance (args 1 -11 11) (expect 1))
+  (test $advance (args -3 90 30) (expect -2))
+  (test $norm (args 5 -12) (expect 13))
+  (test $sine (args 30) (expect 0.5))
+  (test $sine (args 210) (expect -0.5))
+  (test $sine (args 360) (expect 0))
 
   ;; At 5 m/s², range limits speed up to 8 m. The braking curve takes
   ;; over until the 120 m/s limit at 1,800 m.

@@ -99,8 +99,13 @@ try {
   await page.context().setOffline(true)
   await page.reload()
   await page.waitForSelector('#status',{state:'hidden',timeout:5000})
+  // The host hides status before scheduling its first draw. A busy browser
+  // can still have an empty action table when an immediate Enter arrives.
+  const drawn = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  await drawn()
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(150)
+  await drawn()
   await page.keyboard.press("Enter")
   await page.waitForFunction(() => localStorage.getItem('sunwake.flight'),null,{timeout:5000})
   console.log('PASS missing Wasm invalidates new worker, previous game still starts offline')

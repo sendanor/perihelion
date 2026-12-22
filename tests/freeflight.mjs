@@ -183,12 +183,43 @@ function trip(cape,touch) {
   assert.equal(word(entry.g,132),2)
   if (!touch) fixture(entry.g,'armed')
   const armed = save(entry.g)
+  if (touch) {
+    // Cancel with the feet still planted. Thrust is the only release.
+    select(entry.g,935,true)
+    assert.equal(stage(entry.g),3)
+    assert.deepEqual(sample(entry.g),parked)
+    select(entry.g,998,true)
+    assert.deepEqual(save(entry.g),armed)
+    const broken = armed.slice()
+    const v = new DataView(broken.buffer)
+    v.setUint32(broken.length-4100+2304+132,3,true)
+    let sum=0x811c9dc5
+    for(const byte of broken.slice(0,-4))sum=Math.imul(sum^byte,16777619)
+    v.setUint32(broken.length-4,sum,true)
+    new Uint8Array(entry.g.memory.buffer,file,broken.length).set(broken)
+    assert.equal(entry.g.unpack(broken.length),0)
+    assert.deepEqual(save(entry.g),armed,'invalid launch mode cannot replace the flight')
+  }
   for (let i=0;i<60;i++) entry.g.update(0)
   assert.deepEqual(save(entry.g),armed,'gear stays locked until lift')
   const exit = fly(touch?resume(entry.g):entry.g,true,touch)
   if (!touch) fixture(exit.g,'orbit')
   const orbit = save(exit.g)
-  const periapsis = verifyOrbit(touch?resume(exit.g):exit.g)
+  const copy = touch ? resume(exit.g) : null
+  const periapsis = verifyOrbit(exit.g)
+  if (touch) {
+    const previous=sample(copy)
+    const time=word(copy,124)
+    select(copy,998,true)
+    assert.equal(stage(copy),1)
+    assert.deepEqual(sample(copy),previous,'return at the same position, fuel and velocity')
+    assert.equal(word(copy,124),time)
+    const back=resume(copy)
+    back.update(0)
+    assert.equal(word(back,124),time+1)
+    assert.equal(sample(back).fuel,previous.fuel)
+    assert.notDeepEqual(sample(back).p,previous.p)
+  }
   return {arrived,orbit,descent:entry.ticks,ascent:exit.ticks,periapsis}
 }
 

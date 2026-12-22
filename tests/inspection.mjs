@@ -1,0 +1,58 @@
+// Inspect the working Coast lab saved by tests/base.mjs --fixtures.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {resolve} from 'node:path'
+
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:720}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const wait=ms=>page.waitForTimeout(ms)
+  await page.goto(process.env.GAME_URL || 'http://127.0.0.1:4173/')
+  await page.waitForSelector('#status',{state:'hidden'})
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.context().setOffline(true)
+  const canvas=page.locator('canvas').first()
+  const b=await canvas.boundingBox()
+  const click=async(x,y)=>{
+    await canvas.click({position:{x:b.width*x/640,y:b.height*y/360}})
+    await wait(350)
+  }
+  const snap=name=>canvas.screenshot({path:'build/inspect-'+name+'.png'})
+  await click(105,276)
+  const [picker]=await Promise.all([page.waitForEvent('filechooser'),click(285,204)])
+  await picker.setFiles(resolve('build/base-verified.sav'))
+  await wait(600)
+  const record=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+  const start=await record()
+  assert.ok(start)
+  const ops=await snap('ops')
+  await click(410,332)
+  const lab=await snap('lab')
+  assert.ok(!lab.equals(ops))
+  await click(311,340)
+  const detail=await snap('detail')
+  assert.ok(!detail.equals(lab))
+  await page.keyboard.down('KeyD')
+  await wait(400)
+  await page.keyboard.up('KeyD')
+  await wait(200)
+  assert.ok(!(await snap('turn')).equals(detail))
+  await click(65,336)
+  await click(65,336)
+  await snap('solar')
+  await click(65,336)
+  await snap('link')
+  await click(440,336)
+  await snap('wide')
+  await page.keyboard.press('Escape')
+  await wait(300)
+  await click(546,336)
+  await wait(200)
+  const raw=Buffer.from(await record(),'base64')
+  assert.equal(raw.readUInt32LE(raw.length-4100+2304+120),3,'Back returns to the ship')
+  assert.deepEqual(errors,[])
+  console.log('PASS offline inspection, mouse, keyboard orbit, plot selection and return to lander')
+} finally { await browser.close() }

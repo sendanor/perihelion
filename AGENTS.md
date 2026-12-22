@@ -1496,7 +1496,7 @@ summarizes the G01 connected career checks.
   charter to store a first-flight rescue. Keep import boundary tests on
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
-  Use five retail, six selected and ten full-coverage parts for this build.
+  Use five retail, six selected and twelve full-coverage parts for this build.
   Copy all gameImports from scripts/modules.mjs to WATTLE, including lifesupport.watt.
 
 ### Survey selection and the cost of focus
@@ -1781,3 +1781,22 @@ summarizes the G01 connected career checks.
   landing-time and notification browser tests. The collision browser test
   uses `node tests/collision.mjs --fixtures`. Check command geometry before
   tapping. A layout shift can turn a second tap into an unintended purchase.
+
+### Home surface pins and live orbital passes
+
+- Route all pin touches through the globe's release and drag cancellation.
+  A preview takes a private flight snapshot. Never use a preview to issue a
+  radio call, reset the orbit or spend reserve. In flight, +184 of the
+  lander extension identifies a free home pin (65537). XYZ at +48 is the
+  body-fixed target in metres. Zero at +184 preserves both legacy beacons.
+- Resolve radio jurisdiction from the full vector, including the sign of Z.
+  Resolve actual entry from contact. Never choose a named outpost from a
+  nearby free pin. A future remote facility needs its own world, site and
+  pad identity and a local frame through the poles. Keep both 512-byte
+  legacy site records intact and test a diverted flight and cold restore.
+- Run `node tests/waypoint.mjs` after the landing fixtures, then
+  `node tests/waypoint-browser.mjs --fly` for two real offline descents.
+  The latter includes a one-finger half-turn, a wet refusal and a restart.
+- Reserve both runtime camera buffers in the parsed data layout. Keep
+  immutable captions outside the HD film and its view backup. Repeat the
+  forecast test after taking a photograph in the same instance.

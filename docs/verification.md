@@ -527,6 +527,39 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Home surface preview 2a5b88bb2b25ea71
+
+[Flight](../tests/waypoint.mjs) and [Chrome](../tests/waypoint-browser.mjs)
+use the home lander, four keyboard turns or a 180-pixel touch drag and
+a surface hit 64 pixels left of centre. The target lies on the far face
+near (1986, 0, −9801) m. The auto approach files with Planetary Control.
+
+| Departure | Coast ticks | Touchdown tick | Remaining delta-v |
+| --- | ---: | ---: | ---: |
+| Fresh sortie | 18,600 | 22,158 | 578.86 m/s |
+| Held orbit at tick 6,349 | 15,000 | 24,749 | 117.90 m/s |
+
+Both accelerated runs reproduced all saved bytes of the corresponding
+1× arrivals. The first returned to orbit. The second showed a low return
+reserve before launch. The warning uses a 260 m/s margin. Actual climb
+cost depends on the flight. Free pins have no facilities yet.
+
+Chrome offline at 844×390 by touch and 1280×720 by mouse and keyboard
+resumed the flight after reload and both landed at tick 22,158, within
+0.013 m of the pin. All four emulated phone layouts exposed the chart
+controls. Selecting water left manual flight available. In a separate
+[helm test](../tests/helm-browser.mjs), the two portrait views whose
+fullscreen control obscured a duplicate port name hid that label, with
+eight other views retaining it.
+
+WATT 6604aca and WATTLE matched on five parts and 392,671 linked bytes,
+SHA-256 `9c3667e189d257ca9f5bc04135ab927327b2cfce87feac3cf5c7de9b4827858c`.
+All 408 WATTLE cases passed. The 548,407-byte first full measurement
+part exhausted the pinned compiler's extraction budget. Twelve parts
+reduced that first input to 499,713 bytes without changing the release.
+The [photo regression](../tests/weather.mjs) reads the forecast after
+an HD exposure. The parser now reserves both camera buffers before linking.
+
 ## Cockpit preview f98fd76ea252b0a7
 
 Tested e08a8d0 with WATT 6604aca. All five WATTLE parts and the linked

@@ -376,7 +376,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 23 WATT coverage minimums and checks that adding an
+`npm test` includes 24 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -661,6 +661,27 @@ In the rover you see local conditions even if you leave the ship behind.
 To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ![A storm over Cape from the rover](docs/cape-storm.png)
+
+## Free pin
+
+In the [local preview](docs/verification.md#home-surface-preview-2a5b88bb2b25ea71),
+open **Frontier → Survey sites → Lander → Free pin**. After a flight back
+to orbit, open **Survey sites** from the lander to plan another descent
+with the remaining fuel. Drag to turn the globe and tap to mark the ground.
+On a keyboard, use the arrows to turn, **M** to mark the centre, then
+**Tab** and **Enter** to choose an action. **Beacons** or **Esc** returns
+to the named sites.
+
+The green pin stays on the surface as the globe turns. The amber mark
+shows where guidance begins. Check the wait, descent time, weather and
+delta-v cost. **Auto land** and **Manual** request clearance from the
+listed authority. **Silent** leaves the call to you. Water or a failed
+trial rules out automatic descent. Manual flight remains available.
+Use **Time** or **T** for up to 32× during an orbital wait and 4× on
+a safe guided approach. Taking control cancels the planned burn.
+
+Only the home planet offers free pins so far. To build or drive, use
+the **Coast** or **Cape** beacon. Allow enough fuel to lift off again.
 
 ## Land and build an outpost
 

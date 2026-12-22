@@ -88,7 +88,6 @@ src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line
 src/sight.watt NO_INLINE_TEST $sight_valid
 src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_clock $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_act $signals_draw $signals_tick $signals_time $signals_valid
 src/signals.watt NO_INLINE_TEST $chorus_remote $signals_valid
-src/siteworks.watt MISSING_DOC $works_act $works_cost $works_draw $works_key $works_kind $works_pick $works_price $works_prompt $works_select $works_start $works_tick $works_tile $works_total $works_valid
 src/slipmodel.watt MISSING_DOC $abeam $slip_block $slip_drive $slip_mesh $slip_model $slip_mount $slip_origin $slip_utility
 src/starlight.watt MISSING_DOC $comet $local_sky
 src/storm.watt MISSING_DOC $storm_act $storm_cost $storm_lab $storm_spent $storm_valid

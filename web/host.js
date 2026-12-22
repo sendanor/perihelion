@@ -278,6 +278,7 @@ function bind() {
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
     let id = bindings[event.code];
+    if (event.code === 'KeyU' && game.scene.value === 1) id = 23;
     if (event.code === 'KeyN' && [1,8].includes(game.scene.value)) id = 12;
     if (!id || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && id === 12)) return;
     event.preventDefault();

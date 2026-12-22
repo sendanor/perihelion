@@ -1,0 +1,111 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "traffic.watt" "recipient" (func $radio_address (param i32 i32) (result i32)))
+  (import-source "traffic.watt" "traffic_status" (func $radio_status (param i32 i32 i32 i64 i64) (result i32)))
+  (import-source "traffic.watt" "traffic_action" (func $radio_command (param i32 i32 i32 i64 i64 i32 i32) (result i32)))
+  (import-source "traffic.watt" "admission" (func $radio_admit (param i32 i32 i32) (result i32)))
+
+  ;; v6 +4004..4023. Bit 5 means the scheduled slot no longer applies.
+  ;; The low five bits belong to traffic.watt. At +4008 store the 60 Hz
+  ;; request tick, then the citation count and the last charge outcome.
+  (global $berth_log i32 (i32.const 7104004))
+  (global $berth_epoch (export "berth_epoch") (mut i32) (i32.const 0))
+  (global $berth_warn (mut i32) (i32.const 0))
+  (global $berth_shown (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Total corridor citations, independent of outstanding warrants.
+  (func $berth_strikes (export "berth_strikes") (result i32)
+    (test $clean_record (args) (expect 0))
+    (i32.load offset=12 (global.get $berth_log)))
+  ;; @returns {i32} No citation (0), paid one credit (1) or waived for lack of free funds (2).
+  (func $berth_fine (export "berth_fine") (result i32)
+    (test $no_charge (args) (expect 0))
+    (i32.load offset=16 (global.get $berth_log)))
+  ;; @returns {i32} True if the pilot has acknowledged the current caller.
+  (func $berth_replied (result i32)
+    (i32.ne (i32.and (i32.load (global.get $berth_log)) (i32.const 8)) (i32.const 0)))
+  ;; @returns {i32} Low channel bits for the addressed exchange.
+  (func $berth_word (result i32)
+    (i32.and (i32.load (global.get $berth_log)) (i32.const 31)))
+  ;; @returns {i64} Campaign tick at transmission, preserved across replies and reloads.
+  (func $berth_stamp (result i64)
+    (i64.load offset=4 (global.get $berth_log)))
+
+  ;; @returns {i32} -1 off channel, 0 silent, 1 waiting, 2 granted, 3 expired, 4 scheduled.
+  ;; An unchanged route from the journal has a berth booked at departure.
+  ;; Legacy diverted flights without a channel must request a new slot.
+  (func $berth_status (export "berth_status") (result i32)
+    (test $off_channel_before_launch (args) (expect -1))
+    (if (i32.or (i32.eqz (call $course_switchable)) (call $course_idle))
+      (then (return (i32.const -1))))
+    (if (i32.eqz (i32.or (i32.load (global.get $course))
+        (i32.and (i32.load (global.get $berth_log)) (i32.const 32))))
+      (then (return (i32.const 4))))
+    (call $radio_status (call $course_port) (call $petrel) (call $berth_word)
+      (call $berth_stamp) (i64.load (i32.const 0))))
+
+  ;; @returns {i32} Whole seconds left rounded up. Call only during a live grant.
+  (func $berth_seconds (result i32)
+    (i32.div_u (i32.sub (i32.const 7349)
+      (i32.wrap_i64 (i64.sub (i64.load (i32.const 0)) (call $berth_stamp)))) (i32.const 60)))
+
+  ;; @returns {i32} Admission for a physically aligned ship. A pilot warning
+  ;; never counts as authority. Only the displayed confirmation can pass 2.
+  (func $berth_admit (param $command i32) (result i32)
+    (local $status i32)
+    (local.set $status (call $berth_status))
+    (if (i32.or (i32.eq (local.get $status) (i32.const -1)) (i32.eq (local.get $status) (i32.const 4)))
+      (then (return (i32.const 1))))
+    (call $radio_admit (i32.const 1) (local.get $status) (local.get $command)))
+
+  ;; Transient warnings, hit targets and held touch commands cannot survive
+  ;; a change of approach, even if the player immediately turns back.
+  (func $berth_reset
+    (global.set $berth_epoch (i32.add (global.get $berth_epoch) (i32.const 1)))
+    (global.set $berth_warn (i32.const 0))
+    (global.set $berth_shown (i32.const 0))
+    (global.set $count (i32.const 0)))
+
+  ;; @param mode Zero for a closed trip, 32 for a fresh unscheduled approach.
+  (func $berth_clear (param $mode i32)
+    (call $berth_reset)
+    (i32.store (global.get $berth_log) (local.get $mode))
+    (i64.store offset=4 (global.get $berth_log) (i64.const 0)))
+
+  ;; Record a breach only after the simulator actually attached to a port.
+  ;; Spending cannot touch protected passage funds or trap a penniless pilot.
+  (func $berth_cite
+    (if (i32.lt_u (call $berth_strikes) (i32.const 65535))
+      (then (i32.store offset=12 (global.get $berth_log) (i32.add (call $berth_strikes) (i32.const 1)))))
+    (i32.store offset=16 (global.get $berth_log)
+      (select (i32.const 1) (i32.const 2) (call $spend (i32.const 1))))
+    (call $rig_save))
+
+  ;; @param p Start of the candidate v6 extension. Validate without consulting the active ship.
+  ;; @param chart Candidate star chart. Unused channel fields must remain zero.
+  ;; @returns {i32} Reject orphan dates, malformed receipts and grants for a different ship or port.
+  (func $berth_valid (param $p i32) (param $chart i32) (result i32)
+    (local $flags i32) (local $word i32) (local $port i32) (local $strikes i32) (local $fine i32)
+    (local.set $strikes (i32.load offset=4016 (local.get $p)))
+    (local.set $fine (i32.load offset=4020 (local.get $p)))
+    (if (i32.or (i32.gt_u (local.get $strikes) (i32.const 65535)) (i32.gt_u (local.get $fine) (i32.const 2)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.eqz (local.get $strikes)) (i32.eqz (local.get $fine))) (then (return (i32.const 0))))
+    (local.set $word (i32.load offset=4004 (local.get $p)))
+    (if (i32.eqz (local.get $word)) (then (return (i64.eqz (i64.load offset=4008 (local.get $p))))))
+    (if (i32.gt_u (local.get $word) (i32.const 63)) (then (return (i32.const 0))))
+    (local.set $flags (i32.load offset=4000 (local.get $p)))
+    (if (i32.eq (local.get $flags) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.ne (i32.load offset=40 (global.get $file)) (i32.const 4)) (then (return (i32.const 0))))
+    (if (i32.or (i32.load (local.get $chart)) (i32.load (i32.sub (local.get $chart) (i32.const 872))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (i32.and (local.get $word) (i32.const 32))) (then
+      (if (i32.or (local.get $flags) (i32.and (local.get $word) (i32.const 16))) (then (return (i32.const 0))))))
+    (local.set $port (i32.xor (i32.load offset=44 (global.get $file)) (i32.and (local.get $flags) (i32.const 2))))
+    (if (i32.eqz (i32.and (local.get $port) (i32.const 1))) (then (return (i32.const 0))))
+    (i32.ge_s (call $radio_status (local.get $port) (i32.load offset=3780 (local.get $p))
+      (i32.and (local.get $word) (i32.const 31)) (i64.load offset=4008 (local.get $p))
+      (i64.load (global.get $file))) (i32.const 0)))
+)

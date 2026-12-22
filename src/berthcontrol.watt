@@ -1,0 +1,51 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Freeze the flight while listening. Requesting a berth returns to the
+  ;; cockpit so the response can arrive on the normal simulation clock.
+  (func $berth_open
+    (if (i32.lt_s (call $berth_status) (i32.const 0)) (then return))
+    (global.set $warp (i32.const 1))
+    (call $go (i32.const 64)))
+
+  ;; @param action Acknowledge (1), request or renew (2), or release the slot (3).
+  ;; Keep the previous tick when replying to an already requested clearance.
+  (func $berth_send (param $action i32)
+    (local $next i32) (local $mode i32)
+    (local.set $mode (select (i32.const 0) (i32.const 32)
+      (i32.eq (call $berth_status) (i32.const 4))))
+    (if (i32.eq (local.get $action) (i32.const 3))
+      (then (call $berth_clear (i32.const 32)))
+      (else
+        (local.set $next (call $radio_command (call $course_port) (call $petrel)
+          (call $berth_word) (call $berth_stamp) (i64.load (i32.const 0))
+          (global.get $berth_shown) (local.get $action)))
+        (if (i32.lt_s (local.get $next) (i32.const 0)) (then return))
+        (i32.store (global.get $berth_log) (i32.or (local.get $mode) (local.get $next)))
+        (if (i32.eq (local.get $action) (i32.const 2)) (then
+          (i64.store offset=4 (global.get $berth_log) (i64.load (i32.const 0)))
+          (call $go (i32.const 1)))) ))
+    (call $frontier_init)
+    (call $rig_save)
+    (call $berth_reset)
+    (global.set $item (i32.const -1)))
+
+  ;; @param id Visible radio control. Never consume a command from a prior
+  ;; address, an old frame or a warning that has not been painted yet.
+  (func $berth_act (param $id i32)
+    (if (i32.eq (local.get $id) (i32.const 1129)) (then (call $go (i32.const 1)) return))
+    (if (i32.eqz (global.get $berth_shown)) (then return))
+    (if (i32.ne (global.get $berth_shown) (call $radio_address (call $course_port) (call $petrel)))
+      (then (call $go (i32.const 1)) return))
+    (if (i32.le_u (local.get $id) (i32.const 1127))
+      (then (call $berth_send (i32.sub (local.get $id) (i32.const 1124))) return))
+    (if (i32.eq (local.get $id) (i32.const 1128)) (then
+      (call $berth_reset)
+      (global.set $berth_warn (i32.const 1))
+      (global.set $item (i32.const -1))
+      return))
+    (if (i32.and (global.get $berth_warn) (i32.eq (local.get $id) (i32.const 1130))) (then
+      (call $go (i32.const 1))
+      (if (call $dock_ready) (then (call $context (i32.const 1)))))))
+)

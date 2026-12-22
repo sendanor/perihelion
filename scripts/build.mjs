@@ -31,7 +31,7 @@ function body(name) {
     .replace(/^  \(import-source .*$/gm, line => { imports.add(line); return ''; })
     .replaceAll('(call $drift ', '(call $sim_advance ');
 }
-for (const name of ['flight','controller','samples','ephemeris','transfer']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
+for (const name of ['flight','controller','samples','ephemeris','transfer','traffic']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
 function watt(...args) {
   execFileSync(cli, args, {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
@@ -60,7 +60,7 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   }
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
-const bodies = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'course', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'pilot', 'airglass', 'inspect', 'traces', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'].map(body).join('\n');
+const bodies = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'course', 'berth', 'berthcontrol', 'berthview', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'pilot', 'airglass', 'inspect', 'traces', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'].map(body).join('\n');
 const source = [...imports, bodies].join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.
@@ -78,7 +78,7 @@ function compile(name, code, target) {
   const sources = [];
   // Keep the larger surface renderer and coverage builds within compiler fuel.
   const plan = {};
-  const units = process.argv.includes('--full-lines') ? 6 : process.argv.includes('--instrumented') ? 4 : 3;
+  const units = process.argv.includes('--full-lines') ? 6 : process.argv.includes('--instrumented') ? 5 : 4;
   const parts = compact(code, units).map(({source:entry, definitions},i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';

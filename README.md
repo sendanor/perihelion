@@ -234,3 +234,28 @@ by `node tests/ports-browser.mjs`. For HD screenshots of the first leg,
 run `node tests/vistas.mjs`. This compares desktop and landscape phone
 viewports and turns down motion and sound in the phone run.
 
+## Return journeys
+
+After the first delivery, press **B** for the charter. On the district clock,
+open **Return Log** to pin the skyline and the night tram. Check the same view
+after stasis. The line can restart once with four ore. Co-funding the Harbor
+Light adds one credit to Haven freight while it has a maintenance crew.
+
+Open **The Veil → Port Calls** for three more jobs.
+
+- **Two Maps** lets you arm both observatories. Cross the middle of the
+  home freight lane, check each port's map and release both reports.
+  Allow two district years for review. Try an old fix or a joint forecast.
+- **Echo Relay** continues either research ending after the return from
+  Lyra. Repair and funding are separate choices. Commission tide readings
+  and check after two years. Carry freight through the silent repeater's
+  coverage to diagnose the fault, or wait for the school's repair crew.
+- **Wisp / Intercept** books a mail drone. Select Wisp, scan and cross.
+  Press **F** to fly the lane. Press **E** or tap **Send** during a window
+  when the required burn fits the motor. The first opens at 12 seconds and
+  the second at 30 seconds from ferry release. Time acceleration stops on
+  alerts. Sending a packet leaves your ship on course.
+
+Existing flight files remain compatible. Run `node tests/charter.mjs --fixture`
+and `node tests/return-browser.mjs` to check a century and an intercept offline.
+

@@ -1551,3 +1551,15 @@ summarizes the G01 connected career checks.
 - Use the verified v34 package as the next predecessor. Both public
   origins [passed](docs/verification.md#sites-v34). The shielded ion
   assertion after db002f8 did not change any package bytes.
+
+### Flight instruments and maps
+
+- Keep manual steering and photo pans relative to cockpit axes through both poles.
+  Verify angular motion with vectors at different rolls. On phones show target
+  selection or the lock reason in both layouts and expose fullscreen when supported.
+- Rotate all three planetary surveys with the surface under the finger. Only a
+  completed tap may select a marker. Keep viewing independent of flight state.
+  Follow MAP01 and NAV01. Orbital navigation must always offer an obvious way
+  back to the current flight and a route home without a foreign docking fee.
+- Keep the clock used by landing forecasts independent of the live timeline.
+  Compare weather intensity and frequency over equal intervals across planets.

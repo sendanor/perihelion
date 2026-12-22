@@ -155,13 +155,22 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
+    // The report is typeset below the miniature. Keep stock counts and
+    // names grouped with their labels when a narrow display wraps them.
+    if(s===53)runs=runs.map(r=>{
+      if(r.y===288 && r.x>=336)return {...r,y:305};
+      if(r.y<32 && r.x>=403)return {...r,y:32};
+      if(r.y===84 && r.x>=505)return {...r,y:100};
+      if(r.y===255 && r.x>=545)return {...r,y:270};
+      return r;
+    });
     const map=surfaceMap();
     if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const used=new Set([...actions.values()].map(t=>t.trim()));
     const rows=[];
     for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
-      if(prev && r.y-prev.y<5)prev.t+='   '+r.t;
+      if(prev && r.y-prev.y<5)prev.t+=(s===53 && [280,444,512].includes(r.x)?' · ':'   ')+r.t;
       else rows.push({...r});
     }
     return rows.map(r=>r.t).join('\n').replace(/ WITH E AT /g,' IN FLIGHT AT ').replace('WITH E AS','IN FLIGHT AS');
@@ -323,6 +332,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
       if(mode==='flight')buildFlight();

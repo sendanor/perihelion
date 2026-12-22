@@ -185,6 +185,10 @@
     (call $panel (i32.const 12) (i32.const 273) (i32.const 117) (i32.const 20))
     (call $text (i32.const 24) (i32.const 280) (select (i32.const 18538) (; AUTOPILOT ;) (select (i32.const 18548) (; MATCH VELOCITY ;) (i32.const 18563) (; MANUAL ;) (i32.load (global.get $sim_mode))) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))) (global.get $cyan))
     (call $approach)
+    (if (call $watch_owner)
+      (then
+        (call $panel (i32.const 66) (i32.const 51) (i32.const 207) (i32.const 21))
+        (call $base_receipt (i32.const 76) (i32.const 58))))
     (call $panel (i32.const 144) (i32.const 273) (i32.const 352) (i32.const 20))
     (if (global.get $timeout)
       (then (call $text (i32.const 158) (i32.const 280) (global.get $notice) (global.get $gold)))
@@ -252,6 +256,7 @@
       ))
     (call $text (i32.const 157) (i32.const 232) (i32.const 19329) (; DOCKING HEADING ;) (global.get $ice))
     (call $number (i32.const 263) (i32.const 232) (select (i32.const 180) (i32.const 0) (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))) (global.get $cyan))
+    (call $base_receipt (i32.const 157) (i32.const 250))
     (call $button (i32.const 157) (i32.const 268) (i32.const 326) (i32.const 19345) (; BACK TO COCKPIT ;) (i32.const 1) (i32.const 0)))
 
   (data (i32.const 19700) "COAST MISS M\00")

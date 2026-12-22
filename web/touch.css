@@ -276,3 +276,19 @@ body:not(.phone) #credits {
   .phone #shell[data-mode=map] .choices {row-gap:3px}
   .phone #shell[data-mode=map] .brief {font-size:11px;line-height:1.25;margin-bottom:4px}
 }
+
+/* Base Ops shows the illuminated 316 x 232 model above a native report. */
+.phone #shell[data-page="53"] #view {
+  width:min(100%,47dvh);aspect-ratio:316/232;align-self:center;pointer-events:none;
+}
+.phone #shell[data-page="53"] canvas {
+  position:absolute;left:0;top:-18.1%;width:202.53%;max-height:none;
+}
+.phone #shell[data-page="53"] .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.phone #shell[data-page="53"] .choices button {padding:8px;font-size:13px;overflow-wrap:anywhere}
+.phone #shell[data-page="53"] .choices :last-child,
+.phone #shell[data-page="53"] .choices :first-child:nth-last-child(even) {grid-column:1/-1}
+.phone #shell[data-page="53"] .brief {line-height:1.45}
+@media (orientation:landscape) {
+  .phone #shell[data-page="53"] #view {width:min(48%,128dvh)}
+}

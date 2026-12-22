@@ -37,11 +37,23 @@ function watt(...args) {
   });
 }
 if (process.argv.includes('--test') || process.argv.includes('--surface')) {
+  // Probe the actual source record and live globals without shipping test
+  // exports. Pin the v6 archive layout independently of both definitions.
+  const layout = {position:0,velocity:24,target:48,burn:72,reserve:96,heat:104,automatic:112,contact:116};
+  const descent = readFileSync('src/descent.watt','utf8').trim();
+  const probes = ['(func (export "flight_size") (result i32) (test (args) (expect 120)) (sizeof $FlightState))'];
+  for (const [field,offset] of Object.entries(layout)) {
+    probes.push(`(func (export "offset_${field}") (result i32) (test (args) (expect ${offset}))
+      (offsetof $FlightState $${field}))`);
+    probes.push(`(func (export "address_${field}") (result i32) (test (args) (expect ${7102304+offset}))
+      (global.get $${field}))`);
+  }
+  writeFileSync('build/flight-layout.watt', descent.slice(0,-1) + '\n' + probes.join('\n') + ')\n');
   // Test the same integrator and placement rules in isolation before linking.
   for (const name of ['footprint', 'descent']) {
     const file = 'src/' + name + '.watt';
     watt('build', file, '-o', 'build/' + name + '.wasm');
-    watt('test', file);
+    watt('test', name === 'descent' ? 'build/flight-layout.watt' : file);
     watt('lint', file, '--strict');
     execFileSync(process.execPath, ['tests/' + name + '.mjs'], {stdio:'inherit'});
   }

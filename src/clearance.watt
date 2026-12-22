@@ -136,7 +136,7 @@
   ;; on a different path. Rejection preserves the old guidance target.
   (func $land_permit (param $east i32) (result i32)
     (local $i i32) (local $ok i32) (local $result i32)
-    (memory.copy (global.get $clear_backup) (global.get $position) (i32.const 120))
+    (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
     (if (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
                    (select (f64.const -1200) (f64.const 56) (local.get $east)))
       (then
@@ -149,5 +149,5 @@
                 (f64.le (call $land_range) (f64.const 16)))) (br $stop)))
           (br_if $stop (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
           (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))))))
-    (memory.copy (global.get $position) (global.get $clear_backup) (i32.const 120))
+    (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))
     (local.get $ok)))

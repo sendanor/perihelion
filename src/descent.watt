@@ -8,8 +8,15 @@
   (memory (export "memory") 109 109)
   ;; 120 bytes, sufficient to resume a tick. Four XYZ vectors in metres,
   ;; m/s, metres, m/s². Then delta-v reserve, thermal load, pilot and contact.
-  ;; TODO: Define the flight record once. Use sizeof for clearing and copying
-  ;; it and test offsetof against the saved layout before changing any fields.
+  ;; Save v6 stores this at +2304. The surface tests check each live pointer
+  ;; against the record and the fixed offsets read by land_valid.
+  (record $FlightState
+    (field $position f64) (field $y f64) (field $z f64)
+    (field $velocity f64) (field $vy f64) (field $vz f64)
+    (field $target f64) (field $ty f64) (field $tz f64)
+    (field $burn f64) (field $by f64) (field $bz f64)
+    (field $reserve f64) (field $heat f64)
+    (field $automatic i32) (field $contact i32))
   (global $position i32 (i32.const 7102304))
   (global $velocity i32 (i32.const 7102328))
   (global $target i32 (i32.const 7102352))
@@ -34,7 +41,7 @@
   (func $orbit (export "orbit")
     ;; Tangential speed sqrt(mu / r) at 2 km. No atmospheric drag here.
     (local $v f64)
-    (memory.fill (global.get $position) (i32.const 0) (i32.const 120))
+    (memory.fill (global.get $position) (i32.const 0) (sizeof $FlightState))
     (call $xyz (global.get $position) (f64.const -3360) (f64.const 0) (f64.const 11520))
     (local.set $v (f64.sqrt (f64.const 12500)))
     (call $xyz (global.get $velocity) (f64.mul (local.get $v) (f64.const 0.96))

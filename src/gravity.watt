@@ -1,0 +1,147 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; Caller owns both slices. All positions share one inertial frame.
+  ;; The 48-byte ship prefix matches FlightState. Each read-only 64-byte
+  ;; row holds one physical body's GM, radius and centres at tick t and
+  ;; t+1. Rebuild the table in stable body ID order for each 60 Hz tick.
+  (memory (export "memory") 1 1)
+  (record $GravityShip
+    (field $x f64) (field $y f64) (field $z f64)
+    (field $vx f64) (field $vy f64) (field $vz f64))
+  (record $GravityBody
+    (field $mu f64) (field $radius f64)
+    (field $x f64) (field $y f64) (field $z f64)
+    (field $next_x f64) (field $next_y f64) (field $next_z f64))
+  (distinct $GravityMu f64)
+  (distinct $GravityRadius f64)
+
+  ;; @param mu Gravitational parameter in m³/s². Zero disables one source.
+  ;; @param radius Physical radius in metres.
+  ;; @param r2 Squared distance between centres in m².
+  ;; @returns {f64} Multiply by centre minus ship to get m/s². Negative
+  ;; means invalid input. Continue the field inside a uniform sphere
+  ;; without a singularity. Flight owns contact and collision handling.
+  (func $gravity_scale (export "gravity_scale")
+    (param $mu $GravityMu) (param $radius $GravityRadius) (param $r2 f64) (result f64)
+    (test $surface (args 8 2 4) (expect 1))
+    (test $centre (args 8 2 0) (expect 1))
+    (test $double_mass (args 16 2 4) (expect 2))
+    (test $double_range (args 8 2 16) (expect 0.125))
+    (test $hollow (args 0 2 4) (expect 0))
+    (test $invalid_mass (args -1 2 4) (expect -1))
+    (test $invalid_radius (args 1 0 4) (expect -1))
+    (test $invalid_distance (args 1 2 -1) (expect -1))
+    (local $gm f64) (local $r f64)
+    (local.set $gm (unwrap $GravityMu (local.get $mu)))
+    (local.set $r (unwrap $GravityRadius (local.get $radius)))
+    (if (i32.eqz (i32.and (f64.ge (local.get $gm) (f64.const 0))
+          (i32.and (f64.gt (local.get $r) (f64.const 0)) (f64.ge (local.get $r2) (f64.const 0)))))
+      (then (return (f64.const -1))))
+    (local.set $r2 (f64.max (local.get $r2) (f64.mul (local.get $r) (local.get $r))))
+    (local.set $r (f64.mul (local.get $r2) (f64.sqrt (local.get $r2))))
+    (select (f64.div (local.get $gm) (local.get $r)) (f64.const -1)
+      (i32.and (f64.gt (local.get $r) (f64.const 0))
+        (f64.lt (f64.max (local.get $gm) (local.get $r)) (f64.const inf)))))
+
+  ;; Check complete slices before address arithmetic, including count
+  ;; overflow and aliasing. The game has fewer than 65536 memory pages.
+  (func $gravity_room (param $ship i32) (param $bodies i32) (param $count i32) (result i32)
+    (local $size i32)
+    (local.set $size (i32.shl (memory.size) (i32.const 16)))
+    (if (i32.or (i32.gt_u (local.get $ship) (i32.sub (local.get $size) (sizeof $GravityShip)))
+        (i32.gt_u (local.get $bodies) (local.get $size))) (then (return (i32.const 0))))
+    (if (i32.gt_u (local.get $count)
+        (i32.div_u (i32.sub (local.get $size) (local.get $bodies)) (sizeof $GravityBody)))
+      (then (return (i32.const 0))))
+    (i32.or (i32.eqz (local.get $count))
+      (i32.or (i32.le_u (i32.add (local.get $ship) (sizeof $GravityShip)) (local.get $bodies))
+        (i32.le_u (i32.add (local.get $bodies) (i32.mul (local.get $count) (sizeof $GravityBody))) (local.get $ship)))))
+
+  ;; Sum every source at a single endpoint. XYZ accelerations in m/s².
+  ;; Invalid body parameters propagate to the final atomic check.
+  (func $gravity_field (param $row i32) (param $count i32) (param $endpoint i32)
+    (param $x f64) (param $y f64) (param $z f64) (result f64 f64 f64)
+    (local $p i32) (local $dx f64) (local $dy f64) (local $dz f64)
+    (local $ax f64) (local $ay f64) (local $az f64) (local $k f64)
+    (block $done (loop $source
+        (br_if $done (i32.eqz (local.get $count)))
+        (local.set $p (i32.add (local.get $row) (local.get $endpoint)))
+        (local.set $dx (f64.sub (f64.load (local.get $p)) (local.get $x)))
+        (local.set $dy (f64.sub (f64.load offset=8 (local.get $p)) (local.get $y)))
+        (local.set $dz (f64.sub (f64.load offset=16 (local.get $p)) (local.get $z)))
+        (local.set $k (call $gravity_scale
+            (wrap $GravityMu (f64.load (local.get $row)))
+            (wrap $GravityRadius (f64.load offset=8 (local.get $row)))
+            (f64.add (f64.mul (local.get $dx) (local.get $dx))
+              (f64.add (f64.mul (local.get $dy) (local.get $dy)) (f64.mul (local.get $dz) (local.get $dz))))))
+        (local.set $k (select (f64.const nan) (local.get $k) (f64.lt (local.get $k) (f64.const 0))))
+        (local.set $ax (f64.add (local.get $ax) (f64.mul (local.get $dx) (local.get $k))))
+        (local.set $ay (f64.add (local.get $ay) (f64.mul (local.get $dy) (local.get $k))))
+        (local.set $az (f64.add (local.get $az) (f64.mul (local.get $dz) (local.get $k))))
+        (local.set $row (i32.add (local.get $row) (sizeof $GravityBody)))
+        (local.set $count (i32.sub (local.get $count) (i32.const 1)))
+        (br $source)))
+    (local.get $ax) (local.get $ay) (local.get $az))
+
+  ;; Add the half-step impulse including commanded acceleration.
+  (func $gravity_kick (param $v f64) (param $field f64) (param $command f64) (result f64)
+    (f64.add (local.get $v) (f64.div (f64.add (local.get $field) (local.get $command)) (f64.const 120))))
+
+  ;; Drift for one tick using the half-step velocity in m/s.
+  (func $gravity_drift (param $x f64) (param $v f64) (result f64)
+    (f64.add (local.get $x) (f64.div (local.get $v) (f64.const 60))))
+
+  ;; Reject non-finite intermediate or final vectors before writing.
+  (func $gravity_finite (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (f64.lt (f64.max (f64.abs (local.get $x)) (f64.max (f64.abs (local.get $y)) (f64.abs (local.get $z)))) (f64.const inf)))
+
+  ;; @param ship Byte address of XYZ metres followed by XYZ m/s.
+  ;; @param bodies Byte address of the read-only ephemeris table.
+  ;; @param count Number of complete rows, including distant bodies.
+  ;; @param ax Applied X acceleration in m/s², held constant over the tick.
+  ;; @param ay Applied Y acceleration. Pass three zeros to coast.
+  ;; @param az Applied Z acceleration. Caller accounts for fuel.
+  ;; @returns {i32} 1 on commit, 0 on invalid input leaving memory intact.
+  ;; Velocity Verlet. Both kicks use the same inertial coordinate system.
+  (func $gravity_tick (export "gravity_tick") (param $ship i32) (param $bodies i32)
+    (param $count i32) (param $ax f64) (param $ay f64) (param $az f64) (result i32)
+    (test $free_coast (args 0 0 0 0 0 0) (expect 1))
+    (test $invalid_sphere (args 0 64 1 0 0 0) (expect 0))
+    (test $overlap (args 0 47 1 0 0 0) (expect 0))
+    (test $oversized (args 0 64 -1 0 0 0) (expect 0))
+    (test $bad_pointer (args -1 64 0 0 0 0) (expect 0))
+    (local $x f64) (local $y f64) (local $z f64)
+    (local $vx f64) (local $vy f64) (local $vz f64)
+    (local $gx f64) (local $gy f64) (local $gz f64)
+    (if (i32.eqz (call $gravity_room (local.get $ship) (local.get $bodies) (local.get $count)))
+      (then (return (i32.const 0))))
+    (local.set $x (f64.load (local.get $ship)))
+    (local.set $y (f64.load offset=8 (local.get $ship)))
+    (local.set $z (f64.load offset=16 (local.get $ship)))
+    (call $gravity_field (local.get $bodies) (local.get $count) (offsetof $GravityBody $x)
+      (local.get $x) (local.get $y) (local.get $z)) local.set $gz local.set $gy local.set $gx
+    (local.set $vx (call $gravity_kick (f64.load offset=24 (local.get $ship)) (local.get $gx) (local.get $ax)))
+    (local.set $vy (call $gravity_kick (f64.load offset=32 (local.get $ship)) (local.get $gy) (local.get $ay)))
+    (local.set $vz (call $gravity_kick (f64.load offset=40 (local.get $ship)) (local.get $gz) (local.get $az)))
+    (local.set $x (call $gravity_drift (local.get $x) (local.get $vx)))
+    (local.set $y (call $gravity_drift (local.get $y) (local.get $vy)))
+    (local.set $z (call $gravity_drift (local.get $z) (local.get $vz)))
+    (call $gravity_field (local.get $bodies) (local.get $count) (offsetof $GravityBody $next_x)
+      (local.get $x) (local.get $y) (local.get $z)) local.set $gz local.set $gy local.set $gx
+    (local.set $vx (call $gravity_kick (local.get $vx) (local.get $gx) (local.get $ax)))
+    (local.set $vy (call $gravity_kick (local.get $vy) (local.get $gy) (local.get $ay)))
+    (local.set $vz (call $gravity_kick (local.get $vz) (local.get $gz) (local.get $az)))
+    (if (i32.eqz (i32.and (call $gravity_finite (local.get $x) (local.get $y) (local.get $z))
+          (call $gravity_finite (local.get $vx) (local.get $vy) (local.get $vz))))
+      (then (return (i32.const 0))))
+    (f64.store (local.get $ship) (local.get $x))
+    (f64.store offset=8 (local.get $ship) (local.get $y))
+    (f64.store offset=16 (local.get $ship) (local.get $z))
+    (f64.store offset=24 (local.get $ship) (local.get $vx))
+    (f64.store offset=32 (local.get $ship) (local.get $vy))
+    (f64.store offset=40 (local.get $ship) (local.get $vz))
+    (i32.const 1))
+)

@@ -21,7 +21,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const word=p=>words[p>>2];
   const screen=()=>game.scene.value;
   const flying=()=>screen()===1 && (word(44)&1);
-  const contacts=new Map();
+  const contacts=new Map(), lensPoints=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
@@ -77,6 +77,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function release() {
     for(const {el} of contacts.values()) el.classList.remove('held');
     contacts.clear();
+    if(lensPoints.size)endLens();
     mask=pulse=0;
     neutral();
   }
@@ -109,7 +110,54 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     return [Math.floor(640*(e.clientX-rect.left)/rect.width),
       Math.floor(360*(e.clientY-rect.top)/rect.height)];
   }
+  // Keep the old horizontal field (a 78vw portrait window, or the full
+  // width in landscape) when a taller aperture exposes more terrain.
+  function fitLens(now) {
+    const view=canvas.parentElement.getBoundingClientRect();
+    const rect=canvas.getBoundingClientRect();
+    if(!view.width || !rect.width)return;
+    const field=innerHeight>innerWidth ? Math.min(640,286*view.width/Math.min(.78*innerWidth,.45*innerHeight)) : 640;
+    const scale=Math.fround(Math.max(.2,Math.min(1,640*view.width/rect.width/field,360*view.height/rect.height/286)));
+    if(game.lens_scale.value!==scale){
+      game.lens_scale.value=scale;
+      // The first WATT frame supplies the button list for this layout.
+      // Reproject it before presenting the newly measured aperture.
+      game.frame(now);
+    }
+  }
+  let lensStart;
+  function endLens(){
+    lensPoints.clear();
+    game.pointer(0,0,3);
+  }
+  function lensGesture(e) {
+    const id=e.pointerId;
+    if(e.type==='pointerdown'){
+      if(e.button!==0 || lensPoints.size===2)return;
+      unlock();
+      canvas.setPointerCapture(id);
+    }else if(!lensPoints.has(id))return;
+    if(e.type==='pointercancel' || e.type==='lostpointercapture')return endLens();
+    if(e.type==='pointerup'){
+      lensPoints.delete(id);
+      if(!lensPoints.size)return endLens();
+    }else lensPoints.set(id,[e.clientX,e.clientY]);
+    const [[x,y],other]=lensPoints.values();
+    // Two fingers feed only zoom. Re-anchor the WATT drag when fingers
+    // change so lifting either one never swings the camera around.
+    const point=other?[0,-2*Math.hypot(x-other[0],y-other[1])]:[x,y];
+    if(e.type!=='pointermove'){
+      game.pointer(0,0,3);
+      game.pointer(320,180,1);
+      lensStart=point;
+    }else{
+      game.pointer(320+Math.round(point[0]-lensStart[0]),180+Math.round(point[1]-lensStart[1]),0);
+      drawnAt=-Infinity;
+    }
+  }
+  canvas.addEventListener('lostpointercapture',e=>{if(lensPoints.has(e.pointerId))endLens()});
   function steer(e) {
+    if(active && screen()===54){lensGesture(e);return true}
     if(!active || (screen()!==1 && screen()!==56 && !surfaceHelm())) return false;
     if(!steering()) return true;
     if(e.type==='pointerdown' && !stick && e.button===0) {
@@ -159,6 +207,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     release();
     game.pointer(0,0,3);
     game.touchUI.value=Number(enabled);
+    game.lens_scale.value=1;
     active=enabled;
     document.body.classList.toggle('phone',enabled);
     deck.hidden=!enabled;
@@ -233,7 +282,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s===55)runs=runs.map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
     if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
       r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
-    if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
+    if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30,t:'Drag to orbit · Pinch to zoom'}:r);
     if(s===17 || s===23)runs=runs.filter(r=>r.x>=305 || r.y<36 || r.y>=304)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
@@ -365,6 +414,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       deck.append(rescue);
     }
     for(const [id,title] of actions){
+      if(s===54){
+        const label=id===1003?'Next':id===1005?'Wide':caption(title);
+        const b=command(id,label);
+        b.setAttribute('aria-label',id===1002?'Previous module':caption(title));
+        controls.append(b);
+        continue;
+      }
       const label=id===1182?caption(title).replace(/ T$/,''):id===1120?'Free flight':id===20?'Map':id===1190?'Contacts':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
       const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
@@ -912,7 +968,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         s===58?'Drag to turn the registered ship. Switch records to compare.':
         s===22?'Installed fairing and hull. See the report for the service history.':
         s===55?'Drag to turn your design. Tap a part to cycle options.':
-        s===54?'Drag horizontally to orbit the module and vertically to zoom.':
+        s===54?'Drag horizontally to orbit the module. Pinch or drag vertically to zoom.':
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
@@ -949,6 +1005,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
+    if(changed && s===54)fitLens(now);
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.
   function due(now) {

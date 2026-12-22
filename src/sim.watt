@@ -518,7 +518,7 @@
   ;; control immediately releases velocity match and automatic guidance.
   (func $sim_fly (param $keys i32)
     (local $pilot i32)
-    (local $vx f64) (local $vy f64) (local $vz f64) (local $ratio f64)
+    (local $vx f64) (local $vy f64) (local $vz f64) (local $ratio f64) (local $match f64)
     (local.set $vx (f64.load (global.get $sim_vx)))
     (local.set $vy (f64.load (global.get $sim_vy)))
     (local.set $vz (f64.load (global.get $sim_vz)))
@@ -533,10 +533,16 @@
           (then
             (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_braking))
                 (f64.max (call $range) (f64.const 1))))))
+        ;; Match velocity follows the locked passage along the corridor.
+        ;; Brake has already dropped mode 1 and still targets zero.
+        (if (i32.and (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1))
+            (i32.ne (call $lock_id) (i32.const 0)))
+          (then (local.set $match (call $passage_state (call $lock_id) (i32.load (i32.const 0)) (i32.const 3)))))
         (if (i32.or (i32.load (global.get $sim_mode)) (i32.and (local.get $keys) (i32.const 8)))
           (then
             (call $sim_drive
-              (f64.sub (f64.mul (local.get $ratio) (f64.sub (call $sim_target) (f64.load (global.get $sim_x)))) (local.get $vx))
+              (f64.sub (f64.add (local.get $match)
+                (f64.mul (local.get $ratio) (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))) (local.get $vx))
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
           (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))))

@@ -138,6 +138,43 @@ function check(lane){
   const pitch=Math.atan2(tz-z,Math.hypot(ty-y,tx-x))*180/Math.PI
   assert.ok(Math.abs((word(96)-yaw+540)%360-180)<=1)
   assert.ok(Math.abs(v().getInt32(164,true)-pitch)<=1)
+  // At speed, Match references the locked ship. Braking still references
+  // the station frame. Neither control closes the formation's 4 s gap.
+  const coast=save()
+  if(lane%2)act(17)
+  else g.key(8)
+  assert.equal(word(48),1)
+  resume()
+  tick(120)
+  assert.deepEqual(velocity(),[u,0,0])
+  assert.equal(word(100),fuel-paid)
+  assert.equal(g.follow_matched(),1)
+  assert.equal(g.lock_id(),id)
+  resume(coast)
+  tick(1,8)
+  assert.equal(word(48),0)
+  assert.ok(Math.abs(velocity()[0])<75)
+  assert.equal(word(100),fuel-paid-1)
+  if(lane===0 || lane===2){
+    resume(before)
+    select(lane)
+    act(17)
+    tick(120)
+    assert.ok(Math.abs(velocity()[0]-Math.sign(u)*12)<1e-8)
+    assert.deepEqual(velocity().slice(1),[0,0])
+    assert.equal(word(100),fuel-120)
+    resume(coast)
+    act(17)
+    const last=13919-phases[lane]+13920
+    tick(last-word(0))
+    assert.equal(g.lock_id(),id)
+    assert.equal(word(48),1)
+    const reserve=word(100)
+    tick(1)
+    assert.equal(g.lock_id(),0)
+    assert.equal(word(48),0)
+    assert.equal(word(100),reserve)
+  }
   console.log('PASS lane',lane,'leg',departure,'at',start,'fuel',paid,'closest',distance.toFixed(1),'m')
 }
 for(const base of [mill,haven]){

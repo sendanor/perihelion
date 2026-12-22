@@ -1,0 +1,115 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; A tapered luminous bolt in screen pixels. Travel is in 96ths of the ray.
+  ;; The head clears the tail by 48 samples, then both leave the viewport.
+  (func $defence_ray (param $x i32) (param $y i32) (param $dx i32) (param $dy i32)
+    (param $travel i32) (param $ink i32)
+    (local $i i32) (local $u i32) (local $v i32)
+    (loop $trace
+      (if (i32.lt_u (local.get $travel) (i32.const 97))
+        (then
+          (local.set $u (i32.add (local.get $x) (i32.div_s (i32.mul (local.get $dx) (local.get $travel)) (i32.const 96))))
+          (local.set $v (i32.add (local.get $y) (i32.div_s (i32.mul (local.get $dy) (local.get $travel)) (i32.const 96))))
+          (call $lamp_glow (local.get $u) (local.get $v)
+            (i32.sub (i32.const 6) (i32.shr_u (local.get $i) (i32.const 3))) (local.get $ink))
+          (if (i32.eqz (local.get $i))
+            (then
+              (call $lamp_glow (local.get $u) (local.get $v) (i32.const 18) (local.get $ink))
+              (call $lamp_glow (local.get $u) (local.get $v) (i32.const 4) (i32.const 0xffffff))))))
+      (local.set $travel (i32.sub (local.get $travel) (i32.const 1)))
+      (br_if $trace (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 48)))))
+
+  ;; A single opposed volley. Ion rails leave violet forks, cannon rounds
+  ;; run in parallel. Restrict illumination to the sides of the docking glass.
+  ;; @param kind One for ion, two for cannon.
+  ;; @param age Ticks since forced docking, 0 to 89.
+  (func $battery_draw (param $kind i32) (param $age i32)
+    (local $ion i32) (local $s i32) (local $x i32) (local $ink i32) (local $phase i32)
+    (local $top i32) (local $end i32) (local $center i32)
+    (local.set $top (global.get $model_top)) (local.set $end (global.get $model_end))
+    (global.set $model_top (i32.const 80)) (global.set $model_end (i32.const 260))
+    ;; The station lies right of the berth report but left of the orbit log.
+    (local.set $center (select (i32.const 158) (i32.const 496) (i32.eq (global.get $scene) (i32.const 63))))
+    (local.set $ion (i32.eq (local.get $kind) (i32.const 1)))
+    (local.set $ink (select (i32.const 0xff932d) (i32.const 0x166ef9) (local.get $ion)))
+    (local.set $phase (select (i32.mul (local.get $age) (i32.const 2)) (i32.const 55) (global.get $motion)))
+    (local.set $s (i32.const -1))
+    (loop $rails
+      (local.set $x (i32.add (local.get $center) (i32.mul (local.get $s) (i32.const 32))))
+      (call $lamp_glow (local.get $x) (i32.const 123) (i32.sub (i32.const 26) (i32.div_u (local.get $phase) (i32.const 8))) (local.get $ink))
+      (call $defence_ray (local.get $x) (i32.const 123) (i32.mul (local.get $s) (i32.const 88))
+        (i32.const 84) (local.get $phase) (local.get $ink))
+      (call $defence_ray (local.get $x) (select (i32.const 123) (i32.const 144) (local.get $ion))
+        (i32.mul (local.get $s) (i32.const 88)) (select (i32.const 58) (i32.const 84) (local.get $ion))
+        (i32.sub (local.get $phase) (i32.const 20)) (select (i32.const 0xff4b99) (local.get $ink) (local.get $ion)))
+      (br_if $rails (i32.gt_s (local.tee $s (i32.sub (i32.const 0) (local.get $s))) (i32.const 0))))
+    (global.set $model_top (local.get $top)) (global.set $model_end (local.get $end)))
+
+  ;; Sickle patrol craft in local mesh units, +X along the lance. Mirror
+  ;; the canted strakes and split exhausts using the shipyard's side basis.
+  (func $wing_mesh
+    (local $side f32)
+    (local.set $side (global.get $slip_side))
+    (call $model_box (f32.const -32) (f32.const -10) (f32.const -7) (f32.const 67) (f32.const 20) (f32.const 15) (i32.const 0x534031))
+    (call $model_box (f32.const -18) (f32.const -6) (f32.const -10) (f32.const 62) (f32.const 12) (f32.const 10) (i32.const 0xd3e6ee))
+    (call $model_box (f32.const 1) (f32.const -5) (f32.const -16) (f32.const 24) (f32.const 10) (f32.const 7) (i32.const 0x44291c))
+    (call $model_box (f32.const 19) (f32.const -5) (f32.const -15) (f32.const 8) (f32.const 10) (f32.const 3) (i32.const 0xf3b338))
+    (call $model_box (f32.const 34) (f32.const -3) (f32.const -5) (f32.const 25) (f32.const 6) (f32.const 6) (i32.const 0x71665e))
+    (call $model_box (f32.const 39) (f32.const -4) (f32.const -6) (f32.const 8) (f32.const 8) (f32.const 8) (i32.const 0x258cff))
+    (global.set $slip_side (f32.const -1))
+    (loop $flank
+      (call $patrol_panel (global.get $slip_side) (f32.const 8) (f32.const 0) (f32.const 69) (f32.const 10) (f32.const -26) (f32.const -41) (i32.const 0xc3cfd5))
+      (call $patrol_panel (global.get $slip_side) (f32.const 10) (f32.const -2) (f32.const 33) (f32.const -22) (f32.const -32) (f32.const -49) (i32.const 0x348bff))
+      (call $slip_block (f32.const -50) (f32.const 54) (f32.const 5) (f32.const 40) (f32.const 6) (f32.const 7) (i32.const 0x493932))
+      (call $slip_block (f32.const -38) (f32.const 54) (f32.const 4) (f32.const 10) (f32.const 6) (f32.const 9) (i32.const 0x268bff))
+      (call $slip_block (f32.const -20) (f32.const 31) (f32.const -1) (f32.const 20) (f32.const 6) (f32.const 9) (i32.const 0x5d5044))
+      (call $slip_block (f32.const -13) (f32.const 31) (f32.const -2) (f32.const 4) (f32.const 6) (f32.const 2) (i32.const 0x2495ff))
+      (call $slip_block (f32.const -38) (f32.const 13) (f32.const -7) (f32.const 44) (f32.const 13) (f32.const 17) (i32.const 0x786052))
+      (call $slip_block (f32.const -27) (f32.const 15) (f32.const -8) (f32.const 19) (f32.const 9) (f32.const 2) (i32.const 0x42322b))
+      (call $model_glint (f32.const -10) (call $abeam (f32.const 57)) (f32.const 7) (f32.const 6) (i32.const 0x1e69ff))
+      (call $model_glint (f32.const -42) (call $abeam (f32.const 19)) (f32.const 1) (f32.const 13) (i32.const 0xffcc30))
+      (call $model_glint (f32.const -54) (call $abeam (f32.const 57)) (f32.const 8) (f32.const 14) (i32.const 0xff7019))
+      (global.set $slip_side (f32.neg (global.get $slip_side)))
+      (br_if $flank (f32.gt (global.get $slip_side) (f32.const 0))))
+    (global.set $slip_side (local.get $side))
+    (call $model_glint (f32.const 59) (f32.const 0) (f32.const -2) (f32.const 5) (i32.const 0x186fff)))
+
+  ;; Project a closing craft on the given side (-1 left, +1 right).
+  ;; Use the nose vertex left by wing_mesh as the tracer's exact muzzle.
+  (func $wing_pass (param $side i32) (param $age i32)
+    (local $t i32) (local $d f32) (local $u i32) (local $v i32) (local $scale f32)
+    (local.set $t (select (local.get $age) (i32.const 183) (global.get $motion)))
+    (local.set $d (f32.convert_i32_s (i32.sub (i32.const 210) (local.get $t))))
+    (local.set $d (f32.add (f32.const 259) (f32.mul (f32.const 0.036) (f32.mul (local.get $d) (local.get $d)))))
+    (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side) (i32.add (i32.const 93) (i32.div_u (local.get $t) (i32.const 4))))))
+    (local.set $v (i32.add (select (i32.const 88) (i32.const 75) (i32.eq (local.get $side) (i32.const 1))) (i32.div_u (local.get $t) (i32.const 5))))
+    (global.set $sample_x (f32.convert_i32_s (local.get $u))) (global.set $sample_y (f32.convert_i32_s (local.get $v)))
+    ;; Steering takes 1/1024 degree increments to bank continuously.
+    (call $fine_attitude
+      (i32.mul (local.get $side) (i32.sub (i32.const 167936) (i32.mul (local.get $t) (i32.const 256))))
+      (i32.const 32768) (i32.mul (local.get $side) (i32.sub (i32.mul (local.get $t) (i32.const 341)) (i32.const 46080))))
+    (global.set $model_x (f32.mul (local.get $d) (f32.demote_f64 (f64.load (i32.const 20000)))))
+    (global.set $model_y (f32.mul (local.get $d) (f32.demote_f64 (f64.load (i32.const 20008)))))
+    (global.set $model_z (f32.mul (local.get $d) (f32.demote_f64 (f64.load (i32.const 20016)))))
+    (call $wing_mesh)
+    (if (i32.lt_u (i32.sub (local.get $age) (i32.const 180)) (i32.const 60))
+      (then
+        (local.set $scale (f32.div (f32.const 320) (f32.load (i32.const 32000))))
+        (local.set $u (i32.add (local.get $u) (i32.trunc_f32_s (f32.mul (local.get $scale) (f32.load (i32.const 32004))))))
+        (local.set $v (i32.add (local.get $v) (i32.trunc_f32_s (f32.mul (local.get $scale) (f32.load (i32.const 32008))))))
+        (call $defence_ray (local.get $u) (local.get $v) (i32.mul (local.get $side) (i32.const -31)) (i32.const 84)
+          (select (i32.mul (i32.sub (local.get $age) (i32.const 180)) (i32.const 3)) (i32.const 56) (global.get $motion)) (i32.const 0x124bff)))))
+
+  ;; Render after the terrain, before flight glass. Borrow the landscape's
+  ;; camera scratch for this pass only. Keep its depth buffer and viewport.
+  ;; @param zone One for Coast, two for Cape, three for open ground.
+  ;; @param age Active approach ticks, 1 to 240. Hold formation at 240.
+  (func $wing_draw (param $zone i32) (param $age i32)
+    (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
+    (call $wing_pass (i32.const -1) (local.get $age))
+    (if (i32.eq (local.get $zone) (i32.const 2)) (then (call $wing_pass (i32.const 1) (local.get $age))))
+    (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72))
+    (global.set $sample_x (f32.const 320)) (global.set $sample_y (f32.const 158)))
+)

@@ -533,6 +533,12 @@ Local package from `1c327e4`, checked separately from the Sites release.
 The four WATTLE units passed 100, 96, 74 and 38 tests. Each unit and the
 linked game matched the pinned native compiler. The 368,182-byte game
 has SHA-256 `3e8c1413a151d5dde1e31590cffa8e8c784153e5375d740ebea902300ba0522f`.
+The selected campaign check reached 5,039/5,039 statements across 39
+files. The full check reached 15,937/15,937 across 122 files using 74
+test programs. Both enforced zero missing selected lines without any
+per-line exemptions. See [measurement boundaries](#critical-rules-and-measurement-boundaries)
+for what the counts exclude.
+
 The [update test](../tests/update.mjs) rejected incorrect successful
 responses. [Two tabs](../tests/rollout.mjs) kept the last delivery through
 the offline handover from `b6705457988df257`.

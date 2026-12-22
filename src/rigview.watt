@@ -87,6 +87,7 @@
   (data (i32.const 6985500) "HUSH   /   LOCKDOWN\00")
   (data (i32.const 6986050) "CHOOSE A CONTRACT OR JOIN A SERVICE.\00")
   (data (i32.const 6985600) "RESCUE PAID. THE CREW SENT A HIDDEN BEACON CODE.\00")
+  ;; @param label Title string address. Clear the frame and show spendable credits and ore.
   (func $rig_head (param $label i32)
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
     (call $type (i32.const 18) (i32.const 14) (local.get $label) (i32.const 2) (i32.const 12) (global.get $white))
@@ -95,6 +96,8 @@
     (call $text (i32.const 485) (i32.const 17) (i32.const 6981500) (global.get $ice))
     (call $number (i32.const 576) (i32.const 17) (call $ore) (global.get $cyan))
     (call $box (i32.const 18) (i32.const 38) (i32.const 604) (i32.const 1) (global.get $edge)))
+  ;; Show the draft alongside its price, limits and install result.
+  ;; The model is a preview until the workshop accepts a build.
   (func $rig_draw
     (call $rig_head (i32.const 6981100))
     (call $panel (i32.const 18) (i32.const 47) (i32.const 300) (i32.const 216))
@@ -127,6 +130,8 @@
     (call $button (i32.const 185) (i32.const 325) (i32.const 117) (i32.const 6992600) (i32.const 1040) (i32.const 0))
     (call $button (i32.const 309) (i32.const 325) (i32.const 158) (i32.const 6979000) (i32.const 1018) (i32.const 0))
     (call $button (i32.const 474) (i32.const 325) (i32.const 147) (i32.const 6979100) (i32.const 1019) (i32.const 0)))
+  ;; Show current warrants, service status and available contract actions.
+  ;; Drawing the board never signs a contract or collects a bounty.
   (func $board_draw
     (local $law i32) (local $svc i32)
     (local.set $law (call $rig_get (i32.const 32))) (local.set $svc (call $rig_get (i32.const 36)))

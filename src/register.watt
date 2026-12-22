@@ -9,12 +9,18 @@
   (global $book i32 (i32.const 7103780))
   (global $stored (mut i32) (i32.const 1))
   (global $offer (mut i32) (i32.const 0))
+  ;; @returns {i32} Active hull ID, zero for Peregrine and one for Petrel.
   (func $petrel (result i32) (i32.load (global.get $book)))
+  ;; @returns {i32} Title of the inactive hull, absent 0, player 1 or guild 2.
   (func $title_other (result i32) (i32.load offset=4 (global.get $book)))
+  ;; @returns {i32} Address of the active hull name used in messages.
   (func $ship_name (result i32)
     (select (i32.const 6992000) (i32.const 6977200) (call $petrel)))
+  ;; @returns {i32} Completed legs across both kits for the shared paid-job limit.
   (func $ship_legs (result i32)
     (i32.add (i32.load (global.get $refit_legs)) (i32.load offset=24 (global.get $book))))
+  ;; Repair only a damaged active hull. Increment its repair count, stamp
+  ;; the journal with year + 1 and clear the damage flag. Zero means no repair.
   (func $repair_hull
     (if (call $rig_get (i32.const 8)) (then
       (call $refit_inc (i32.const 7103836))
@@ -31,14 +37,21 @@
       (then (return (i32.add (i32.const 7) (local.get $far)))))
     (if (local.get $far) (then (return (i32.const 3))))
     (select (i32.const 5) (i32.const 1) (i32.load (global.get $voy_sector))))
+  ;; Apply docking repairs. Once the v6 extension is in use, also capture
+  ;; the port and calendar year in the active journal before changing sectors.
   (func $book_arrive
     (call $repair_hull)
     (if (i32.load (i32.const 7104092)) (then
       (i32.store offset=60 (global.get $book) (call $book_port))
       (i32.store offset=64 (global.get $book) (call $year)))))
+  ;; Keep the first escort rescue on this hull. Zero is unset, otherwise
+  ;; the entry encodes the calendar year plus one.
   (func $book_rescue
     (if (i32.eqz (i32.load offset=68 (global.get $book)))
       (then (i32.store offset=68 (global.get $book) (call $stamp_year)))))
+  ;; @param a Address of the first mutable record.
+  ;; @param b Address of a disjoint record of equal length.
+  ;; @param n Byte count, strictly positive and divisible by four.
   (func $swap_words (param $a i32) (param $b i32) (param $n i32)
     (local $v i32)
     (loop $swap
@@ -48,19 +61,26 @@
       (local.set $a (i32.add (local.get $a) (i32.const 4)))
       (local.set $b (i32.add (local.get $b) (i32.const 4)))
       (br_if $swap (local.tee $n (i32.sub (local.get $n) (i32.const 4))))))
+  ;; Exchange the two kits, fits and journals, then seed the draft from
+  ;; the newly active fit. The caller checks local ownership and saves.
   (func $board_other
     (call $swap_words (global.get $kit) (i32.const 7103796) (i32.const 28))
     (call $swap_words (global.get $rig) (i32.const 7103824) (i32.const 12))
     (call $swap_words (i32.const 7103836) (i32.const 7103868) (i32.const 32))
     (i32.store (global.get $book) (i32.eqz (call $petrel)))
     (global.set $draft (i32.load (global.get $rig))))
+  ;; @returns {i32} One if the stored berth matches this port. Check title separately.
   (func $moored (result i32)
     (i32.eq (i32.load offset=8 (global.get $book)) (i32.load (global.get $sim_port))))
+  ;; Show the inactive hull in the registry and discard any pending sale prompt.
   (func $register_open
     (global.set $stored (i32.const 1))
     (global.set $offer (i32.const 0))
     (global.set $slip_locked (i32.const 0))
     (call $go (i32.const 58)))
+  ;; @param id Registry action 1041 through 1048. Only a confirmed offer may sell.
+  ;; Building requires six ore and four spendable credits. Boarding, sale
+  ;; and repurchase require the stored hull here. Save only after success.
   (func $register_act (param $id i32)
     (local $note i32)
     (global.set $item (i32.const 0))
@@ -129,6 +149,10 @@
     (if (i32.gt_u (i32.load offset=24 (local.get $p)) (local.get $d)) (then (return (i32.const 0))))
     (i32.le_u (i32.load offset=28 (local.get $p)) (local.get $d)))
 
+  ;; @param p Candidate registry at offset 3780 in a v6 extension, 120 bytes.
+  ;; @param year Calendar year from that save, including year zero.
+  ;; @param legs Candidate travel count for the journal checks.
+  ;; @returns {i32} Zero for inconsistent title, fit or history. Reads only candidate records.
   (func $book_valid (param $p i32) (param $year i32) (param $legs i32) (result i32)
     (local $title i32) (local $fit i32)
     (local.set $title (i32.load offset=4 (local.get $p)))

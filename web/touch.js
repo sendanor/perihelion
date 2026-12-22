@@ -576,7 +576,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const origin=['','COAST ','CAPE '][word(7103952)];
     const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
     // Translate only the desktop shortcut, never replace refusal messages.
-    const tip=extra?msg:idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
+    const tip=extra?msg:idle && status?.startsWith('TUG RELEASED')?'Tug released · Tap target arrow':
+      idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
       game.course_hold() && /^(HAVEN|KESTREL) /.test(msg)?msg+' · '+(ready?'Tap Dock':'Dock manually'):msg;
     setText(advice,level?alert:destination.hidden?port+'  /  '+msg:tip);
     const event=[585,77,21].find(id=>actions.has(id));

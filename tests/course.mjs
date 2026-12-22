@@ -107,7 +107,7 @@ function aimLabels(){
   offered()
   return Array.from({length:g.runsDrawn.value},(_,i)=>{
     const p=5308416+128*i
-    return word(p+4)>40 && word(p+4)<260
+    return word(p+4)>40 && word(p+4)<=280
       ?Buffer.from(g.memory.buffer,p+16,v().getUint8(p+14)).toString().trim():''
   }).filter(Boolean)
 }
@@ -274,6 +274,22 @@ function budget(fuel,speed,x){
 budget(0,0,2800)
 if(process.argv.includes('--fixtures'))writeFileSync('build/course-dry.sav',save())
 const adrift=save()
+act(14)
+act(82)
+act(83)
+assert.ok(aimLabels().includes('TUG RELEASED. TAB TO PICK A TARGET.'))
+assert.equal(word(2708),1)
+assert.equal(word(100),10000)
+resume()
+const rescued=save()
+g.key(7)
+g.key(1)
+assert.ok(aimLabels().join(' ').includes('TAB FOR TARGET'))
+assert.deepEqual(save(),rescued)
+assert.equal(g.course_idle(),1)
+assert.equal(word(48),0)
+cycle(3)
+resume(adrift)
 act(20)
 act(1123)
 assert.equal(g.scene.value,8)
@@ -303,6 +319,7 @@ const diversion=save()
 act(14)
 act(82)
 act(83)
+assert.ok(aimLabels().includes('TUG RELEASED. PRESS F TO FOLLOW THE ROUTE.'))
 assert.equal(g.course_hold(),0)
 assert.equal(g.course_port(),1)
 assert.equal(real(64),5600)

@@ -43,6 +43,10 @@
   ;; @returns {i32} Target body ID, including zero for home on inbound legs.
   (func $nav_target (result i32) (select (i32.const 0) (call $nav_track) (call $nav_inbound)))
   ;; TODO: Predict moon flybys with the same masses, positions and gravity as the flight model. Show closest approach and deflection.
+  ;; @param p Transfer record containing track, route, direction and departure tick.
+  ;; @param tick Absolute simulation tick at 60 Hz within the committed transfer.
+  ;; @param axis X, Z in metres (0, 1) or Vx, Vz in metres per second (2, 3).
+  ;; @returns {f64} Component of the ballistic trajectory in the parent frame.
   (func $nav_arc (param $p i32) (param $tick i32) (param $axis i32) (result f64)
     (local $start i32)
     (local.set $start (i32.load offset=16 (local.get $p)))

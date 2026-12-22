@@ -123,7 +123,7 @@ async function journey(mobile,dry=false){
     if(dry){
       const start=await state(1)
       assert.equal(start.fuel,0)
-      for(const [width,height] of phones){
+      if(mobile)for(const [width,height] of phones){
         await page.setViewportSize({width,height})
         await target('NO TARGET')
         const refusal=page.locator('#patrol').filter({hasText:/INSUFFICIENT FUEL.*COURSE UNCHANGED/})
@@ -143,8 +143,41 @@ async function journey(mobile,dry=false){
         await target('NO TARGET')
         assert.deepEqual(await state(1),start)
       }
+      if(mobile){
+        await page.setViewportSize({width:320,height:568})
+        await page.getByRole('button',{name:'Pause',exact:true}).tap()
+        await control(82).tap()
+        await control(83).tap()
+        await target('NO TARGET')
+        for(const [width,height] of phones.slice(0,2)){
+          await page.setViewportSize({width,height})
+          await page.locator('#patrol').filter({hasText:'Tug released · Tap target arrow'}).waitFor()
+          await checkDeck()
+          await snap('tug-'+width)
+        }
+      }else{
+        await key('Escape')
+        for(let i=0;i<7;i++)await key('s')
+        await key('Enter')
+        await key('s')
+        await key('Enter')
+        await snap('tug')
+      }
+      const rescued=await state(1)
+      assert.equal(rescued.fuel,10000)
+      assert.equal(rescued.pilot,0)
+      await reload()
+      await key('f')
+      await key('Enter')
+      assert.deepEqual(await state(1),rescued)
+      if(mobile){
+        await page.locator('#patrol').filter({hasText:'Tap the arrow to pick a target'}).waitFor()
+        await control(1121).tap()
+        await target('HAVEN')
+      }else await key('Tab')
+      assert.deepEqual(await state(0),rescued)
       assert.deepEqual(errors,[])
-      console.log('PASS offline touch and Tab report insufficient fuel without changing target or location')
+      console.log('PASS offline tug, unassigned restart and target selection',mobile?'touch':'keyboard')
       return
     }
     await page.waitForFunction(()=>atob(localStorage.getItem('sunwake.flight')||'').charCodeAt(44)===2)
@@ -256,5 +289,8 @@ try{
     await journey(true,true)
     await journey(true)
   }
-  if(!process.argv.includes('--mobile'))await journey(false)
+  if(!process.argv.includes('--mobile')){
+    await journey(false,true)
+    await journey(false)
+  }
 }finally{await browser.close()}

@@ -938,3 +938,33 @@ dialog.panorama {
 @media (orientation:landscape) {
   .phone #shell:is([data-page="17"],[data-page="23"]) #view {width:min(48%,110dvh)}
 }
+
+/* The paused channel shows the live lane order in one scan. */
+.phone #shell[data-mode=contacts] #view {display:none}
+.phone #shell[data-mode=contacts] #deck {
+  width:100%;display:flex;flex-direction:column;justify-content:safe center;
+  align-items:center;gap:10px;padding:12px;
+  background:radial-gradient(ellipse at 10% 0%,#153d51,#081628 46%,#040c16 88%)
+}
+.phone [data-mode=contacts] #deck>* {width:min(100%,760px);margin:0;flex:none}
+.phone [data-mode=contacts] h2 {display:flex;align-items:center;justify-content:space-between;font-size:20px}
+.phone [data-mode=contacts] h2 span {font-size:11px;color:var(--glow);letter-spacing:.1em;text-transform:uppercase}
+.phone [data-mode=contacts] p {font-size:13px;color:var(--ice)}
+.phone .lane-list,.phone .lane-tools {display:grid;gap:6px;grid-template-columns:1fr}
+.phone .lane-tools {grid-auto-columns:1fr;grid-template-columns:none;grid-auto-flow:column}
+.phone button.lane {
+  display:grid;grid-template-columns:1fr auto;align-content:center;
+  text-align:left;text-transform:none;font-size:13px;padding:8px 12px;gap:3px;
+  min-height:54px;font-variant-numeric:tabular-nums;letter-spacing:0
+}
+.phone .lane span {text-align:right;color:var(--ice)}
+.phone .lane small {color:var(--gold);font-size:12px}
+.phone .lane.reachable small {color:var(--glow)}
+.phone .lane[aria-pressed=true] {border-color:var(--glow);background:#10474e}
+.phone .lane:active :is(span,small) {color:inherit}
+@media (orientation:landscape) {
+  .phone [data-mode=contacts] .lane-list {grid-template-columns:1fr 1fr}
+  .phone #shell[data-mode=contacts] #deck {gap:6px;padding:8px}
+  .phone [data-mode=contacts] p {font-size:12px}
+  .phone .lane-tools button {min-height:44px;padding:5px}
+}

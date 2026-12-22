@@ -25,7 +25,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
-  let shownEpoch;
+  let shownEpoch, traffic;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -88,6 +88,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       e.preventDefault();
       unlock();
       b.setPointerCapture(e.pointerId);
+      if(stick)stick.tap=false;
       contacts.set(e.pointerId,{bits,el:b});
       mask|=bits;
       pulse|=bits;
@@ -102,19 +103,43 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     };
     return b;
   }
+  function shipPoint(e){
+    const rect=canvas.getBoundingClientRect();
+    return [Math.floor(640*(e.clientX-rect.left)/rect.width),
+      Math.floor(360*(e.clientY-rect.top)/rect.height)];
+  }
   function steer(e) {
     if(!active || (screen()!==1 && screen()!==56 && !surfaceHelm())) return false;
     if(!steering()) return true;
+    if(e.type==='pointerdown' && stick)stick.tap=false;
     if(e.type==='pointerdown' && !stick && e.button===0) {
       unlock();
       const el=e.currentTarget, r=el.getBoundingClientRect();
       stick={id:e.pointerId,x:el===pad?r.left+r.width/2:e.clientX,
-        y:el===pad?r.top+r.height/2:e.clientY,radius:el===pad?r.width*.38:60};
+        y:el===pad?r.top+r.height/2:e.clientY,radius:el===pad?r.width*.38:60,
+        tap:el===canvas && flying() && actions.has(1190) && !contacts.size && e.isPrimary && game.ship_at(...shipPoint(e)),
+        start:e.timeStamp,epoch:game.berth_epoch.value};
       el.setPointerCapture(e.pointerId);
       pad.classList.add('held');
     }
     if(stick?.id!==e.pointerId) return true;
-    if(e.type!=='pointerdown' && e.type!=='pointermove') {neutral();return true}
+    // Only a short stationary sky tap can pick traffic. Once a drag
+    // starts, returning to the origin never turns it back into a tap.
+    if(stick.tap && Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)stick.tap=false;
+    if(e.type!=='pointerdown' && e.type!=='pointermove') {
+      const touch=stick;
+      neutral();
+      if(touch.tap && e.type==='pointerup' && e.timeStamp-touch.start<400 && flying() &&
+         touch.epoch===game.berth_epoch.value && actions.has(1190)){
+        const [x,y]=shipPoint(e);
+        if(game.ship_at(x,y)===touch.tap && game.pick_ship(x,y)){
+          outputs();
+          drawnAt=readAt=-Infinity;
+        }
+      }
+      return true;
+    }
+    if(stick.tap)return true;
     let dx=(e.clientX-stick.x)/stick.radius, dy=(e.clientY-stick.y)/stick.radius;
     const length=Math.max(1,Math.hypot(dx,dy));
     dx/=length;dy/=length;
@@ -642,6 +667,33 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     setText(note,runs.find(r=>r.y===285)?.t||'');
   }
+  // A paused list uses the same fixed lane IDs as picking a rendered hull.
+  function buildContacts(){
+    const heading=node('h2','','Ship contacts');
+    heading.append(node('span','','Paused'));
+    const help=node('p','','Tap to lock. Autopilot follows a reachable ship. + means moving away.');
+    const list=node('div','lane-list'), footer=node('div','lane-tools');
+    const current=game.lock_lane();
+    for(const id of actions.keys()){
+      if(id===1 || id===1197){
+        footer.append(command(id,id===1?'Back':'Clear lock'));
+        continue;
+      }
+      const i=id-1191;
+      if(i<0 || i>=6)continue;
+      const b=command(id,'','lane');
+      b.setAttribute('aria-pressed',String(i===current));
+      const rate=game.lane_rate(i);
+      const ready=!!game.lane_ready(i);
+      b.classList.toggle('reachable',ready);
+      b.append(node('strong','',textAt(game.lane_name(i))),
+        node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':'Out of reach')),
+        node('span','',(rate>0?'+':'')+rate.toFixed(1)+' m/s'));
+      list.append(b);
+    }
+    deck.append(heading,help,list,footer);
+  }
   function buildFlight(){
     telemetry=node('div','readings');
     for(const label of ['Range m','Speed m/s','Margin m','Heading']){
@@ -657,7 +709,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     advice.id='patrol';
     advice.setAttribute('role','status');
     radio=command(1124,'','berth-radio');
-    note.append(destination,lock,advice,radio);
+    traffic=command(1190,'Contacts','berth-radio ships');
+    note.append(destination,lock,advice,radio,traffic);
     task=node('div','task');
     gauges=node('div','gauges');
     info=node('div','angles');
@@ -676,6 +729,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function flightStatus(runs) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
+    const lane=game.lock_lane(), tracking=lane>=0;
+    const reachable=tracking && !!game.lane_ready(lane);
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
     const permit=game.berth_status();
     const sos=telemetry.children[4];
@@ -683,6 +738,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     sos.classList.toggle('calling',game.aid_stage()!==0);
     const hideRadio=!actions.has(1124);
     if(radio.hidden!==hideRadio)radio.hidden=hideRadio;
+    traffic.hidden=!hideRadio || !actions.has(1190);
     if(!radio.hidden){
       const label=['No permit','Waiting','Clear','Expired','Booked'][permit];
       setText(radio,'Radio\n'+label);
@@ -696,7 +752,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(fixed){
       setText(lock,port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
     }else{
-      const action=idle?'Choose target':'Change target';
+      const action=tracking?'Select port':idle?'Choose target':'Change target';
       setText(destination,port+'\n'+action);
     }
     telemetry.children[3].firstChild.nodeValue=level?'Patrol m':'Heading';
@@ -706,13 +762,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const tenths=game.alarm_time.value,impact=tenths>=0;
     const danger=impact ? [game.alarm_name,game.alarm_bearing,game.alarm_action]
       .map(label=>textAt(label.value)).join('\n') : '';
-    telemetry.children[2].firstChild.nodeValue=impact?'Impact':'Margin m';
-    const values=[idle?'—':Math.trunc(game.range()),Math.trunc(game.speed()),
-      impact?(tenths/10).toFixed(1)+'s':idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
+    telemetry.children[2].firstChild.nodeValue=impact?'Impact':tracking?'Rate m/s':'Margin m';
+    const values=[tracking?Math.round(game.lane_range(lane)):idle?'—':Math.trunc(game.range()),Math.trunc(game.speed()),
+      impact?(tenths/10).toFixed(1)+'s':tracking?game.lane_rate(lane).toFixed(1):idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
-    telemetry.children[2].classList.toggle('warn',impact || values[2]<0);
+    telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
-    if(controls.children[0].disabled!==!!idle)controls.children[0].disabled=controls.children[5].disabled=!!idle;
+    controls.children[0].disabled=tracking?!auto && !reachable:!!idle;
+    controls.children[5].disabled=!!idle;
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
       controls.children[i].setAttribute('aria-pressed',String(on));
     setText(controls.children[3],fast?'Time ×2':'Time ×1');
@@ -733,7 +790,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const approach=ready && !radio.hidden && !extra;
     const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
-    setText(advice,danger || (level?alert:hint));
+    const trackingHint=tracking && !game.aid_stage() && !extra?
+      (game.follow_matched()?'Speed matched':auto?'Following':reachable?'Tap Autopilot':'Out of reach'):hint;
+    setText(advice,danger || (level?alert:trackingHint));
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();
@@ -746,7 +805,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     panelFeedback();
     if(!active)return;
     const s=screen();
-    mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
+    mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
@@ -774,7 +833,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
-      if(mode==='flight')buildFlight();
+      if(mode==='contacts')buildContacts();
+      else if(mode==='flight')buildFlight();
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
@@ -792,6 +852,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         landingTime.classList.toggle('fast',!label.endsWith('1'));
       }
     }
+    if(s===69)return;
     if(s===66)aidImage.putImageData(pixels,-350,-95,350,95,248,146);
     if(!changed && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
@@ -819,7 +880,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     flightTools:()=>active && mode==='flight'?tools:null,
     steeringHeld:()=>!!stick || contacts.size>0,
     paused:()=>!!panorama?.open,
-    hidden:()=>active && ['home','pilots','dialog','radio'].includes(mode),
+    hidden:()=>active && ['home','pilots','dialog','radio','contacts'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
     axes(){const value=mask|pulse|lateral;pulse=0;return value}};
 }

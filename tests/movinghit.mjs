@@ -244,3 +244,37 @@ risk(2,key+8,1)
 advance(1)
 assert.equal(word(7103592),1)
 console.log('PASS earliest ship/station, last valid segment and no phantom sweep at lane replacement')
+
+// Compare in sweep fractions. Multiplying 21/600 back by 600 rounds
+// slightly above 21, but the ship is still solid at the end of tick 21.
+cold(free)
+advance(8918-word(0))
+motion(11537.75,130,-52)
+cold()
+for(let left=21; left>0; left--){
+  risk(2,key,Math.ceil(left/6))
+  advance(1)
+}
+assert.equal(word(0),8939)
+assert.equal(word(7103592),1)
+near(real(80),93.75)
+
+// Every possible remaining duration in the ten-second window, for all
+// six ships. Probe one micrometre either side without a tolerance band.
+for(let lane=0;lane<6;lane++){
+  cold(free)
+  advance(13919-lanes[lane][0]-600-word(0))
+  for(let n=600;n>0;n--){
+    const {x,y,z,sign}=pose(lane)
+    for(const shift of [-1e-6,0,1e-6]){
+      motion(x+sign*(39+1.25*n+shift),y,z)
+      const context='lane '+lane+' ticks '+n+' shift '+shift
+      assert.equal(g.impact_port(),shift>0?0:2,context)
+      assert.equal(g.impact_ship(),shift>0?0:key+lane,context)
+      assert.equal(g.impact_tenths(),shift>0?0:Math.ceil(n/6),context)
+    }
+    advance(1)
+  }
+  assert.equal(word(7103592),0)
+}
+console.log('PASS 10,800 forecasts across all six final approaches at exact and ±1 µm offsets')

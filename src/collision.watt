@@ -99,6 +99,23 @@
         (f64.const -26) (f64.const 15) (f64.const 29) (f64.const -14) (f64.const 12) (local.get $t) (local.get $axis)) local.set $axis local.set $t))
     (local.get $t) (local.get $axis))
 
+  ;; @param fraction Entry fraction in [0,1] from a physical sweep.
+  ;; @param count Number of ticks or countdown intervals, 1..600.
+  ;; @returns {i32} First boundary at or after entry, including boundary
+  ;; zero. Compare in the original fraction domain. Taking ceil after
+  ;; multiplication can put the last real hit beyond a ship's lifetime.
+  (func $impact_boundary (export "impact_boundary") (param $fraction f64) (param $count i32) (result i32)
+    (test $touching (args 0 1) (expect 0))
+    (test $last_passage_tick (args 0.035 600) (expect 21))
+    (test $past_last_tick (args 0.03500000000000001 600) (expect 22))
+    (test $exact_tenth (args 0.07 100) (expect 7))
+    (test $full_horizon (args 1 600) (expect 600))
+    (local $scale f64) (local $index i32)
+    (local.set $scale (f64.convert_i32_u (local.get $count)))
+    (local.set $index (i32.trunc_f64_u (f64.mul (local.get $fraction) (local.get $scale))))
+    (i32.add (local.get $index) (f64.gt (local.get $fraction)
+      (f64.div (f64.convert_i32_u (local.get $index)) (local.get $scale)))))
+
   ;; @param tick Start of the segment, before step increments the clock.
   ;; @param ticks Duration in simulation ticks, one or 600.
   ;; Sweep only a single continuous passage. Check its ID at the far
@@ -125,8 +142,9 @@
       (call $passage_state (local.get $id) (local.get $tick) (i32.const 6))) local.set $axis local.set $t
     (if (i32.or (f64.gt (local.get $t) (f64.const 1)) (f64.lt (local.get $t) (f64.const 0)))
       (then (return (f64.const 2) (i32.const 0))))
-    (local.set $end (i32.add (local.get $tick) (i32.trunc_f64_u (f64.max (f64.const 1)
-      (f64.ceil (f64.mul (local.get $t) (f64.convert_i32_u (local.get $ticks))))))))
+    ;; Even an inward touch at t=0 needs a continuous next pose.
+    (local.set $end (call $impact_boundary (local.get $t) (local.get $ticks)))
+    (local.set $end (i32.add (local.get $tick) (select (local.get $end) (i32.const 1) (local.get $end))))
     (if (i32.ne (local.get $id) (call $passage_id (i32.and (local.get $id) (i32.const 7)) (local.get $end)))
       (then (return (f64.const 2) (i32.const 0))))
     (local.get $t) (local.get $axis))
@@ -183,7 +201,7 @@
       (if (call $impact_braking (local.get $object) (local.get $t))
         (then (return (i32.const 0) (i32.const 0))))))
     (i32.add (select (i32.const 2) (local.get $object) (local.get $axis))
-      (i32.shl (i32.trunc_f64_u (f64.ceil (f64.mul (local.get $t) (f64.const 100)))) (i32.const 2)))
+      (i32.shl (call $impact_boundary (local.get $t) (i32.const 100)) (i32.const 2)))
     (select (local.get $object) (i32.const 0) (local.get $axis)))
 
   ;; Packed alarm for the cockpit and time compression controls.

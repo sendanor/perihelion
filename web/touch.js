@@ -26,6 +26,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let note, controls, telemetry, gauges, info, task, pad, thumb;
   const actions=new Map();
+  // Only WATT exposes a pilot override during a steerable landing.
+  const descending=()=>screen()===49 && actions.has(934);
+  let lateral=0;
   const labels=new Map();
   const textAt=p=>{
     if(!labels.has(p)) labels.set(p,decode.decode(bytes.subarray(p,bytes.indexOf(0,p))));
@@ -48,6 +51,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
   }
   function neutral() {
     stick=null;
+    lateral=0;
     game.touch_stick(0,0);
     if(thumb) thumb.style.transform='';
     pad?.classList.remove('held');
@@ -62,7 +66,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     const b=node('button','axis '+style,label);
     b.type='button';
     b.onpointerdown=e=>{
-      if(!flying()||e.button!==0) return;
+      if((!flying()&&!descending())||e.button!==0) return;
       e.preventDefault();
       unlock();
       b.setPointerCapture(e.pointerId);
@@ -75,13 +79,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
       if(!contacts.delete(e.pointerId)) return;
       mask=0;
       for(const c of contacts.values()) mask|=c.bits;
+      if(e.type==='pointercancel') pulse&=~bits;
       if(!(mask&bits)) b.classList.remove('held');
     };
     return b;
   }
   function steer(e) {
-    if(!active || screen()!==1) return false;
-    if(!flying()) return true;
+    if(!active || (screen()!==1 && screen()!==49)) return false;
+    if(!flying() && !descending()) return true;
     if(e.type==='pointerdown' && !stick && e.button===0) {
       unlock();
       const el=e.currentTarget, r=el.getBoundingClientRect();
@@ -95,7 +100,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
     let dx=(e.clientX-stick.x)/stick.radius, dy=(e.clientY-stick.y)/stick.radius;
     const length=Math.max(1,Math.hypot(dx,dy));
     dx/=length;dy/=length;
-    game.touch_stick(Math.round(60*dx),Math.round(60*dy));
+    if(descending()) {
+      // The lander has four horizontal thruster keys. Support diagonal
+      // movement alongside a separate hold for vertical thrust.
+      lateral=(dx<-.25?1:dx>.25?2:0) | (dy<-.25?4:dy>.25?8:0);
+    } else game.touch_stick(Math.round(60*dx),Math.round(60*dy));
     thumb.style.transform='translate('+dx*96+'%,'+dy*96+'%)';
     return true;
   }
@@ -141,9 +150,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===47) return 'Drag to frame your shot. Time is paused.';
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
+    // Keep the selected tool's name even when it also labels a button.
+    if(s===50) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const used=new Set([...actions.values()].map(t=>t.trim()));
     const rows=[];
-    for(const r of runs.filter(r=>!used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
+    for(const r of runs.filter(r=>s===50 || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
       if(prev && r.y-prev.y<5)prev.t+='   '+r.t;
       else rows.push({...r});
@@ -187,6 +198,60 @@ export function touchDeck(game, canvas, unlock, outputs) {
       deck.prepend(detail);
     }
   }
+  function buildPad(){
+    pad=node('div','pad');
+    thumb=node('div','thumb');
+    pad.setAttribute('aria-label','Drag to steer');
+    pad.append(thumb);
+    pad.onpointerdown=pad.onpointermove=pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=steer;
+  }
+  function lensButton(){
+    const lens=button(shell.classList.contains('wide')?'Close up':'Full view',()=>{
+      lens.textContent=shell.classList.toggle('wide')?'Close up':'Full view';
+    },'lens');
+    return lens;
+  }
+  function buildLanding(){
+    telemetry=node('div','landing-data');
+    for(let i=0;i<5;i++){
+      const field=node('div','');
+      field.append(node('span',''),node('b',''));
+      telemetry.append(field);
+    }
+    note=node('div','notice');
+    controls=node('div','switches');
+    const helm=node('div','helm');
+    if(descending()){
+      buildPad();
+      const engines=node('div','engines');
+      engines.append(hold('Lift',128,'thrust'),hold('Descend',64,'brake'));
+      helm.append(pad,engines);
+    } else helm.hidden=true;
+    deck.append(telemetry,note,helm,controls,lensButton());
+  }
+  function landingStatus(runs){
+    // All displayed values come from the current cockpit. Refresh labels
+    // in place so taking manual control never drops a held stick.
+    const fields=[16,130,252,380,500,640];
+    for(let i=0;i<5;i++){
+      const column=runs.filter(r=>r.x>=fields[i] && r.x<fields[i+1]);
+      const row=(min,max)=>column.filter(r=>r.y>=min && r.y<max).map(r=>r.t).join(' ');
+      setText(telemetry.children[i].firstChild,row(0,22));
+      setText(telemetry.children[i].lastChild,row(22,46));
+    }
+    setText(note,runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' '));
+    let i=0;
+    for(const [id,title] of actions){
+      const b=controls.children[i++];
+      if(b?.dataset.action===String(id)) setText(b,caption(title));
+      else {
+        const next=command(id,caption(title),id===934?'primary':'');
+        if(b)b.replaceWith(next);else controls.append(next);
+      }
+    }
+    while(controls.childElementCount>i)controls.lastChild.remove();
+    controls.style.setProperty('--count',String(Math.max(i,1)));
+  }
   function buildFlight(){
     telemetry=node('div','readings');
     for(const label of ['Range m','Speed m/s','Margin m','Heading']){
@@ -203,20 +268,13 @@ export function touchDeck(game, canvas, unlock, outputs) {
     controls.append(command(16,'Autopilot'),command(17,'Match'),command(18,'Coast'),
       command(19,'Time ×1'),command(20,'Map'),command(15,'Dock'),shortcut(18,'Log'),shortcut(20,'Photo'));
     const helm=node('div','helm');
-    pad=node('div','pad');
-    thumb=node('div','thumb');
-    pad.setAttribute('aria-label','Drag to steer');
-    pad.append(thumb);
-    pad.onpointerdown=pad.onpointermove=pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=steer;
+    buildPad();
     const roll=node('div','roll');
     roll.append(hold('↶ Roll',64,'roll-l'),hold('Roll ↷',128,'roll-r'));
     const engines=node('div','engines');
     engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
     helm.append(pad,roll,engines);
-    const lens=button(shell.classList.contains('wide')?'Close up':'Full view',()=>{
-      lens.textContent=shell.classList.toggle('wide')?'Close up':'Full view';
-    },'lens');
-    deck.append(telemetry,note,gauges,info,task,helm,controls,lens);
+    deck.append(telemetry,note,gauges,info,task,helm,controls,lensButton());
   }
   function flightStatus(runs) {
     const values=[Math.trunc(game.range()),Math.trunc(game.speed()),Math.trunc(game.margin()),word(96)+'°'];
@@ -245,10 +303,10 @@ export function touchDeck(game, canvas, unlock, outputs) {
   function render(){
     if(!active)return;
     const s=screen();
-    mode=flying()?'flight':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+    mode=flying()?'flight':s===49?'landing':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
-    const key=mode==='flight'?mode:s+'|'+[...actions].join('|');
+    const key=mode==='flight'?mode:mode==='landing'?mode+descending():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     if(changed){
@@ -258,6 +316,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
       if(mode==='flight')buildFlight();
+      else if(mode==='landing')buildLanding();
       else buildPanel(s);
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
@@ -266,13 +325,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
     readAt=now+80;
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
+    else if(mode==='landing')landingStatus(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=flying()||s===5||s===11||s===27||s===47?16:s===1?32:80;
+    const interval=flying()||s===5||s===11||s===27||s===47||s===49?16:s===1||s===50?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;
@@ -280,5 +340,5 @@ export function touchDeck(game, canvas, unlock, outputs) {
   return {render,release,steer,due,
     hidden:()=>active && ['home','pilots','dialog'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
-    axes(){const value=mask|pulse;pulse=0;return value}};
+    axes(){const value=mask|pulse|lateral;pulse=0;return value}};
 }

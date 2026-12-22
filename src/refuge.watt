@@ -1,0 +1,57 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Hush. The receiver mast stays fixed inside the rotating breakwater.
+  ;; Share the contact camera and its depth buffer with the guardian.
+  (func $refuge_origin
+    (global.set $model_x (f32.sub (f32.const 460) (call $planet_read (i32.const 20072))))
+    (global.set $model_y (f32.sub (f32.const -126) (call $planet_read (i32.const 20080))))
+    (global.set $model_z (f32.sub (f32.const 10) (call $planet_read (i32.const 20088)))))
+
+  (func $refuge (param $time i32)
+    (local $i i32) (local $tile i32) (local $port i32) (local $z f32)
+    (call $refuge_origin)
+    (local.set $port (select (global.get $mint) (i32.const 0xffffad74) (call $duel_guide)))
+    (local.set $time (i32.mul (local.get $time) (i32.const 3)))
+    (global.set $model_u (call $model_sine (i32.add (local.get $time) (i32.const 1800))))
+    (global.set $model_v (call $model_sine (local.get $time)))
+    (loop $arc
+      (call $model_rotate)
+      (local.set $tile (call $model_shade (i32.const 0xe7d9c9) (global.get $model_sun)))
+      ;; Segmented outer armor above a continuous luminous inner rim.
+      (call $model_band (f32.const 18) (f32.const 65) (f32.const 28) (f32.const 65) (f32.const 0) (local.get $tile))
+      (call $model_band (f32.const 18) (f32.const 65) (f32.const 15) (f32.const 63) (f32.const 0.06) (local.get $port))
+      (call $model_band (f32.const 15) (f32.const 63) (f32.const 26) (f32.const 59) (f32.const 0) (i32.const 0xff523828))
+      (if (i32.lt_u (i32.and (local.get $i) (i32.const 7)) (i32.const 6))
+        (then
+          (call $model_band (f32.const 21) (f32.const 67) (f32.const -10) (f32.const 77) (f32.const 0.03) (local.get $tile))
+          (call $model_band (f32.const -10) (f32.const 77) (f32.const -16) (f32.const 68) (f32.const 0.03) (local.get $tile))
+          (call $model_band (f32.const -16) (f32.const 68) (f32.const 16) (f32.const 65) (f32.const 0.02) (i32.const 0xff37241c))))
+      ;; Four radial braces carry the central receiver.
+      (if (i32.eq (i32.and (local.get $i) (i32.const 7)) (i32.const 2))
+        (then (call $model_band (f32.const 2) (f32.const 13) (f32.const 24) (f32.const 62) (f32.const 0.15) (local.get $tile))))
+      (call $model_band (f32.const 9) (f32.const 23) (f32.const -12) (f32.const 20) (f32.const 0) (local.get $tile))
+      (call $model_band (f32.const -12) (f32.const 20) (f32.const -20) (f32.const 14) (f32.const 0.05) (local.get $tile))
+      (call $model_band (f32.const -20) (f32.const 14) (f32.const -21) (f32.const 12) (f32.const 0) (local.get $port))
+      (call $model_band (f32.const -21) (f32.const 12) (f32.const -30) (f32.const 0) (f32.const 0) (i32.const 0xff321c12))
+      (global.set $model_u (global.get $model_next_u))
+      (global.set $model_v (global.get $model_next_v))
+      (br_if $arc (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 32))))
+    (call $model_box (f32.const -5) (f32.const -4) (f32.const -108) (f32.const 10) (f32.const 8) (f32.const 208) (i32.const 0xdfdae5))
+    (call $model_box (f32.const -7) (f32.const -10) (f32.const -86) (f32.const 16) (f32.const 20) (f32.const 176) (i32.const 0x684532))
+    (call $model_box (f32.const -8) (f32.const -18) (f32.const -42) (f32.const 16) (f32.const 22) (f32.const 32) (i32.const 0xe0c598))
+    (local.set $z (f32.const -83))
+    (loop $habitats
+      (call $model_box (f32.const -10) (f32.const -12) (local.get $z) (f32.const 18) (f32.const 24) (f32.const 4) (i32.const 0xdcd1ba))
+      (br_if $habitats (f32.lt (local.tee $z (f32.add (local.get $z) (f32.const 9))) (f32.const 88)))))
+
+  (func $refuge_lights
+    (local $c i32)
+    (call $refuge_origin)
+    (local.set $c (select (i32.const 0x63ff35) (i32.const 0xff7732) (call $duel_guide)))
+    (call $model_glint (f32.const -31) (f32.const 0) (f32.const 0) (f32.const 23) (local.get $c))
+    (call $model_glint (f32.const 0) (f32.const 0) (f32.const -110) (f32.const 15) (local.get $c))
+    (call $model_glint (f32.const 0) (f32.const 0) (f32.const 102) (f32.const 12) (local.get $c))
+    (call $model_glint (f32.const -10) (f32.const -17) (f32.const -40) (f32.const 8) (i32.const 0x197aff)))
+)

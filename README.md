@@ -121,11 +121,19 @@ disk="$PWD/build/flight-disk"
 ../watt/scripts/workspace.sh --dir "$disk"
 "$WATT" disk put "$disk" flight.watt src/flight.watt
 "$WATT" disk put "$disk" controller.watt src/controller.watt
-"$WATT" disk put "$disk" game.watt build/game.watt
-"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build game.watt sunwake.wasm
-"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test game.watt
-cmp dist/game.wasm "$disk/files/sunwake.wasm"
+for part in game-0 game-1; do
+  "$WATT" disk put "$disk" "$part.watt" "build/$part.watt"
+  "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build "$part.watt" "$part.wasm"
+  "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test "$part.watt"
+done
+node scripts/link.mjs build/guest.wasm "$disk/files/game-0.wasm" "$disk/files/game-1.wasm"
+cmp dist/game.wasm build/guest.wasm
 ```
+
+The build splits the generated WATT into two units with matching signatures
+and memory layout. Each has the dependencies needed by its embedded tests.
+`scripts/link.mjs` combines the compiled bodies, rejects missing or conflicting
+definitions, and validates the final module. Use the linked file for play.
 
 ## Inside the game
 
@@ -258,4 +266,3 @@ Open **The Veil → Port Calls** for three more jobs.
 
 Existing flight files remain compatible. Run `node tests/charter.mjs --fixture`
 and `node tests/return-browser.mjs` to check a century and an intercept offline.
-

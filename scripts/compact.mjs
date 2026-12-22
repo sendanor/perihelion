@@ -2,7 +2,7 @@
 // extra tokens apiece. Emit equivalent stack syntax for straight-line code
 // in the assembled entry, retaining the readable source files for editing.
 // Preserve all declarations, test expressions and structured control.
-export function compact(source) {
+export function compact(source, parts = 1) {
   const forms = [], stack = [forms]
   for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g)) {
     if (t.startsWith(';;') || t.startsWith('(;')) continue
@@ -94,8 +94,54 @@ export function compact(source) {
     end = start + Buffer.byteLength(bytes)
   }
   // Parentheses delimit list tokens.
-  return grouped.map(v => v[0] === 'func'
+  const emit = v => (v[0] === 'func'
     ? '(func ' + v.slice(1).map(expression).join(' ') + ')'
-    : folded(v)).map(line => line.replace(/"(?:\\.|[^"\\])*"| (?=\()|(?<=\)) /g,
-      token => token === ' ' ? '' : token)).join('\n')
+    : folded(v)).replace(/"(?:\\.|[^"\\])*"| (?=\()|(?<=\)) /g,
+      token => token === ' ' ? '' : token)
+  // Balance code size while preserving a common function table.
+  let used=0
+  const lines=grouped.map(emit)
+  const total=lines.reduce((n,line,i)=>n+(grouped[i][0]==='func'?line.length:0),0)
+  const units=Array.from({length:parts},()=>[])
+  const owners=new Map()
+  grouped.forEach((v,i)=>{
+    if(v[0]!=='func') return
+    owners.set(v,Math.floor(used*parts/total))
+    used+=lines[i].length
+  })
+  // Each partial build must also run its own embedded tests. Include
+  // transitive callees for those cases. The linker checks duplicate bytes.
+  const needed=units.map(()=>new Set())
+  function visit(v,set) {
+    if(!owners.has(v) || set.has(v)) return
+    set.add(v)
+    function scan(list) {
+      for(let i=0;i<list.length;i++){
+        if(Array.isArray(list[i])) scan(list[i])
+        else if(list[i]==='call') visit(funcs[Number(list[i+1])],set)
+      }
+    }
+    scan(v)
+  }
+  for(const [v,owner] of owners){
+    if(v.some(d=>d[0]==='test')) visit(v,needed[owner])
+  }
+  grouped.forEach((v,i)=>{
+    const line=lines[i]
+    if(v[0]!=='func'){
+      for(const unit of units) unit.push(line)
+      return
+    }
+    const owner=owners.get(v)
+    const signature=v.filter((d,j)=>j===0 || j===1 && typeof d==='string' && d.startsWith('$')
+      || ['param','result','export'].includes(d[0]))
+    const other=emit([...signature,'unreachable'])
+    units.forEach((unit,j)=>{
+      if(j===owner) unit.push(line)
+      else if(needed[j].has(v)) unit.push(emit(v.filter(d=>d[0]!=='test')))
+      else unit.push(other)
+    })
+  })
+  const results=units.map(unit=>unit.join('\n'))
+  return parts===1 ? results[0] : results
 }

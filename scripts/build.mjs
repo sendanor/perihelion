@@ -1,3 +1,4 @@
+import { link } from './link.mjs';
 import { compact } from './compact.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -36,19 +37,29 @@ for (let i=1; i<blocks.length; i++) {
   if (blocks[i-1].end > blocks[i].start)
     throw Error('Overlapping WATT data blocks at ' + blocks[i-1].start + ' and ' + blocks[i].start);
 }
-const entry = compact(source);
-writeFileSync('build/game.watt', '(module\n' + entry + ')\n');
-watt('build', 'build/game.watt', '-o', 'dist/game.wasm');
+function compile(name, code, target) {
+  const sources = [];
+  const parts = compact(code, 2).map((entry,i) => {
+    const base = 'build/' + name + '-' + i;
+    const file = base + '.watt';
+    writeFileSync(file, '(module\n' + entry + ')\n');
+    sources.push(file);
+    watt('build', file, '-o', base + '.wasm');
+    return readFileSync(base + '.wasm');
+  });
+  writeFileSync(target, link(parts));
+  return sources;
+}
+const entries = compile('game', source, 'dist/game.wasm');
 if (process.argv.includes('--test')) {
   watt('build', 'src/flight.watt', '-o', 'build/flight.wasm');
   // Expose internal ledger queries and commands only in the test build.
-  writeFileSync('build/ledger.watt', '(module\n' + entry + `
+  compile('ledger', source + `
     (func (export "balance") (result i32) (call $credits))
     (func (export "act") (param $action i32) (call $voy_act (local.get $action)))
     (func (export "trigger") (result i32) (call $expose))
-  )`);
-  watt('build', 'build/ledger.watt', '-o', 'build/ledger.wasm');
-  for (const file of ['src/flight.watt', 'src/controller.watt', 'build/game.watt']) {
+  `, 'build/ledger.wasm');
+  for (const file of ['src/flight.watt', 'src/controller.watt', ...entries]) {
     watt('test', file);
     watt('lint', file, '--strict');
   }

@@ -59,6 +59,25 @@ function isolate(name,body){
   writeFileSync('build/'+name+'-check.watt',source)
   return source
 }
+// Add exports and cases to the test copy only. Neither private function
+// changes the game's ABI. Exercise the exact threshold as well as both sides.
+function fixtureFunction(file,name,cases){
+  const original=pure(file,[name])
+  const header='(func $'+name
+  const body=original.replace(header,header+' (export "'+name+'")')
+  const result='(result i32)'
+  assert.ok(body.includes(result))
+  return body.replace(result,result+'\n'+cases.map(([id,args,expected])=>
+    '    (test $'+id+' (args '+args+') (expect '+expected+'))').join('\n'))
+}
+const reticle=isolate('reticle',pure('lockglass',['lock_band'])+
+  fixtureFunction('lockglass','reticle_turn',[
+    ['above','320 100 0',1],['below','320 260 0',7],
+    ['aft_left','62 158 1',9],['aft_right','578 158 1',10]
+  ])+
+  fixtureFunction('camera','eye_clipped',[
+    ['eye','0',1],['just_inside','0.000999',1],['visible_boundary','0.001',0]
+  ]))
 const duration=isolate('duration',pure('siteworks',['works_ticks'],['ModuleOre','WorkTicks']))
 const journal=isolate('journal',pure('register',['book_year_valid','book_stamp_valid'],
   ['BuildYear','SaveYear','LogYear','LogStamp']))
@@ -73,10 +92,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -90,6 +109,12 @@ for(const [name,count] of Object.entries({'duration-check':1,'journal-check':5,'
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const clipped=reticle.replace('(f64.lt (local.get $depth)', '(f64.le (local.get $depth)')
+assert.notEqual(clipped,reticle)
+writeFileSync('build/reticle-edge.watt',clipped)
+check('build/reticle-edge.watt',1,'eye_clipped@visible_boundary',7)
+console.log('PASS eye-plane equality is visible even at the exact clipping threshold')
 
 const narrow=optics.replace('(f32.max (f32.const 0.2)', '(f32.max (f32.const 0.25)')
 assert.notEqual(narrow,optics)

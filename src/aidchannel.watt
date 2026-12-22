@@ -30,7 +30,7 @@
   (data (i32.const 7334860) "TOW TO KESTREL  /  24 M OUT\00")
   (data (i32.const 7334910) "FREE  /  NO FUEL OR DOCKING\00")
   (data (i32.const 7334960) "DRIVE FUEL  /  FREE  /  3 SEC\00")
-  (data (i32.const 7335010) "HULL PATCH  /  1 KIT  /  1 CR  /  3 SEC\00")
+  (data (i32.const 7335010) "HULL PATCH SEALS AIR LEAK / 1 KIT / 1 CR / 3 SEC\00")
   (data (i32.const 7335060) "NO FUEL AVAILABLE OR TANK FULL\00")
   (data (i32.const 7335110) "NO DAMAGE, SPARE KIT OR FREE CREDIT\00")
   (data (i32.const 7335160) "RETURN TO FLIGHT OR CHANGE SHIP\00")
@@ -54,6 +54,7 @@
   (data (i32.const 7336100) "NO INTERCEPT ON THIS VECTOR\00")
   (data (i32.const 7336200) "FUEL EMPTY. Y FOR MAYDAY.\00")
   (data (i32.const 7336250) "CLOSE REPORT TO CALL AGAIN\00")
+  (data (i32.const 7337280) "AIR RESERVE SEC\00")
 
   ;; @returns {i32} Whole seconds until contact if coasting, including
   ;; radio latency. Propagate the relative vector at 60 Hz with the same
@@ -143,6 +144,18 @@
           (call $button (i32.const 417) (i32.const 291) (i32.const 168)
             (i32.add (i32.const 7334270) (i32.mul (call $aid_ship) (i32.const 30))) (i32.const 1144) (i32.const 0)))))))
 
+  ;; Compare crew-rated reserve seconds with arrival or service time.
+  ;; Read live cabin state even while the call retains its original fuel report.
+  (func $aid_cabin
+    (local $fault i32)
+    (local.set $fault (call $life_fault))
+    (call $text (i32.const 55) (i32.const 197) (call $cabin_label (local.get $fault))
+      (select (global.get $orange) (global.get $mint) (local.get $fault)))
+    (call $text (i32.const 154) (i32.const 197) (i32.const 7337280) (global.get $ice))
+    (call $number (i32.const 250) (i32.const 197) (call $life_seconds) (global.get $white))
+    (call $text (i32.const 280) (i32.const 197) (i32.const 5374060) (; CREW ;) (global.get $ice))
+    (call $number (i32.const 314) (i32.const 197) (call $life_crew) (global.get $white)))
+
   ;; Draw the paused rescue channel. Only commands and fixed ticks change the call.
   (func $aid_draw
     (local $s i32) (local $k i32) (local $link i32) (local $d i32) (local $eta i32)
@@ -179,6 +192,7 @@
           (select (i32.load offset=56 (global.get $aid)) (i32.trunc_f64_u (call $speed)) (local.get $s)))
         (if (local.get $s) (then (call $aid_read (i32.const 187) (i32.const 7334670)
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
+    (call $aid_cabin)
     (call $text (i32.const 55) (i32.const 207)
       (select (select (i32.const 7334730) (select (i32.const 7334770) (i32.const 7335160)
         (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 4))) (global.get $aid_quote))

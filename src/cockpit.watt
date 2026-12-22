@@ -175,6 +175,61 @@
         (call $number (i32.const 269) (i32.const 23) (i32.trunc_sat_f64_u (f64.neg (call $margin))) (global.get $orange)))
       (else (call $number (i32.const 262) (i32.const 23) (i32.trunc_sat_f64_u (call $margin)) (global.get $mint))))))
   )
+  ;; Share the same air-loop labels with the paused Mayday report.
+  (data (i32.const 7337000) "AIR LOOP OK\00")
+  (data (i32.const 7337020) "NO POWER\00")
+  (data (i32.const 7337040) "HULL LEAK\00")
+  (data (i32.const 7337060) "NO POWER + LEAK\00")
+  (data (i32.const 7337080) "SUIT ONLY\00")
+  (data (i32.const 7337100) "AIR SEC\00")
+  (data (i32.const 7337120) "AIR LOOP OK / CREW\00")
+  (data (i32.const 7337150) "RELEASE THRUST\00")
+  (data (i32.const 7337180) "MAYDAY Y FOR REPAIR OR DOCK\00")
+  (data (i32.const 7337210) "COAST / MAYDAY Y FOR REPAIR\00")
+  (data (i32.const 7337240) "PAUSE > RESCUE TUG\00")
+
+  ;; @param fault Life-support code 0..4, including suit fallback.
+  ;; @returns {i32} Address of the current status in the five 20-byte slots.
+  (func $cabin_label (export "cabin_label") (param $fault i32) (result i32)
+    (test $recycling (args 0) (expect 7337000))
+    (test $suit (args 4) (expect 7337080))
+    (i32.add (i32.const 7337000) (i32.mul (local.get $fault) (i32.const 20))))
+
+  ;; @param fault Active life-support fault 1..4.
+  ;; @param lane Whether this flight offers Mayday.
+  ;; @returns {i32} Advice address. The pause tug remains available beyond the home lane.
+  (func $cabin_action (export "cabin_action") (param $fault i32) (param $lane i32) (result i32)
+    (test $restore_power (args 1 0) (expect 7337150))
+    (test $patch (args 2 1) (expect 7337180))
+    (test $both (args 3 1) (expect 7337210))
+    (test $no_radio (args 2 0) (expect 7337240))
+    (test $suit_rescue (args 4 1) (expect 7337240))
+    (if (i32.eq (local.get $fault) (i32.const 1)) (then (return (i32.const 7337150))))
+    (if (i32.or (i32.eqz (local.get $lane)) (i32.eq (local.get $fault) (i32.const 4)))
+      (then (return (i32.const 7337240))))
+    (select (i32.const 7337210) (i32.const 7337180) (i32.eq (local.get $fault) (i32.const 3))))
+
+  ;; Use only the right end of the gauge strip. In an emergency, seconds
+  ;; of air and recovery replace the mill report, leaving traffic alerts clear.
+  (func $cabin_strip
+    (local $fault i32)
+    (if (local.tee $fault (call $life_fault)) (then
+      (call $text (i32.const 452) (i32.const 305) (call $cabin_label (local.get $fault)) (global.get $orange))
+      (call $text (i32.const 554) (i32.const 305) (i32.const 7337100) (global.get $ice))
+      (call $number (i32.const 604) (i32.const 305) (call $life_seconds) (global.get $white))
+      (call $text (i32.const 452) (i32.const 317) (call $cabin_action (local.get $fault) (call $aid_lane)) (global.get $gold))
+      return))
+    (call $text (i32.const 452) (i32.const 317) (i32.const 7337120) (global.get $mint))
+    (call $number (i32.const 572) (i32.const 317) (call $life_crew) (global.get $white))
+    (if (call $system_id)
+      (then
+        (call $text (i32.const 452) (i32.const 305) (i32.const 5374150) (global.get $cyan))
+        (call $number (i32.const 533) (i32.const 305) (call $system_id) (global.get $white))
+        return))
+    (call $text (i32.const 452) (i32.const 305) (i32.const 17687) (; KESTREL ;) (global.get $ice))
+    (call $text (i32.const 510) (i32.const 305) (select (i32.const 17695) (; MILL RUNNING ;) (i32.const 17708) (; MILL STOPPED ;) (call $mill_report))
+      (select (global.get $mint) (global.get $gold) (call $mill_report))))
+
   ;; Read flight attitude, cargo and resource counters and append cockpit shortcuts.
   (func $heading_strip
     (call $text (i32.const 362) (i32.const 9) (i32.const 17643) (; HDG ;) (global.get $ice))
@@ -188,14 +243,8 @@
     (call $gauge (i32.const 14) (i32.const 17671) (; FUEL ;) (i32.load (global.get $sim_fuel)) (global.get $cyan))
     (call $gauge (i32.const 158) (i32.const 17676) (; HEAT ;) (i32.load (global.get $sim_heat)) (global.get $orange))
     (call $gauge (i32.const 302) (i32.const 17681) (; POWER ;) (i32.load (global.get $sim_power)) (global.get $mint))
-    (if (call $system_id)
-      (then
-        (call $text (i32.const 452) (i32.const 311) (i32.const 5374150) (global.get $cyan))
-        (call $number (i32.const 533) (i32.const 311) (call $system_id) (global.get $white))
-        return))
-    (call $text (i32.const 452) (i32.const 311) (i32.const 17687) (; KESTREL ;) (global.get $ice))
-    (call $text (i32.const 510) (i32.const 311) (select (i32.const 17695) (; MILL RUNNING ;) (i32.const 17708) (; MILL STOPPED ;) (call $mill_report))
-      (select (global.get $mint) (global.get $gold) (call $mill_report)))
+    (call $cabin_strip)
+    (if (call $system_id) (then return))
     (if (i32.and (call $flying) (i32.and (call $sensor) (i32.eqz (i32.load (global.get $voy_sector)))))
       (then
         (call $panel (i32.const 222) (i32.const 244) (i32.const 196) (i32.const 20))

@@ -1,0 +1,395 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; All dimensions in metres. Four cardinal facades share a drawing.
+  ;; For the south wall u points east, r south, h up from the plot.
+  ;; Rotate the drawing by quarter turns for east, north, west.
+  (global $hab_a (mut f32) (f32.const 1))
+  (global $hab_b (mut f32) (f32.const 0))
+  (global $hab_near (mut i32) (i32.const 0))
+  (global $hab_mid (mut i32) (i32.const 0))
+
+  (func $hab_turn (param $s i32)
+    (local $f f32)
+    (local.set $f (select (f32.const 1) (f32.const -1) (i32.lt_u (local.get $s) (i32.const 2))))
+    (global.set $hab_a (select (f32.const 0) (local.get $f) (i32.and (local.get $s) (i32.const 1))))
+    (global.set $hab_b (select (local.get $f) (f32.const 0) (i32.and (local.get $s) (i32.const 1)))))
+
+  (func $hab_x (param $u f32) (param $r f32) (result f32)
+    (f32.add (f32.mul (global.get $hab_a) (local.get $u)) (f32.mul (global.get $hab_b) (local.get $r))))
+  (func $hab_y (param $u f32) (param $r f32) (result f32)
+    (f32.sub (f32.mul (global.get $hab_b) (local.get $u)) (f32.mul (global.get $hab_a) (local.get $r))))
+  (func $hab_lamp (param $u f32) (param $r f32) (param $h f32) (param $size f32) (param $c i32)
+    (call $model_glint (call $hab_x (local.get $u) (local.get $r)) (call $hab_y (local.get $u) (local.get $r))
+      (f32.neg (local.get $h)) (local.get $size) (local.get $c)))
+
+  ;; Box dimensions from centre of bottom face.
+  (func $hab_box (param $u f32) (param $r f32) (param $h f32) (param $w f32) (param $d f32) (param $z f32) (param $c i32)
+    (local $x f32) (local $y f32)
+    (local.set $x (f32.abs (call $hab_x (local.get $w) (local.get $d))))
+    (local.set $y (f32.abs (call $hab_y (local.get $w) (local.get $d))))
+    (call $model_box
+      (f32.sub (call $hab_x (local.get $u) (local.get $r)) (f32.mul (local.get $x) (f32.const 0.5)))
+      (f32.sub (call $hab_y (local.get $u) (local.get $r)) (f32.mul (local.get $y) (f32.const 0.5)))
+      (f32.neg (f32.add (local.get $h) (local.get $z))) (local.get $x) (local.get $y) (local.get $z) (local.get $c)))
+
+  (func $hab_vertex (param $i i32) (param $u f32) (param $r f32) (param $h f32)
+    (call $model_vertex (local.get $i) (call $hab_x (local.get $u) (local.get $r))
+      (call $hab_y (local.get $u) (local.get $r)) (f32.neg (local.get $h))))
+
+  ;; A strip extrudes the segment (r,h)..(s,k) along the wall.
+  (func $hab_strip (param $u f32) (param $w f32) (param $r f32) (param $h f32) (param $s f32) (param $k f32) (param $c i32)
+    (local $l f32) (local $t f32)
+    (local.set $l (f32.sub (local.get $u) (f32.mul (f32.const 0.5) (local.get $w))))
+    (local.set $t (f32.add (local.get $l) (local.get $w)))
+    (call $hab_vertex (i32.const 0) (local.get $l) (local.get $r) (local.get $h))
+    (call $hab_vertex (i32.const 1) (local.get $t) (local.get $r) (local.get $h))
+    (call $hab_vertex (i32.const 2) (local.get $t) (local.get $s) (local.get $k))
+    (call $hab_vertex (i32.const 3) (local.get $l) (local.get $s) (local.get $k))
+    (call $model_quad (i32.const 0x0123) (i32.or (local.get $c) (i32.const 0xff000000))))
+
+  ;; Low octagonal pressure shell. Keep u = ±4 at the corner seams.
+  ;; The last segment joins the flat roof inside the 4 m service zone.
+  (func $hab_shell (param $a f32) (param $z f32) (param $b f32) (param $h f32) (param $c i32) (param $side i32)
+    (local $light i32)
+    (local.set $light (select (i32.const 213) (i32.const 130) (i32.or
+      (i32.eqz (local.get $side)) (i32.eq (local.get $side) (i32.const 3)))))
+    (call $hab_strip (f32.const 0) (f32.const 8) (local.get $a) (local.get $z) (local.get $b) (local.get $h)
+      (call $model_shade (local.get $c) (local.get $light)))
+    (call $hab_vertex (i32.const 0) (local.get $a) (f32.const 4) (local.get $z))
+    (call $hab_vertex (i32.const 3) (local.get $b) (f32.const 4) (local.get $h))
+    (call $model_quad (i32.const 0x0123) (call $model_shade (local.get $c)
+      (select (i32.const 237) (select (i32.const 110) (i32.const 174) (i32.eq (local.get $side) (i32.const 1)))
+        (i32.eq (local.get $side) (i32.const 3))))))
+
+  ;; Pressure doors with illuminated transom, threshold and paired panels.
+  (func $hab_hatch (param $c i32)
+    (call $hab_box (f32.const 0) (f32.const 6.05) (f32.const 0.61) (f32.const 2.92) (f32.const 0.52) (f32.const 2.98) (i32.const 0x281e17))
+    (call $hab_box (f32.const 0) (f32.const 6.27) (f32.const 0.61) (f32.const 2.23) (f32.const 0.14) (f32.const 2.51) (i32.const 0x685748))
+    (call $hab_box (f32.const 0) (f32.const 6.4) (f32.const 3.19) (f32.const 3.24) (f32.const 0.65) (f32.const 0.32) (i32.const 0xdfddda))
+    (call $hab_strip (f32.const 0) (f32.const 2.55) (f32.const 6.74) (f32.const 3.22) (f32.const 6.74) (f32.const 3.39) (local.get $c))
+    (call $hab_strip (f32.const 0) (f32.const 0.08) (f32.const 6.36) (f32.const 0.62) (f32.const 6.36) (f32.const 3.11) (i32.const 0x1e1811))
+    (call $hab_strip (f32.const 0) (f32.const 1.94) (f32.const 6.37) (f32.const 2.04) (f32.const 6.37) (f32.const 2.51) (i32.const 0x2c180e))
+    (call $hab_strip (f32.const 0) (f32.const 1.75) (f32.const 6.38) (f32.const 2.43) (f32.const 6.38) (f32.const 2.49) (local.get $c))
+    (call $hab_strip (f32.const 0) (f32.const 1.97) (f32.const 6.37) (f32.const 0.72) (f32.const 6.37) (f32.const 0.88) (i32.const 0x382a1b))
+    (call $hab_strip (f32.const -0.5) (f32.const 0.41) (f32.const 6.37) (f32.const 1.54) (f32.const 6.37) (f32.const 1.68) (i32.const 0xefe3cb))
+    (call $hab_strip (f32.const -0.5) (f32.const 0.14) (f32.const 6.38) (f32.const 1.41) (f32.const 6.38) (f32.const 1.81) (i32.const 0xefe3cb))
+    (call $hab_strip (f32.const 0.81) (f32.const 0.16) (f32.const 6.37) (f32.const 1.33) (f32.const 6.37) (f32.const 1.74) (i32.const 0x291e17))
+    (call $hab_strip (f32.const 0.81) (f32.const 0.1) (f32.const 6.38) (f32.const 1.55) (f32.const 6.38) (f32.const 1.68) (local.get $c))
+    (call $hab_box (f32.const 0) (f32.const 6.32) (f32.const 0.31) (f32.const 3.16) (f32.const 1.46) (f32.const 0.31) (i32.const 0x584b3d))
+    (call $hab_box (f32.const 0) (f32.const 6.72) (f32.const 0.62) (f32.const 2.91) (f32.const 0.2) (f32.const 0.06) (i32.const 0x43b7ff))
+    (call $hab_box (f32.const -1.32) (f32.const 6.28) (f32.const 0.61) (f32.const 0.28) (f32.const 0.46) (f32.const 2.51) (i32.const 0xb9ae9d))
+    (call $hab_box (f32.const 1.32) (f32.const 6.28) (f32.const 0.61) (f32.const 0.28) (f32.const 0.46) (f32.const 2.51) (i32.const 0xb9ae9d))
+    (call $hab_strip (f32.const -1.32) (f32.const 0.19) (f32.const 6.53) (f32.const 1.54) (f32.const 6.53) (f32.const 2.41) (local.get $c))
+    (call $hab_strip (f32.const 1.32) (f32.const 0.19) (f32.const 6.53) (f32.const 1.54) (f32.const 6.53) (f32.const 2.41) (local.get $c))
+  )
+
+  (func $hab_lab (param $side i32) (param $staff i32)
+    (local $u f32) (local $c i32)
+    (local.set $c (select (i32.const 0xbcff70) (i32.const 0xffda73) (local.get $staff)))
+    (call $hab_shell (f32.const 6.35) (f32.const -1) (f32.const 6.35) (f32.const 0.78) (i32.const 0x392b24) (local.get $side))
+    (call $hab_shell (f32.const 6.35) (f32.const 0.78) (f32.const 6.02) (f32.const 1.15) (i32.const 0xdcd6cb) (local.get $side))
+    (call $hab_shell (f32.const 6.02) (f32.const 1.15) (f32.const 6.02) (f32.const 1.54) (i32.const 0xf7ece1) (local.get $side))
+    (call $hab_shell (f32.const 6.02) (f32.const 1.54) (f32.const 5.85) (f32.const 1.72) (i32.const 0x756152) (local.get $side))
+    (call $hab_shell (f32.const 5.85) (f32.const 1.72) (f32.const 6.09) (f32.const 3.43) (i32.const 0x482510) (local.get $side))
+    (call $hab_shell (f32.const 6.09) (f32.const 3.43) (f32.const 6.45) (f32.const 3.73) (i32.const 0x2f1e13) (local.get $side))
+    (call $hab_shell (f32.const 6.45) (f32.const 3.73) (f32.const 6.45) (f32.const 4.18) (i32.const 0xfff9ec) (local.get $side))
+    (call $hab_shell (f32.const 6.45) (f32.const 4.18) (f32.const 5.75) (f32.const 4.7) (i32.const 0xf5ebd9) (local.get $side))
+    (call $hab_shell (f32.const 5.75) (f32.const 4.7) (f32.const 4) (f32.const 4.7) (i32.const 0xc3b7a6) (local.get $side))
+    (if (i32.eqz (local.get $side)) (then
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 4.6) (f32.const 8) (f32.const 8) (f32.const 0.31) (i32.const 0x665342))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 4.91) (f32.const 7.7) (f32.const 7.7) (f32.const 0.35) (i32.const 0x9d8c25))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 5.26) (f32.const 6.55) (f32.const 6.55) (f32.const 0.19) (i32.const 0x584117))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 5.45) (f32.const 1.54) (f32.const 5.38) (f32.const 0.15) (local.get $c))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 5.45) (f32.const 5.38) (f32.const 1.54) (f32.const 0.13) (local.get $c))
+      (call $hab_box (f32.const 3.28) (f32.const -3.27) (f32.const 5.26) (f32.const 0.67) (f32.const 0.67) (f32.const 0.42) (i32.const 0x27201f))
+      (call $hab_box (f32.const 3.28) (f32.const -3.27) (f32.const 5.68) (f32.const 0.44) (f32.const 0.44) (f32.const 0.22) (i32.const 0x1d44ff))
+    ))
+    (if (i32.eqz (global.get $hab_mid)) (then return))
+    (call $hab_strip (f32.const 0) (f32.const 7.98) (f32.const 6.48) (f32.const 3.76) (f32.const 6.48) (f32.const 3.87) (i32.const 0x806224))
+    (call $hab_strip (f32.const 0) (f32.const 7.91) (f32.const 6.1) (f32.const 3.03) (f32.const 6.1) (f32.const 3.21) (local.get $c))
+    (call $hab_strip (f32.const 0) (f32.const 7.91) (f32.const 6.08) (f32.const 2.63) (f32.const 6.1) (f32.const 3.02) (i32.const 0x9c5e1b))
+    (call $hab_strip (f32.const 0) (f32.const 7.91) (f32.const 6.05) (f32.const 1.91) (f32.const 6.08) (f32.const 2.62) (i32.const 0x5c300e))
+    (call $hab_strip (f32.const 0) (f32.const 7.91) (f32.const 6.04) (f32.const 1.79) (f32.const 6.04) (f32.const 1.88) (i32.const 0x95903a))
+    (if (global.get $hab_near) (then
+      (call $hab_hatch (local.get $c))
+      (local.set $u (f32.const -3.94))
+      (loop $windows
+        (call $hab_box (local.get $u) (f32.const 6.09) (f32.const 1.47) (f32.const 0.14) (f32.const 0.22) (f32.const 2.1) (i32.const 0x302318))
+        (call $hab_strip (local.get $u) (f32.const 0.046) (f32.const 6.21) (f32.const 1.51) (f32.const 6.21) (f32.const 3.49) (i32.const 0xbba486))
+        (call $hab_strip (f32.add (local.get $u) (f32.const 0.29)) (f32.const 0.29) (f32.const 6.11) (f32.const 1.98) (f32.const 6.11) (f32.const 2.26) (i32.const 0xffd69a))
+        (call $hab_strip (f32.add (local.get $u) (f32.const 0.56)) (f32.const 0.19) (f32.const 6.11) (f32.const 1.98) (f32.const 6.11) (f32.const 2.13) (i32.const 0xe7a25b))
+        (br_if $windows (f32.lt (local.tee $u (f32.add (local.get $u) (f32.const 0.985))) (f32.const 3.89))))
+      (call $hab_box (f32.const -3.91) (f32.const 6.12) (f32.const 0.49) (f32.const 0.48) (f32.const 0.63) (f32.const 3.72) (i32.const 0xece7dd))
+      (call $hab_box (f32.const 3.91) (f32.const 6.12) (f32.const 0.49) (f32.const 0.48) (f32.const 0.63) (f32.const 3.72) (i32.const 0xece7dd))
+      (call $hab_strip (f32.const -2.61) (f32.const 1.56) (f32.const 6.04) (f32.const 1.19) (f32.const 6.04) (f32.const 1.48) (i32.const 0x8e7e1d))
+      (call $hab_strip (f32.const 2.61) (f32.const 1.56) (f32.const 6.04) (f32.const 1.19) (f32.const 6.04) (f32.const 1.48) (i32.const 0x8e7e1d))
+      (call $hab_strip (f32.const 0) (f32.const 6) (f32.const 4.74) (f32.const 4.71) (f32.const 5.44) (f32.const 4.71) (i32.const 0x736252))
+      (call $hab_strip (f32.const 0) (f32.const 3.95) (f32.const 6.11) (f32.const 4.474) (f32.const 6.33) (f32.const 4.318) (i32.const 0x9b8a21))
+      (local.set $u (f32.const -3))
+      (loop $radiator
+        (call $hab_strip (local.get $u) (f32.const 0.19) (f32.const 4.72) (f32.const 4.73) (f32.const 5.47) (f32.const 4.73) (i32.const 0x594534))
+        (br_if $radiator (f32.lt (local.tee $u (f32.add (local.get $u) (f32.const 0.37))) (f32.const 3))))
+    ))
+    (call $hab_lamp (f32.const 0) (f32.const 6.79) (f32.const 3.34) (f32.const 0.79) (local.get $c))
+    (if (i32.eq (local.get $side) (i32.const 3)) (then
+      (call $hab_lamp (f32.const -3.27) (f32.const -3.28) (f32.const 5.9) (f32.const 1.03) (i32.const 0x234aff))
+    )))
+
+  ;; A pair of inclined banks. Draw the bus bars as single quads just
+  ;; above each absorber. The vertical edge stays inside the 4.7 m eave.
+  (func $hab_array (param $s i32)
+    (local $i i32) (local $u f32) (local $a f32) (local $j f32)
+    (local $b f32) (local $m f32) (local $c i32)
+    (if (i32.eqz (local.get $s)) (then
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const -1) (f32.const 6.61) (f32.const 12) (f32.const 1.91) (i32.const 0x392a1b))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.91) (f32.const 5.94) (f32.const 11.84) (f32.const 1.78) (i32.const 0xe7d8c6))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 2.69) (f32.const 5.96) (f32.const 11.72) (f32.const 0.36) (i32.const 0x30231c))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 3.05) (f32.const 3.1) (f32.const 11.69) (f32.const 0.47) (i32.const 0x948574))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 3.52) (f32.const 0.85) (f32.const 11.65) (f32.const 0.99) (i32.const 0xd7d1cb))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 4.51) (f32.const 0.6) (f32.const 7.85) (f32.const 0.95) (i32.const 0x41332c))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 5.46) (f32.const 0.38) (f32.const 7.63) (f32.const 0.24) (i32.const 0x4ab9ff))
+    ))
+    (if (i32.eqz (i32.and (local.get $s) (i32.const 1))) (then
+      (if (global.get $hab_mid) (then
+        (call $hab_box (f32.const 0) (f32.const 5.95) (f32.const 1.37) (f32.const 5.72) (f32.const 0.46) (f32.const 0.68) (i32.const 0x312118))
+        (call $hab_strip (f32.const 0) (f32.const 5.61) (f32.const 6.19) (f32.const 1.81) (f32.const 6.19) (f32.const 1.98) (i32.const 0x56c2ff))
+        (if (global.get $hab_near) (then
+          (call $hab_hatch (i32.const 0x6ad4ff))
+        ))
+      ))
+      (return)))
+    (call $hab_box (f32.const 0) (f32.const 3.13) (f32.const 1.15) (f32.const 11.36) (f32.const 0.76) (f32.const 1.39) (i32.const 0x513824))
+    (call $hab_box (f32.const 0) (f32.const 3.55) (f32.const 1.33) (f32.const 11.2) (f32.const 0.23) (f32.const 0.86) (i32.const 0x241709))
+    (call $hab_strip (f32.const 0) (f32.const 11.07) (f32.const 3.68) (f32.const 2.21) (f32.const 3.68) (f32.const 2.34) (i32.const 0x66ccff))
+    (if (global.get $hab_near) (then
+      (local.set $m (f32.const -5.3))
+      (loop $sinks
+        (call $hab_strip (local.get $m) (f32.const 0.12) (f32.const 3.701) (f32.const 1.38) (f32.const 3.701) (f32.const 2.15) (i32.const 0x473721))
+        (call $hab_strip (local.get $m) (f32.const 0.044) (f32.const 3.71) (f32.const 1.51) (f32.const 3.71) (f32.const 1.99) (i32.const 0x786040))
+        (br_if $sinks (f32.lt (local.tee $m (f32.add (local.get $m) (f32.const 0.34))) (f32.const 5.4))))
+    ))
+    (call $hab_box (f32.const 0) (f32.const 3.71) (f32.const 2.7) (f32.const 12.21) (f32.const 0.31) (f32.const 0.87) (i32.const 0x735d4e))
+    (loop $rack
+      (local.set $u (f32.mul (f32.const 4.33) (f32.convert_i32_s (i32.sub (local.get $i) (i32.const 1)))))
+      (call $hab_box (local.get $u) (f32.const 3.72) (f32.const -0.5) (f32.const 0.72) (f32.const 1.11) (f32.const 4.14) (i32.const 0xbeb9b5))
+      (call $hab_box (local.get $u) (f32.const 3.72) (f32.const 0.41) (f32.const 0.85) (f32.const 1.19) (f32.const 0.45) (i32.const 0x433326))
+      (call $hab_box (local.get $u) (f32.const 3.72) (f32.const 2.47) (f32.const 0.85) (f32.const 1.19) (f32.const 0.27) (i32.const 0x449fe8))
+      (call $hab_box (local.get $u) (f32.const 4.77) (f32.const 2.68) (f32.const 0.36) (f32.const 2.64) (f32.const 0.25) (i32.const 0x756451))
+      (call $hab_strip (local.get $u) (f32.const 4.19) (f32.const 6.94) (f32.const 2.85) (f32.const 0.75) (f32.const 4.69) (i32.const 0xd4cabb))
+      (call $hab_strip (local.get $u) (f32.const 4.19) (f32.const 6.94) (f32.const 2.62) (f32.const 0.75) (f32.const 4.46) (i32.const 0x35281d))
+      (call $hab_strip (local.get $u) (f32.const 4.19) (f32.const 6.94) (f32.const 2.62) (f32.const 6.94) (f32.const 2.85) (i32.const 0x534337))
+      (call $hab_strip (local.get $u) (f32.const 4.19) (f32.const 0.75) (f32.const 4.46) (f32.const 0.75) (f32.const 4.69) (i32.const 0x5d4533))
+      ;; Seal the narrow edges of the inclined rack.
+      (local.set $m (f32.const -2.095))
+      (loop $edges
+        (local.set $a (f32.add (local.get $u) (local.get $m)))
+        (call $hab_vertex (i32.const 0) (local.get $a) (f32.const 6.94) (f32.const 2.62))
+        (call $hab_vertex (i32.const 1) (local.get $a) (f32.const 6.94) (f32.const 2.85))
+        (call $hab_vertex (i32.const 2) (local.get $a) (f32.const 0.75) (f32.const 4.69))
+        (call $hab_vertex (i32.const 3) (local.get $a) (f32.const 0.75) (f32.const 4.46))
+        (call $model_quad (i32.const 0x0123) (i32.const 0xff937d67))
+        (br_if $edges (f32.gt (local.tee $m (f32.neg (local.get $m))) (f32.const 0))))
+      (call $hab_strip (local.get $u) (f32.const 3.97) (f32.const 6.81) (f32.const 2.91) (f32.const 0.9) (f32.const 4.66) (i32.const 0x9b4729))
+      (if (global.get $hab_mid) (then
+        (call $hab_strip (local.get $u) (f32.const 3.64) (f32.const 6.96) (f32.const 2.65) (f32.const 6.96) (f32.const 2.72) (i32.const 0x60ceff))
+        (call $hab_box (local.get $u) (f32.const 3.72) (f32.const 1.3) (f32.const 0.55) (f32.const 1.31) (f32.const 0.68) (i32.const 0x3c2b21))
+        (call $hab_strip (local.get $u) (f32.const 0.29) (f32.const 4.4) (f32.const 1.42) (f32.const 4.4) (f32.const 1.81) (i32.const 0xffdc5d))
+        (local.set $j (f32.const 0))
+        (loop $cells
+          (local.set $a (f32.add (f32.const 6.8) (f32.mul (local.get $j) (f32.const -0.74))))
+          (local.set $b (f32.add (f32.const 2.93) (f32.mul (local.get $j) (f32.const 0.219))))
+          (local.set $c (call $glass_mix (i32.const 0x681b10) (i32.const 0xd57b36)
+            (i32.trunc_f32_u (f32.mul (local.get $j) (f32.const 28)))))
+          (call $hab_strip (local.get $u) (f32.const 3.91) (local.get $a) (local.get $b) (f32.add (local.get $a) (f32.const -0.672)) (f32.add (local.get $b) (f32.const 0.199)) (local.get $c))
+          (br_if $cells (f32.lt (local.tee $j (f32.add (local.get $j) (f32.const 1))) (f32.const 8))))
+        (call $hab_strip (local.get $u) (f32.const 0.065) (f32.const 6.81) (f32.const 2.953) (f32.const 0.94) (f32.const 4.69) (i32.const 0xdaa66b))
+        (if (global.get $hab_near) (then
+          (call $hab_strip (f32.add (local.get $u) (f32.const -0.985)) (f32.const 0.038) (f32.const 6.81) (f32.const 2.953) (f32.const 0.94) (f32.const 4.69) (i32.const 0xc98e4c))
+          (call $hab_strip (f32.add (local.get $u) (f32.const 0.985)) (f32.const 0.038) (f32.const 6.81) (f32.const 2.953) (f32.const 0.94) (f32.const 4.69) (i32.const 0xc98e4c))
+          (call $hab_strip (local.get $u) (f32.const 3.92) (f32.const 6.98) (f32.const 2.761) (f32.const 6.98) (f32.const 2.8) (i32.const 0xc8bcac))
+          (call $hab_strip (local.get $u) (f32.const 0.43) (f32.const 4.29) (f32.const 0.89) (f32.const 4.29) (f32.const 1.1) (i32.const 0x31251b))
+        ))
+      ))
+      (br_if $rack (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 3))))
+    (if (global.get $hab_mid) (then
+      (call $hab_lamp (f32.const 0) (f32.const 6.99) (f32.const 2.71) (f32.const 0.85) (i32.const 0x44b7ff))
+    )))
+
+  ;; Three ore lockers. Each illuminated tab represents one stored unit,
+  ;; following the same three indicators as the construction model.
+  (func $hab_depot (param $s i32) (param $ore i32)
+    (local $i i32) (local $u f32) (local $x f32) (local $v f32) (local $c i32)
+    (if (i32.eqz (local.get $s)) (then
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const -1) (f32.const 12.9) (f32.const 12.24) (f32.const 1.64) (i32.const 0x3b3025))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.64) (f32.const 12.43) (f32.const 12) (f32.const 0.23) (i32.const 0x827264))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 4.65) (f32.const 3.1) (f32.const 7.85) (f32.const 0.55) (i32.const 0x37291b))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 5.2) (f32.const 2.82) (f32.const 7.64) (f32.const 0.45) (i32.const 0x459cef))
+      (call $hab_strip (f32.const 0) (f32.const 1.99) (f32.const -3.1) (f32.const 5.67) (f32.const 3.1) (f32.const 5.67) (i32.const 0x21223c))
+      (call $hab_strip (f32.const 0) (f32.const 1.61) (f32.const -2.94) (f32.const 5.69) (f32.const 2.94) (f32.const 5.69) (i32.const 0x5ca7ff))
+      (call $hab_strip (f32.const 0) (f32.const 0.8) (f32.const -2.94) (f32.const 5.7) (f32.const 2.94) (f32.const 5.7) (i32.const 0x95d3ff))
+    ))
+    (if (i32.and (local.get $s) (i32.const 1)) (then
+      (if (global.get $hab_mid) (then
+        (call $hab_strip (f32.const 0) (f32.const 10.3) (f32.const 5.99) (f32.const 1.17) (f32.const 5.99) (f32.const 1.69) (i32.const 0x3e2012))
+        (call $hab_strip (f32.const 0) (f32.const 10.3) (f32.const 5.99) (f32.const 3.32) (f32.const 5.99) (f32.const 4.14) (i32.const 0x85552b))
+        (call $hab_strip (f32.const 0) (f32.const 10.3) (f32.const 6.01) (f32.const 3.32) (f32.const 6.01) (f32.const 3.47) (i32.const 0x92d4ff))
+        (call $hab_strip (f32.const 0) (f32.const 10.3) (f32.const 6.03) (f32.const 3.51) (f32.const 6.03) (f32.const 3.63) (i32.const 0x302113))
+        (call $hab_strip (f32.const 0) (f32.const 10.28) (f32.const 6.01) (f32.const 1.51) (f32.const 6.01) (f32.const 1.59) (i32.const 0x42b1ed))
+        (local.set $x (f32.const -4.8))
+        (loop $rib
+          (call $hab_box (local.get $x) (f32.const 5.91) (f32.const 0.89) (f32.const 0.26) (f32.const 0.44) (f32.const 3.52) (i32.const 0x342920))
+          (call $hab_strip (local.get $x) (f32.const 0.16) (f32.const 6.15) (f32.const 2.95) (f32.const 6.15) (f32.const 4.23) (i32.const 0x78cdff))
+          (br_if $rib (f32.le (local.tee $x (f32.add (local.get $x) (f32.const 1.6))) (f32.const 4.81))))
+        (if (global.get $hab_near) (then
+          (local.set $x (f32.const -4))
+          (loop $walls
+            (call $hab_strip (local.get $x) (f32.const 1.29) (f32.const 5.96) (f32.const 1.87) (f32.const 5.96) (f32.const 3.21) (i32.const 0x2879d0))
+            (call $hab_strip (local.get $x) (f32.const 1.09) (f32.const 5.98) (f32.const 1.96) (f32.const 5.98) (f32.const 2.92) (i32.const 0x3896eb))
+            (call $hab_strip (local.get $x) (f32.const 0.76) (f32.const 6) (f32.const 2.16) (f32.const 6) (f32.const 2.33) (i32.const 0x2257a1))
+            (call $hab_strip (local.get $x) (f32.const 0.76) (f32.const 6) (f32.const 2.43) (f32.const 6) (f32.const 2.6) (i32.const 0x2257a1))
+            (call $hab_strip (local.get $x) (f32.const 0.39) (f32.const 6) (f32.const 2.78) (f32.const 6) (f32.const 2.92) (i32.const 0x9fe0ff))
+            (br_if $walls (f32.lt (local.tee $x (f32.add (local.get $x) (f32.const 1.6))) (f32.const 4.1))))
+        ))
+        (call $hab_box (f32.const 0) (f32.const 5.84) (f32.const 4.17) (f32.const 11.71) (f32.const 0.66) (f32.const 0.22) (i32.const 0xe3dfd6))
+      ))
+      (return)))
+    (loop $hold
+      (local.set $u (f32.mul (f32.const 4) (f32.convert_i32_s (i32.sub (local.get $i) (i32.const 1)))))
+      (if (i32.eqz (local.get $s)) (then
+        (call $hab_box (local.get $u) (f32.const 0) (f32.const 0.87) (f32.const 3.76) (f32.const 11.22) (f32.const 3.59) (i32.const 0x3497fa))
+        (call $hab_box (local.get $u) (f32.const 0) (f32.const 4.46) (f32.const 3.38) (f32.const 10.98) (f32.const 0.12) (i32.const 0x2675cc))
+        (call $hab_box (local.get $u) (f32.const -3.27) (f32.const 0.91) (f32.const 3.89) (f32.const 0.57) (f32.const 3.79) (i32.const 0xe2dfd4))
+        (call $hab_box (local.get $u) (f32.const 3.27) (f32.const 0.91) (f32.const 3.89) (f32.const 0.57) (f32.const 3.79) (i32.const 0xe2dfd4))
+        (if (global.get $hab_near) (then
+          (local.set $v (f32.const -1.32))
+          (loop $corrugation
+            (call $hab_box (f32.add (local.get $u) (local.get $v)) (f32.const 0) (f32.const 4.58) (f32.const 0.17) (f32.const 10.88) (f32.const 0.08) (i32.const 0x45a7ff))
+            (br_if $corrugation (f32.lt (local.tee $v (f32.add (local.get $v) (f32.const 0.44))) (f32.const 1.34))))
+        ))
+      ))
+      (call $hab_box (local.get $u) (f32.const 5.59) (f32.const 1.01) (f32.const 3.34) (f32.const 0.41) (f32.const 3.12) (i32.const 0x352319))
+      (call $hab_strip (local.get $u) (f32.const 2.96) (f32.const 5.81) (f32.const 1.21) (f32.const 5.81) (f32.const 3.27) (i32.const 0x764323))
+      (local.set $c (select (i32.const 0xbaff67) (i32.const 0x211810)
+        (i32.lt_u (select (i32.sub (i32.const 2) (local.get $i)) (local.get $i) (local.get $s)) (local.get $ore))))
+      (call $hab_strip (local.get $u) (f32.const 2.49) (f32.const 5.82) (f32.const 3.48) (f32.const 5.82) (f32.const 3.88) (local.get $c))
+      (if (global.get $hab_mid) (then
+        (call $hab_box (local.get $u) (f32.const 5.73) (f32.const 4.13) (f32.const 3.77) (f32.const 0.69) (f32.const 0.21) (i32.const 0x479cfe))
+        (call $hab_strip (local.get $u) (f32.const 2.93) (f32.const 5.84) (f32.const 3.19) (f32.const 5.84) (f32.const 3.31) (i32.const 0x88dfff))
+        (call $hab_strip (local.get $u) (f32.const 2.83) (f32.const 5.83) (f32.const 1.44) (f32.const 5.83) (f32.const 1.65) (i32.const 0x4092ff))
+        (call $hab_strip (local.get $u) (f32.const 0.16) (f32.const 5.84) (f32.const 1.16) (f32.const 5.84) (f32.const 3.16) (i32.const 0x372519))
+        (if (global.get $hab_near) (then
+          (local.set $v (f32.const 1.85))
+          (loop $louvre
+            (call $hab_strip (local.get $u) (f32.const 2.95) (f32.const 5.83) (local.get $v) (f32.const 5.83) (f32.add (local.get $v) (f32.const 0.08)) (i32.const 0x412412))
+            (br_if $louvre (f32.lt (local.tee $v (f32.add (local.get $v) (f32.const 0.235))) (f32.const 3.08))))
+          (call $hab_strip (local.get $u) (f32.const 0.52) (f32.const 5.86) (f32.const 2.01) (f32.const 5.86) (f32.const 2.51) (i32.const 0x302014))
+          (call $hab_strip (local.get $u) (f32.const 0.33) (f32.const 5.87) (f32.const 2.17) (f32.const 5.87) (f32.const 2.36) (i32.const 0x76ceff))
+          (call $hab_box (local.get $u) (f32.const 5.91) (f32.const 0.75) (f32.const 3.36) (f32.const 0.77) (f32.const 0.19) (i32.const 0x594a41))
+        ))
+      ))
+      (br_if $hold (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 3))))
+    (if (global.get $hab_mid) (then
+      (call $hab_lamp (f32.const 0) (f32.const 5.94) (f32.const 3.27) (f32.const 0.71) (i32.const 0x49b9ff))
+    )))
+
+  ;; Only the completed prefix conducts. A draft or queued room cannot
+  ;; illuminate a connection across a site boundary or a row wrap.
+  (func $hab_link (param $site i32) (param $tile i32) (param $kind i32) (result i32)
+    (local $t i32) (local $n i32)
+    (local.set $t (call $foot_plan
+      (i32.add (i32.and (local.get $tile) (i32.const 7)) (i32.trunc_f32_s (global.get $hab_b)))
+      (i32.sub (i32.shr_u (local.get $tile) (i32.const 3)) (i32.trunc_f32_s (global.get $hab_a)))))
+    (if (i32.ge_u (local.get $t) (i32.const 64)) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $kind) (i32.const 2))
+          (i32.ne (i32.load8_u (i32.add (local.get $site) (local.get $t))) (i32.const 2)))
+      (then (return (i32.const 0))))
+    (local.set $n (i32.load8_u offset=295 (local.get $site)))
+    (block $end (loop $search
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (if (i32.eq (i32.load8_u offset=298 (i32.add (local.get $site) (local.get $n))) (local.get $t))
+        (then (return (i32.const 1))))
+      (br $search)))
+    (i32.const 0))
+
+  (func $hab_walk (param $k i32) (param $link i32)
+    (local $u f32) (local $r f32)
+    (if (i32.and (i32.eq (local.get $k) (i32.const 2)) (f32.eq (global.get $hab_a) (f32.const 1))) (then
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const -0.75) (f32.const 5.2) (f32.const 5.2) (f32.const 1.33) (i32.const 0x564738))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.58) (f32.const 4.65) (f32.const 4.65) (f32.const 0.07) (i32.const 0xb9ae9d))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.65) (f32.const 3.92) (f32.const 3.92) (f32.const 0.05) (i32.const 0x402c1a))
+      (call $hab_strip (f32.const 0) (f32.const 1.94) (f32.const -0.98) (f32.const 0.72) (f32.const 0.98) (f32.const 0.72) (i32.const 0xedd845))
+      (call $hab_strip (f32.const 0) (f32.const 1.46) (f32.const -0.73) (f32.const 0.74) (f32.const 0.73) (f32.const 0.74) (i32.const 0x6a4830))
+      (call $hab_strip (f32.const 0) (f32.const 0.91) (f32.const -0.45) (f32.const 0.76) (f32.const 0.45) (f32.const 0.76) (i32.const 0xfff498))
+    ))
+    (if (i32.eqz (local.get $link)) (then return))
+    (if (i32.eq (local.get $k) (i32.const 1)) (then
+      (call $hab_strip (f32.const 0) (f32.const 0.42) (f32.const 6.32) (f32.const 0.79) (f32.const 8) (f32.const 0.79) (i32.const 0xffeb73))
+      (return)))
+    (call $hab_box (f32.const 0) (f32.const 4.93) (f32.const -0.75) (f32.const 4.12) (f32.const 6.14) (f32.const 1.27) (i32.const 0x675341))
+    (call $hab_box (f32.const 0) (f32.const 4.93) (f32.const 0.52) (f32.const 3.78) (f32.const 6.14) (f32.const 0.11) (i32.const 0x392817))
+    (call $hab_strip (f32.const 0) (f32.const 0.39) (f32.const 1.97) (f32.const 0.66) (f32.const 8) (f32.const 0.66) (i32.const 0xfed345))
+    (if (global.get $hab_mid) (then
+      (local.set $u (f32.const -1.91))
+      (loop $rail
+        (call $hab_box (local.get $u) (f32.const 5.26) (f32.const 0.52) (f32.const 0.31) (f32.const 5.48) (f32.const 0.22) (i32.const 0xe9e1d6))
+        (local.set $r (f32.const 2.71))
+        (loop $markers
+          (call $hab_strip (local.get $u) (f32.const 0.27) (local.get $r) (f32.const 0.77) (f32.add (local.get $r) (f32.const 0.59)) (f32.const 0.77) (i32.const 0xffec6a))
+          (call $hab_strip (local.get $u) (f32.const 0.19) (f32.add (local.get $r) (f32.const 0.7)) (f32.const 0.759) (f32.add (local.get $r) (f32.const 0.83)) (f32.const 0.759) (i32.const 0x453222))
+          (br_if $markers (f32.lt (local.tee $r (f32.add (local.get $r) (f32.const 1.05))) (f32.const 7.4))))
+        (br_if $rail (f32.gt (local.tee $u (f32.neg (local.get $u))) (f32.const 0))))
+    )))
+
+  ;; Flush marker lights respect the landing-leg clearance at 80 cm.
+  (func $hab_pad (param $s i32)
+    (local $x f32)
+    (if (i32.eqz (local.get $s)) (then
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const -1) (f32.const 15.97) (f32.const 15.97) (f32.const 1.48) (i32.const 0x3e3024))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.48) (f32.const 15.58) (f32.const 15.58) (f32.const 0.13) (i32.const 0xb4a793))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.61) (f32.const 14.78) (f32.const 14.78) (f32.const 0.05) (i32.const 0x403022))
+      (call $hab_box (f32.const 0) (f32.const 0) (f32.const 0.66) (f32.const 12.64) (f32.const 12.64) (f32.const 0.04) (i32.const 0x503d2c))
+      (call $hab_strip (f32.const -2) (f32.const 1.36) (f32.const -3.58) (f32.const 0.74) (f32.const 3.58) (f32.const 0.74) (i32.const 0x58c6ff))
+      (call $hab_strip (f32.const 2) (f32.const 1.36) (f32.const -3.58) (f32.const 0.74) (f32.const 3.58) (f32.const 0.74) (i32.const 0x58c6ff))
+      (call $hab_strip (f32.const 0) (f32.const 2.67) (f32.const -0.68) (f32.const 0.74) (f32.const 0.68) (f32.const 0.74) (i32.const 0x58c6ff))
+    ))
+    (call $hab_strip (f32.const 0) (f32.const 12.79) (f32.const 6.35) (f32.const 0.7) (f32.const 6.53) (f32.const 0.7) (i32.const 0x48aaff))
+    (call $hab_strip (f32.const 0) (f32.const 11.84) (f32.const 5.94) (f32.const 0.72) (f32.const 6.06) (f32.const 0.72) (i32.const 0xbcae9c))
+    (call $hab_box (f32.const 6.98) (f32.const 6.98) (f32.const 0.66) (f32.const 1.06) (f32.const 1.06) (f32.const 0.1) (i32.const 0x665344))
+    (call $hab_box (f32.const 6.98) (f32.const 6.98) (f32.const 0.76) (f32.const 0.67) (f32.const 0.67) (f32.const 0.04) (i32.const 0xfff995))
+    (if (global.get $hab_mid) (then
+      (local.set $x (f32.const -6))
+      (loop $deck
+        (call $hab_strip (local.get $x) (f32.const 0.08) (f32.const 4.11) (f32.const 0.745) (f32.const 6.26) (f32.const 0.745) (i32.const 0x281e18))
+        (call $hab_strip (local.get $x) (f32.const 0.65) (f32.const 6.81) (f32.const 0.7) (f32.const 7.09) (f32.const 0.7) (i32.const 0xffea89))
+        (call $hab_strip (local.get $x) (f32.const 0.48) (f32.const 8) (f32.const 0.2) (f32.const 8) (f32.const 0.39) (i32.const 0xffd852))
+        (br_if $deck (f32.lt (local.tee $x (f32.add (local.get $x) (f32.const 1.5))) (f32.const 6.1))))
+      (call $hab_strip (f32.const 0) (f32.const 9.91) (f32.const 4.64) (f32.const 0.743) (f32.const 4.77) (f32.const 0.743) (i32.const 0x796554))
+      (call $hab_strip (f32.const 0) (f32.const 3.33) (f32.const 5.32) (f32.const 0.756) (f32.const 5.64) (f32.const 0.756) (i32.const 0x49b6ff))
+      (call $hab_lamp (f32.const 6.98) (f32.const 6.98) (f32.const 0.8) (f32.const 0.75) (i32.const 0xffd354))
+    )))
+
+  (func $hab_module (param $site i32) (param $tile i32) (param $kind i32)
+    (local $s i32) (local $d f32) (local $z f32)
+    ;; Cull outside the largest jittered viewing frustum, with clearance
+    ;; for the 16 m plot, including height and the two near corners.
+    (local.set $z (f32.sub (global.get $model_z) (f32.const 2.5)))
+    (local.set $d (call $model_dot (i32.const 20000) (global.get $model_x) (global.get $model_y) (local.get $z)))
+    (if (f32.lt (local.get $d) (f32.const -12)) (then return))
+    (if (f32.gt (f32.abs (call $model_dot (i32.const 20024) (global.get $model_x) (global.get $model_y) (local.get $z)))
+          (f32.add (f32.const 19) (f32.mul (local.get $d) (f32.const 1.02)))) (then return))
+    (if (f32.gt (f32.abs (call $model_dot (i32.const 20048) (global.get $model_x) (global.get $model_y) (local.get $z)))
+          (f32.add (f32.const 18) (f32.mul (local.get $d) (f32.const 0.69)))) (then return))
+    (global.set $hab_mid (f32.lt (local.get $d) (f32.const 152)))
+    (global.set $hab_near (f32.lt (local.get $d) (f32.const 58)))
+    (loop $walls
+      (call $hab_turn (local.get $s))
+      (if (i32.eq (local.get $kind) (i32.const 1)) (then (call $hab_pad (local.get $s))))
+      (if (i32.eq (local.get $kind) (i32.const 3)) (then (call $hab_array (local.get $s))))
+      (if (i32.eq (local.get $kind) (i32.const 4)) (then (call $hab_depot (local.get $s) (i32.load offset=372 (local.get $site)))))
+      (if (i32.eq (local.get $kind) (i32.const 5)) (then (call $hab_lab (local.get $s) (i32.load offset=376 (local.get $site)))))
+      (call $hab_walk (local.get $kind) (call $hab_link (local.get $site) (local.get $tile) (local.get $kind)))
+      (br_if $walls (i32.lt_u (local.tee $s (i32.add (local.get $s) (i32.const 1))) (i32.const 4)))))
+)

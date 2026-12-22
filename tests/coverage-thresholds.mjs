@@ -26,12 +26,29 @@ function check(path,status,failure,total=18){
   }else assert.ok(!log.includes('FAIL test_'),log)
   return log
 }
+// Exercise the exact pure declarations embedded in larger, stateful modules.
+// Keep inline tests and types together. A moved boundary needs review.
+function pure(file,first,next){
+  const source=readFileSync('src/'+file+'.watt','utf8')
+  const start=source.indexOf('  '+first), end=source.indexOf('  '+next)
+  assert.ok(start>0 && end>start,file)
+  return source.slice(start,end)
+}
+function isolate(name,body){
+  const header=readFileSync('src/register.watt','utf8').split('\n').slice(0,2).join('\n')
+  const source=header+'\n;; @coverage lines >= 100%\n(module\n'+body+')\n'
+  writeFileSync('build/'+name+'-check.watt',source)
+  return source
+}
+const journal=isolate('journal',pure('register','(distinct $BuildYear',';; @param p Read-only candidate journal'))
+isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate lander')+
+  pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || name==='salvo'){
+  if(disk || ['salvo','journal-check','pass-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -45,6 +62,16 @@ for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephe
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const reversedYears=journal.replace('(local.get $built) (local.get $now)))','(local.get $now) (local.get $built)))')
+assert.notEqual(reversedYears,journal)
+writeFileSync('build/journal-reversedYears.watt',reversedYears)
+assert.match(check('build/journal-reversedYears.watt',2),/TYPE_MISMATCH/)
+const wrongYear=journal.replace('$before_build (args 1 2 4) (expect 0)','$before_build (args 1 2 4) (expect 1)')
+assert.notEqual(wrongYear,journal)
+writeFileSync('build/journal-wrong.watt',wrongYear)
+check('build/journal-wrong.watt',1,'book_year_valid@before_build',5)
+console.log('PASS distinct hull and save years, pre-construction event rejected')
 
 const orbit=readFileSync('src/ephemeris.watt','utf8')
 const stopped=orbit.replace('(f64.const 376.99111843077515)','(f64.const 0)')

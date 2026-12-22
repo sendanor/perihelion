@@ -3,11 +3,13 @@ import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
+import {verifyFiles} from './public-files.mjs'
 import {inventory} from '../scripts/assets.mjs'
 const paths=inventory('dist')
 const expected=['/',...Object.values(paths).map(path=>'/'+path)].sort()
 const { chromium } = createRequire(import.meta.url)('playwright')
 const urlRoot = process.env.GAME_URL || 'https://sunwake.quest/'
+await verifyFiles(urlRoot)
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   const page = await browser.newPage({viewport:{width:1280,height:720}})

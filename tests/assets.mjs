@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
+import {matchesPage} from './public-files.mjs'
 import {assets,inventory,runtime} from '../scripts/assets.mjs'
 
 const read=name=>readFileSync(name==='game.wasm'?'build/game.wasm':name==='license.txt'?'LICENSE':'web/'+name)
@@ -41,3 +42,14 @@ for(const name of [...runtime,'license.txt','index.html','sw.js']){
 }
 const size=['index.html','sw.js',...Object.keys(names)].reduce((sum,name)=>sum+gzipSync(bytes(name),{level:9}).length,0)
 console.log('PASS',id,'six content hashes, dependency changes and stable names, offline set plus worker gzip bytes',size)
+
+const challenge='<script>const path="/cdn-cgi/challenge-platform/"</script>'
+const append=tag=>html.replace('</body>',tag+'</body>')
+assert.ok(matchesPage(html,html))
+assert.ok(matchesPage(html,append(challenge)))
+for(const actual of [
+  html.replace(id,'stale'),append(challenge).replace(names['host.js'],'old.js'),
+  append(challenge+challenge),append('<script>other()</script>'),append(challenge+'<main></main>'),
+  append(challenge).replace('Sunwake Quest','changed')
+])assert.equal(matchesPage(html,actual),false)
+console.log('PASS page comparison rejects stale releases, asset references and unexpected markup')

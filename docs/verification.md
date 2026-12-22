@@ -527,6 +527,29 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v30
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`7da66f92f77ddf74`. The active host `host.c40e0d41ec7e2329.js` loads
+`game.81d6072c9711090a.wasm`. The first probe after publication still
+received the old worker and HTML at the new Wasm path. A repeat about
+25 seconds later returned all 16 static files byte for byte and the
+expected HTML with the hosting challenge appended. The host script
+cannot reach the network offline. The game loads independently.
+
+[Public tests](../tests/public.mjs) and [sharing](../tests/sharing.mjs)
+passed on both addresses in Chrome 159, including the sitemap and
+previews. Both v29 profiles retained the pilot and five cells after
+closing the tabs and restarting offline. The active cache in each
+profile had eight paths and all seven non-HTML hashes matched.
+
+On the main address a keyboard and a touch pilot each recovered from
+empty fuel and completed free launch, retargeting and return offline.
+An installed Base Ops save opened in all four phone layouts. Toggling
+View and Controls preserved the save and centred only the swipeable
+model. These are Chrome emulation results.
+
 ## Home flight and phone corrections
 
 A clean archive of 7ec9d76 passed `npm test`. Packaging against v29

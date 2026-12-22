@@ -34,6 +34,10 @@ journal and keeps you docked.
   switch between Haven and Kestrel. **Map** or **N** lets you pick by name.
 - **F** engages the autopilot. Change destination while it's flying and
   it will brake at the new berth. Press **Enter** or tap **Dock** to finish.
+- If the tug returns you with no destination, tap the target arrow or
+  press **Tab** before engaging the autopilot. [Version 30](docs/verification.md#sites-v30)
+  adds this prompt, corrects the distance on the map and keeps the
+  Base Ops model in view when you rotate a phone.
 - To stay close, select the station you left, turn to the indicated
   heading and match its speed. Returning there earns no freight payment.
 
@@ -210,6 +214,10 @@ during the switch. A plain build produces just the current set. The
 worker checks each static file and the page's build marker before
 installing an offline copy. If a deployment was incomplete, reload online
 after the release settles and close older game tabs to finish activation.
+Keep the packaged directory intact when running `node tests/public.mjs`.
+It checks every file, including dependencies of the previous release,
+before testing a fresh Chrome profile. Repeat with
+`GAME_URL=https://sunwake.jheusala.chatgpt.site/` for the original address.
 
 Six runtime filenames contain the first 16 hex digits of their own
 SHA-256 digest. The linker produces `build/game.wasm` for local tests.

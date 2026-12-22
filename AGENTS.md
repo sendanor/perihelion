@@ -1350,7 +1350,7 @@ summarizes the G01 connected career checks.
 
 ### Sites v29 · f685af8d58321b4d
 
-- Use the verified v29 package as the next release predecessor. Both public
+- Use the verified v29 package as the v30 release predecessor. Both public
   origins updated from v28 with cargo intact. Check the service worker,
   HTML marker, hashed paths, compatibility files and offline profile after
   activation. Keep any further release on the coordinated QA channel.
@@ -1367,3 +1367,13 @@ summarizes the G01 connected career checks.
 - A rescue can return an unassigned pilot to flight. Describe the next
   available action in both the cockpit message and its touch equivalent.
   Test Enter and a cold reload before assuming a docking target exists.
+
+### Sites v30 · 7da66f92f77ddf74
+
+- Use the verified v30 package as predecessor for the next update.
+  [Both origins](docs/verification.md#sites-v30) preserved the v29 cargo
+  and pilot. A successful deployment may still briefly return the old
+  worker or HTML at a new asset path. Run tests/public.mjs on both
+  origins with the exact packaged dist, then check the prior profile
+  after closing old tabs. Wait for the correct files before announcing
+  an update. Coordinate with Sunwake QA to avoid simultaneous releases.

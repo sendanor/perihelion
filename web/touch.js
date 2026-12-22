@@ -167,10 +167,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
     if(s===1){
-      const citation=runs.filter(r=>r.y===60).sort((a,b)=>a.x-b.x).map(r=>r.t).join(' ');
+      // $berth_receipt draws two panels on one row. Keep the total
+      // with CITATIONS when the phone wraps the fine onto a second line.
+      const receipt=runs.filter(r=>r.y===60).sort((a,b)=>a.x-b.x);
+      const citation=receipt.filter(r=>r.x<370).map(r=>r.t).join('\u00a0');
+      const impact=receipt.filter(r=>r.x>=370).map(r=>r.t).join(' ');
       const report=runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
         .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
-      return citation?citation+'\n'+report:report;
+      return [citation,impact,report].filter(Boolean).join('\n');
     }
     // Keep the selected tool's name even when it also labels a button.
     if(s===59)runs=runs.map(r=>r.y===121 && r.x>=329?{...r,y:136}:r);

@@ -1031,3 +1031,32 @@ summarizes the G01 connected career checks.
   fails in native and WATTLE. Controller, flight and intercept enforce 4/4,
   17/17 and 28/28. Run the independent boundary suites separately. Typed
   ticks and axis offsets in duel guard argument order with identical Wasm.
+
+### Ice and basalt · 6feeec0822bf1dfe
+
+- Use local Base Ops scene 53 to open Underground at 60. Save stage 9
+  and reset the cursor to the pad on reentry. A remote operator cannot dig.
+  Test the shared view with keyboard, canvas picks and the phone deck.
+  The controls must stay reachable on a 320 px short side in both rotations.
+- Each site keeps the completed count at +388, three zero bytes, then
+  32 ordered cell and kind pairs at +392..455. Add 64 to the tile index
+  for the second deck. Validate every prefix against the pad and earlier
+  links. Include both sites' excavation surcharges in the ore ledger.
+- The six bytes +456..461 are paired deck records for sent, received
+  and previous maps. +462..511 stay reserved. Keep each chart limited
+  to its historical prefix and its own depth. Do not copy the owner's
+  terrain marker to the observer scratch buffer at 7058500..7059011.
+  Comparing a pad-only save and a lab save before transmission catches
+  leaks through graphics, marker placement and tool text.
+- A 16 m grid and instant, permanent excavation are current design choices.
+  Measure under a common hazard before claiming protection. A user-sent
+  chart does not implement independent discovery. See F04b and F04c.
+- Keep WATT line requirements on the actual unit being tested. Seeded
+  strata, footprint and descent coverage copies live only under build/.
+  Run their negative controls with npm test and the linked statement
+  checks with npm run coverage:full. Keep all missed lines visible in the
+  JSON, including defensive branches. The limits measure different things.
+  Test journal and layout immutability before and after each draw.
+- After integrating parallel work, confirm patch equivalence, clean status
+  and ownership before cleaning up the temporary worktrees and branches.
+  Preserve unmerged work, local edits and any unrelated or active tree.

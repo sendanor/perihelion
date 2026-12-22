@@ -12,7 +12,8 @@ that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
 Listen for a repeating signal. You can finish the job without investigating it.
 
 The public game is currently on Sites v24. The ship registry, local Kite
-service, surface warrants and in-flight patrols are available on develop.
+service, surface warrants, in-flight patrols and underground labs are
+available on develop.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
@@ -171,6 +172,8 @@ node tests/landing-browser.mjs
 node tests/beacons.mjs --browser
 node tests/freeflight-browser.mjs
 node tests/base-browser.mjs
+node tests/underground.mjs --fixtures
+node tests/underground-browser.mjs
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs
@@ -309,6 +312,33 @@ or **Refund ore** to put unfinished pieces back in the draft and recover
 their full price. Finished pieces stay built. The two sites keep separate
 plans. Starting a landing uses the v6 save extension. Keep a backup for
 older builds.
+
+## Build beneath the ice
+
+Extract twice before landing. Build just the D4 pad and wait for it to
+finish. Open **Base Ops → Underground**. The cutaway and floor plan
+share your cursor, tools and ore. Tap a tile, or use the arrow keys to
+select one. Use Tab and Enter to choose a tool. **F** builds and **M**
+changes the view. Excavation is permanent. Check the cost before building.
+
+1. Choose **Shaft** and build under the pad at tile 27. Extend a
+   **Corridor** one tile right to 28.
+2. Place the **Generator** at 29, **Store** at 20 and **Lab** at 36.
+   All three touch the corridor. This layout uses 10 ore under the Coast
+   pad and 13 in Cape basalt. Return to **Base Ops** to hire a specialist.
+3. For more room, switch to **−32 m** and sink a shaft under the first
+   shaft or a corridor above. The two levels share a 32-piece limit.
+   Each needs its own generator, store and lab for research.
+4. **Send survey** reveals the current level to Lark. One generator can
+   transmit from −16 m. It takes two at −32 m. Open **Lark map → Update
+   map** to receive the survey. Add a room, send a second survey and
+   compare **Older map** with **Latest map**. New rooms stay off Lark's
+   chart until you transmit and Lark receives the update.
+
+![Coast lab, generator, store and illuminated shaft in the ice](docs/ice-lab.png)
+
+[See the touch controls](docs/ice-phone.png). A save inside the editor
+returns to Base Ops. Reopen Underground to continue construction.
 
 ## Run the observatory
 

@@ -126,60 +126,120 @@ measured four simulation ticks and one Wasm render, with 40 warmups and
 These figures exclude presentation and physical phone measurements.
 The nine offline assets total 1,187,971 bytes at gzip level 9.
 
+## F04 Ice and basalt
+
+Build `6feeec0822bf1dfe` used 307,789 Wasm bytes. A clean native build
+matched the distribution and the linked WATTLE game matched SHA-256
+`ec129c324bbe7b525e434a5f19601b48aca8a7cd10a7d61ea900ebb884cc8e7c`.
+The nine offline assets total 1,192,337 bytes at gzip level 9.
+Six v24 shipyard snapshots re-exported unchanged, as did later local
+service, patrol and excavation saves.
+
+[Underground](../tests/underground.mjs) starts a new flight and pays for
+a surface pad. Compare the same five cells on the upper deck. The pad
+costs two more ore in each case.
+
+| Site | Pilot | Underground ore | Ore left from 24 | Research |
+| --- | --- | --- | --- | --- |
+| Coast ice | Mara | 10 | 12 | Nia records the booking |
+| Cape basalt | Iris | 13 | 9 | Orin records the booking |
+
+Both pilots staff the laboratory and reserve the recorder. The linked
+surface lab costs ten ore including the pad. One generator supports local
+instruments at either depth. To transmit from the lower deck takes a
+second generator. A chart contains only received rooms on the requested
+level. Before sending, the image of a lab and an empty excavation agree.
+After sending, two revisions survive reload, including the addition of a
+corridor at tile 26. A malformed chart referencing an unpowered deck, a
+future room or another level fails before any live record changes.
+
+The [Chrome test](../tests/underground-browser.mjs) imported a pad through
+the file picker offline, built using both projections and accepted the
+research agreement. Both desktop and touch restored the signature and
+survey after an offline reload. Touch included 320 × 568 and 390 × 844,
+both rotations. Reducing the tool label spacing kept Generator on one
+line at 568 × 320. In Node the textured lab cutaway took 10.5 ms at p95
+for both sites, compared with 1.8 ms for the plan. Each had 60 warmups
+and 120 measured draws under test load. These are Wasm draw times.
+Physical phones and external playtests remain separate.
+
 ## Critical rules and measurement boundaries
 
-Run `npm run coverage` after building WATT. The runner works under
-`build/lines` and leaves the shipping module untouched. See
-`build/lines/coverage.json` for every missing source line in the selected
-files. WATT measured 17/17 flight lines, 4/4 controller lines and 28/28
-patrol geometry lines. All three declare a 100% minimum. The independent
-flight and controller suites meet the same thresholds. For the larger game we insert a private hit
-byte before folded statements in each function and control body, before
-the build flattens them. A line with multiple statements counts once if any
-runs. Operands, declarations, standalone stack tokens and tests are excluded.
+WATT measured controller 4/4, flight 17/17 and intercept 28/28. Each
+declares a 100% minimum. The independent controller and flight suites
+meet the same minimum. Copies with isolated site fixtures reached 86/86
+for strata, 83/83 for footprint and 116/116 for descent, including the
+fixture functions. Raw modules alone reached 22/86, 71/78 and 3/107.
+Keep the latter three thresholds on the tested copies. Both native and
+WATTLE rejected one extra unexecuted statement in each of the six units.
+`npm test` runs the positive and negative controls. Check results in
+[coverage-thresholds](../tests/coverage-thresholds.mjs).
 
-Build `c5c085e28991a057` reached 4,332/4,424 selected statement lines
-(97.9%) across 32 files. The wider `node scripts/coverage-full.mjs` check
-uses six build units and exported bitmaps in a separate diagnostic build
-to include graphics and audio without changing the memory under test.
-Its 60 test programs reached 12,572/12,891 lines across 86 files, including
-78/78 in dispatchview. See `build/full-lines/coverage.json`. Both measures exclude the browser
-host and neither measures every branch.
+For the larger game we count lines beginning folded statements in each
+function and control body, before lowering to stack syntax. A line with
+multiple statements counts once if any runs. Operands, declarations,
+standalone stack tokens and tests are excluded. Both diagnostics omit
+the browser host. Neither measures every branch.
+
+- `npm run coverage` reached 4,669/4,672 selected statement lines across
+  35 files in build `6feeec0822bf1dfe`. It inserts hit bytes in a separate
+  build. See `build/lines/coverage.json` and the table below.
+- `npm run coverage:full` used six separate build units and exported
+  bitmaps to include graphics and audio without changing camera memory.
+  Across 90 files, 61 programs reached 13,335/13,339 selected statement
+  lines. See `build/full-lines/coverage.json`. The initial underground
+  check was 13,124/13,340. Tests now exercise 212 of those missing
+  lines. Consolidating the duplicate voyage check removed a covered line.
+- Prior build `c5c085e28991a057` measured 4,332/4,424 in 32 files and
+  12,572/12,891 in 86 files.
+
+Four statements are still unexecuted. [The regression check](../scripts/check-lines.mjs)
+reports these individually and fails on any new miss. A synthetic extra
+miss and a duplicate exception both failed. Keep the defensive paths.
+
+| Source | Why it remains | Recheck when |
+| --- | --- | --- |
+| echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
+| lander.watt 149–150 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
+| relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
-| sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
-| frontier | 98/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 89/91 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
-| convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
-| voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
-| quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
-| calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
-| legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
-| refit | 151/153 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
-| shipyard | 185/190 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| sim | 324/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
+| frontier | 99/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
+| manifest | 91/91 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| convoy | 119/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
+| voyage | 151/151 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
+| quarry | 182/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
+| calendar | 186/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
+| legacy | 86/86 | charter checks one-time reactivation, early and late replacement and revenue. Migration rejects malformed pins. |
+| refit | 153/153 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| shipyard | 190/190 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
 | dispatch | 56/56 | Alert, capture, missed patrol, surrender, return, bad clock and wrong jurisdiction. |
 | intercept | 18/18 | Both lanes, warning thresholds, 3D burns and expiry. |
 | customs | 45/45 | Confirmation, decline, missing shipment, enlistment, warrant, payment and return. |
-| register | 109/110 | Both founders, remote refusal, trade and recovery, transfer dates and job limits. One distant port branch remains untested. |
+| register | 110/110 | Both founders, remote refusal, trade and recovery, transfer dates and job limits. Check both distant ports. |
 | fitters | 59/59 | Teach, install, supply, service and run out. Reject invalid production and stock. |
-| duel | 185/193 | Linked encounter, guidance, heat, damage, drifting mine, short-range signal and staged restore. The standalone duel test is outside this count. |
-| records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
-| foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
-| passage | 148/150 | Signed and unclaimed offers, blocked refits and rail payments. |
-| flotilla | 222/223 | Tow and dome, two clocks, refusal and surviving debts. |
-| tides | 167/170 | Two valid shifts, a forged third shift and a closed season. |
+| duel | 193/193 | Linked encounter, guidance, heat, damage, drifting mine, short-range signal and staged restore. The standalone duel test is outside this count. |
+| records | 72/72 | recovery verifies freight, tow, retry and unchanged history. Check rollover and restart dates. |
+| foundry | 242/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Repeated panel draws preserve the ledger. |
+| passage | 150/150 | Signed and unclaimed offers, blocked refits and rail payments. |
+| flotilla | 223/223 | Tow and dome, two clocks, refusal and surviving debts. |
+| tides | 170/170 | Two valid shifts, a forged third shift and a closed season. |
 | guild | 180/180 | Suit fit, declined contracts, disputed title and crew agreement. |
 | watch | 223/223 | Interrupted exposure, independent reports and a single payment. |
-| ascent | 35/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
+| ascent | 37/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
 | footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
-| siteworks | 215/217 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
-| pilot | 43/44 | Both manual ascents, bound orbit and touch thrust. The polar fallback is untested. |
-| clearance | 74/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 260/270 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
-| trail | 209/212 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
+| siteworks | 218/218 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
+| pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
+| clearance | 75/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
+| lander | 268/270 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| trail | 215/215 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
+| strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |
+| echo | 50/51 | Deck power, hidden rooms, history, repeated receipt and forged maps. |
+| underground | 124/124 | Pointer, keyboard, stale orders, gear and underground research. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat

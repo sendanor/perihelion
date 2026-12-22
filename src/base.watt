@@ -7,18 +7,23 @@
   ;; +384 ticks. Recorder ownership and dispatch live in the shared watch.
   ;; 0 idle, 1/2 test 240/250 ticks, 3 rejected, 4 validated,
   ;; 5 fabricating, 6 in store, 7 aboard, 8 tested and paid.
+  ;; @param idx Registered site 1 for Coast or 2 for Cape. Each live site owns 512 bytes.
   (func $base_at (param $idx i32) (result i32)
     (i32.add (i32.const 7102048) (i32.mul (local.get $idx) (i32.const 512))))
+  ;; @returns {i32} Station ID 1 or 2 for the current site pointer. Call only with a real site selected.
   (func $base_index (result i32)
     (select (i32.const 2) (i32.const 1) (i32.eq (global.get $foot_base) (i32.const 7103072))))
+  ;; Stamp the current founder and year on first local registration. Preserve ownership on return.
   (func $base_claim (param $p i32)
     (if (i32.load offset=364 (local.get $p)) (then return))
     (i32.store offset=364 (local.get $p) (i32.add (i32.const 1) (i32.load (global.get $voy_origin))))
     (i32.store offset=368 (local.get $p) (i32.add (i32.const 1) (call $year))))
+  ;; @param idx Watch owner whose reserved ore becomes a plate. Call once after the exposure succeeds.
   (func $base_observed (param $idx i32)
     (local $p i32)
     (local.set $p (call $base_at (local.get $idx)))
     (i32.store offset=372 (local.get $p) (i32.sub (i32.load offset=372 (local.get $p)) (i32.const 1))))
+  ;; @returns {i32} One ore unit is reserved at the owning site until the shared exposure is recorded.
   (func $base_held (param $idx i32) (result i32)
     (i32.and (i32.eq (local.get $idx) (call $watch_owner)) (i32.eqz (call $watch_read (i32.const 8)))))
 
@@ -27,6 +32,12 @@
   (func $base_material (param $p i32) (result i32)
     (i32.add (i32.add (call $storm_spent (local.get $p)) (i32.load offset=372 (local.get $p)))
       (i32.ge_u (i32.load offset=380 (local.get $p)) (i32.const 5))))
+  ;; @param p Candidate site block. Older sites may have an empty registration.
+  ;; @param idx Site 1 or 2, also the local specialist ID.
+  ;; @param w Candidate shared watch block, including plate date and recorder owner.
+  ;; @param year Unbiased campaign year at save time.
+  ;; @param founder Unbiased origin ID. The registration stores this ID plus one.
+  ;; @returns {i32} Zero for inconsistent ownership, inventory, staffing or project progress. Never promote here.
   (func $base_valid (param $p i32) (param $idx i32) (param $w i32) (param $year i32) (param $founder i32) (result i32)
     (local $s i32) (local $t i32) (local $mine i32) (local $stock i32)
     (local.set $mine (i32.eq (i32.load offset=52 (local.get $w)) (local.get $idx)))
@@ -58,14 +69,18 @@
       (then (return (i32.le_u (local.get $t) (call $base_forecast (local.get $s))))))
     (i32.eqz (local.get $t)))
 
+  ;; @param s Experiment 1 spans 240 ticks and experiment 2 spans 250. Only call while observing.
   (func $base_forecast (param $s i32) (result i32)
     (select (i32.const 240) (i32.const 250) (i32.eq (local.get $s) (i32.const 1))))
+  ;; Commit one transition, reset the project timer and queue the message, save and audio cue.
   (func $base_finish (param $p i32) (param $state i32) (param $msg i32)
     (i32.store offset=380 (local.get $p) (local.get $state))
     (i32.store offset=384 (local.get $p) (i32.const 0))
     (call $message (local.get $msg))
     (global.set $io (i32.const 1))
     (global.set $cue (i32.const 3)))
+  ;; Advance one live site by one simulation tick. Docking breaks a measurement but pauses fabrication.
+  ;; Pay the loaded vane once, on a signal peak within 120 metres of the home lane midpoint.
   (func $base_tick (param $p i32)
     (local $s i32) (local $t i32) (local $peak i32)
     (local.set $s (i32.load offset=380 (local.get $p)))
@@ -95,6 +110,8 @@
         (call $earn (i32.const 3))
         (call $base_finish (local.get $p) (i32.const 8) (i32.const 7135400)))))
 
+  ;; @param id Base Ops action. Only a local visit allows moving ore, hiring or collecting a vane.
+  ;; Recheck stock and project stage before spending. A remote operator can run a staffed lab.
   (func $base_act (param $id i32)
     (local $p i32) (local $idx i32) (local $stock i32) (local $s i32) (local $local i32)
     (local.set $p (global.get $foot_base))

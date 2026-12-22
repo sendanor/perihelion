@@ -137,6 +137,10 @@
     (call $gv_block (f32.const -6) (f32.const -8.1) (f32.const -0.85)
       (f32.const 12) (f32.const 0.4) (f32.const 0.74) (i32.const 0x392517)))
 
+  ;; @param t Committed plot index in the 8 by 8 site.
+  ;; @param k Module kind at that plot.
+  ;; @param ore Local inventory, including stock reserved by the watch.
+  ;; @param coast Nonzero selects ice foundations. Cape uses basalt.
   (func $bv_room (param $t i32) (param $k i32) (param $ore i32) (param $coast i32)
     (local $i i32) (local $x f32)
     (call $bv_foundation (local.get $t) (local.get $coast))
@@ -168,6 +172,9 @@
         (call $gv_block (f32.const -4) (f32.const -5.05) (f32.const 2.7)
           (f32.const 8) (f32.const 0.1) (f32.const 0.8) (i32.const 0xe7fc7c)))))
 
+  ;; @param k Committed module kind, drawn after the opaque geometry.
+  ;; @param now Display clock for the light pulse, independent of production ticks.
+  ;; @param staff Zero for an empty lab or the local specialist ID.
   (func $bv_lights (param $k i32) (param $now i32) (param $staff i32)
     (local $pulse i32)
     (local.set $pulse (i32.trunc_f32_s (f32.add (f32.const 131)
@@ -190,11 +197,15 @@
         (call $bv_lamp (f32.const 0) (f32.const 0) (f32.const 6.2)
           (call $glass_mix (i32.const 0x374511) (global.get $mint) (local.get $pulse))))))))
 
+  ;; @returns {f32} East offset in metres from the first plot centre for index 0..63.
   (func $bv_x (param $t i32) (result f32)
     (f32.convert_i32_u (i32.mul (i32.and (local.get $t) (i32.const 7)) (i32.const 16))))
+  ;; @returns {f32} North offset in metres from the first plot centre for index 0..63.
   (func $bv_y (param $t i32) (result f32)
     (f32.convert_i32_u (i32.mul (i32.shr_u (local.get $t) (i32.const 3)) (i32.const 16))))
 
+  ;; @param p Site block. Fit only paid plots and links using a scratch grid at 7144000.
+  ;; @param now Display clock. Restore the site pointer, sample offsets and model light after compositing.
   (func $base_view (param $p i32) (param $now i32)
     (local $coast i32) (local $aa i32) (local $old i32) (local $light i32) (local $a f32) (local $b f32)
     (local $n i32) (local $i i32) (local $t i32) (local $k i32) (local $pass i32)

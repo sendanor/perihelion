@@ -96,10 +96,14 @@
         (call $number (i32.add (local.get $x) (i32.const 112)) (local.get $y) (call $watch_read (i32.const 4)) (global.get $cyan))
         (call $text (i32.add (local.get $x) (i32.const 137)) (local.get $y) (i32.const 7142500) (global.get $ice)))))
 
+  ;; @param id Action shared by the 289-pixel report button and the touch deck.
   (func $base_button (param $y i32) (param $label i32) (param $id i32)
     (call $button (i32.const 333) (local.get $y) (i32.const 289) (local.get $label) (local.get $id) (i32.const 0)))
+  ;; Draw one line of white report text at logical x=336. The label points to a terminated string.
   (func $base_line (param $y i32) (param $label i32)
     (call $text (i32.const 336) (local.get $y) (local.get $label) (global.get $white)))
+  ;; @param p Live site block used to display staffing, observation, stock and fabrication progress.
+  ;; @param idx Coast 1 or Cape 2. Only the watch owner can cancel its ore reservation.
   (func $base_project (param $p i32) (param $idx i32)
     (local $s i32) (local $coast i32) (local $n i32)
     (local.set $s (i32.load offset=380 (local.get $p)))
@@ -160,6 +164,8 @@
     (call $base_line (i32.const 122) (select (i32.const 7140500) (i32.const 7140700) (local.get $n)))
     (call $base_line (i32.const 145) (select (i32.const 7140600) (i32.const 7140800) (local.get $n))))
 
+  ;; Render scene 53 from the selected site without advancing any project.
+  ;; Keep the model inside x=0..315 and y=44..251 so the phone crop excludes the report.
   (func $base_draw
     (local $p i32) (local $coast i32)
     (local.set $p (global.get $foot_base))

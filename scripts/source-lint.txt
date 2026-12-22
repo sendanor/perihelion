@@ -2,9 +2,6 @@ src/airglass.watt MISSING_DOC $air_glass $air_south $air_tip
 src/archive.watt MISSING_DOC $archive_act $archive_draw $archive_tick $archive_time $archive_valid $lume_button $lume_faded $lume_fit $lume_library $lume_line $lume_lost $lume_offer $lume_read
 src/archive.watt NO_INLINE_TEST $archive_valid
 src/ascent.watt NO_INLINE_TEST $ascend $climb
-src/base.watt MISSING_DOC $base_act $base_claim $base_finish $base_forecast $base_held $base_index $base_observed $base_tick $base_valid
-src/basehud.watt MISSING_DOC $base_button $base_draw $base_line $base_project
-src/baseview.watt MISSING_DOC $base_view $bv_lights $bv_room $bv_x $bv_y
 src/beacon.watt MISSING_DOC $beacon_act $beacon_draw $beacon_tick $beacon_time $beacon_valid $linnet_arrival $linnet_chart $linnet_choice $linnet_commit $linnet_day $linnet_endurance $linnet_job $linnet_line $linnet_mission $linnet_note $linnet_payout $linnet_price $linnet_read $linnet_route $linnet_share $linnet_tow
 src/beacon.watt NO_INLINE_TEST $beacon_valid
 src/beacons.watt MISSING_DOC $beacon_pick $beacon_pin $beacon_select $pin_x $pin_y

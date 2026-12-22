@@ -211,3 +211,26 @@ extension to the save. You can still import v2, v3 and v4 saves.
 Run `node tests/veil.mjs` for the connected career. The offline Chrome check
 is `node tests/veil-browser.mjs` with the same berth fixture as above.
 
+
+## Port Calls
+
+Select **B → The Veil → Port Calls** while docked. You can get to these
+jobs at home, or from the orbital log on the other side of a crossing.
+
+- Build a tide lab for **Lumen Dock**. Reuse old bays or build a new spine.
+  Budget eight days of water. Test radiator settings and connect the heat
+  loop before running the tide model.
+- **Rescue Linnet** starts at home. Pack coolant for Wisp or relay the call
+  without it. Check the tug's progress at the far berth. The two owners
+  share the insurance pool. Take the manifest or loss report home for pay.
+- **Tern Archive** opens after flying past the wreck. Test how its optical
+  control signals work. Your choice of hardware limits what it can do.
+- **The Lantern** buys readings from Wisp. A published report reaches other
+  ports only after a signal or courier gets through. Return to measure the
+  far side. A correction can catch up with the original story.
+
+To check the port UI offline, run `node tests/veil.mjs --fixture` followed
+by `node tests/ports-browser.mjs`. For HD screenshots of the first leg,
+run `node tests/vistas.mjs`. This compares desktop and landscape phone
+viewports and turns down motion and sound in the phone run.
+

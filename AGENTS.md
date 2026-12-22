@@ -390,3 +390,43 @@ unfolded syntax when appropriate. Keep a test of binary equivalence. WATT
 libraries that own private state or share an explicit memory interface would
 help larger games grow without reaching one compiler arena.
 
+
+## Port Calls · eb3d6915a642fb04
+
+Native npm test passed at 0c65153. WATTLE compiled identical 148,080-byte
+Wasm, passed the embedded cases and replayed tests/veil.mjs. The same
+v5 file now uses all eight reserved blocks. The game has 106 fixed pages.
+Chrome 159 ran the Wisp scenario offline and reloaded after settling the
+claims. The guest hit an execution fuel limit resolving repeated symbol names.
+scripts/compact.mjs now uses local function and global indices in the build
+entry. A clean rebuild of d7daa92fca5e8274 produced the same bytes. Keep
+the WATT sources named. Suggest an indexed lookup in the compiler.
+
+- V01. Compare launch, cruise, totality and approach with tests/vistas.mjs
+  at 1280 × 720 and muted, low-motion 844 × 390. Keep the distant sky
+  cached. Two geometry samples everywhere measured p95 33.3 ms over 1,668
+  Chrome intervals. Selecting close geometry and berth views gave 16.8 ms
+  over 1,740 intervals on the same 30 s cruise check. This leaves final
+  approach cost to measure separately. The underlying scene is 640 × 360.
+- 003, 031, 039–040. Keep two year-zero accounts, one near reading and
+  a later shadow reading. Rejected instant universal publication. The
+  separate port editions let a slow original arrive after its correction.
+  In bulletin.mjs silence preserves the license market, disclosure opens
+  the far receiver and the correction withdraws the bid.
+- 004, 008–010, 016, 018–019, 024, 030, 051. survey.mjs compares both
+  predictions and two locations. contact.mjs checks the mineral hypothesis
+  remains viable after one observation. crew.mjs compares autonomous and
+  staffed passes plus year-20 obligations. world.mjs measures Wisp at two
+  epochs and after a full period. veil.mjs crosses both gradients manually
+  and with guidance for both origins. relic.mjs checks the optical copy,
+  rejected loads, isolated supply, repairs and offline operation. The
+  adapter reproduces a bounded function. The core cannot be manufactured.
+- 059–061. beacon.mjs models tow or salvage of a seed barge. The two
+  owners receive 500 each and the pilot can still earn a return fare.
+  Iris pays in year 9, receives confirmation in year 13 and keeps the
+  original loss record. The rescue contract is optional.
+- 070–071, 078–079. habitat.mjs compares construction, daily water use
+  and four heat settings on one council contract. Work can continue during
+  an absence. The tide computation resumes from the saved hourly ledger.
+  The crew and reef share a finite supply. Long-term population remains open.
+

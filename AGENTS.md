@@ -1163,8 +1163,8 @@ summarizes the G01 connected career checks.
   copy the map from the same frame buffer. Preserve the full picture
   in landscape. Exercise the seven-button store as well as a wall.
 - With WATT 6604aca the three-part selected measurement ran out of fuel
-  during embedded test extraction in a 619,556-byte unit. Use four units
-  for that probe, six for the wider one and three for the shipped game.
+  during embedded test extraction in a 619,556-byte unit. That version used
+  four units for that probe, six for the wider one and three for the game.
   The combined icepath and strata fixture adds a seventh deterministic
   coverage floor. Repeat all positive and negative checks in WATTLE.
 
@@ -1395,9 +1395,9 @@ summarizes the G01 connected career checks.
   instances. Compare full thrust until depletion plus sustained braking
   over the remaining speed range against an independent distance sum.
 - WATT 6604aca hit the compilation budget at three shipping units.
-  Use four for the game, five for selected probes and six for the full
-  measurement. Keep selected hit bytes below the radio strings at 7297400.
-  Copy traffic.watt into the guest disk. Use game.link.json for part order.
+  Use four for the game, five for selected probes and seven for the full
+  measurement. Six hit the compiler budget after the surface radio landed. Keep selected hit bytes below the radio strings at 7297400.
+  Copy traffic.watt and jurisdiction.watt into the guest disk. Use game.link.json for part order.
   Source checks now cover 114 modules, 28 clean, with 658 missing docs
   and 100 missing inline tests still to review.
 

@@ -386,6 +386,9 @@ cmp build/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
 JURISDICTION_WASM="$disk/files/jurisdiction.wasm" GAME_WASM=build/guest.wasm node tests/jurisdiction.mjs
 GAME_WASM=build/guest.wasm node tests/berth.mjs
+GAME_WASM=build/guest.wasm node tests/tower.mjs
+GAME_WASM=build/guest.wasm node tests/tower-save.mjs
+GAME_WASM=build/guest.wasm node tests/freeflight.mjs
 GAME_WASM=build/guest.wasm node tests/braking.mjs
 GAME_WASM=build/guest.wasm node tests/course.mjs
 GAME_WASM=build/guest.wasm node tests/orbits.mjs

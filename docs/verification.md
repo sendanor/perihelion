@@ -706,10 +706,10 @@ to 5,013 and 5,130. All three stopped without overshoot. This checks
 three consecutive approaches in the starting ship. It does not establish
 a maximum approach time for every loadout.
 
-## Surface jurisdiction experiment
+## Surface jurisdiction
 
 The [district rule](../src/jurisdiction.watt) uses the polar map in metres.
-The proposed 256 m radius encloses the 8 × 8 construction grid around each
+The 256 m radius encloses the 8 × 8 construction grid around each
 tower without overlap. Revisit this radius if a facility outgrows its zone
 or pilots cannot identify the boundary on final approach. The far face
 and remote ground on the same inhabited planet fall under planetary control.
@@ -721,8 +721,51 @@ above the ground in the linked lander. They check both local arrivals,
 both cross-field diversions, remote ground and a gentle splashdown.
 After the collision and rescue checks the splashdown is a recovery,
 even though the contact flag indicates a soft landing. Reloading a
-parked ship cannot issue another citation. The resolver is separate
-from the playable build and does not change saves.
+parked ship cannot issue another citation. The inhabited world uses
+these rules in flight. A second, uninhabited world remains a rules test.
+
+The [radio flights](../tests/tower.mjs) cover an unanswered hail, a reply
+without a request, a diversion, a manual release, a reversal, an abort,
+existing warrants and cold saves. They exercise the 16 m final and an
+assisted handover two ticks before touchdown. Ordinary requests take 90
+live ticks. A shorter wait avoids a penalty during a physically safe guided
+final. A restored v31 approach can acknowledge the call before the first
+live tick and retains its previous clearance. [Record checks](../tests/tower-save.mjs)
+reject stale addresses and impossible receipts, verify a new payment at
+65,535 citations and preserve station history. The charge is waived
+when the pilot has no unreserved funds.
+
+For the ground below the ship, project the radial vector onto the sphere
+of radius 10,000 m. At 2,000 m above Cape's centre the pilot is still in
+Cape airspace. At 100 m over the same latitude, surface X of 1,740 m is
+inside, 1,240 m outside. The exact 256 m edge belongs to the field.
+[Offline controls](../tests/tower-browser.mjs) use a keyboard and simulated
+touch at 320 × 568 and 390 × 844 in both orientations. A press started
+before the pilot switches from Coast to Cape and back cannot confirm a
+release on the new approach.
+
+### Far hemisphere
+
+[Six manual flights](../tests/freeflight.mjs) retain the near beacon while
+steering to negative Z at the same XY and at offsets −54 and −512 m.
+At 60 m and after contact, reload from a new instance. Earlier builds
+painted and raised the apron twice. All four false pads now yield a water
+rescue, as does the western Coast control. Only the western Cape control
+is dry, with one planetary citation for a pilot carrying local clearance.
+The old build failed the new light check. The new build produced at most
+four matching pixels in each far crop, compared with 2,555 and 3,856
+in the real Coast and Cape finals at 20 m. Twelve near-side checkpoints
+rendered identically before and after the change.
+
+With the same saves, 12 warmups and 96 interleaved Wasm draws per build,
+p95 draw times in ms changed from 18.76 to 19.41 at Coast and 16.47 to
+19.91 at Cape. On the far side the two low passes went from 18.42 to
+8.51 and 20.24 to 10.21. The remote dry landing went from 20.19 to
+20.23. Other test jobs were running. Chrome 159 offline file imports
+verified all three coordinates within 20 m while the ship was moving.
+At the dry landing, 90 callback intervals per layout gave p95 33.4 ms
+both at 1280 × 720 and emulated 568 × 320. These are local samples,
+not a measure of presented frames or performance on physical phones.
 
 ## WATT source checks
 
@@ -749,8 +792,10 @@ Documenting seven record functions at eec90f0 left 22 clean modules,
 the three Base Ops modules were also clean. That left 25 clean modules,
 658 documentation findings and 100 inline test findings. The corridor
 radio and surface district modules added no findings. Documenting
-the lander removed 15 more. Of 115 modules, 30 are clean. The remaining
-counts are 643 missing contracts and 100 missing inline tests.
+the lander removed 15 more. The five surface radio and citation modules
+were clean on arrival. After documenting water and relief, 35 of 120
+modules are clean. The remaining counts are 641 missing contracts and
+100 missing inline tests.
 
 After sharing the [test transport](../tests/game-io.mjs), all 19 course
 and landing saves and the individual hit bitmaps from course, berth,
@@ -898,7 +943,7 @@ primary body.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 16/16 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
@@ -928,13 +973,14 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,888/4,891 selected statement lines across
-  39 files in build `85f4a3498b116013`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,912/4,915 selected statement lines across
+  39 files in build `ec702816bd6a623a`. It inserts hit bytes in a separate
   five-unit build. Three units previously exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
-- `npm run coverage:full` used six separate build units and exported
+- `npm run coverage:full` used seven separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 107 files, 68 programs reached 14,726/14,730 selected statement
+  Six units exhausted the pinned compiler budget during test extraction.
+  Across 112 files, 70 programs reached 14,911/14,915 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
@@ -956,7 +1002,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | --- | --- | --- |
 | sim | 340/340 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
 | frontier | 99/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 95/95 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 96/96 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 119/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 151/151 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 182/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
@@ -981,9 +1027,9 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
 | footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
 | siteworks | 219/219 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
-| pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
-| clearance | 78/78 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 282/284 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| pilot | 46/46 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
+| clearance | 79/79 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
+| lander | 302/304 | Import a berth, pause, retarget, return, visit the second site test a silent launch and reject malformed trajectories. |
 | trail | 222/222 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |

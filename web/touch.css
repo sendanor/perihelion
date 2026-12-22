@@ -583,6 +583,14 @@ dialog.panorama {
 .phone #shell.scenic[data-mode=flight] .task {max-width:calc(100% - 138px)}
 .phone #shell.scenic[data-mode=flight] .helm .thrust {display:block;min-width:60px;font-size:12px}
 .phone #shell.scenic[data-mode=flight] .helm .engines {min-width:134px}
+@media (orientation:portrait) {
+  /* At full speed FLOW extends up to row 235. The portrait crop shows
+     rows 42..274, so leave the lowest 18 percent clear. */
+  .phone #shell.scenic[data-mode=flight] .helm {position:relative;height:100%;padding:0}
+  .phone #shell.scenic[data-mode=flight] .helm .engines {
+    position:absolute;bottom:18%;right:6px;height:46px
+  }
+}
 
 /* On long phones inspect the 316-pixel model through a scrollable window.
    Crop the source to the model column before permitting horizontal swipes. */

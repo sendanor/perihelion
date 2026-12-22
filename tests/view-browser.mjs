@@ -108,6 +108,14 @@ async function run(phone){
         await snap(name+'-'+width)
         const after=await view()
         if(scene===62)await checkProbe()
+        if(scene===1){
+          const c=await page.locator('#view canvas').boundingBox()
+          const flow={top:c.y+c.height*235/360,right:c.x+c.width*376/640}
+          for(const id of ['.thrust','.brake']){
+            const b=await page.locator(id).boundingBox()
+            assert.ok(b.y+b.height<=flow.top || b.x>=flow.right,'FLOW scale obscured by '+id)
+          }
+        }
         console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
         if(width===320 || width===390)assert.ok(after.width*after.height>before.width*before.height)
         if(width===390 && scene===53){

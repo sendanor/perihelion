@@ -241,7 +241,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes twelve WATT coverage minimums and checks that adding an
+`npm test` includes thirteen WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
@@ -270,7 +270,11 @@ twelve game flights. After `node tests/landing.mjs --fixtures`, run
 
 The isolated [home traffic rules](src/traffic.watt) exercise addressed
 berth requests, expiration and manual override with `node tests/traffic.mjs`.
-They are still outside the playable cockpit.
+Run `node tests/berth.mjs` to check the same rules in the cockpit, then
+`node tests/braking.mjs` for repeated approaches at low power.
+
+`node tests/jurisdiction.mjs` feeds the last step of a landing into
+experimental surface rules. The game does not yet ask for surface clearance.
 
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
 With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
@@ -362,6 +366,8 @@ TRANSFER_WASM="$disk/files/transfer.wasm" node tests/transfer.mjs
 "$WATT" disk put "$disk" traffic.watt src/traffic.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build traffic.watt traffic.wasm
 TRAFFIC_WASM="$disk/files/traffic.wasm" node tests/traffic.mjs
+"$WATT" disk put "$disk" jurisdiction.watt src/jurisdiction.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build jurisdiction.watt jurisdiction.wasm
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
   part=${unit%.wasm}
@@ -373,6 +379,7 @@ done
 node scripts/link.mjs build/guest.wasm build/game.link.json "$@"
 cmp build/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
+JURISDICTION_WASM="$disk/files/jurisdiction.wasm" GAME_WASM=build/guest.wasm node tests/jurisdiction.mjs
 GAME_WASM=build/guest.wasm node tests/berth.mjs
 GAME_WASM=build/guest.wasm node tests/braking.mjs
 GAME_WASM=build/guest.wasm node tests/course.mjs

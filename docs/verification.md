@@ -674,6 +674,24 @@ to 5,013 and 5,130. All three stopped without overshoot. This checks
 three consecutive approaches in the starting ship. It does not establish
 a maximum approach time for every loadout.
 
+## Surface jurisdiction experiment
+
+The [district rule](../src/jurisdiction.watt) uses the polar map in metres.
+The proposed 256 m radius encloses the 8 × 8 construction grid around each
+tower without overlap. Revisit this radius if a facility outgrows its zone
+or pilots cannot identify the boundary on final approach. The far face
+and remote ground on the same inhabited planet fall under planetary control.
+Only a world marked uninhabited is exempt by default.
+
+[Tests](../tests/jurisdiction.mjs) cover 3,200 combinations of stages,
+authority, grant and recovery. Six controlled setups start one step
+above the ground in the linked lander. They check both local arrivals,
+both cross-field diversions, remote ground and a gentle splashdown.
+After the collision and rescue checks the splashdown is a recovery,
+even though the contact flag indicates a soft landing. Reloading a
+parked ship cannot issue another citation. The resolver is separate
+from the playable build and does not change saves.
+
 ## WATT source checks
 
 `npm run lint:source` invokes strict source-only style checks before
@@ -840,15 +858,15 @@ primary body.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 16/16 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the twelve units.
-They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH.
+WATTLE rejected one extra unexecuted statement in each of the thirteen units.
+They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes
 104 for key 1, 71 for key 307, 54 for −1, 0 for 0 and 41 for 306.

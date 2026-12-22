@@ -1400,3 +1400,21 @@ summarizes the G01 connected career checks.
   Copy traffic.watt into the guest disk. Use game.link.json for part order.
   Source checks now cover 114 modules, 28 clean, with 658 missing docs
   and 100 missing inline tests still to review.
+
+### AT03 · Surface authority
+
+- Keep the landing safety preview and site choice free of charges.
+  Use the stage at entry to land_update and its final value after
+  land_hazard and the rescue-radius check. A soft contact flag alone
+  can still end in a splashdown. Returning from a rover or base also
+  sets stage 3 and must not duplicate a charge.
+- Feed the actual contact vector to jurisdiction.watt. Preserve the
+  body policy and an independent grant bound to the addressed flight.
+  The first experiment uses a 256 m projected control radius around
+  each near-side field. Keep the rest of an inhabited world under
+  planetary control. Show the area before the pilot commits to entry.
+  The standalone rule does not yet provide a flight clearance.
+- Use tests/game-io.mjs for campaign copies and last-frame action IDs.
+  Keep a fresh instance, draw timing, independent expectations, record
+  layout and scene checks in the individual test. An old instance must
+  stay unchanged after another instance imports a damaged or short file.

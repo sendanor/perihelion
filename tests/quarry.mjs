@@ -51,10 +51,10 @@ for(let i=-6;i<6;i++) for(let y=-30;y<=30;y++) {
 const sample = g.quarry_height(-18,50)
 new Uint32Array(restored.memory.buffer,32,1)[0]=2
 assert.notEqual(sample,restored.quarry_height(-18,50),'seed affects terrain')
-for(const [field,bad] of [[0,4],[1,8],[2,39],[3,19],[6,13],[7,7],[31,2]]) {
+for(const [field,bad] of [[0,4],[1,8],[2,39],[3,19],[6,13],[7,7],[8,2],[31,2]]) {
   const before = state[field]
   state[field]=bad
-  assert.equal(g.quarry_valid(3264,0),0)
+  assert.equal(field < 9 ? g.quarry_valid(3264,0) : g.rover_valid(3300),0)
   state[field]=before
 }
 act(114)

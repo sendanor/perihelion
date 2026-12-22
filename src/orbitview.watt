@@ -1,0 +1,286 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Flight chart. Camera distance eight planet radii, eye direction
+  ;; (0, -.6, .8). Roll the image 12 degrees.
+  ;; Coordinates below are pixels from the optical centre, positive Y up.
+  (func $ov_sq (param $v f32) (result f32) (f32.mul (local.get $v) (local.get $v)))
+  (func $ov_norm (param $u f32) (param $v f32) (result f32)
+    (f32.add (call $ov_sq (local.get $u)) (call $ov_sq (local.get $v))))
+
+  ;; Low clouds lie along the night boundary. Rough copper highlands
+  ;; contrast with the blue basin and its sun path.
+  (func $ov_ground (param $x f32) (param $y f32) (param $sun f32) (param $mu f32) (result i32)
+    (local $a f32) (local $b f32) (local $ridge f32) (local $cloud f32) (local $c i32)
+    (local.set $x (f32.mul (local.get $x) (f32.const 5)))
+    (local.set $y (f32.mul (local.get $y) (f32.const 5)))
+    (local.set $a (call $planet_noise (local.get $x) (local.get $y)))
+    (local.set $b (call $planet_noise (f32.mul (local.get $x) (f32.const 5)) (f32.mul (local.get $y) (f32.const 5))))
+    (local.set $ridge (call $planet_noise
+      (f32.mul (f32.add (local.get $x) (local.get $b)) (f32.const 12))
+      (f32.mul (f32.add (local.get $y) (local.get $a)) (f32.const 17))))
+    (local.set $cloud (call $planet_noise
+      (f32.mul (f32.sub (local.get $x) (local.get $a)) (f32.const 2))
+      (f32.mul (f32.add (local.get $y) (local.get $b)) (f32.const 7))))
+    (local.set $cloud (f32.add (local.get $cloud) (f32.mul (local.get $ridge) (f32.const 0.6))))
+    (local.set $a (f32.add (local.get $a)
+      (f32.add (f32.mul (local.get $b) (f32.const 0.45)) (f32.mul (local.get $ridge) (f32.const 0.24)))))
+    (local.set $c (call $haze_mix (i32.const 0x672a09) (i32.const 0xb59939)
+      (f32.mul (f32.const 6) (f32.sub (local.get $a) (f32.const 0.64)))))
+    (if (f32.gt (local.get $a) (f32.const 0.83))
+      (then (local.set $c (call $haze_mix (i32.const 0x251d41) (i32.const 0x82bdff) (local.get $ridge))))
+      (else (local.set $c (call $haze_mix (local.get $c) (i32.const 0xfbfcff)
+        (f32.mul (f32.const 5) (f32.sub (f32.add (local.get $sun) (local.get $mu)) (f32.const 1.27)))))))
+    (local.set $c (call $haze_mix (local.get $c) (i32.const 0xfffcfa)
+      (f32.mul (f32.const 2.4) (f32.sub (local.get $cloud) (f32.const 0.91)))))
+    (local.set $c (call $haze_mix (i32.const 0x170801) (local.get $c)
+      (f32.add (f32.const 0.065) (f32.sqrt (f32.max (f32.const 0) (local.get $sun))))))
+    (if (i32.and (f32.lt (local.get $sun) (f32.const 0.035))
+        (f32.lt (f32.abs (f32.sub (local.get $a) (f32.const 0.84))) (f32.const 0.04)))
+      (then (local.set $c (call $haze_mix (local.get $c) (global.get $gold)
+        (f32.mul (f32.const 2.8) (f32.sub (local.get $ridge) (f32.const 0.68)))))))
+    (local.set $mu (call $ov_sq (f32.sub (f32.const 1) (local.get $mu))))
+    (call $haze_mix (local.get $c)
+      (call $haze_mix (i32.const 0xad4414) (i32.const 0xffeaaa) (f32.mul (local.get $sun) (f32.const 1.7)))
+      (f32.mul (local.get $mu) (f32.add (f32.const 0.45) (f32.max (f32.const 0) (local.get $sun))))))
+
+  ;; Focal length 608 px. For an image offset (u,v), ray direction is
+  ;; (u/608,v/608,-1). mu is the square root of its reduced discriminant.
+  (func $ov_sky (param $u f32) (param $v f32) (param $seed i32) (result i32)
+    (local $r2 f32) (local $mu f32) (local $t f32) (local $sun f32)
+    (local $f f32) (local $n f32) (local $c i32)
+    (local.set $r2 (call $ov_norm (local.get $u) (local.get $v)))
+    ;; World sunlight (.8532, -.459, -.246) in the rolled camera frame.
+    (local.set $sun (f32.add (f32.mul (local.get $u) (f32.const 0.7275226))
+      (f32.mul (local.get $v) (f32.const 0.6809406))))
+    (if (f32.lt (local.get $r2) (f32.const 5867.68254))
+      (then
+        (local.set $mu (f32.sqrt (f32.sub (f32.const 1) (f32.div (local.get $r2) (f32.const 5867.68254)))))
+        (local.set $t (f32.div (f32.const 63) (f32.add (f32.const 8) (local.get $mu))))
+        (local.set $sun (f32.add (f32.mul (f32.sub (f32.const 8) (local.get $t)) (f32.const 0.0786))
+          (f32.mul (local.get $sun) (f32.div (local.get $t) (f32.const 608)))))
+        (local.set $t (f32.div (local.get $t) (f32.const 608)))
+        (return (call $ov_ground (f32.mul (local.get $u) (local.get $t))
+          (f32.mul (local.get $v) (local.get $t)) (local.get $sun) (local.get $mu)))))
+    (local.set $f (f32.div (f32.const 930) (f32.sub (local.get $r2) (f32.const 4937.68254))))
+    (local.set $n (f32.max (f32.const 0) (f32.div (local.get $sun) (f32.sqrt (local.get $r2)))))
+    (local.set $c (call $haze_mix (global.get $ink) (i32.const 0x813619)
+      (f32.mul (local.get $f) (f32.add (f32.const 0.68) (local.get $n)))))
+    (local.set $c (call $haze_mix (local.get $c) (i32.const 0xffeaaa)
+      (f32.mul (call $ov_sq (local.get $f)) (f32.add (f32.const 0.17) (local.get $n)))))
+    (if (f32.eq (call $planet_hash (local.get $seed)) (f32.const 1))
+      (then (local.set $c (call $haze_mix (local.get $c) (global.get $ice)
+        (call $ov_sq (call $planet_hash (i32.add (local.get $seed) (i32.const 17011))))))))
+    (local.get $c))
+
+  ;; Share the quarry and landing globe's static cache. Their keys are
+  ;; 1 and -2. This image uses packed RGB at 4980736..5229112, including
+  ;; one extra alpha byte from the final unaligned store. Restore alpha
+  ;; when copying. Orbit samples and marker positions are never cached.
+  (func $ov_globe
+    (local $x i32) (local $y i32) (local $p i32) (local $cold i32)
+    (local.set $cold (i32.ne (global.get $quarry_key) (i32.const -3)))
+    (local.set $y (i32.const 42))
+    (local.set $p (i32.const 4980736))
+    (loop $rows
+      (local.set $x (i32.const 0))
+      (loop $cols
+        (if (local.get $cold)
+          (then (i32.store (local.get $p)
+            (call $ov_sky (f32.convert_i32_s (i32.sub (local.get $x) (i32.const 158)))
+              (f32.convert_i32_s (i32.sub (i32.const 159) (local.get $y)))
+              (i32.add (local.get $x) (i32.mul (local.get $y) (i32.const 479)))))))
+        (call $pixel (local.get $x) (local.get $y) (i32.or (i32.const 0xff000000) (i32.load (local.get $p))))
+        (local.set $p (i32.add (local.get $p) (i32.const 3)))
+        (br_if $cols (i32.lt_u (local.tee $x (i32.add (local.get $x) (i32.const 1))) (i32.const 316))))
+      (br_if $rows (i32.lt_u (local.tee $y (i32.add (local.get $y) (i32.const 1))) (i32.const 304))))
+    (global.set $quarry_key (i32.const -3)))
+
+  ;; Project an X,Z pair in metres into the inclined orbit plane.
+  (func $ov_project (param $x f32) (param $z f32) (result f32 f32)
+    (local $f f32)
+    (local.set $f (f32.div (f32.const 608) (f32.sub (f32.const 80000) (f32.mul (f32.const 0.8) (local.get $z)))))
+    (f32.mul (local.get $f) (f32.add (f32.mul (local.get $x) (f32.const 0.9781476))
+                                     (f32.mul (local.get $z) (f32.const 0.1247470))))
+    (f32.mul (local.get $f) (f32.sub (f32.mul (local.get $x) (f32.const 0.2079117))
+                                     (f32.mul (local.get $z) (f32.const 0.5868886)))))
+
+  ;; For an external point inside the disc, compare camera-axis depth
+  ;; with the tangent plane (R^2 / eye distance) to choose front or back.
+  (func $ov_hidden (param $r2 f32) (param $z f32) (result i32)
+    (i32.and (f32.lt (local.get $r2) (f32.const 5867.68254)) (f32.lt (local.get $z) (f32.const 1562.5))))
+
+  ;; Blend one sample, clipped to the chart, in chart coordinates.
+  (func $ov_blend (param $x i32) (param $y i32) (param $c i32) (param $alpha f32)
+    (local $p i32)
+    (local.set $x (i32.add (i32.const 158) (local.get $x)))
+    (local.set $y (i32.sub (i32.const 159) (local.get $y)))
+    (if (i32.and (i32.lt_u (local.get $x) (i32.const 316))
+        (i32.lt_u (i32.sub (local.get $y) (i32.const 42)) (i32.const 262)))
+      (then
+        (local.set $p (i32.add (i32.mul (local.get $y) (i32.const 2560)) (i32.shl (local.get $x) (i32.const 2))))
+        (i32.store offset=65536 (local.get $p)
+          (call $haze_mix (i32.load offset=65536 (local.get $p)) (local.get $c) (local.get $alpha))))))
+
+  ;; Bilinear samples keep the four thin orbit traces distinct on a phone.
+  (func $ov_point (param $x f32) (param $z f32) (param $c i32) (param $a f32)
+    (local $u f32) (local $v f32) (local $i i32) (local $j i32) (local $b f32)
+    (call $ov_project (local.get $x) (local.get $z))
+    local.set $v local.set $u
+    (if (call $ov_hidden (call $ov_norm (local.get $u) (local.get $v)) (local.get $z)) (then return))
+    (local.set $i (i32.trunc_sat_f32_s (f32.floor (local.get $u))))
+    (local.set $j (i32.trunc_sat_f32_s (f32.floor (local.get $v))))
+    (local.set $u (f32.sub (local.get $u) (f32.floor (local.get $u))))
+    (local.set $v (f32.sub (local.get $v) (f32.floor (local.get $v))))
+    (local.set $b (f32.mul (local.get $a) (local.get $v)))
+    (local.set $a (f32.sub (local.get $a) (local.get $b)))
+    (call $ov_blend (local.get $i) (local.get $j) (local.get $c) (f32.mul (local.get $a) (f32.sub (f32.const 1) (local.get $u))))
+    (call $ov_blend (i32.add (local.get $i) (i32.const 1)) (local.get $j) (local.get $c) (f32.mul (local.get $a) (local.get $u)))
+    (local.set $j (i32.add (local.get $j) (i32.const 1)))
+    (call $ov_blend (local.get $i) (local.get $j) (local.get $c) (f32.mul (local.get $b) (f32.sub (f32.const 1) (local.get $u))))
+    (call $ov_blend (i32.add (local.get $i) (i32.const 1)) (local.get $j) (local.get $c) (f32.mul (local.get $b) (local.get $u))))
+
+  (func $ov_pair (param $id i32) (result f32 f32)
+    (f32.demote_f64 (call $nav_component (local.get $id) (i32.const 0)))
+    (f32.demote_f64 (call $nav_component (local.get $id) (i32.const 1))))
+
+  ;; Start at the true body position, then rotate by 1/4 degree per step.
+  (func $ov_ring (param $id i32)
+    (local $i i32) (local $x f32) (local $z f32) (local $t f32) (local $c i32)
+    (call $ov_pair (local.get $id))
+    local.set $z local.set $x
+    (local.set $c (select (global.get $cyan) (i32.const 0xff925c33) (i32.eq (local.get $id) (call $nav_track))))
+    (loop $orbit
+      (call $ov_point (local.get $x) (local.get $z) (local.get $c) (f32.const 0.40))
+      (local.set $t (f32.add (f32.mul (local.get $x) (f32.const 0.999990481))
+                             (f32.mul (local.get $z) (f32.const 0.004363309))))
+      (local.set $z (f32.sub (f32.mul (local.get $z) (f32.const 0.999990481))
+                             (f32.mul (local.get $x) (f32.const 0.004363309))))
+      (local.set $x (local.get $t))
+      (br_if $orbit (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 1440)))))
+
+  ;; The 33 points come from the same ballistic solution as the fuel quote.
+  ;; Interpolate in space before projection to keep limb crossings correct.
+  (func $ov_transfer (param $pulse i32)
+    (local $i i32) (local $j i32) (local $x f32) (local $z f32)
+    (local $to_x f32) (local $to_z f32) (local $dx f32) (local $dz f32)
+    (local.set $i (i32.const 10))
+    (call $ov_pair (local.get $i))
+    local.set $z local.set $x
+    (loop $segment
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (call $ov_pair (local.get $i))
+      local.set $to_z local.set $to_x
+      (local.set $dx (f32.mul (f32.sub (local.get $to_x) (local.get $x)) (f32.const 0.03125)))
+      (local.set $dz (f32.mul (f32.sub (local.get $to_z) (local.get $z)) (f32.const 0.03125)))
+      (local.set $j (i32.const 0))
+      (loop $sample
+        (call $ov_point (local.get $x) (local.get $z)
+          (select (global.get $white) (global.get $gold) (i32.eq (local.get $i) (local.get $pulse))) (f32.const 0.97))
+        (local.set $x (f32.add (local.get $x) (local.get $dx)))
+        (local.set $z (f32.add (local.get $z) (local.get $dz)))
+        (br_if $sample (i32.lt_u (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.const 32))))
+      (br_if $segment (i32.lt_u (local.get $i) (i32.const 42)))))
+
+  ;; Signed distance in pixels to each silhouette. A hollow rock has a
+  ;; dark core. The pilot arrow uses the projected prograde direction.
+  (func $ov_shape (param $id i32) (param $u f32) (param $v f32) (param $r f32)
+    (param $tx f32) (param $ty f32) (result f32)
+    (local $a f32) (local $b f32)
+    (local.set $a (f32.abs (local.get $u)))
+    (local.set $b (f32.abs (local.get $v)))
+    (if (i32.eqz (local.get $id))
+      (then (return (f32.max (f32.sub (f32.min (local.get $a) (local.get $b)) (f32.const 1.2))
+                             (f32.sub (local.get $r) (f32.const 5))))))
+    (if (i32.eq (local.get $id) (i32.const 1))
+      (then (return (f32.sub (f32.abs (f32.sub (f32.max (local.get $a) (local.get $b)) (f32.const 3))) (f32.const 0.9)))))
+    (if (i32.eq (local.get $id) (i32.const 2))
+      (then (return (f32.sub (f32.abs (f32.sub (f32.add (local.get $a) (local.get $b)) (f32.const 4.5))) (f32.const 1.2)))))
+    (if (i32.eq (local.get $id) (i32.const 3))
+      (then (return (f32.max (f32.sub (f32.const 1.8) (local.get $r))
+        (f32.sub (local.get $r) (f32.add (f32.const 3.8) (f32.mul (f32.const 2)
+          (call $planet_noise (f32.mul (local.get $u) (f32.const 0.4)) (f32.mul (local.get $v) (f32.const 0.4))))))))))
+    (if (i32.eq (local.get $id) (i32.const 4))
+      (then
+        (local.set $a (f32.add (f32.mul (local.get $tx) (local.get $u)) (f32.mul (local.get $ty) (local.get $v))))
+        (local.set $b (f32.abs (f32.sub (f32.mul (local.get $ty) (local.get $u)) (f32.mul (local.get $tx) (local.get $v)))))
+        (return (f32.max
+          (f32.sub (local.get $b) (f32.mul (f32.const 0.45) (f32.sub (f32.const 7) (local.get $a))))
+          (f32.sub (f32.const -2.7) (f32.add (local.get $a) (f32.mul (f32.const 0.45) (local.get $b))))))))
+    (if (i32.eq (local.get $id) (i32.const 6))
+      (then (return (f32.sub (local.get $r) (f32.const 2.3)))))
+    (f32.max (f32.sub (f32.const 1.5) (f32.min (local.get $a) (local.get $b)))
+      (f32.sub (f32.abs (f32.sub (local.get $r) (local.get $tx))) (f32.const 0.9))))
+
+  (func $ov_marker (param $id i32) (param $c i32) (param $pulse f32)
+    (local $x f32) (local $z f32) (local $u f32) (local $v f32) (local $a f32) (local $b f32)
+    (local $tx f32) (local $ty f32) (local $r f32) (local $d f32)
+    (local $i i32) (local $j i32) (local $left i32) (local $top i32)
+    (call $ov_pair (local.get $id))
+    local.set $z local.set $x
+    (call $ov_project (local.get $x) (local.get $z))
+    local.set $v local.set $u
+    (local.set $r (call $ov_norm (local.get $u) (local.get $v)))
+    (local.set $tx (f32.add (f32.const 8.5) (local.get $pulse)))
+    ;; Brackets on the limb indicate an occulted ship or rendezvous.
+    (if (call $ov_hidden (local.get $r) (local.get $z))
+      (then
+        (if (i32.gt_u (i32.sub (local.get $id) (i32.const 4)) (i32.const 1)) (then return))
+        (local.set $id (i32.const 5))
+        (local.set $d (f32.div (f32.const 82) (f32.sqrt (local.get $r))))
+        (local.set $u (f32.mul (local.get $u) (local.get $d)))
+        (local.set $v (f32.mul (local.get $v) (local.get $d)))
+        (local.set $tx (f32.const 5))))
+    (if (i32.eq (local.get $id) (i32.const 4))
+      (then
+        ;; Differentiate the perspective divide along the circular tangent.
+        (local.set $z (f32.sub (local.get $z) (f32.div (call $ov_norm (local.get $x) (local.get $z)) (f32.const 100000))))
+        (local.set $tx (f32.sub (f32.mul (local.get $z) (f32.const 0.9781476))
+                                (f32.mul (local.get $x) (f32.const 0.1247470))))
+        (local.set $ty (f32.add (f32.mul (local.get $z) (f32.const 0.2079117))
+                                (f32.mul (local.get $x) (f32.const 0.5868886))))
+        (local.set $d (f32.sqrt (call $ov_norm (local.get $tx) (local.get $ty))))
+        (local.set $tx (f32.div (local.get $tx) (local.get $d)))
+        (local.set $ty (f32.div (local.get $ty) (local.get $d)))))
+    (local.set $left (i32.trunc_sat_f32_s (f32.nearest (local.get $u))))
+    (local.set $top (i32.trunc_sat_f32_s (f32.nearest (local.get $v))))
+    (local.set $j (i32.sub (local.get $top) (i32.const 12)))
+    (loop $rows
+      (local.set $i (i32.sub (local.get $left) (i32.const 12)))
+      (loop $cols
+        (local.set $a (f32.sub (f32.convert_i32_s (local.get $i)) (local.get $u)))
+        (local.set $b (f32.sub (f32.convert_i32_s (local.get $j)) (local.get $v)))
+        (local.set $r (f32.sqrt (call $ov_norm (local.get $a) (local.get $b))))
+        (local.set $d (call $ov_shape (local.get $id) (local.get $a) (local.get $b) (local.get $r) (local.get $tx) (local.get $ty)))
+        (if (f32.lt (local.get $d) (f32.const 5))
+          (then
+            (call $ov_blend (local.get $i) (local.get $j) (local.get $c)
+              (f32.mul (f32.const 0.012) (call $ov_sq (f32.sub (f32.const 5) (local.get $d)))))
+            (call $ov_blend (local.get $i) (local.get $j) (global.get $ink) (f32.sub (f32.const 1.9) (local.get $d)))
+            (call $ov_blend (local.get $i) (local.get $j) (local.get $c) (f32.sub (f32.const 0.65) (local.get $d)))))
+        (br_if $cols (i32.le_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.add (local.get $left) (i32.const 12)))))
+      (br_if $rows (i32.le_s (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.add (local.get $top) (i32.const 12))))))
+
+  ;; @param now Presentation time in milliseconds. Simulation time controls
+  ;; every body and sample. Only the pulse travels with the display clock.
+  (func $nav_view (param $now i32)
+    (local $i i32) (local $c i32) (local $pulse f32)
+    (call $ov_globe)
+    (if (global.get $motion) (then
+      (local.set $pulse (f32.demote_f64 (call $sim_sine (i32.rem_u (i32.div_u (local.get $now) (i32.const 4)) (i32.const 360)))))))
+    (loop $rings
+      (call $ov_ring (local.get $i))
+      (br_if $rings (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4))))
+    (call $ov_transfer (select (i32.add (i32.const 11) (i32.and (i32.div_u (local.get $now) (i32.const 55)) (i32.const 31)))
+                              (i32.const 0) (global.get $motion)))
+    (local.set $i (i32.const 0))
+    (loop $bodies
+      (local.set $c (select (global.get $ice) (global.get $gold) (local.get $i)))
+      (if (i32.eq (local.get $i) (call $nav_track)) (then (local.set $c (global.get $cyan))))
+      (call $ov_marker (local.get $i) (local.get $c) (local.get $pulse))
+      (br_if $bodies (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4))))
+    (call $ov_marker (i32.const 6) (global.get $gold) (local.get $pulse))
+    (call $ov_marker (i32.const 5) (select (global.get $gold) (i32.const 0xffff91d3) (call $nav_light)) (local.get $pulse))
+    (call $ov_marker (i32.const 4) (global.get $mint) (local.get $pulse)))
+)

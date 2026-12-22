@@ -85,7 +85,8 @@ Follow specific recipes for work in each area.
 - Give the pilot agency. Observe, choose, fly, act, see the lasting consequence,
   decide whether to return. Favor coherent fictional science, mystery and moments
   of wonder like the interactive eclipse at wattlang.site/demos. Use original
-  visuals and legible retro instruments. Protect the flight view. Provide keyboard
+  visuals, modern lighting and crisp instruments. The creator explicitly
+  asked for contemporary graphics. Keep classic bitmap output optional. Protect the flight view. Provide keyboard
   and pointer actions, pause, visual equivalents to sound and adjustable cues.
 - WATT owns the simulation, commands, interface state and 640 × 360 RGBA8 software
   rendering. Aim for 95–99% of handwritten game source in WATT. Keep host code
@@ -509,4 +510,39 @@ Static files were 1,111,840 gzip bytes.
   new build of Return Journeys matched byte for byte. Run tests/link.mjs.
   A WATT project linker with explicit shared memory, symbol ownership and
   source locations would remove this build step.
+
+## The Reach · 30feaef6b7e5be4e
+
+At 881fa5c native npm test and WATTLE passed. Both builds linked the same
+201,758 bytes. Chrome 159 checked the public binary and offline profile transfer.
+The Reach chart p95 was 16.8 ms over 120 callbacks. tests/timing.mjs measured
+1,801 intervals at p95 16.7 ms, jump draw 10.1 ms, peak 7,340,032 Wasm bytes.
+The six static files totaled 1,124,036 gzip bytes at level 9. See
+docs/verification.md for the 16-file coverage measurement.
+
+- 001–002, 097. passage.mjs takes two dispatches at the original rate, pays
+  for a rail survey and refit, and compares 4,109 normal ticks with 3,513
+  hired and 3,505 fitted. Sign before year two to protect an offer. The
+  cooperative ledger has no right to spend the pilot's protected fare.
+- 011–012. guild.mjs compares eight deputies, two hulls, a quiet flyby
+  and a paid survey. Crew agreements, disputes, sale and expiry survive.
+  Retain peaceful flight. Detailed combat is outside this comparison.
+- 015, 050. watch.mjs measures the same pulsar using three reservations,
+  two teams and six flights. The exposure must stay continuous and
+  knowledge must follow the dated report. One field reward per career.
+- 021, 035, 072–073. flotilla.mjs compares radio and isolation, a tow and
+  a sealed dome, alliance and refused merger. The 48 travelers experience
+  18 months over a 36-month crossing. One migration at an idealized speed.
+- 068–069. tides.mjs checks the disputed steel report against a salt sample,
+  two shifts, protected reeds, annual reset and seasonal oxygen bids. Model
+  the quotes at dispatch. There is no continuous oxygen inventory here.
+- veil.mjs loads the real UI for both founders. Fly one domestic lane with
+  five active records, visit Tern and Pell and compare deed and lending
+  history after coming home. reach-browser.mjs imports v3, exports v6,
+  transfers it to a new offline profile and gets paid. The original Chrome
+  expedition's mouse import timed out once. Repeating via touch reached
+  Lyra and returned after 24 years. Keep the two fixtures distinct.
+- New records use v6 slots 1024 through 2303. Original files contain zeros
+  there. Test both a prior file and a damaged file with a valid checksum.
+  Avoid assuming a new save format is needed for every expansion.
 

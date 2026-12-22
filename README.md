@@ -24,6 +24,7 @@ independent courier ending or follow the signal to Echo.
 | A / D, ↑ / ↓, Q / R | Yaw, pitch, roll |
 | F, M, C | Toggle autopilot, match velocity, coast |
 | T, Tab | Change time rate, open or close navigation |
+| B | Charter at a berth after the first delivery |
 | E | Inspect a pulse, expose the camera or tune the tidal sensor |
 | J | Open or close your dated ship record |
 | Enter | Accept, launch, dock or transfer |
@@ -266,7 +267,10 @@ Open **The Veil → Port Calls** for three more jobs.
 
 Existing flight files remain compatible. Run `node tests/charter.mjs --fixture`
 and `node tests/return-browser.mjs` to check a century and an intercept offline.
+
 ## Far Side
+
+![Lume from the cockpit](docs/lume.png)
 
 At a berth, open **B → The Veil → Far Side**. The first visit upgrades that
 career to save format 6. Keep an export if you want to return to an older
@@ -287,4 +291,38 @@ game build. Version 6 reads all prior flight formats.
 
 Run `node tests/far-browser.mjs` after preparing the berth fixture. It checks
 an offline library transfer, probe, reload, and departure for Lume.
+
+## The Reach
+
+![The Reach with two paths around Tern](docs/reach.png)
+
+After the mill restarts, press **B → The Veil → The Reach**. At a remote
+berth press **B → The Reach**. Old saves work. Opening this chart enables
+v6 records. Keep an export before changing builds.
+
+Try this first trip. At Kestrel, reserve the ship recorder in **Long Baseline**,
+arm the sampler in **Tidal Market** and sign the first dispatch in **Free Traders**.
+Launch there and fly through the middle of the lane with **F**. At Haven, go
+back to Free Traders to get paid. Check the market report before choosing
+what to carry next. The traders' account starts at 100 credits. The money
+held for your passage stays separate.
+
+- **Free Traders** lets you change jobs while carrying a sealed dispatch.
+  After two paid jobs, switch to surveyor and fly the lane again. Fit a
+  permanent launch rail or pay for a single boost. An unsigned job can
+  go to another pilot after two years.
+- **The Caravan** follows 48 travelers. Decide whether to pay for radio
+  contact. Fly to Tern before the last light, then visit Pell. Compare
+  their clocks, old debts and the rules they kept.
+- **Tidal Market** offers a stopgap steel shipment. If you find the cause,
+  press filters at Kestrel while the field allows and take them to Haven.
+  The press has two shifts a year. Leave the protected reeds intact.
+- **Pilot Guild** lets you seat a deputy. A compatible hull can pass Bell
+  quietly or hail it. Ask who will work under each proposed deed before
+  choosing a buyer for the coolant.
+- **Long Baseline** compares ship, satellite and observatory measurements.
+  Let the reports travel before fitting a clock. Test it on another flight.
+
+Run `node tests/charter.mjs --fixture` and `node tests/reach-browser.mjs`
+with the local server running for the offline profile transfer and flight.
 

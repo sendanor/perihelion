@@ -74,15 +74,6 @@
     (i32.store (global.get $berth_log) (local.get $mode))
     (i64.store offset=4 (global.get $berth_log) (i64.const 0)))
 
-  ;; Record a breach only after the simulator actually attached to a port.
-  ;; Spending cannot touch protected passage funds or trap a penniless pilot.
-  (func $berth_cite
-    (if (i32.lt_u (call $berth_strikes) (i32.const 65535))
-      (then (i32.store offset=12 (global.get $berth_log) (i32.add (call $berth_strikes) (i32.const 1)))))
-    (i32.store offset=16 (global.get $berth_log)
-      (select (i32.const 1) (i32.const 2) (call $spend (i32.const 1))))
-    (call $rig_save))
-
   ;; @param p Start of the candidate v6 extension. Validate without consulting the active ship.
   ;; @param chart Candidate star chart. Unused channel fields must remain zero.
   ;; @returns {i32} Reject orphan dates, malformed receipts and grants for a different ship or port.
@@ -90,9 +81,7 @@
     (local $flags i32) (local $word i32) (local $port i32) (local $strikes i32) (local $fine i32)
     (local.set $strikes (i32.load offset=4016 (local.get $p)))
     (local.set $fine (i32.load offset=4020 (local.get $p)))
-    (if (i32.or (i32.gt_u (local.get $strikes) (i32.const 65535)) (i32.gt_u (local.get $fine) (i32.const 2)))
-      (then (return (i32.const 0))))
-    (if (i32.ne (i32.eqz (local.get $strikes)) (i32.eqz (local.get $fine))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $citation_valid (local.get $strikes) (local.get $fine))) (then (return (i32.const 0))))
     (local.set $word (i32.load offset=4004 (local.get $p)))
     (if (i32.eqz (local.get $word)) (then (return (i64.eqz (i64.load offset=4008 (local.get $p))))))
     (if (i32.gt_u (local.get $word) (i32.const 63)) (then (return (i32.const 0))))

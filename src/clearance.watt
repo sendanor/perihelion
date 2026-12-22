@@ -136,6 +136,12 @@
           (then (return (i32.const 7148200))))))
     (i32.const 0))
 
+  ;; @param east Survey pin, Coast 0 or Cape 1.
+  ;; @returns {i32} Whether the flight computer accepted these coordinates in metres.
+  (func $aim_pin (param $east i32) (result i32)
+    (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
+               (select (f64.const -1200) (f64.const 56) (local.get $east))))
+
   ;; Use the real flight law to reject a low, hot or poorly fuelled route.
   ;; The bounded trial never advances a campaign clock or leaves the pilot
   ;; on a different path. Rejection preserves the old guidance target.
@@ -144,8 +150,7 @@
   (func $land_permit (param $east i32) (result i32)
     (local $i i32) (local $ok i32) (local $result i32)
     (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
-    (if (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
-                   (select (f64.const -1200) (f64.const 56) (local.get $east)))
+    (if (call $aim_pin (local.get $east))
       (then
         (block $stop (loop $trial
           (call $land_departure)

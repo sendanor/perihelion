@@ -127,11 +127,5 @@
       (call $tower_zone (global.get $position)) (call $tower_grant) (i32.const 0)))
     (call $tower_close)
     (i32.store offset=16 (global.get $tower_log) (local.get $place))
-    (if (local.get $place)
-      (then
-        (if (i32.lt_u (call $tower_strikes) (i32.const 65535))
-          (then (i32.store offset=8 (global.get $tower_log) (i32.add (call $tower_strikes) (i32.const 1)))))
-        (i32.store offset=12 (global.get $tower_log)
-          (select (i32.const 1) (i32.const 2) (call $spend (i32.const 1))))
-        (call $rig_save))))
+    (if (local.get $place) (then (call $cite (i32.add (global.get $tower_log) (i32.const 8))))))
 )

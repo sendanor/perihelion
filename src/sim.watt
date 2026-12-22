@@ -190,7 +190,7 @@
         (i32.add (call $course_port) (i32.const 1))))
     (call $course_arrive)
     (call $berth_clear (i32.const 0))
-    (if (i32.eq (local.get $permit) (i32.const 3)) (then (call $berth_cite)))
+    (if (i32.eq (local.get $permit) (i32.const 3)) (then (call $cite (i32.add (global.get $berth_log) (i32.const 12)))))
     (local.set $need (i32.sub (i32.const 10000) (i32.load (global.get $sim_fuel))))
     (if (i32.gt_u (local.get $need) (i32.load (global.get $sim_depot)))
       (then (local.set $need (i32.load (global.get $sim_depot)))))

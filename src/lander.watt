@@ -28,8 +28,7 @@
     (if (i32.eqz (local.tee $eta (call $land_permit (local.get $east)))) (then (return (i32.const 0))))
     (global.set $warning (i32.const 0))
     (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (local.get $east)))
-    (select (local.get $eta) (i32.const 0) (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
-               (select (f64.const -1200) (f64.const 56) (local.get $east)))))
+    (select (local.get $eta) (i32.const 0) (call $aim_pin (local.get $east))))
 
   ;; @param east Chosen pin. File only after the actual route has been accepted.
   ;; @returns {i32} Zero on refusal. A rejected route keeps its previous clearance.

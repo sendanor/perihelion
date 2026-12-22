@@ -14,9 +14,7 @@
       (then (local.set $stage (i32.const 3))))
     (local.set $n (i32.load offset=4032 (local.get $p)))
     (local.set $fine (i32.load offset=4036 (local.get $p)))
-    (if (i32.or (i32.gt_u (local.get $n) (i32.const 65535)) (i32.gt_u (local.get $fine) (i32.const 2)))
-      (then (return (i32.const 0))))
-    (if (i32.ne (i32.eqz (local.get $n)) (i32.eqz (local.get $fine))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $citation_valid (local.get $n) (local.get $fine))) (then (return (i32.const 0))))
     (local.set $place (i32.load offset=4040 (local.get $p)))
     (if (local.get $place)
       (then

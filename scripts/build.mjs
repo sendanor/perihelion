@@ -22,7 +22,19 @@ function watt(...args) {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
   });
 }
-const entry = ['sim', 'sky', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'receiver', 'game'].map(body).join('\n');
+const entry = ['sim', 'sky', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'game'].map(body).join('\n');
+// Positioned strings are part of the linear memory ABI. Fail at build time
+// if a copy edit would overwrite the next label, glyph or data segment.
+const blocks = Array.from(entry.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
+  const start = Number(match[1]);
+  const parts = Array.from(match[2].matchAll(/"([^"]*)"/g), part => part[1]);
+  const payload = parts.join('').replace(/\\[a-fA-F0-9]{2}/g, '_');
+  return { start, end: start + Buffer.byteLength(payload) };
+}).sort((a,b) => a.start-b.start);
+for (let i=1; i<blocks.length; i++) {
+  if (blocks[i-1].end > blocks[i].start)
+    throw Error('Overlapping WATT data blocks at ' + blocks[i-1].start + ' and ' + blocks[i].start);
+}
 writeFileSync('build/game.watt', '(module\n' + entry + ')\n');
 watt('build', 'build/game.watt', '-o', 'dist/game.wasm');
 if (process.argv.includes('--test')) {

@@ -126,7 +126,7 @@ function outputs() {
 const bindings = {
   Enter: 1, Space: 1, Escape: 2, KeyP: 2, ArrowUp: 14, KeyW: 3, ArrowDown: 15, KeyS: 4,
   ArrowLeft: 5, KeyA: 5, ArrowRight: 6, KeyD: 6, KeyF: 7, KeyM: 8, KeyC: 9,
-  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17
+  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17, KeyJ: 18
 };
 const held = new Set();
 let tapped = 0;
@@ -215,6 +215,9 @@ async function start() {
     if (raw && raw.length <= 1368) valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
+  }
   bind();
   status.hidden = true;
   requestAnimationFrame(draw);

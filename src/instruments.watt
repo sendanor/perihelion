@@ -66,6 +66,15 @@
     (call $box (local.get $left) (i32.add (local.get $y) (i32.const 13)) (i32.const 7) (i32.const 1) (local.get $c)))
 
   ;; Project the port and the independent velocity marker into the cockpit.
+  (func $targetLabel (param $u i32) (param $v i32) (param $ptr i32) (param $color i32)
+    (local $half i32) (local $n i32)
+    (loop $measure
+      (local.set $n (i32.add (local.get $n) (i32.const 1)))
+      (br_if $measure (i32.load8_u (i32.add (local.get $ptr) (local.get $n)))))
+    (local.set $half (i32.mul (local.get $n) (i32.const 3)))
+    (call $panel (i32.sub (local.get $u) (i32.const 45)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 90) (i32.const 14))
+    (call $text (i32.sub (local.get $u) (local.get $half)) (i32.sub (local.get $v) (i32.const 30)) (local.get $ptr) (local.get $color)))
+
   (func $guidance
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
     (local $u i32) (local $v i32) (local $behind i32) (local $color i32)
@@ -86,9 +95,7 @@
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $behind)))
     (call $bracket (i32.sub (local.get $u) (i32.const 21)) (local.get $v) (i32.const -1) (local.get $color))
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
-    (call $panel (i32.sub (local.get $u) (i32.const 35)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 70) (i32.const 14))
-    (call $text (i32.sub (local.get $u) (i32.const 25)) (i32.sub (local.get $v) (i32.const 30))
-      (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))
+    (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))
     ;; White boresight, green flight path marker.
     (call $box (i32.const 310) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))
     (call $box (i32.const 325) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))

@@ -26,7 +26,7 @@
   (data (i32.const 17842) "ECHOES OF THE RING\00")
   (data (i32.const 17861) "KESTREL MILL FELL SILENT LAST SHIFT.\00")
   (data (i32.const 17898) "THEY NEED FIVE CATALYST CELLS TO RESTART.\00")
-  (data (i32.const 17940) "CARGO   5 CELLS     DISTANCE   5600 M\00")
+  (data (i32.const 17940) "5 CELLS   /   5600 M   /   +12 CR\00")
   (data (i32.const 17978) "ACCEPT DELIVERY    ENTER\00")
   (data (i32.const 18003) "FIVE CATALYST CELLS SECURED.\00")
   (data (i32.const 18032) "FOLLOW THE RINGS TO KESTREL MILL.\00")
@@ -97,6 +97,7 @@
     (call $number (i32.add (local.get $x) (i32.const 108)) (i32.const 311) (i32.div_u (local.get $amount) (i32.const 100)) (global.get $white)))
 
   (data (i32.const 19600) "SECURED\00")
+  (data (i32.const 19620) "READY\00")
   (func $hud
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 39) (global.get $ink))
     (call $box (i32.const 0) (i32.const 39) (i32.const 640) (i32.const 1) (global.get $edge))
@@ -107,8 +108,8 @@
     (call $text (i32.const 194) (i32.const 9) (i32.const 17620) (; REL M/S ;) (global.get $ice))
     (call $number (i32.const 194) (i32.const 23) (i32.trunc_sat_f64_u (call $speed)) (global.get $white))
     (call $text (i32.const 262) (i32.const 9) (i32.const 17628) (; BRAKE MARGIN ;) (global.get $ice))
-    (if (i32.eqz (call $flying))
-      (then (call $text (i32.const 262) (i32.const 23) (i32.const 19600) (global.get $mint)))
+    (if (i32.or (i32.eqz (call $flying)) (call $dock_ready))
+      (then (call $text (i32.const 262) (i32.const 23) (select (i32.const 19620) (i32.const 19600) (call $flying)) (global.get $mint)))
       (else (if (f64.lt (call $margin) (f64.const 0))
       (then (call $text (i32.const 262) (i32.const 23) (i32.const 17641) (; - ;) (global.get $orange))
         (call $number (i32.const 269) (i32.const 23) (i32.trunc_sat_f64_u (f64.neg (call $margin))) (global.get $orange)))
@@ -116,7 +117,7 @@
     (call $text (i32.const 362) (i32.const 9) (i32.const 17643) (; HDG ;) (global.get $ice))
     (call $number (i32.const 362) (i32.const 23) (i32.load (global.get $sim_angle)) (global.get $white))
     (call $text (i32.const 410) (i32.const 9) (i32.const 17647) (; CARGO ;) (global.get $ice))
-    (call $number (i32.const 410) (i32.const 23) (i32.load (global.get $sim_cargo)) (global.get $white))
+    (call $number (i32.const 410) (i32.const 23) (i32.add (i32.load (global.get $sim_cargo)) (i32.load (global.get $voy_flight))) (global.get $white))
     (call $button (i32.const 461) (i32.const 8) (i32.const 69) (i32.const 17653) (; MAP TAB ;) (i32.const 20) (i32.const 0))
     (call $button (i32.const 536) (i32.const 8) (i32.const 92) (i32.const 17661) (; PAUSE ESC ;) (i32.const 14) (i32.const 0))
     (call $box (i32.const 0) (i32.const 301) (i32.const 640) (i32.const 59) (global.get $ink))
@@ -127,7 +128,7 @@
     (call $text (i32.const 452) (i32.const 311) (i32.const 17687) (; KESTREL ;) (global.get $ice))
     (call $text (i32.const 510) (i32.const 311) (select (i32.const 17695) (; MILL RUNNING ;) (i32.const 17708) (; MILL STOPPED ;) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)))
       (select (global.get $mint) (global.get $gold) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))))
-    (if (i32.and (i32.eqz (i32.load (global.get $voy_sector))) (i32.and (i32.gt_u (i32.load (global.get $sim_pulse)) (i32.const 0)) (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 2))))
+    (if (i32.and (i32.and (i32.eqz (i32.load (global.get $voy_sector))) (i32.eqz (i32.load (global.get $voy_proof)))) (i32.and (i32.gt_u (i32.load (global.get $sim_pulse)) (i32.const 0)) (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 2))))
       (then (call $button (i32.const 468) (i32.const 51) (i32.const 160) (select (select (i32.const 17721) (; SIGNAL / E ;) (i32.const 17732) (; REPEATING PULSE / E ;) (global.get $deferred))
         (i32.const 17752) (; OBSERVATION LOG / E ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1))) (i32.const 21) (i32.and (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1)) (i32.eqz (global.get $deferred)))))))
 
@@ -141,7 +142,7 @@
       (then
         (call $text (i32.const 42) (i32.const 157) (i32.const 17861) (; KESTREL MILL FELL SILENT LAST SHIFT. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 172) (i32.const 17898) (; THEY NEED FIVE CATALYST CELLS TO RESTART. ;) (global.get $white))
-        (call $text (i32.const 42) (i32.const 193) (i32.const 17940) (; CARGO   5 CELLS     DISTANCE   5600 M ;) (global.get $gold))
+        (call $text (i32.const 42) (i32.const 193) (i32.const 17940) (; CARGO   5 CELLS   /   5600 M   /   +12 CR ;) (global.get $gold))
         (call $button (i32.const 42) (i32.const 220) (i32.const 294) (i32.const 17978) (; ACCEPT DELIVERY    ENTER ;) (i32.const 15) (i32.const 1))))
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 1))
       (then
@@ -165,7 +166,7 @@
     (call $button (i32.const 13) (i32.const 328) (i32.const 155) (i32.const 18482) (; FLIGHT GUIDE ;) (i32.const 3) (i32.const 0))
     (call $button (i32.const 175) (i32.const 328) (i32.const 155) (i32.const 18495) (; EXPORT SAVE ;) (i32.const 8) (i32.const 0))
     (call $button (i32.const 337) (i32.const 328) (i32.const 155) (i32.const 18507) (; MAIN MENU ;) (i32.const 7) (i32.const 0))
-    (call $text (i32.const 523) (i32.const 336) (i32.const 18517) (; SUNWAKE / 01 ;) (global.get $ice)))
+    (call $recordButton))
 
   (func $flightView
     (call $canopy)
@@ -191,7 +192,7 @@
     (call $button (i32.const 350) (i32.const 328) (i32.const 69) (i32.const 18796) (; MATCH M ;) (i32.const 17) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1)))
     (call $button (i32.const 423) (i32.const 328) (i32.const 68) (i32.const 18804) (; COAST C ;) (i32.const 18) (i32.const 0))
     (call $button (i32.const 495) (i32.const 328) (i32.const 54) (select (i32.const 18812) (; X2 T ;) (i32.const 18817) (; X1 T ;) (i32.eq (global.get $warp) (i32.const 2))) (i32.const 19) (i32.eq (global.get $warp) (i32.const 2)))
-    (call $button (i32.const 553) (i32.const 328) (i32.const 76) (i32.const 18822) (; DOCK ;) (i32.const 15) (f64.le (call $range) (f64.const 12))))
+    (call $button (i32.const 553) (i32.const 328) (i32.const 76) (i32.const 18822) (; DOCK ;) (i32.const 15) (call $dock_ready)))
 
   (func $cockpit
     (if (call $flying)

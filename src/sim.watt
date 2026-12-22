@@ -122,15 +122,19 @@
   (func $sim_aligned (param $delta i32) (param $extra i32) (result i32)
     (i32.le_u (i32.add (i32.sub (i32.shl (local.get $delta) (i32.const 10)) (i32.load (local.get $extra))) (i32.const 10240)) (i32.const 20480)))
 
-  ;; A dock captures only slow, aligned craft. Replenish from finite reserves.
+  ;; Instruments, manual and automatic capture share the same envelope.
+  (func $dock_ready (export "dock_ready") (result i32)
+    (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 0))))
+    (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
+      (then (return (i32.const 0))))
+    i32.const 1)
+
   (func $sim_dock
     (local $need i32)
-    (if (f64.gt (call $range) (f64.const 12)) (then (return)))
-    (if (f64.gt (call $speed) (f64.const 2)) (then (return)))
-    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return)))
-    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return)))
-    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
-      (then (return)))
+    (if (i32.eqz (call $dock_ready)) (then return))
     (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))

@@ -527,13 +527,16 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Development build d5983839bb877622
+## Development build 7e5300b5994925dc
 
 The [life support rules](../src/lifesupport.watt) through `39588bb` apply to
 the active ship in the 60 Hz flight corridor. This local build is packaged
 against 05645fe9e7124300. Its 381,096-byte game has SHA-256
 `cba0b320e62e9753d5c4c91da4825f872d36253d89f1b960753ace11aaa0db61`.
-The active assets and worker total 1,243,176 gzip bytes.
+The active assets and worker total 1,243,185 gzip bytes. The touch
+client in `26ee7d8` shows both actions on combined power and pressure
+loss. Chrome at 320 × 568 showed the three-digit countdown alongside
+Coast + Mayday, then the repair prompt alone as the blower restarted.
 
 **Endurance.** [The ship tests](../tests/life.mjs) fly for an hour with
 an empty tank and an intact cabin. A 20 m/s backstop strike breaches the
@@ -585,6 +588,35 @@ back and rotation from portrait to landscape, the HUD still reported
 three crew. Guidance reached Haven with no permit and waited for the
 pilot's radio request. [The arrival view](crew-arrival.png) shows zero
 range and speed, a working air loop and the request prompt.
+
+**Compiler checks.** WATT 6604aca and WATTLE produced identical binaries
+for all five parts and the linked game. The five WATTLE suites passed
+114, 75, 108, 30 and 47 tests, respectively. All 20 independent coverage
+gates rejected an inserted unexecuted statement in WATTLE. The diagnostic
+builds reached 5,109/5,109 across 39 files and 16,549/16,549 across 131
+files with 78 programs. These measure selected statement lines, not every
+decision, rendering configuration or playthrough.
+
+A clean archive of `39588bb` completed all 94 commands of `npm test`
+in two runs. The process received SIGTERM during coverage thresholds.
+The retry started at that command and ran the remaining sequence in
+the same archive. The packaged predecessor comparison matched the
+retained `d5983839bb877622` files. The later touch copy, tests and
+documentation leave that Wasm unchanged. A fresh build of the final
+touch client passed the asset, package and offline upgrade checks. The
+full diagnostic report was byte-identical after the test reader and
+Icefall documentation changes.
+
+The [offline desktop pursuit](../tests/contact-desktop.mjs) held
+75 m/s and 8,264 fuel after the cold return. In one Chrome 159 run,
+240 frame intervals had a median of 16.7 ms and p95 of 16.8 ms.
+This is a desktop sample, not a low-end phone benchmark.
+
+The Icefall documentation pass brought 66 of 144 modules to clean
+strict source checks. The remaining baseline has 588 missing function
+descriptions and 99 missing adjacent tests. The refreshed build produced
+the same linked game and all 17 packaged files. The shared HD run reader
+passed the cabin, berth and collision checks.
 
 **Local upgrade.** The 17-file package retained the active dependencies
 of 05645fe9e7124300. Chrome 159 checked that both open predecessor tabs

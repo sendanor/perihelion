@@ -31,7 +31,7 @@ let you plan a second landing from the orbit you actually reached.
 In the [home traffic build](docs/verification.md#development-build-c60adf7f98c265a1),
 you can [track and follow passing ships](#ship-contacts). Traffic keeps
 moving even when Ambient Motion is off. In the
-[cabin build](docs/verification.md#development-build-d5983839bb877622),
+[cabin build](docs/verification.md#development-build-7e5300b5994925dc),
 a pressure breach or loss of electrical power puts the crew on bottled air.
 
 ## Free flight

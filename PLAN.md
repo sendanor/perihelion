@@ -12,7 +12,7 @@ It adds [Mayday](README.md#mayday), cockpit-relative steering, clearer phone
 controls and separate defense receipts. The public release above remains
 the reference until deployment and both live checks succeed.
 
-**[Current local build](docs/verification.md#development-build-d5983839bb877622)**
+**[Current local build](docs/verification.md#development-build-7e5300b5994925dc)**
 adds crew-rated [life support](README.md#life-support), pressure loss,
 emergency air and rescue decisions in the home corridor.
 The [phone update](docs/verification.md#development-build-05645fe9e7124300)

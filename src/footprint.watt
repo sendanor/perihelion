@@ -69,6 +69,21 @@
     (i32.or (i32.eq (local.get $other) (i32.const 2))
       (i32.and (i32.eq (local.get $kind) (i32.const 2)) (i32.eq (local.get $other) (i32.const 1)))))
 
+  ;; Share the same corner span and tolerance with the construction HUD.
+  ;; Heights are integral decimetres. Measure relief, not average grade.
+  (func $foot_relief (param $tile i32) (result f64)
+    (local $a f64) (local $b f64) (local $c f64) (local $d f64)
+    (local.set $a (call $foot_vertex (local.get $tile) (i32.const 0)))
+    (local.set $b (call $foot_vertex (local.get $tile) (i32.const 1)))
+    (local.set $c (call $foot_vertex (local.get $tile) (i32.const 9)))
+    (local.set $d (call $foot_vertex (local.get $tile) (i32.const 10)))
+    (f64.sub
+      (f64.max (f64.max (local.get $a) (local.get $b)) (f64.max (local.get $c) (local.get $d)))
+      (f64.min (f64.min (local.get $a) (local.get $b)) (f64.min (local.get $c) (local.get $d)))))
+
+  (func $foot_limit (param $kind i32) (result f64)
+    (select (f64.const 4) (f64.const 16) (i32.eq (local.get $kind) (i32.const 1))))
+
   ;; Read-only preview. 0 valid, 1 bad input, 2 occupied, 3 excluded,
   ;; 4 too steep, 5 duplicate pad, 6 disconnected.
   (func $foot_check (export "foot_check") (param $tile i32) (param $kind i32) (result i32)
@@ -76,22 +91,13 @@
     (test (args 5 2) (expect 6))
     (test (args 64 1) (expect 1))
     (local $p i32) (local $x i32) (local $y i32) (local $i i32)
-    (local $a f64) (local $b f64) (local $c f64) (local $d f64)
     (if (i32.or (i32.ge_u (local.get $tile) (i32.const 64))
         (i32.ge_u (i32.sub (local.get $kind) (i32.const 1)) (i32.const 5)))
       (then (return (i32.const 1))))
     (local.set $p (i32.add (global.get $foot_base) (local.get $tile)))
     (if (i32.load8_u (local.get $p)) (then (return (i32.const 2))))
     (if (i32.load8_u offset=64 (local.get $p)) (then (return (i32.const 3))))
-    (local.set $a (call $foot_vertex (local.get $tile) (i32.const 0)))
-    (local.set $b (call $foot_vertex (local.get $tile) (i32.const 1)))
-    (local.set $c (call $foot_vertex (local.get $tile) (i32.const 9)))
-    (local.set $d (call $foot_vertex (local.get $tile) (i32.const 10)))
-    ;; Allow up to 0.4 m of relief under a pad, 1.6 m elsewhere.
-    (if (f64.gt (f64.sub
-        (f64.max (f64.max (local.get $a) (local.get $b)) (f64.max (local.get $c) (local.get $d)))
-        (f64.min (f64.min (local.get $a) (local.get $b)) (f64.min (local.get $c) (local.get $d))))
-        (select (f64.const 4) (f64.const 16) (i32.eq (local.get $kind) (i32.const 1))))
+    (if (f64.gt (call $foot_relief (local.get $tile)) (call $foot_limit (local.get $kind)))
       (then (return (i32.const 4))))
     (if (i32.eq (local.get $kind) (i32.const 1))
       (then

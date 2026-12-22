@@ -714,8 +714,16 @@ remaining inline findings visible for review. Adding the isolated traffic
 module brought the count to 111 modules, 21 clean, with no new findings.
 Documenting seven record functions at eec90f0 left 22 clean modules,
 676 documentation findings and 100 inline test findings. At bb76800,
-the three Base Ops modules were also clean. The current count is 25
-clean modules, 658 documentation findings and 100 inline test findings.
+the three Base Ops modules were also clean. That left 25 clean modules,
+658 documentation findings and 100 inline test findings. The corridor
+radio and surface district modules added no findings. Documenting
+the lander removed 15 more. Of 115 modules, 30 are clean. The remaining
+counts are 643 missing contracts and 100 missing inline tests.
+
+After sharing the [test transport](../tests/game-io.mjs), all 19 course
+and landing saves and the individual hit bitmaps from course, berth,
+braking, landing and orbits matched byte for byte. A second instance
+rejected a short and a corrupted import without changing either flight.
 
 ## Sites v28
 
@@ -909,7 +917,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | Source | Why it remains | Recheck when |
 | --- | --- | --- |
 | echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
-| lander.watt 158–159 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
+| lander.watt $land_launch reset and warning | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
 | relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
 
 | File | Hit / eligible | Successful and rejected cases |

@@ -8,14 +8,21 @@
   ;; 7 rover, 8 route map, 9 facility operations.
   (global $land_stage i32 (i32.const 7102424))
   (global $land_clock i32 (i32.const 7102428))
+  ;; @returns {i32} Saved excursion stage, zero when the lander is stowed.
   (func $landing (result i32) (i32.load (global.get $land_stage)))
+  ;; @returns {i32} One if the selected beacon is Cape. A manual touchdown may be elsewhere.
   (func $cape (result i32) (f64.eq (f64.load (global.get $target)) (f64.const 1500)))
+  ;; Select the construction record for the flight target without moving the ship.
   (func $land_focus
     (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (call $cape))))
+  ;; @returns {f64} Straight-line distance from ship to selected beacon in metres.
   (func $land_range (result f64)
     (f64.sqrt (f64.add (call $sq (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target))))
       (f64.add (call $sq (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target))))
         (call $sq (f64.sub (f64.load offset=16 (global.get $position)) (f64.load offset=16 (global.get $target))))))))
+  ;; @param east Zero selects Coast, one selects Cape.
+  ;; @returns {i32} One on guidance engagement. A failed trial preserves the current route.
+  ;; The trial checks the physical path independently of radio permission.
   (func $land_aim (param $east i32) (result i32)
     (if (i32.eqz (call $land_permit (local.get $east))) (then (return (i32.const 0))))
     (global.set $warning (i32.const 0))
@@ -50,6 +57,9 @@
       (br_if $vertices (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 81))))
     (i32.const 1))
 
+  ;; @param p First byte of a reserved range in a candidate save.
+  ;; @param end Exclusive byte limit.
+  ;; @returns {i32} One for an empty or all-zero range, including unaligned tails.
   (func $land_zero (param $p i32) (param $end i32) (result i32)
     ;; Reserved tails can end partway through a word. Read exactly [p,end).
     (block $done (loop $bytes
@@ -58,6 +68,9 @@
       (local.set $p (i32.add (local.get $p) (i32.const 1))) (br $bytes)))
     (i32.const 1))
 
+  ;; @param p Start of the candidate excursion at offset 2304 of the v6 extension.
+  ;; @returns {i32} Zero on inconsistent flight, rover, construction or reserved bytes.
+  ;; Read the candidate before importing it. An unused record must be entirely zero.
   (func $land_valid (param $p i32) (result i32)
     (local $stage i32) (local $i i32) (local $radius f64) (local $east i32) (local $c i32)
     (local $v i32) (local $s i32)
@@ -132,6 +145,8 @@
           (f64.le (call $length (i32.add (local.get $p) (i32.const 24))) (f64.const 2)))))))
     (i32.and (i32.eqz (local.get $c)) (f64.ge (local.get $radius) (f64.const 10000))))
 
+  ;; @param s New excursion stage. Drop stale controls and request a save.
+  ;; Stage 4 records the orbital pass. Stage 3 also resumes after surface activities.
   (func $land_stage_set (param $s i32)
     (if (i32.eq (call $landing) (i32.const 2))
       (then (i32.store (global.get $launch_mode) (i32.const 0))))
@@ -142,6 +157,8 @@
     (global.set $count (i32.const 0))
     (global.set $io (i32.const 1)))
 
+  ;; @param id Approach action, 931 Coast, 932 Cape or 933 manual at the chosen pin.
+  ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
   (func $land_launch (param $id i32)
     (if (i32.eqz (i32.load (global.get $selection))) (then (call $select_world (i32.const 1))))
     (i32.store (i32.const 7104092) (i32.const 1))
@@ -161,6 +178,9 @@
     (call $land_stage_set (i32.const 1))
     (call $go (i32.const 49)))
 
+  ;; @param id Command selected in the briefing, flight or surface interface.
+  ;; Route it according to the active scene and stage. Leaving orbit or recovery
+  ;; clears the flight bytes while preserving both construction records.
   (func $land_act (param $id i32)
     (local $s i32)
     (local.set $s (call $landing))
@@ -236,11 +256,18 @@
         (call $go (i32.const 17))))
     (global.set $io (i32.const 1)))
 
+  ;; @param keys Held controls for one simulation step.
+  ;; @param plus Positive thrust mask for this axis.
+  ;; @param minus Negative thrust mask for this axis.
+  ;; @returns {f64} Command in m/s², ±8 for a single direction or zero when balanced.
   (func $land_input (param $keys i32) (param $plus i32) (param $minus i32) (result f64)
     (f64.mul (f64.const 8) (f64.convert_i32_s (i32.sub
       (i32.ne (i32.and (local.get $keys) (local.get $plus)) (i32.const 0))
       (i32.ne (i32.and (local.get $keys) (local.get $minus)) (i32.const 0))))))
 
+  ;; @param keys Held pilot controls for a 60 Hz simulation tick.
+  ;; Advance the active excursion. A soft contact is provisional until the
+  ;; obstacle, water and rescue checks have settled the final stage.
   (func $land_update (param $keys i32)
     (local $stage i32) (local $result i32) (local $t i32)
     (local.set $stage (call $landing))
@@ -343,6 +370,7 @@
   (data (i32.const 7158600) "GUIDED APPROACH   /   56 S   /   PEAK HEAT 79\00")
   (data (i32.const 7158700) "GUIDED APPROACH   /   69 S   /   PEAK HEAT 120\00")
 
+  ;; Draw the polar map and register available routes without committing the preview pin.
   (func $land_brief
     (local $east i32)
     (local.set $east (global.get $beacon_choice))
@@ -381,11 +409,15 @@
     (call $button (i32.const 334) (i32.const 321) (i32.const 142) (select (i32.const 7158500) (i32.const 7158400) (local.get $east)) (i32.const 933) (i32.const 0))
     (call $button (i32.const 484) (i32.const 321) (i32.const 140) (i32.const 7124900) (i32.const 940) (i32.const 0)))
 
+  ;; @param x Left edge in logical canvas pixels.
+  ;; @param label Address of the gauge caption.
+  ;; @param v Reading in the caption units, rounded for unsigned display only.
   (func $land_gauge (param $x i32) (param $label i32) (param $v f64)
     (call $text (local.get $x) (i32.const 10) (local.get $label) (global.get $ice))
     (call $number (local.get $x) (i32.const 28)
       (i32.trunc_sat_f64_u (f64.add (local.get $v) (f64.const 0.5))) (global.get $white)))
 
+  ;; Draw the lander, its current instruments and the controls for this stage.
   (func $land_draw
     (local $s i32) (local $label i32)
     (local.set $s (call $landing))

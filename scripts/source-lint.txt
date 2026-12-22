@@ -63,7 +63,6 @@ src/instruments.watt MISSING_DOC $guidance $guide_port
 src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq
 src/intercept.watt NO_INLINE_TEST $sortie_axis
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
-src/lander.watt MISSING_DOC $cape $land_act $land_aim $land_brief $land_draw $land_focus $land_gauge $land_input $land_launch $land_range $land_stage_set $land_update $land_valid $land_zero $landing
 src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_color $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_render $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
 src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_draw $legacy_note $legacy_valid $tram_cells
 src/legacy.watt NO_INLINE_TEST $beacon_on $tram_cells

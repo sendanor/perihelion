@@ -62,6 +62,8 @@ for (let i=0; i<80; i++) {
 assert.equal(error,0)
 assert.deepEqual(rates(),[0,0,0])
 
+// TODO: Project the new forward vector onto the previous right and down axes after a roll.
+// Check keys, pointer and touch at quarter turns, intermediate banks and steep pitches.
 // A grab on the canopy starts neutral. Moving a half stick produces
 // quarter speed. Pulling past the display edge saturates at full speed.
 launch()

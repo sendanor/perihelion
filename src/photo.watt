@@ -73,6 +73,8 @@
     (call $go (i32.const 47))
     (call $photo_reset))
   (func $pan (param $x i32) (param $y i32)
+    ;; TODO: Pan in the rolled camera's axes. Preserve the opposite drag and key conventions
+    ;; and leave the ship's attitude, velocity and save unchanged.
     (global.set $photo_dirty (i32.const 1))
     (global.set $photo_yaw (i32.rem_s (i32.add (global.get $photo_yaw) (local.get $x)) (i32.const 368640)))
     (global.set $photo_pitch (call $clamp (i32.add (global.get $photo_pitch) (local.get $y)) (i32.const -92160) (i32.const 92160))))

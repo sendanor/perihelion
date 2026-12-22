@@ -392,6 +392,8 @@
       (then (local.set $rounded (i32.rem_u (i32.add (local.get $rounded) (i32.const 360)) (i32.const 360)))))
     (i32.store (local.get $angle) (local.get $rounded)))
 
+  ;; TODO: Turn about the ship's current axes so manual Up and Right follow the cockpit
+  ;; through a full roll and near vertical flight. Keep autopilot alignment in the port frame.
   ;; @param keys Manual yaw, pitch and roll bits for this 60 Hz tick.
   ;; @param pilot When set, turn toward the selected docking axis and level both other axes.
   (func $sim_steer (param $keys i32) (param $pilot i32)

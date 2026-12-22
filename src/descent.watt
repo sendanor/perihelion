@@ -8,6 +8,8 @@
   (memory (export "memory") 109 109)
   ;; 120 bytes, sufficient to resume a tick. Four XYZ vectors in metres,
   ;; m/s, metres, m/s². Then delta-v reserve, thermal load, pilot and contact.
+  ;; TODO: Define the flight record once. Use sizeof for clearing and copying
+  ;; it and test offsetof against the saved layout before changing any fields.
   (global $position i32 (i32.const 7102304))
   (global $velocity i32 (i32.const 7102328))
   (global $target i32 (i32.const 7102352))

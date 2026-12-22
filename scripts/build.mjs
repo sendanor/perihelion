@@ -82,6 +82,8 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   `, 'build/ledger.wasm');
 }
 if (process.argv.includes('--test')) {
+  // TODO: Also replay each entry's suite against dist/game.wasm with
+  // watt test --emit-wasm and --target to exercise the final link.
   for (const file of ['src/flight.watt', 'src/controller.watt', ...entries]) {
     watt('test', file);
     watt('lint', file, '--strict');

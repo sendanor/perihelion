@@ -46,6 +46,8 @@ function inspect(bytes) {
 }
 
 // The self-hosted compiler may append one i32 scratch local.
+// TODO: Pass function ownership from compact() to link(). A real function
+// containing only unreachable has the same bytes as a missing body.
 const placeholders = [Buffer.from([0,0,11]), Buffer.from([1,1,127,0,11])]
 export function link(buffers) {
   const parts=buffers.map(inspect)

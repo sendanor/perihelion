@@ -6,7 +6,7 @@ import {continueSave,snapshot,textRuns} from './game-io.mjs'
 const builds=[process.env.COMPARE_WASM,process.env.GAME_WASM||'build/game.wasm'].map(file=>
   new WebAssembly.Module(readFileSync(file)))
 const image=g=>Buffer.from(g.memory.buffer,65536,640*360*4)
-const depth=g=>Buffer.from(g.memory.buffer,2097152+40*2560,236*2560)
+const depth=g=>Buffer.from(g.memory.buffer,2097152+32*2560,286*2560)
 function grain(rgb){
   let x=0,y=0,n=0
   for(let row=210;row<=283;row++)for(let col=45;col<=239;col++)for(let c=0;c<3;c++){

@@ -67,6 +67,8 @@
     (local.set $p (i32.mul (local.get $y) (i32.const 2560)))
     (local.set $stop (i32.add (local.get $p) (i32.mul (i32.trunc_f32_s (local.get $b)) (i32.const 4))))
     (local.set $p (i32.add (local.get $p) (i32.mul (i32.trunc_f32_s (local.get $a)) (i32.const 4))))
+    (if (global.get $inlay)
+      (then (call $inlay_span (local.get $p) (local.get $stop) (local.get $w) (local.get $dw)) return))
     (loop $pixel
       (if (f32.gt (local.get $w) (f32.load offset=2097152 (local.get $p)))
         (then

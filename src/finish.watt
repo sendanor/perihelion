@@ -1,0 +1,113 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Use projected face coordinates for inlaid paint. A second pass can
+  ;; colour an existing surface but never create geometry or write depth.
+  (global $inlay (mut i32) (i32.const 0))
+
+  ;; @param p First RGBA byte relative to the frame, aligned to a pixel.
+  ;; @param end Exclusive stop on the same scanline.
+  ;; @param w Reciprocal camera depth at p.
+  ;; @param dw Change in reciprocal depth per pixel.
+  ;; Allow 0.02% for the independent scan conversion of coplanar faces.
+  (func $inlay_span (param $p i32) (param $end i32) (param $w f32) (param $dw f32)
+    (loop $pixel
+      (if (f32.le (f32.abs (f32.sub (local.get $w) (f32.load offset=2097152 (local.get $p))))
+            (f32.mul (local.get $w) (f32.const 0.0002)))
+        (then (i32.store offset=65536 (local.get $p) (global.get $model_paint))))
+      (local.set $w (f32.add (local.get $w) (local.get $dw)))
+      (br_if $pixel (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 4))) (local.get $end)))))
+
+  ;; Project a mark onto the tapered cargo side. Both dimensions are in
+  ;; metres. At the sill X is 3.45 m and at the roof X is 2.33 m.
+  (func $hatch_point (param $id i32) (param $across f32) (param $height f32)
+    (call $model_vertex (local.get $id)
+      (f32.sub (f32.const 3.45) (f32.mul (f32.const 0.75675676)
+        (f32.sub (local.get $height) (f32.const 1.76))))
+      (local.get $across) (f32.neg (local.get $height))))
+
+  ;; Paint a horizontal trapezoid on the cargo face, shifting the top
+  ;; edge by skew metres. Colour is opaque ABGR in the local daylight.
+  (func $hatch_band (param $y f32) (param $h f32) (param $width f32)
+      (param $height f32) (param $skew f32) (param $paint i32)
+    (call $hatch_point (i32.const 0) (local.get $y) (local.get $h))
+    (call $hatch_point (i32.const 1) (f32.add (local.get $y) (local.get $width)) (local.get $h))
+    (local.set $h (f32.add (local.get $h) (local.get $height)))
+    (local.set $y (f32.add (local.get $y) (local.get $skew)))
+    (call $hatch_point (i32.const 2) (f32.add (local.get $y) (local.get $width)) (local.get $h))
+    (call $hatch_point (i32.const 3) (local.get $y) (local.get $h))
+    (call $model_quad (i32.const 0x0123) (local.get $paint)))
+
+  ;; Draw one jamb, its lock indicator and a bank of recessed vents.
+  (func $hatch_jamb (param $y f32)
+    (local $i i32) (local $v f32)
+    (call $hatch_band (local.get $y) (f32.const 1.76) (f32.const 0.22) (f32.const 1.45) (f32.const 0) (i32.const 0xff413125))
+    (call $hatch_band (local.get $y) (f32.const 1.76) (f32.const 0.035) (f32.const 1.45) (f32.const 0) (i32.const 0xff8e867a))
+    (local.set $y (f32.add (local.get $y) (f32.const 0.06)))
+    (loop $slots
+      (local.set $v (f32.add (f32.const 1.88) (f32.mul (f32.convert_i32_u (local.get $i)) (f32.const 0.092))))
+      (call $hatch_band (local.get $y) (local.get $v) (f32.const 0.11) (f32.const 0.035) (f32.const 0) (i32.const 0xff927961))
+      (br_if $slots (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 7))))
+    (call $hatch_band (local.get $y) (f32.const 2.73) (f32.const 0.11) (f32.const 0.28) (f32.const 0) (i32.const 0xffffe666)))
+
+  ;; Resolve paint only within 42 m of the face. The flight model, its
+  ;; occlusion and the driveable area remain independent of trim detail.
+  (func $hatch_draw
+    (local $i i32)
+    (if (f32.gt (f32.max (f32.abs (global.get $model_x)) (f32.abs (global.get $model_y))) (f32.const 42)) (then return))
+    (global.set $inlay (i32.const 1))
+    (call $hatch_band (f32.const -2.53) (f32.const 1.76) (f32.const 5.06) (f32.const 0.18) (f32.const 0) (i32.const 0xff635448))
+    (call $hatch_band (f32.const -2.48) (f32.const 1.94) (f32.const 4.96) (f32.const 0.05) (f32.const 0) (i32.const 0xfffff2cf))
+    (call $hatch_band (f32.const -2.46) (f32.const 2.57) (f32.const 4.92) (f32.const 0.13) (f32.const 0) (i32.const 0xff3561ac))
+    (call $hatch_band (f32.const -2.44) (f32.const 2.74) (f32.const 4.88) (f32.const 0.025) (f32.const 0) (i32.const 0xff67554a))
+    (call $hatch_band (f32.const -0.81) (f32.const 1.76) (f32.const 1.62) (f32.const 1.39) (f32.const 0) (i32.const 0xff251d15))
+    (call $hatch_band (f32.const -0.71) (f32.const 1.79) (f32.const 1.42) (f32.const 1.24) (f32.const 0) (i32.const 0xff807463))
+    (call $hatch_band (f32.const -0.68) (f32.const 1.82) (f32.const 1.36) (f32.const 1.17) (f32.const 0) (i32.const 0xff51473f))
+    (call $hatch_band (f32.const -0.62) (f32.const 1.86) (f32.const 1.24) (f32.const 0.75) (f32.const 0) (i32.const 0xff615649))
+    (call $hatch_band (f32.const -0.014) (f32.const 1.82) (f32.const 0.028) (f32.const 1.17) (f32.const 0) (i32.const 0xff211812))
+    (call $hatch_band (f32.const -0.52) (f32.const 2.69) (f32.const 1.04) (f32.const 0.22) (f32.const 0) (i32.const 0xff251a11))
+    (call $hatch_band (f32.const -0.4) (f32.const 2.77) (f32.const 0.8) (f32.const 0.045) (f32.const 0) (i32.const 0xffffed8c))
+    (call $hatch_band (f32.const -0.14) (f32.const 2.16) (f32.const 0.28) (f32.const 0.17) (f32.const 0) (i32.const 0xff302018))
+    (call $hatch_band (f32.const -0.09) (f32.const 2.20) (f32.const 0.18) (f32.const 0.075) (f32.const 0) (i32.const 0xff47a8fc))
+    (loop $mark
+      (call $hatch_band (f32.add (f32.const -0.6) (f32.mul (f32.convert_i32_u (local.get $i)) (f32.const 0.166)))
+        (f32.const 1.86) (f32.const 0.075) (f32.const 0.09) (f32.const 0.063) (i32.const 0xff5eb5ff))
+      (br_if $mark (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 7))))
+    (call $hatch_jamb (f32.const -1.02))
+    (call $hatch_jamb (f32.const 0.80))
+    (global.set $inlay (i32.const 0)))
+
+  ;; The four prisms taper from 0.8 m to 0.18 m along Y. Their west
+  ;; faces meet the survey approach. Reflect the sky on a narrow edge
+  ;; and layer two interior fracture planes above the dark root.
+  ;; @param x West foot X in local metres.
+  ;; @param y South end of the foot in local metres.
+  ;; @param u West tip X in local metres.
+  ;; @param v South end of the tip in local metres.
+  ;; @param h Signed tip altitude, negative above the ground.
+  (func $gem_planes (param $x f32) (param $y f32) (param $u f32) (param $v f32) (param $h f32)
+    (local $a f32) (local $b f32) (local $z f32)
+    (if (f32.gt (f32.max (f32.abs (global.get $model_x)) (f32.abs (global.get $model_y))) (f32.const 45)) (then return))
+    (global.set $inlay (i32.const 1))
+    (call $model_vertex (i32.const 0) (local.get $x) (local.get $y) (f32.const -0.23))
+    (call $model_vertex (i32.const 1) (local.get $x) (f32.add (local.get $y) (f32.const 0.8)) (f32.const -0.23))
+    (call $model_vertex (i32.const 2) (local.get $u) (f32.add (local.get $v) (f32.const 0.18)) (local.get $h))
+    (call $model_vertex (i32.const 3) (local.get $u) (local.get $v) (local.get $h))
+    (call $model_vertex (i32.const 4) (local.get $x) (f32.add (local.get $y) (f32.const 0.51)) (f32.const -0.23))
+    (call $model_vertex (i32.const 5) (local.get $u) (f32.add (local.get $v) (f32.const 0.035)) (local.get $h))
+    (call $model_quad (i32.const 0x0423) (i32.const 0xffeaaa45))
+    (call $model_quad (i32.const 0x0443) (i32.const 0xffb76728))
+    (call $model_quad (i32.const 0x4122) (i32.const 0xfffcd282))
+    (local.set $a (call $planet_mix (local.get $x) (local.get $u) (f32.const 0.39)))
+    (local.set $b (call $planet_mix (local.get $y) (local.get $v) (f32.const 0.39)))
+    (local.set $z (call $planet_mix (f32.const -0.23) (local.get $h) (f32.const 0.39)))
+    (call $model_vertex (i32.const 6) (local.get $a) (f32.add (local.get $b) (f32.const 0.08)) (local.get $z))
+    (call $model_vertex (i32.const 7) (local.get $a) (f32.add (local.get $b) (f32.const 0.55)) (local.get $z))
+    (call $model_quad (i32.const 0x0677) (i32.const 0xff86462a))
+    (call $model_quad (i32.const 0x6722) (i32.const 0xffffe8a4))
+    (call $model_quad (i32.const 0x0653) (i32.const 0xfffee088))
+    (call $model_quad (i32.const 0x6755) (i32.const 0xfff5bc50))
+    (call $model_quad (i32.const 0x6522) (i32.const 0xffffffdf))
+    (global.set $inlay (i32.const 0)))
+)

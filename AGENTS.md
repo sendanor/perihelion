@@ -51,8 +51,8 @@ absolute paths, agent conversations or machine credentials.
 - The creator wants optional radio exchanges between stations and ships.
   Normally request docking and inhabited landing clearance. Keep physical
   readiness independent, allow a deliberate breach and apply its visible
-  consequence once on arrival. Silence or diversion alone is legal.
-  Preserve rescue and peaceful routes. Follow C01–C03 in PLAN.md.
+  consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
+  Preserve rescue and peaceful routes. Follow AT01–AT03 in PLAN.md.
 - Keep every new game action usable without a keyboard. Test thumb reach,
   simultaneous contacts, pointer cancellation, rotation and offline resume.
   Keep WATT authoritative for actions, steering curves and simulation ticks.

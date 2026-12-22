@@ -948,6 +948,11 @@ Choose **Drive rover** after landing. A blue crystal glows beyond the plots.
   **Sample**. Return to the white lander, **Unload**, then **Board**.
 - Press F or choose **Guide** for one leg. **Map (M)** lets you choose
   any accessible point. Tap the map or use arrows, then **Drive here**.
+  If you change the destination while holding the button, tap again to
+  confirm the new point. The route bends around the landing feet and
+  the outcrop. After a wheel stop, turn away, reverse or select **Guide**.
+  Holding **Brake** through arrival cannot pick up a sample, sell it
+  or board the ship. Wait for the new label and press it separately.
 - **Crew run** collects and returns the sample for you. Steer at any
   time to take over. Pause to export a save in the middle of a drive.
 
@@ -955,7 +960,10 @@ The field kit earns 1 credit. Complete the local power unit, store and
 lab before unloading to earn 3 credits instead. Each site pays once.
 See the [layout and tests](docs/surface.md).
 
-![Rover arriving at a coastal crystal](docs/crystal.png)
+![Rover at the crystal outcrop on a landscape phone](docs/rover-shards.png)
+
+The white lander's cargo hatch has a cyan indicator and an amber threshold.
+The speed shown after touchdown is the contact speed. The ship is stationary.
 
 ## On the ground and in the shipyard
 

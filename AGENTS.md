@@ -1824,3 +1824,21 @@ summarizes the G01 connected career checks.
   `node tests/landing-time-browser.mjs --held` after the landing fixtures.
   Inject reload fixtures in the next document so the outgoing page can
   finish its own autosave without overwriting the test input.
+
+### Rover contacts and controls · F01c
+
+- Use the actual rover position for a first leg when the grid centre
+  would cross a physical object. Check every route edge with the wheel
+  sweep. Keep live collision checks active on guided approaches and
+  preserve a way out of earlier saves inside a footprint.
+- A button identifies a command, independent of its text address. Bind
+  Drive Here to the selected cell revision and Brake to its meaning.
+  Changing a point and changing back must retire the original press.
+  A stable map press must work while moving.
+- Run `node tests/landing.mjs --fixtures` followed by
+  `node tests/landing-time-browser.mjs --brake --stop`, then repeat with
+  `--held` and `--fullscreen`. Include real press and release events,
+  cancellation and keyboard input between them. Check for wheel chatter,
+  a stable warning row, preservation of cargo and exactly one payment.
+- Compare all surface depth rows 32 through 317. The cockpit has a
+  shorter depth span. Never infer simulation state from the paint layer.

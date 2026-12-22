@@ -527,6 +527,46 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Rover preview e6c863b708891f37
+
+Game revision `14c17a6` is a local preview. The release against v34 has
+17 files. The active 396,610-byte module has SHA-256
+`d5758241569e36e0cf3f8beb0db0cb92baf1def2d85641d0f4ed8ac470a051a4`.
+Keep the legacy Wasm for open tabs separate from the current module.
+
+- [Landing](../tests/landing.mjs) drives to both stops, holds forward
+  and reverse against the obstacles, then withdraws. The 4.8 m ship
+  and 3 m outcrop radii include wheel clearance. A tangent can pass.
+  A stop does not transfer a core or credit. The two opposite-side map
+  destinations 1455 and 940 are reached after a cold restore on tick 90.
+- When a grid centre is inside the rock, start at the actual parked
+  location. Coast and Cape return with Guide, Crew Run and Drive Here,
+  including restores after 1 and 81 ticks. Only Crew Run unloads without
+  another press. [Older contacts](../tests/rover-legacy.mjs) from
+  `d0e7776` after 58, 61 or 64 drive ticks can escape both obstacles.
+  Supply the older module via `COMPARE_WASM` after generating fixtures.
+- [Phone trials](../tests/landing-time-browser.mjs) use a real touch
+  press across arrival with `--brake --stop` and a changed waypoint with
+  `--held`. Releasing Brake after Sample or Unload replaces it has no
+  effect. A fresh press works. At 568 × 320 a map order goes directly
+  from the stopped crystal to the ship. At 390 × 844 Guide does the
+  same. The credit balance changes only after Unload.
+- [Finish comparison](../tests/finish-profile.mjs) against `507d141`
+  checks rows 32–317 of the depth buffer, campaign and text runs.
+  At 25.88 and 6.33 m the hatch changed 566 and 22,610 pixels.
+  Crystal facets changed 469 and 7,791. User CPU p95 for 120 alternating
+  samples per build in the original paint experiment went from 23.88
+  to 25.13 ms at the ship and 26.17 to 26.36 ms at the outcrop.
+  These measure Node CPU time on the test host, excluding presentation.
+- In the [pole comparison](../tests/surface-profile.mjs), blending
+  mineral detail into the XZ plane brought the south pole's vertical
+  to horizontal neighbour difference ratio from 10.93 to 2.56.
+  The Coast and far-side controls retained their terrain pixels.
+  Polar user CPU p95 went from 24.46 to 26.53 ms over 100 frames.
+  The parked gauge records touchdown speed.
+
+![Hatch at the six-metre guided stop](rover-hatch.png)
+
 ## Home surface preview ec23cfefc8d545fa
 
 [Flight](../tests/waypoint.mjs) and [Chrome](../tests/waypoint-browser.mjs)

@@ -36,6 +36,9 @@
     (call $rig_loaded (local.get $c) (i32.load (global.get $kit))))
   ;; The same inputs must give identical quotes before and after restoring
   ;; a flight. Pass candidate values here before promoting staged memory.
+  ;; @param c Installed parts. Bit 0 hull, pairs 2–3 drive, 4–5 utility and 6–7 weapon.
+  ;; @param keel Refit kit 0 stock, 1 light, 2 racing.
+  ;; @returns {i32} Fitted dry mass in kilograms, excluding cargo.
   (func $rig_loaded (export "rig_loaded") (param $c i32) (param $keel i32) (result i32)
     (test $stock_keel (args 0 0) (expect 1000))
     (test $with_mount (args 64 1) (expect 940))
@@ -46,11 +49,16 @@
             (i32.mul (i32.const 40) (call $rig_part (local.get $c) (i32.const 6))))))))
   (func $rig_thrust (param $c i32) (result f64)
     (call $rig_output (local.get $c) (call $rig_get (i32.const 8)) (i32.load (global.get $derated))))
+  ;; @param c Drive bits 2 and 3 select high thrust or economy. Neither means stock.
+  ;; @param damage Any hull damage reduces thrust by 20 percent.
+  ;; @param late Overdue maintenance reduces thrust by 30 percent before damage.
   ;; @returns {f64} Available newtons, including damage and overdue service.
   (func $rig_output (export "rig_output") (param $c i32) (param $damage i32) (param $late i32) (result f64)
     (test $healthy (args 0 0 0) (expect 6000))
     (test $worn (args 4 1 0) (expect 6080))
     (test $overdue (args 0 0 1) (expect 4200))
+    (test $overdue_damaged_booster (args 4 1 1) (expect 4256))
+    (test $overdue_damaged_economy (args 8 1 1) (expect 3248))
     (f64.mul (select (f64.const 0.8) (f64.const 1) (local.get $damage))
       (f64.mul (select (f64.const 0.7) (f64.const 1) (local.get $late))
         (select (f64.const 7600) (select (f64.const 5800) (f64.const 6000) (i32.and (local.get $c) (i32.const 8))) (i32.and (local.get $c) (i32.const 4))))))

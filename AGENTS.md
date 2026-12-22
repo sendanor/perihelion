@@ -473,3 +473,40 @@ Public Site verified after publishing 293140e. Chrome compared the served
 Wasm byte for byte, launched anonymously, flew offline, restored the year-100
 district and resumed a packet sent at tick 730 in tests/return-browser.mjs.
 
+
+## Far Side · 27948c98cbb81e00
+
+At d76b0c8 npm test, both strict lints and guest embedded tests passed.
+WATTLE and the native CLI produced identical parts after linking to 175,311
+bytes. Chrome 159 checked the public binary, launched anonymously, resumed
+offline and ran tests/far-browser.mjs on the public deployment. The Lume
+observatory p95 was 16.7 ms over 120 callbacks. tests/timing.mjs measured
+1,801 intervals, p95 16.8 ms, jump draw 10.1 ms, peak 7,340,032 Wasm bytes.
+Static files were 1,111,840 gzip bytes.
+
+- 017, 034, 037–038. boundary.mjs checks seed 27, rival lens predictions,
+  two probe routes and the independent shuttle and world clocks. The Lume
+  view is an artistic lens approximation. Project the whole source through
+  the flight camera and omit the local sun on that approach.
+- 022, 036, 065–066. archive.mjs checks the independent pilot song, key
+  loss, a 65 MB refusal, two subsets, local calibration and a powered survey.
+  The incoming history is authored offline. No player timelines are linked.
+- 028–029, 074. garden.mjs compares the two pilots, both repairs, all routes,
+  local light and feed costs and removal of the living mantle.
+- 075–077. signals.mjs checks the day-two seal, the day-three arrival, day
+  four plus one second, day 34, the three limits on one trust and eventual
+  reconciliation. The local hearing clock is independent of flight ticks.
+- veil.mjs exercises all four in a career, including damaged staging data,
+  reload, translation between v5 and v6, a physical flight to Lume and a
+  successful garden delivery. Close approach uses frame copies at 5,636,096
+  and 6,291,456 for 604,160 bytes each. Never place data there. The HD test
+  caught an overlap invisible to a standalone module. Use 112 fixed pages,
+  v6 labels from 7,000,000 and live records at 7,100,000 through 7,104,095.
+  Validate all aligned fields and cross-record dependencies before promotion.
+- Toolchain. Two generated WATT units keep the same ABI and run their own
+  embedded cases including all transitive callees. scripts/link.mjs checks
+  both objects and copies complete compiler-generated bodies. The old and
+  new build of Return Journeys matched byte for byte. Run tests/link.mjs.
+  A WATT project linker with explicit shared memory, symbol ownership and
+  source locations would remove this build step.
+

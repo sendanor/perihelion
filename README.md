@@ -266,3 +266,25 @@ Open **The Veil → Port Calls** for three more jobs.
 
 Existing flight files remain compatible. Run `node tests/charter.mjs --fixture`
 and `node tests/return-browser.mjs` to check a century and an intercept offline.
+## Far Side
+
+At a berth, open **B → The Veil → Far Side**. The first visit upgrades that
+career to save format 6. Keep an export if you want to return to an older
+game build. Version 6 reads all prior flight formats.
+
+- **The Inheritance** gives you a channel to a library that is closing.
+  Choose the ending of a song or a second key. After receipt, return to
+  Far Side and choose **Plot Lume**. Depart Kestrel by ferry to see the
+  accretion disc from the cockpit.
+- **The Seam** compares two explanations for the light from the far shore.
+  Budget a probe, collect the reply, then fly through the middle of a lane.
+  Use your readings with the library to build a dust sensor.
+- **Distant Voices** records a home flight. The crew members hear the same
+  transmission on different schedules. Wait for permission or file privately.
+- **Glass Garden** opens at Pell's far dock after you secure a research berth
+  on the radio. Help return the eggs to the nursery. The dry path and flooded
+  well have different requirements. Check the seal before crossing.
+
+Run `node tests/far-browser.mjs` after preparing the berth fixture. It checks
+an offline library transfer, probe, reload, and departure for Lume.
+

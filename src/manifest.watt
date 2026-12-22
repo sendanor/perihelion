@@ -33,9 +33,17 @@
         (local.set $n (i32.sub (local.get $n) (i32.const 4096)))
         (local.set $p (i32.add (global.get $file) (local.get $n)))
         (local.set $year (i32.load (i32.sub (local.get $p) (i32.const 640))))
+        ;; Compare flight-recorder stamps to this candidate's ship clock.
+        (if (i32.gt_u (i32.load offset=520 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.load offset=524 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.load offset=2568 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
         (if (i32.eqz (call $chart_valid (local.get $p))) (then (return (i32.const 0))))
         (if (i32.eqz (call $survey_valid (i32.add (local.get $p) (i32.const 512)) (local.get $year))) (then (return (i32.const 0))))
         (if (i32.eqz (call $crew_valid (i32.add (local.get $p) (i32.const 1024)) (local.get $year))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $habitat_valid (i32.add (local.get $p) (i32.const 2048)) (local.get $year))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $beacon_valid (i32.add (local.get $p) (i32.const 2560)) (local.get $year))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $relic_valid (i32.add (local.get $p) (i32.const 3072)) (local.get $year))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $bulletin_valid (i32.add (local.get $p) (i32.const 3584)) (local.get $year))) (then (return (i32.const 0))))
         (if (i32.eqz (call $contact_valid (i32.add (local.get $p) (i32.const 1536)) (local.get $year))) (then (return (i32.const 0))))))
     (if (i32.gt_u (local.get $n) (i32.const 1416)) (then (return (i32.const 0))))
     (memory.copy (i32.const 1024) (global.get $file) (local.get $n))
@@ -47,4 +55,3 @@
     (global.set $cached (i32.const 0))
     (i32.const 1))
 )
-

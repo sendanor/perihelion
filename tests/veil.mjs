@@ -1,6 +1,6 @@
 // Exercise both ferry directions from the first contract via real UI actions.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
@@ -76,7 +76,7 @@ const invalid = (offset,n)=>{
   assert.equal(load(data),0,'invalid record at '+offset)
   assert.deepEqual(save(),chart)
 }
-for (const offset of [0,4,8,12,16,20,24,28,32,512,1024,1536]) invalid(offset,0xffffffff)
+for (const offset of [0,4,8,12,16,20,24,28,32,512,1024,1536,2048,2560,3072,3584]) invalid(offset,0xffffffff)
 assert.equal(load(chart.slice(0,-1)),0)
 assert.equal(load(chart.slice(0,legacy.length)),0)
 assert.deepEqual(save(),chart)
@@ -168,3 +168,129 @@ assert.equal(word(44),2)
 assert.equal(g.pell_stage(),10)
 assert.equal(g.year(),11)
 console.log('PASS v5 legacy and malformed saves, 5 expeditions, 10 interrupted jumps, crew, survey, contact and return')
+
+// Iris finances a rescue and a tide lab while gathering evidence at two
+// ports. No test-only exports, balance edits or direct clock jumps.
+g=fresh()
+g.boot(0)
+enter()
+select(51)
+enter()
+enter()
+fly(2)
+enter()
+step(180)
+base()
+select(108)
+const service = (tab,...actions) => {
+  select(294)
+  select(tab)
+  for(const id of actions)select(id)
+  back()
+  back()
+  assert.equal(g.scene.value,23)
+}
+service(295,400,402)
+service(296,431,432,430,435)
+select(282)
+visit(3)
+assert.equal(word(6152),3)
+assert.equal(word(6668),3)
+assert.equal(g.press_offer(),2)
+if(process.argv.includes('--fixture'))writeFileSync('build/wisp.sav',save())
+service(296,437,438,439)
+service(298,490,493)
+assert.equal(word(6672),500)
+assert.equal(word(6676),500)
+assert.equal(g.press_edition(1),1)
+home()
+assert.equal(g.press_offer(),4)
+service(298,490)
+service(296,440)
+service(295,404,...Array(7).fill(406),408,408,409)
+assert.equal(g.lum_log(6144,0),75000)
+reload()
+key(19)
+select(108)
+service(295,410,411)
+assert.equal(g.lum_log(6144,2),80000)
+visit(3)
+assert.equal(g.press_edition(0),1)
+service(298,493)
+home()
+assert.equal(g.press_offer(),3)
+select(281)
+visit(2)
+assert.equal(g.press_edition(0),2)
+assert.equal(g.relic_stage(),1)
+service(297,461,463,465,468,469)
+assert.equal(g.relic_stage(),6)
+home()
+assert.equal(g.press_offer(),0)
+visit(2)
+service(297,470)
+assert.equal(g.relic_stage(),7)
+home()
+assert.equal(g.year(),8)
+select(282)
+visit(3)
+service(296,431,433)
+assert.equal(word(6692),10,'payment in year 9')
+home()
+visit(3,false)
+home()
+reload()
+assert.equal(g.year(),13)
+assert.equal(word(6696),14,'receipt in year 13')
+assert.equal(word(2604),1)
+assert.equal(word(6680),2)
+assert.equal(word(6172),3)
+assert.equal(g.relic_stage(),7)
+console.log('PASS Iris, water recovery, shared heat, two editions, Wisp rescue, Tern repair, year-13 loan receipt')
+
+// Re-fly a single departure with both origins' instrument views. Follow
+// both lenses manually and check the same drift cues under guidance.
+const labels=()=> {
+  g.hd.value=1
+  g.frame(2000)
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const data=new Uint8Array(g.memory.buffer,5308416+128*i,128)
+    return new TextDecoder().decode(data.slice(16,16+data[14]))
+  })
+}
+const iris=save()
+for(const origin of [0,1]) {
+  const branch=origin?iris:chart
+  for(const manual of [true,false]){
+    g=fresh()
+    assert.equal(load(branch),1)
+    g.boot(1)
+    enter()
+    base()
+    select(108)
+    select(280)
+    select(285)
+    passage(288,1,1)
+    const v=new DataView(g.memory.buffer)
+    if(manual) g.update(32)
+    else key(7)
+    for(const [x,caption] of [[1600,'A / RESTORING'],[4000,'B / DIVERGING']]){
+      let n=0
+      while(v.getFloat64(64,true)<x && n++<9000)g.update(manual && g.speed()<91?4:0)
+      assert.ok(n<9000)
+      assert.equal(word(48),manual?0:2)
+      const lines=labels()
+      assert.ok(lines.includes(caption))
+      assert.ok(lines.includes(origin?'PHASE':'DRIFT'))
+      const z=v.getFloat64(148,true)
+      if(manual){
+        assert.ok(Math.abs(z)>1)
+        assert.equal(Math.sign(g.survey_force(z)*z),x===1600?-1:1)
+      }
+    }
+    if(manual)key(7)
+    for(let i=0;i<8000 && word(44)!==2;i++)g.update(0)
+    assert.equal(word(44),2)
+  }
+}
+console.log('PASS Mara and Iris manual and assisted lens crossings, signs, cues and docking')

@@ -203,7 +203,7 @@ at(20,0)
 function probeImage(){
   const pixels=image()
   const rows=[]
-  for(let y=81;y<256;y++) rows.push(pixels.subarray(((y-55)*640+130)*4,((y-55)*640+285)*4))
+  for(let y=81;y<256;y++) rows.push(pixels.subarray(((y-55)*640+210)*4,((y-55)*640+350)*4))
   return Buffer.concat(rows)
 }
 function changes(a,b){

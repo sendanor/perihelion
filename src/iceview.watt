@@ -185,7 +185,9 @@
                 (i32.add (i32.const 1) (i32.add (local.get $col) (i32.mul (local.get $row) (i32.const 8)))))))
         (then
           (local.set $ox (f32.sub (f32.add (f32.const 229) (f32.mul (f32.const 256) (f32.convert_i32_s (local.get $col)))) (local.get $x)))
-          (local.set $oy (f32.sub (f32.add (f32.const 165) (f32.mul (f32.const 256) (f32.convert_i32_s (local.get $row)))) (local.get $y)))
+          ;; Mount 14 units north of the east cabinet centreline. Even
+          ;; the narrow portrait lens keeps both edges of the casing.
+          (local.set $oy (f32.sub (f32.add (f32.const 142) (f32.mul (f32.const 256) (f32.convert_i32_s (local.get $row)))) (local.get $y)))
           (local.set $d (f32.add (f32.mul (local.get $dx) (local.get $dx)) (f32.mul (local.get $dy) (local.get $dy))))
           (local.set $depth (f32.div (f32.add (f32.mul (local.get $ox) (local.get $dx)) (f32.mul (local.get $oy) (local.get $dy))) (local.get $d)))
           (local.set $lateral (f32.div (f32.sub (f32.mul (local.get $ox) (local.get $dy)) (f32.mul (local.get $oy) (local.get $dx))) (f32.sqrt (local.get $d))))

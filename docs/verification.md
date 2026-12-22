@@ -527,7 +527,7 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Home surface preview fa4e308f29235ccc
+## Home surface preview ec23cfefc8d545fa
 
 [Flight](../tests/waypoint.mjs) and [Chrome](../tests/waypoint-browser.mjs)
 use the home lander, four keyboard turns or a 180-pixel touch drag and
@@ -574,6 +574,15 @@ right axis against the incoming meridian, at 320×568, 568×320, 390×844,
 An interleaved local Node sample of 100 frames per build measured CPU
 p95 of 23.65 and 24.69 ms. Browser presentation and hardware performance
 need separate measurement.
+
+At a42938e, all 60 rotated chart tangencies stayed visible. The immediate
+outside misses, hidden back and inside neighbours passed too. The clean
+native suite passed and reproduced all 17 files packaged over v34.
+The full measurement ran 80 programs and hit 17,286 of 17,286 selected
+statement lines in 136 files. WATTLE matched the five parts and the
+393,881-byte linked Wasm, SHA-256
+`1eb77549baa6023b491342738688c55bf3662f3d45dbbe45058d54b642928997`.
+This preview is local. The verified public version remains v34.
 
 For 596b9df, WATT 6604aca and WATTLE matched on five parts and 393,777
 linked bytes. SHA-256 `66fb1f7986ed58548cc8125e0cd57c0b12f8fbf4b4dd81bc7b6d9be9debd5ad7`.

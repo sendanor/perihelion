@@ -669,7 +669,7 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ## Free pin
 
-In the [local preview](docs/verification.md#home-surface-preview-fa4e308f29235ccc),
+In the [local preview](docs/verification.md#home-surface-preview-ec23cfefc8d545fa),
 open **Frontier → Survey sites → Lander → Free pin**. After a flight back
 to orbit, open **Survey sites** from the lander to plan another descent
 with the remaining fuel. Drag to turn the globe and tap to mark the ground.

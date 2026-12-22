@@ -1817,4 +1817,10 @@ summarizes the G01 connected career checks.
   immutable captions outside the HD film and its view backup. Repeat the
   forecast test after taking a photograph in the same instance.
 
-Anchor remote construction to the actual touchdown and a fixed, nondegenerate local frame. Preserve world, site and pad identities separately. Check both directions across a horizon including poles. Never reuse Coast or Cape records for an offsite landing. The standalone survey experiment does not enable offsite construction.
+- Anchor remote construction to the actual touchdown and a fixed, nondegenerate local frame. Preserve world, site and pad identities separately. Check both directions across a horizon including poles. Never reuse Coast or Cape records for an offsite landing. The standalone survey experiment does not enable offsite construction.
+- Treat the meaning of the held control as part of the press. During
+  descent and climb, keyboard or stick takeover retires a pending Manual
+  tap. Stable guidance ticks must leave a long press usable. Run
+  `node tests/landing-time-browser.mjs --held` after the landing fixtures.
+  Inject reload fixtures in the next document so the outgoing page can
+  finish its own autosave without overwriting the test input.

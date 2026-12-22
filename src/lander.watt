@@ -364,7 +364,7 @@
       (i32.ne (i32.and (local.get $keys) (local.get $plus)) (i32.const 0))
       (i32.ne (i32.and (local.get $keys) (local.get $minus)) (i32.const 0))))))
 
-  ;; @param keys Current pilot controls. Steering preempts every extra tick.
+  ;; @returns {i32} The current pilot mode for the active landing or climb.
   ;; Button 934 offers manual takeover in mode 0 and guidance in modes
   ;; 1 (manual flight) and 2 (armed gear). Releasing the gear also changes
   ;; command 935. A scheduled pass remains guided through ignition.
@@ -373,6 +373,7 @@
       (then (return (i32.eqz (i32.or (call $pass_left) (i32.load (global.get $automatic)))))))
     (call $pilot_mode))
 
+  ;; @param keys Current pilot controls. Steering preempts every extra tick.
   ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.
   (func $land_update (param $keys i32)
     (local $left i32) (local $wait i32) (local $mode i32)

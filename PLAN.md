@@ -12,7 +12,7 @@ It adds [Mayday](README.md#mayday), cockpit-relative steering, clearer phone
 controls and separate defense receipts. The public release above remains
 the reference until deployment and both live checks succeed.
 
-**[Home surface preview](docs/verification.md#home-surface-preview-fa4e308f29235ccc)**
+**[Home surface preview](docs/verification.md#home-surface-preview-ec23cfefc8d545fa)**
 adds a free landing pin and a coast to a safe approach on the far side.
 The autopilot checks which authority controls the predicted touchdown.
 The grid compass keeps manual steering aligned with the view across either

@@ -18,8 +18,11 @@ async function open(mobile){
   await page.waitForSelector('#status',{state:'hidden'})
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
+  // A page being unloaded can still save the prior flight. Restore the
+  // requested fixture only in the next document, before the host boots.
+  await page.addInitScript(()=>localStorage.setItem('sunwake.flight',sessionStorage.getItem('landing-fixture')))
   async function restore(name){
-    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),
+    await page.evaluate(bytes=>sessionStorage.setItem('landing-fixture',bytes),
       readFileSync('build/land-'+name+'.sav').toString('base64'))
     await page.reload()
     await page.waitForSelector('#status',{state:'hidden'})
@@ -29,6 +32,43 @@ async function open(mobile){
   const shot=id=>page.screenshot({path:'build/landing-time-'+id+'.png'})
   const blur=()=>page.evaluate(()=>window.dispatchEvent(new Event('blur')))
   await restore('orbit')
+  if(mobile && process.argv.includes('--held')){
+    const session=await page.context().newCDPSession(page)
+    const control=page.locator('[data-action="934"]')
+    const expectLabel=label=>page.waitForFunction(label=>
+      document.querySelector('[data-action="934"]')?.textContent.trim().toLowerCase()===label,label)
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      for(const ascent of [false,true]){
+        await restore(ascent?'parked':'orbit')
+        if(ascent){
+          await page.locator('[data-action="936"]').tap()
+          await page.waitForFunction(()=>Number(document.querySelector('.landing-data b')?.textContent)>25)
+        }
+        await expectLabel('manual')
+        await page.waitForFunction(()=>document.querySelector('#shell').dataset.page==='49')
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))
+        const {x,y,width:w,height:h}=await control.boundingBox()
+        assert(w>=44 && h>=44 && y>=0 && y+h<=height)
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+w/2,y:y+h/2}]})
+        await page.keyboard.down('ArrowLeft')
+        try{await expectLabel('auto')}catch(error){
+          console.log(width,height,ascent,await control.allTextContents(),errors)
+          await shot('held-failure')
+          throw error
+        }finally{await page.keyboard.up('ArrowLeft')}
+        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await wait(250)
+        assert.equal((await control.textContent()).trim().toLowerCase(),'auto')
+        await control.tap()
+        await expectLabel('manual')
+        console.log('PASS held takeover and fresh guidance',width,height,ascent?'climb':'descent')
+      }
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(!mobile){
     // Compare the actual HD button, after the tower has answered.
     const stamp=async()=>{
@@ -127,7 +167,7 @@ async function open(mobile){
   await page.close()
 }
 try{
-  await open(false)
+  if(!process.argv.includes('--held'))await open(false)
   await open(true)
-  console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look, rejected re-entry and final')
+  if(!process.argv.includes('--held'))console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look, rejected re-entry and final')
 }finally{await browser.close()}

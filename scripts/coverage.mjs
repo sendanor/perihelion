@@ -46,7 +46,7 @@ for(const file of files){
   const path=root+'/src/'+file+'.watt'
   writeFileSync(path,measure(file,readFileSync(path,'utf8')))
 }
-for(const file of ['flight','controller','samples','ephemeris']){
+for(const file of ['flight','controller','samples','ephemeris','transfer']){
   const path='build/'+file+'.json'
   execFileSync(env.WATT,['test','src/'+file+'.watt','--coverage','--report',path],{cwd:root,env,stdio:'inherit'})
   console.log(file,JSON.parse(readFileSync(root+'/'+path)).run.coverage)

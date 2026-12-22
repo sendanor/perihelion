@@ -1,23 +1,8 @@
 // F05a reference orbit. Run directly or pass an independently compiled
 // file in EPHEMERIS_WASM. Only the public period, state and light API is used.
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
-import {existsSync,mkdirSync,readFileSync} from 'node:fs'
-
-const output=process.env.EPHEMERIS_WASM || 'build/ephemeris.wasm'
-if(!process.env.EPHEMERIS_WASM){
-  const sibling='../watt/target/debug/watt'
-  const cli=process.env.WATT || (existsSync(sibling)?sibling:'watt')
-  const run=(...args)=>execFileSync(cli,args,{stdio:'inherit',
-    env:{...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}})
-  mkdirSync('build',{recursive:true})
-  const src='src/ephemeris.watt'
-  run('lint','--style','--strict',src)
-  run('test',src,'--coverage')
-  run('build',src,'-o',output)
-}
-const m=await WebAssembly.compile(readFileSync(output))
-const fresh=()=>new WebAssembly.Instance(m).exports
+import {orbitalModule} from './orbital-module.mjs'
+const fresh=await orbitalModule('ephemeris',process.env.EPHEMERIS_WASM)
 const g=fresh()
 const tau=2*Math.PI, mu=150000000
 const sunlight=[.8532,-.459,-.246]

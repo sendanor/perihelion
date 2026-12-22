@@ -1,0 +1,112 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  (import-source "ephemeris.watt" "period" (func $target_period (param i32) (result i32)))
+  (import-source "ephemeris.watt" "radius" (func $target_radius (param i32) (result f64)))
+
+  ;; Both routes start from the same 40464-tick home holding orbit,
+  ;; 1/8 revolution west of the pole at tick zero. The initial radial
+  ;; impulse on the powered route bends it inside the minimum-burn arc.
+  (distinct $Radius f64)
+  (distinct $Momentum f64)
+  (global $home f64 (f64.const 12000.210987081666))
+
+  ;; @param track 1 inner slot, 2 outer slot, 3 rock.
+  ;; @param fast 0 coast or 1 powered.
+  ;; @returns {i32} Flight time in ticks or zero for an unknown route.
+  ;; Rounded integral of r²/h over half a turn. tests/transfer.mjs
+  ;; re-derives all six from the orbit radii and checks physical arrival.
+  (func $span (export "span") (param $track i32) (param $fast i32) (result i32)
+    (test $coast (args 1 0) (expect 22089))
+    (test $powered (args 2 1) (expect 22616))
+    (test $asteroid (args 3 0) (expect 27741))
+    (test $bad_mode (args 1 2) (expect 0))
+    (test $no_track (args 0 1) (expect 0))
+    (if (i32.gt_u (local.get $fast) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $track) (i32.const 1))
+      (then (return (select (i32.const 20031) (i32.const 22089) (local.get $fast)))))
+    (if (i32.eq (local.get $track) (i32.const 2))
+      (then (return (select (i32.const 22616) (i32.const 24956) (local.get $fast)))))
+    (if (i32.eq (local.get $track) (i32.const 3))
+      (then (return (select (i32.const 25116) (i32.const 27741) (local.get $fast)))))
+    (i32.const 0))
+
+  ;; @param track Destination track.
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param epoch Unsigned tick shared with ephemeris.
+  ;; @returns {i32} Ticks until the next injection, zero now, -1 if invalid.
+  ;; Solve the phase difference in 1/(P*Q) turns. Reduce before multiplying
+  ;; by the relative rate P-Q so a distant epoch cannot overflow.
+  (func $wait (export "wait") (param $track i32) (param $fast i32) (param $epoch i64) (result i32)
+    (test $inner (args 1 0 0) (expect 21956))
+    (test $one_left (args 1 1 10904) (expect 1))
+    (test $open_now (args 1 1 10905) (expect 0))
+    (test $missed (args 1 1 10906) (expect 257732))
+    (test $outer (args 2 0 0) (expect 36156))
+    (test $rock (args 3 1 0) (expect 66870))
+    (test $invalid (args 4 0 0) (expect -1))
+    (local $p i64) (local $cycle i64) (local $rate i64) (local $lead i64) (local $age i64)
+    (local $time i32) (local $offset i32)
+    (local.set $time (call $span (local.get $track) (local.get $fast)))
+    (if (i32.eqz (local.get $time)) (then (return (i32.const -1))))
+    (local.set $p (i64.extend_i32_u (call $target_period (local.get $track))))
+    (local.set $cycle (i64.mul (local.get $p) (i64.const 40464)))
+    (local.set $rate (i64.sub (local.get $p) (i64.const 40464)))
+    ;; Initial target phase + 1/8 turn to the tug - 1/2 turn of flight.
+    (local.set $offset (select (i32.const -1) (i32.const 3) (i32.eq (local.get $track) (i32.const 2))))
+    (if (i32.eq (local.get $track) (i32.const 1)) (then (local.set $offset (i32.const -3))))
+    (local.set $lead (i64.add (i64.mul (i64.extend_i32_s (local.get $offset)) (i64.div_u (local.get $cycle) (i64.const 8)))
+      (i64.mul (i64.extend_i32_u (local.get $time)) (i64.const 40464))))
+    (local.set $age (i64.rem_u (i64.mul (i64.rem_u (local.get $epoch) (local.get $cycle)) (local.get $rate)) (local.get $cycle)))
+    (local.set $lead (i64.add (i64.sub (i64.add (local.get $cycle) (local.get $lead)) (local.get $age))
+      (i64.div_u (local.get $rate) (i64.const 2))))
+    (i32.wrap_i64 (i64.div_u (i64.rem_u (local.get $lead) (local.get $cycle)) (local.get $rate))))
+
+  ;; @param radius Destination radius in metres.
+  ;; @returns {$Momentum} Specific angular momentum in m²/s for both arcs.
+  (func $momentum (param $radius $Radius) (result $Momentum)
+    (local $r f64)
+    (local.set $r (unwrap $Radius (local.get $radius)))
+    (wrap $Momentum (f64.sqrt (f64.div
+      (f64.mul (f64.const 300000000) (f64.mul (global.get $home) (local.get $r)))
+      (f64.add (global.get $home) (local.get $r))))))
+
+  ;; @param track Destination track.
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param axis 0 injection prograde, 1 capture prograde, 2 inward at either end.
+  ;; @returns {f64} Impulse in m/s, -1 on invalid input.
+  (func $impulse (export "impulse") (param $track i32) (param $fast i32) (param $axis i32) (result f64)
+    (test $no_radial (args 1 0 2) (expect 0))
+    (test $invalid_axis (args 2 0 3) (expect -1))
+    (test $invalid_mode (args 2 2 0) (expect -1))
+    (local $r f64) (local $h f64) (local $v f64)
+    (if (i32.or (i32.eqz (call $span (local.get $track) (local.get $fast))) (i32.gt_u (local.get $axis) (i32.const 2)))
+      (then (return (f64.const -1))))
+    (local.set $r (call $target_radius (local.get $track)))
+    (local.set $h (unwrap $Momentum (call $momentum (wrap $Radius (local.get $r)))))
+    (if (i32.eq (local.get $axis) (i32.const 2))
+      (then (return (select (f64.div (f64.const 12000000) (local.get $h)) (f64.const 0) (local.get $fast)))))
+    (if (i32.eqz (local.get $axis)) (then (local.set $r (global.get $home))))
+    (local.set $v (f64.sub (f64.div (local.get $h) (local.get $r)) (f64.sqrt (f64.div (f64.const 150000000) (local.get $r)))))
+    (select (f64.neg (local.get $v)) (local.get $v) (local.get $axis)))
+
+  ;; @param track Destination track.
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param arrival 0 injection, 1 capture.
+  ;; @returns {i32} Positive burn cost rounded up to mm/s, -1 if invalid.
+  (func $cost (export "cost") (param $track i32) (param $fast i32) (param $arrival i32) (result i32)
+    (test $injection (args 1 0 0) (expect 3136))
+    (test $capture (args 1 0 1) (expect 3048))
+    (test $early (args 3 1 1) (expect 12335))
+    (test $unknown (args 3 1 2) (expect -1))
+    (test $no_quote (args 4 1 1) (expect -1))
+    (local $a f64) (local $b f64)
+    (local.set $a (call $impulse (local.get $track) (local.get $fast) (local.get $arrival)))
+    (if (i32.or (i32.gt_u (local.get $arrival) (i32.const 1)) (f64.lt (local.get $a) (f64.const 0)))
+      (then (return (i32.const -1))))
+    (local.set $b (call $impulse (local.get $track) (local.get $fast) (i32.const 2)))
+    (i32.trunc_sat_f64_u (f64.ceil (f64.mul (f64.const 1000)
+      (f64.sqrt (f64.add (f64.mul (local.get $a) (local.get $a)) (f64.mul (local.get $b) (local.get $b))))))))
+)

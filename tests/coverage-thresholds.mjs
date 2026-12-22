@@ -26,7 +26,9 @@ function check(path,status,failure){
   }else assert.ok(!log.includes('FAIL test_'),log)
   return log
 }
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:41,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+// The isolated negative transfer copy imports the same prediction source.
+writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:41,transfer:40,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){

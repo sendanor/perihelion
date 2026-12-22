@@ -227,6 +227,13 @@ function trade(origin) {
   unchanged([1043,1048])
   unavailable(1044)
   unchanged([1043])
+  g.key(2)
+  scene(58)
+  unavailable(1044)
+  g.key(2)
+  scene(55)
+  ledger()
+  unchanged([1043])
   reload()
   inspect()
   unavailable(1044) // Confirmation never survives a reload.
@@ -323,11 +330,83 @@ function recover(sold,restart) {
   return save()
 }
 
+// Both distant arrivals share terminal 2 with Kestrel. Check that the
+// ship journal carries the arrival name back across the gate and reload.
+function checkDestination(id,name) {
+  reload()
+  assert.equal(register(60),id)
+  inspect()
+  act(1046)
+  g.hd.value=1
+  offered()
+  const labels=Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const data=new Uint8Array(g.memory.buffer,5308416+128*i,128)
+    return new TextDecoder().decode(data.slice(16,16+data[14]))
+  })
+  assert.ok(labels.includes(name),'ship log should identify '+name+' after returning')
+}
+function remoteLogs(bytes) {
+  reload(bytes)
+  fly(2,false)
+  const kestrel=save()
+  g.key(19)
+  act(108)
+  act(289)
+  tick(241)
+  assert.equal(g.system_id(),1)
+  g.key(7)
+  dock(2)
+  assert.equal(register(60),13)
+  g.key(1)
+  act(293)
+  tick(241)
+  assert.equal(g.system_id(),0)
+  checkDestination(13,'PELL')
+
+  reload(kestrel)
+  g.key(1)
+  act(54)
+  g.key(7)
+  dock(0)
+  assert.equal(register(60),5)
+  g.key(1)
+  act(55)
+  for(let i=0;i<17;i++)g.key(6)
+  g.frame(0)
+  g.key(1)
+  for(const id of [56,57,59,61])act(id)
+  g.key(7)
+  dock(2)
+  g.key(1)
+  act(65)
+  act(67)
+  tick(422)
+  assert.equal(word(2600),2)
+  g.key(1)
+  act(68)
+  g.key(7)
+  dock(2)
+  assert.equal(register(60),9)
+  g.key(1)
+  act(55)
+  for(let i=0;i<22;i++)g.key(6)
+  g.frame(0)
+  g.key(1)
+  act(70)
+  act(72)
+  tick(420)
+  assert.equal(word(2600),0)
+  checkDestination(9,'MERIDIAN')
+}
+
 for(const origin of [0,1]){
   const sold=trade(origin)
   const uninterrupted=recover(sold,false)
   assert.deepEqual(recover(sold,true),uninterrupted,'flight, escort and purchase must replay exactly')
   assert.equal(word(2604),origin)
-  if(!origin)fixture('recovered')
+  if(!origin){
+    fixture('recovered')
+    remoteLogs(uninterrupted)
+  }
 }
 console.log('PASS both pilots, construction, swap, sale, repurchase, maintenance and shared job limits')

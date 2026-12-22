@@ -1804,6 +1804,10 @@ summarizes the G01 connected career checks.
   Advance the compass once per physical flight tick. A preview, pause or
   redraw cannot turn it. Test consecutive axes and impulses at the crossing,
   reload on both sides and check gradual release during ascent.
+  Use `node tests/polar-profile.mjs <previous-game.wasm>` to check physical
+  state and generate both polar transfers. Then serve the new build and
+  run `node tests/polar-browser.mjs`. Compare every presented frame to the
+  saved incoming axis even when the browser skips the first simulation tick.
 - Check both helm overlays with `node tests/helm-browser.mjs --pole` and
   `--piper`. Include the changing task button in hit and occlusion checks.
 - Run `node tests/waypoint.mjs` after the landing fixtures, then

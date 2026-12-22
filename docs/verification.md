@@ -566,6 +566,11 @@ f1e7e8f the right axis at ticks 11,330–11,331 went from a half-turn to
 less than 0.001° of rotation. The physical state matched for all 11,498
 steps. Both the old and new save at the crossing retain all six held
 directions. The independent manual check compares successive impulses.
+After generating both saves, run `node tests/polar-browser.mjs` while
+serving the game. Ten offline runs on Chrome 159 checked each presented
+right axis against the incoming meridian, at 320×568, 568×320, 390×844,
+844×390 and 1280×720. Both save formats reached tick 11,498 at each size.
+
 An interleaved local Node sample of 100 frames per build measured CPU
 p95 of 23.65 and 24.69 ms. Browser presentation and hardware performance
 need separate measurement.

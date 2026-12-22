@@ -1,4 +1,4 @@
-// AT00 and AT05. Generate a legacy Cutter berth with tests/landing.mjs
+// AT00, AT02 and AT05. Generate a legacy Cutter berth with tests/landing.mjs
 // --fixtures and the low-fuel case with tests/course.mjs --fixtures.
 // Drive Chrome's real controls and read only persisted saves.
 import assert from 'node:assert/strict'
@@ -46,6 +46,12 @@ async function journey(mobile,dry=false){
     await handle.dispose()
     return data
   }
+  const channel=async()=>{
+    const bytes=Buffer.from(await save(),'base64')
+    assert.equal(bytes[28],6)
+    const word=offset=>bytes.readUInt32LE(bytes.length-4100+offset)
+    return {word:word(4004),sent:word(4008),strikes:word(4016),charge:word(4020)}
+  }
   const checkDeck=async()=>{
     // Measure before a browser tap can scroll a clipped control into view.
     const blocked=await page.locator('#deck button,#patrol').evaluateAll(nodes=>nodes.filter(b=>{
@@ -86,6 +92,13 @@ async function journey(mobile,dry=false){
         const report=page.locator('#deck .brief')
         const [content,visible]=await report.evaluate(n=>[n.scrollHeight,n.clientHeight])
         assert.ok(content<=visible,'berth report '+content+' px in '+visible+' at '+width)
+      }
+      if(name.startsWith('radio')){
+        assert.equal(await page.locator('#view').isVisible(),false)
+        const report=page.locator('#deck .brief')
+        assert.ok(await report.evaluate(n=>n.scrollHeight<=n.clientHeight+1 && n.scrollWidth<=n.clientWidth))
+        assert.match(await report.innerText(),/BERTH RADIO.*FLIGHT PAUSED/)
+        assert.match(await report.innerText(),/DIRECT.*(KESTREL|HAVEN)/)
       }
       if(name==='map')assert.match(await page.locator('#deck .brief').innerText(),/TRACK POSITION M 5600/)
       await snap(name+'-'+width)
@@ -207,6 +220,25 @@ async function journey(mobile,dry=false){
       await control(1121).tap()
       await target('HAVEN')
       await rotate('haven')
+      await control(1124).tap()
+      await control(1126).waitFor()
+      await rotate('radio')
+      const silent=await channel()
+      await control(1125).tap()
+      await page.locator('.line-151').filter({hasText:'REPLY SENT'}).waitFor()
+      assert.deepEqual(await channel(),{...silent,word:32+8+3})
+      await control(1126).tap()
+      await control(1124).filter({hasText:'Waiting'}).waitFor()
+      await control(1124).filter({hasText:'Clear'}).waitFor()
+      await reload()
+      await control(1124).filter({hasText:'Clear'}).tap()
+      await control(1127).waitFor()
+      await rotate('radio-grant')
+      await control(1127).tap()
+      await control(1126).waitFor()
+      assert.deepEqual(await channel(),silent)
+      await control(1126).tap()
+      await control(1124).filter({hasText:'Waiting'}).waitFor()
       assert.equal(await page.locator('.readings b').first().textContent(),'5600')
     }else{
       await page.keyboard.down('Tab')
@@ -221,6 +253,8 @@ async function journey(mobile,dry=false){
       await target('KESTREL')
       assert.equal(await page.locator('.readings b').first().textContent(),'0')
       await rotate('kestrel')
+      assert.equal((await channel()).sent,0,'diversion revokes the request')
+      assert.match(await control(1124).innerText(),/NO PERMIT/i)
       await control(20).tap()
       await control(1122).waitFor()
       await rotate('map')
@@ -261,21 +295,90 @@ async function journey(mobile,dry=false){
     if(mobile){
       await target('KESTREL')
       await page.locator('[data-action="15"][aria-pressed=true]').waitFor()
-      await page.locator('#patrol').filter({hasText:'Tap Dock'}).waitFor()
+      await page.locator('#patrol').filter({hasText:/Request berth/i}).waitFor()
       assert.equal(await page.locator('.readings b').nth(2).textContent(),'Ready')
       await snap('waiting')
       await timing('waiting')
+      await control(15).tap()
+      await control(1128).waitFor()
+      await rotate('radio-ready')
+      await control(1126).tap()
+      await page.locator('#patrol').filter({hasText:'Awaiting clearance'}).waitFor()
+      await control(1124).filter({hasText:'Clear'}).waitFor()
       await control(15).tap()
       await control(1120).waitFor()
     }else{
       await page.waitForTimeout(4500)
       await snap('waiting')
       await timing('waiting')
+      await key('l')
+      await snap('radio')
+      await key('s')
+      await key('s')
+      await key('Enter')
+      assert.ok((await channel()).sent>0)
+      await page.waitForTimeout(2000)
       await key('Enter')
     }
     const closed=await state(0,2)
     assert.equal(closed.pilot,0)
     assert.equal(closed.cargo,0)
+    assert.deepEqual(await channel(),{word:0,sent:0,strikes:0,charge:0})
+    if(mobile){
+      // A repeated tap on No Permit cannot enter. Only the separate
+      // confirmation may attach the ship and record one citation.
+      await control(1120).tap()
+      await target('NO TARGET')
+      await control(1121).tap()
+      await target('HAVEN')
+      await control(1121).tap()
+      await target('KESTREL')
+      // Tab belongs to HTML when a button still has keyboard focus.
+      await control(1121).blur()
+      // Hold Radio across two switches. The same port is a new approach.
+      // Attach only after all cold reloads. A second CDP session overrides
+      // the browser network emulation during navigation in Chrome 159.
+      const input=await page.context().newCDPSession(page)
+      const b=await control(1124).boundingBox()
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]})
+      await key('Tab')
+      await target('HAVEN')
+      await key('Tab')
+      await target('KESTREL')
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await page.waitForTimeout(200)
+      await target('KESTREL')
+      await control(16).tap()
+      await page.locator('[data-action="15"][aria-pressed=true]').waitFor()
+      await control(1124).tap()
+      await control(1125).tap()
+      await control(1127).waitFor()
+      for(const [width,height] of phones){
+        await page.setViewportSize({width,height})
+        await page.waitForTimeout(280)
+        const b=await control(1128).boundingBox()
+        const repeat=()=>page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+        await repeat()
+        await control(1130).waitFor()
+        await repeat()
+        await checkDeck()
+        await control(1130).waitFor()
+        assert.match(await page.locator('.line-207').innerText(),/CITATION.*1 CR/)
+        assert.equal((await channel()).strikes,0)
+        await snap('radio-fine-'+width)
+        await control(1129).tap()
+        await control(1124).tap()
+        await control(1128).waitFor()
+      }
+      await control(1128).tap()
+      await control(1130).tap()
+      await control(1120).waitFor()
+      await page.locator('.brief').filter({hasText:/1 CR PAID.*CITATIONS.*1/}).waitFor()
+      await snap('citation')
+      assert.equal(await page.evaluate(()=>navigator.onLine),false)
+      await state(0,2)
+      assert.deepEqual(await channel(),{word:0,sent:0,strikes:1,charge:1})
+    }
     assert.deepEqual(errors,[])
     console.log('PASS',mobile?'touch':'keyboard','free launch, manual and guided target changes, map, offline restore, return')
   }catch(error){

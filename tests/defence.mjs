@@ -262,6 +262,14 @@ for(const [port,cost,damage] of [[0,3000,1],[2,6000,0]]){
     cold(protectedHull?shield(hold):hold)
     g.key(24)
     act(1128)
+    g.hd.value=1
+    g.frame(100)
+    const terms=Array.from({length:g.runsDrawn.value},(_,i)=>{
+      const p=5308416+128*i
+      return Buffer.from(g.memory.buffer,p+16,new DataView(g.memory.buffer).getUint8(p+14)).toString()
+    }).join(' ')
+    assert.match(terms,port===2?/ION FIRE/:protectedHull?/CANNON FIRE . SHIELD/:/CANNON FIRE . HULL/)
+    assert.equal(terms.includes('HULL AND POWER LOSS'),port===0&&!protectedHull)
     hull(10000,0)
     assert.equal(g.berth_strikes(),0)
     act(1130)

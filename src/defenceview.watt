@@ -85,12 +85,12 @@
     (local.set $d (f32.add (f32.const 259) (f32.mul (f32.const 0.036) (f32.mul (local.get $d) (local.get $d)))))
     (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side) (i32.add (i32.const 93) (i32.div_u (local.get $t) (i32.const 4))))))
     (local.set $v (i32.add (select (i32.const 88) (i32.const 75) (i32.eq (local.get $side) (i32.const 1))) (i32.div_u (local.get $t) (i32.const 5))))
-    ;; Portrait touch crops to the central 190 scene pixels. Fly a
-    ;; higher, tighter formation clear of the view switches and reticle.
+    ;; Compact portrait can show only the central 140 scene pixels.
+    ;; Keep a margin for the outer wing through the full bank.
     (if (global.get $touchUI) (then
-      (local.set $d (f32.add (local.get $d) (f32.const 455)))
+      (local.set $d (f32.add (local.get $d) (f32.const 575)))
       (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side)
-        (i32.add (i32.const 36) (i32.div_u (local.get $t) (i32.const 16))))))
+        (i32.add (i32.const 29) (i32.div_u (local.get $t) (i32.const 26))))))
       (local.set $v (i32.add (select (i32.const 118) (i32.const 108) (i32.eq (local.get $side) (i32.const 1)))
         (i32.div_u (local.get $t) (i32.const 14))))))
     (global.set $sample_x (f32.convert_i32_s (local.get $u))) (global.set $sample_y (f32.convert_i32_s (local.get $v)))
@@ -110,11 +110,14 @@
         (call $defence_ray (local.get $u) (local.get $v) (i32.mul (local.get $side) (select (i32.const 20) (i32.const -31) (global.get $touchUI))) (i32.const 84)
           (select (i32.mul (i32.sub (local.get $age) (i32.const 180)) (i32.const 3)) (i32.const 56) (global.get $motion)) (i32.const 0x124bff)))))
 
-  ;; Render after the terrain, before flight glass. Borrow the landscape's
-  ;; camera scratch for this pass only. Keep its depth buffer and viewport.
+  ;; Resolve the foreground flight after the terrain. Model distances
+  ;; use a different scale from ground meters. Reuse only the live
+  ;; scanlines (40..275) of the scratch depth buffer, clearing once
+  ;; before the pair so their own faces still occlude one another.
   ;; @param zone One for Coast, two for Cape, three for open ground.
   ;; @param age Active approach ticks, 1 to 240. Hold formation at 240.
   (func $wing_draw (param $zone i32) (param $age i32)
+    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
     (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
     (call $wing_pass (i32.const -1) (local.get $age))
     (if (i32.eq (local.get $zone) (i32.const 2)) (then (call $wing_pass (i32.const 1) (local.get $age))))

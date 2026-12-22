@@ -33,6 +33,7 @@
   (data (i32.const 7298700) "PERMIT    /   PRE-BOOKED\00")
   (data (i32.const 7298750) "S LEFT\00")
   (data (i32.const 7298770) "CANNON FIRE / HULL AND POWER LOSS. CITATION AND 1 CR IF ABLE.\00")
+  (data (i32.const 7333560) "CANNON FIRE / SHIELD DRAINS POWER. CITATION AND 1 CR IF ABLE.\00")
   (data (i32.const 7333000) "ION FIRE / POWER LOSS. CITATION AND 1 CR IF ABLE.\00")
   (data (i32.const 7333060) "CANNON HIT / HULL DAMAGED\00")
   (data (i32.const 7333100) "ION HIT / POWER DRAIN\00")
@@ -129,7 +130,8 @@
       (call $number (i32.const 237) (i32.const 187) (call $berth_seconds) (global.get $white))
       (call $text (i32.const 261) (i32.const 187) (i32.const 7298750) (global.get $ice))))
     (call $text (i32.const 94) (i32.const 207)
-      (select (select (i32.const 7298770) (i32.const 7333000) (i32.eq (call $port_gun) (i32.const 2)))
+      (select (select (select (i32.const 7333560) (i32.const 7298770) (call $screened))
+        (i32.const 7333000) (i32.eq (call $port_gun) (i32.const 2)))
         (select (i32.const 7298850) (i32.const 7298910) (call $berth_permitted (local.get $status))) (global.get $berth_warn))
       (select (global.get $orange) (global.get $gold) (global.get $berth_warn))))
 

@@ -59,7 +59,9 @@ absolute paths, agent conversations or machine credentials.
 - Preserve © 2026 Sendanor and info@sendanor.fi on title, pause and settings.
   Keep canonical links, static metadata, structured data and share URLs
   on https://sunwake.quest/. Never put a save or query string in a share.
-  Verify both social images with JavaScript disabled.
+  Keep the canonical game entry in [sitemap.xml](https://sunwake.quest/sitemap.xml)
+  and advertise that URL in robots.txt. Verify both crawler files and both
+  social images with JavaScript disabled.
 - Use [controller experiments](docs/controllers.md) for feasibility checks.
   Track emulation and physical acceptance separately in PLAN.md.
 - Keep [PLAN.md](PLAN.md) as one flat Cookbook-based checklist. Give each

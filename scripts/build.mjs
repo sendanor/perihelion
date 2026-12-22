@@ -86,6 +86,13 @@ if (process.argv.includes('--test')) {
 }
 // Canonical origin for the static HTML and the share button.
 const site = 'https://sunwake.quest';
+// The campaign is local state. Index only the canonical game entry point.
+writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${site}/</loc></url>
+</urlset>
+`);
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
 for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js', 'sunwake-eclipse.png', 'sunwake-square.png']) {
   if (name === 'index.html') writeFileSync('dist/' + name, readFileSync('web/' + name, 'utf8').replaceAll('__SITE__',site));

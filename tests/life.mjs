@@ -2,7 +2,7 @@
 // paths. Only stage initial trajectories and make adversarial file copies.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -28,10 +28,7 @@ function frame(){
   g.hd.value=1
   g.frame(15)
   assert.deepEqual(save(),before)
-  return Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const p=5308416+128*i
-    return Buffer.from(g.memory.buffer,p+16,v().getUint8(p+14)).toString().trim()
-  }).join(' ')
+  return textRuns(g).map(text=>text.trim()).join(' ')
 }
 function act(id){
   frame()

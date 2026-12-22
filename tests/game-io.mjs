@@ -26,3 +26,17 @@ export function actionIds(g){
   const view=new DataView(g.memory.buffer)
   return Array.from({length:g.actionCount.value},(_,i)=>view.getUint32(10016+20*i,true))
 }
+
+// Copy the last HD glyph runs without advancing the frame. Leave spacing
+// intact for tests which care about panel boundaries or leading blanks.
+export function textRuns(g){
+  const count=g.runsDrawn.value
+  assert.ok(count>=0 && count<=512,'HD run capacity')
+  const view=new DataView(g.memory.buffer)
+  return Array.from({length:count},(_,i)=>{
+    const p=5308416+128*i
+    const length=view.getUint8(p+14)
+    assert.ok(length<=112,'HD run payload')
+    return Buffer.from(view.buffer,p+16,length).toString()
+  })
+}

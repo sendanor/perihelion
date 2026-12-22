@@ -2,7 +2,7 @@
 // then isolate glancing and extreme-speed cases by setting a trajectory.
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {actionIds,continueSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -47,10 +47,7 @@ function lines(){
   g.frame(1)
   g.frame(2)
   assert.deepEqual(snapshot(g),before)
-  return Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const p=5308416+128*i
-    return Buffer.from(g.memory.buffer,p+16,view().getUint8(p+14)).toString().trim()
-  })
+  return textRuns(g).map(text=>text.trim())
 }
 
 g.boot(0)

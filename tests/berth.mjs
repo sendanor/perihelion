@@ -1,6 +1,6 @@
 // Home corridor AT02. Drive real flights and radio controls. Never grant
 // a permit, charge the player or establish alignment by editing live state.
-import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {reseal} from './save-envelope.mjs'
@@ -45,11 +45,7 @@ function choices(){
 function transcript(){
   g.hd.value=1
   choices()
-  const view=new DataView(g.memory.buffer)
-  return Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const p=5308416+128*i
-    return Buffer.from(g.memory.buffer,p+16,view.getUint8(p+14)).toString().trim()
-  }).join(' ').replace(/ +/g,' ')
+  return textRuns(g).map(text=>text.trim()).join(' ').replace(/ +/g,' ')
 }
 function locate(id){
   const ids=choices(),i=ids.indexOf(id)

@@ -53,28 +53,4 @@
     (if (i32.gt_u (local.get $n) (select (i32.const 1500) (i32.const 1) (i32.eq (local.get $k) (i32.const 2)))) (then (return (i32.const 0))))
     (i32.or (i32.eq (local.get $s) (i32.const 7))
       (i32.eq (i32.ne (local.get $n) (i32.const 0)) (i32.le_u (i32.sub (local.get $s) (i32.const 4)) (i32.const 1)))))
-
-  ;; @param n Staged length in bytes. Check the outer checksum and the entire
-  ;; old campaign before changing either live record. Restore the input header.
-  ;; @returns {i32} One if the complete campaign was accepted.
-  (func $unpack (export "unpack") (param $n i32) (result i32)
-    (test $no_header (args 179) (expect 0))
-    (test $oversize (args 9685) (expect 0))
-    (local $p i32) (local $ok i32)
-    (if (i32.gt_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 9504)) (then (return (i32.const 0))))
-    (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 7))
-      (then
-        (if (i32.lt_u (local.get $n) (i32.const 484)) (then (return (i32.const 0))))
-        (local.set $n (i32.sub (local.get $n) (i32.const 72)))
-        (local.set $p (i32.add (global.get $file) (local.get $n)))
-        (if (i32.ne (i32.load offset=68 (local.get $p)) (call $file_sum (i32.add (local.get $n) (i32.const 68)))) (then (return (i32.const 0))))
-        (if (i32.eqz (call $aid_valid (local.get $p))) (then (return (i32.const 0))))
-        (i32.store offset=28 (global.get $file) (i32.load offset=64 (local.get $p)))
-        (local.set $ok (call $campaign_unpack (local.get $n)))
-        (i32.store offset=28 (global.get $file) (i32.const 7))
-        (if (local.get $ok) (then (memory.copy (global.get $aid) (local.get $p) (i32.const 64)))))
-      (else
-        (local.set $ok (call $campaign_unpack (local.get $n)))
-        (if (local.get $ok) (then (memory.fill (global.get $aid) (i32.const 0) (i32.const 64))))))
-    (local.get $ok))
 )

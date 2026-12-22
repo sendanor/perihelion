@@ -303,6 +303,8 @@ cold(idle)
 send(2)
 for(const [p,n] of [[0,8],[4,4],[8,word(0)+1],[12,4000],[20,0x7ff80000],[40,1],[44,3001],[48,2],[52,2],[56,1002],[60,10001],[64,7]])reject(p,n)
 const valid=save()
+assert.equal(g.unpack(179),0)
+assert.equal(g.unpack(9685),0)
 for(const n of [1,180,411,valid.length-72,valid.length-1]){
   assert.equal(importSave(g,valid.slice(0,n)),0)
   assert.deepEqual(save(),valid)

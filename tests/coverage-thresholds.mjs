@@ -102,7 +102,7 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk || ['polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
@@ -254,3 +254,14 @@ assert.notEqual(lateLightning,weather)
 writeFileSync('build/weather-late.watt',lateLightning)
 check('build/weather-late.watt',1,'kind@storm',27)
 console.log('PASS climate cannot replace time, lightning threshold remains inclusive')
+
+const surfaceFrame=readFileSync('src/siteframe.watt','utf8')
+const swappedAxes=surfaceFrame.replace('(unwrap $SurveyLeft (local.get $left))','(unwrap $SurveyLeft (local.get $forward))')
+assert.notEqual(swappedAxes,surfaceFrame)
+writeFileSync('build/patch-swapped.watt',swappedAxes)
+assert.match(check('build/patch-swapped.watt',2),/TYPE_MISMATCH/)
+const reflectedBack=surfaceFrame.replace('(expect -4)','(expect 4)')
+assert.notEqual(reflectedBack,surfaceFrame)
+writeFileSync('build/patch-reflected.watt',reflectedBack)
+check('build/patch-reflected.watt',1,'patch_world@back',48)
+console.log('PASS distinct site axes and signed far hemisphere at full coverage')

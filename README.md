@@ -376,7 +376,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 25 WATT coverage minimums and checks that adding an
+`npm test` includes 26 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -550,6 +550,11 @@ WEATHER_WASM="$disk/files/weather.wasm" node tests/climate.mjs
 "$WATT" disk put "$disk" flyby.watt src/flyby.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build flyby.watt flyby.wasm
 FLYBY_WASM="$disk/files/flyby.wasm" node tests/flyby.mjs
+"$WATT" disk put "$disk" siteframe.watt src/siteframe.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build siteframe.watt siteframe.wasm
+node tests/landing.mjs --fixtures
+node tests/waypoint.mjs --fixtures
+SITEFRAME_WASM="$disk/files/siteframe.wasm" node tests/siteframe.mjs --landings
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
   part=${unit%.wasm}

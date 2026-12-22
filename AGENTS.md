@@ -1816,3 +1816,5 @@ summarizes the G01 connected career checks.
 - Reserve both runtime camera buffers in the parsed data layout. Keep
   immutable captions outside the HD film and its view backup. Repeat the
   forecast test after taking a photograph in the same instance.
+
+Anchor remote construction to the actual touchdown and a fixed, nondegenerate local frame. Preserve world, site and pad identities separately. Check both directions across a horizon including poles. Never reuse Coast or Cape records for an offsite landing. The standalone survey experiment does not enable offsite construction.

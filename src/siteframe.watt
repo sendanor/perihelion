@@ -1,0 +1,129 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; MAP03. An orthographic survey around the actual touchdown. The origin
+  ;; and the initial camera right vector belong to the site, in planet axes.
+  ;; Never derive them again from a later approach or from a nearby beacon.
+  (distinct $SurveyForward f64)
+  (distinct $SurveyLeft f64)
+
+  ;; Length in the caller's units. The surface and heading use different scales.
+  (func $patch_length (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x))
+      (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))))
+
+  ;; Cross the original axes before division so parallel vectors cancel.
+  ;; Normalize forward and up separately
+  ;; to remove camera magnification and rounding in the captured basis.
+  ;; Return forward and left triples. Invalid parallel axes propagate NaN.
+  (func $patch_axes (param $r f64) (param $x f64) (param $y f64) (param $z f64)
+      (param $rx f64) (param $ry f64) (param $rz f64) (result f64 f64 f64 f64 f64 f64)
+    (local $a f64) (local $b f64) (local $c f64) (local $s f64)
+    (local.set $a (f64.sub (f64.mul (local.get $y) (local.get $rz)) (f64.mul (local.get $z) (local.get $ry))))
+    (local.set $b (f64.sub (f64.mul (local.get $z) (local.get $rx)) (f64.mul (local.get $x) (local.get $rz))))
+    (local.set $c (f64.sub (f64.mul (local.get $x) (local.get $ry)) (f64.mul (local.get $y) (local.get $rx))))
+    (local.set $s (call $patch_length (local.get $a) (local.get $b) (local.get $c)))
+    (local.set $x (f64.div (local.get $x) (local.get $r)))
+    (local.set $y (f64.div (local.get $y) (local.get $r)))
+    (local.set $z (f64.div (local.get $z) (local.get $r)))
+    (local.set $a (f64.div (local.get $a) (local.get $s)))
+    (local.set $b (f64.div (local.get $b) (local.get $s)))
+    (local.set $c (f64.div (local.get $c) (local.get $s)))
+    (local.get $a) (local.get $b) (local.get $c)
+    (f64.sub (f64.mul (local.get $y) (local.get $c)) (f64.mul (local.get $z) (local.get $b)))
+    (f64.sub (f64.mul (local.get $z) (local.get $a)) (f64.mul (local.get $x) (local.get $c)))
+    (f64.sub (f64.mul (local.get $x) (local.get $b)) (f64.mul (local.get $y) (local.get $a))))
+
+  ;; Return radius, unit up and the two grid directions in the same order
+  ;; for both transformations. Each point uses the original survey basis.
+  (func $patch_frame (param $x f64) (param $y f64) (param $z f64)
+      (param $rx f64) (param $ry f64) (param $rz f64)
+      (result f64 f64 f64 f64 f64 f64 f64 f64 f64 f64)
+    (local $r f64)
+    (local.set $r (call $patch_length (local.get $x) (local.get $y) (local.get $z)))
+    (local.get $r)
+    (f64.div (local.get $x) (local.get $r))
+    (f64.div (local.get $y) (local.get $r))
+    (f64.div (local.get $z) (local.get $r))
+    (call $patch_axes (local.get $r) (local.get $x) (local.get $y) (local.get $z) (local.get $rx) (local.get $ry) (local.get $rz)))
+
+  ;; @param axis Planet coordinate, X 0, Y 1 or Z 2.
+  ;; @param x Surface origin X in metres. Its vector length sets the radius.
+  ;; @param y Surface origin Y in metres.
+  ;; @param z Signed surface origin Z in metres.
+  ;; @param rx Initial right vector X in body axes.
+  ;; @param ry Initial right vector Y.
+  ;; @param rz Initial right vector Z, after undoing the renderer's Z reflection.
+  ;; @param forward Metres along the initial heading.
+  ;; @param left Metres to the left of the initial heading.
+  ;; @returns {f64} Coordinate in metres on the same hemisphere. Invalid
+  ;; axes, degenerate frames and offsets beyond the horizon return NaN.
+  (func $patch_world (export "patch_world") (param $axis i32)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $rx f64) (param $ry f64) (param $rz f64)
+      (param $forward $SurveyForward) (param $left $SurveyLeft) (result f64)
+    (test $east (args 0 0 0 5 0 -1 0 3 0) (expect 3))
+    (test $north (args 1 0 0 5 0 -1 0 0 4) (expect 4))
+    (test $back (args 2 0 0 -5 0 -1 0 3 0) (expect -4))
+    (test $pole (args 2 0 5 0 0 0 1 0 3) (expect -3))
+    (test $rim (args 2 0 0 5 0 -1 0 3 4) (expect 0))
+    (local $r f64) (local $u f64) (local $v f64) (local $h f64)
+    (local $a f64) (local $b f64) (local $c f64) (local $d f64) (local $e f64) (local $f f64)
+    (call $patch_frame (local.get $x) (local.get $y) (local.get $z) (local.get $rx) (local.get $ry) (local.get $rz))
+    local.set $f local.set $e local.set $d local.set $c local.set $b local.set $a
+    local.set $z local.set $y local.set $x local.set $r
+    (local.set $u (unwrap $SurveyForward (local.get $forward)))
+    (local.set $v (unwrap $SurveyLeft (local.get $left)))
+    (local.set $h (f64.sqrt (f64.sub (f64.mul (local.get $r) (local.get $r))
+      (f64.add (f64.mul (local.get $u) (local.get $u)) (f64.mul (local.get $v) (local.get $v))))))
+    (if (i32.eqz (local.get $axis))
+      (then (return (call $patch_sum (local.get $x) (local.get $a) (local.get $d) (local.get $h) (local.get $u) (local.get $v)))))
+    (if (i32.eq (local.get $axis) (i32.const 1))
+      (then (return (call $patch_sum (local.get $y) (local.get $b) (local.get $e) (local.get $h) (local.get $u) (local.get $v)))))
+    (select (call $patch_sum (local.get $z) (local.get $c) (local.get $f) (local.get $h) (local.get $u) (local.get $v))
+      (f64.const nan) (i32.eq (local.get $axis) (i32.const 2))))
+
+  ;; Evaluate one row of the transform, or a dot product for its transpose.
+  (func $patch_sum (param $x f64) (param $y f64) (param $z f64)
+      (param $a f64) (param $b f64) (param $c f64) (result f64)
+    (f64.add (f64.mul (local.get $x) (local.get $a))
+      (f64.add (f64.mul (local.get $y) (local.get $b)) (f64.mul (local.get $z) (local.get $c)))))
+
+  ;; @param axis Forward 0 or left 1 in the original site frame.
+  ;; @param x Surface origin X in metres.
+  ;; @param y Surface origin Y in metres.
+  ;; @param z Surface origin Z in metres.
+  ;; @param rx Initial right vector X in body axes.
+  ;; @param ry Initial right vector Y.
+  ;; @param rz Initial right vector Z.
+  ;; @param px Actual surface point X in metres.
+  ;; @param py Actual surface point Y in metres.
+  ;; @param pz Actual surface point Z in metres.
+  ;; @returns {f64} Local metres. Reject the hidden half rather than
+  ;; mapping the antipode onto the origin. Caller checks the body's radius.
+  (func $patch_local (export "patch_local") (param $axis i32)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $rx f64) (param $ry f64) (param $rz f64)
+      (param $px f64) (param $py f64) (param $pz f64) (result f64)
+    (test $tangent (args 0 3520 9360 0 0 0 1 9360 -3520 0) (expect 10000))
+    (test $mirror (args 0 0 0 -5 0 -1 0 -3 0 -4) (expect 3))
+    (test $rim (args 1 0 0 5 0 -1 0 3 4 0) (expect 4))
+    (test $pole (args 1 0 5 0 0 0 1 0 4 -3) (expect 3))
+    (local $radius f64) (local $a f64) (local $b f64) (local $c f64) (local $d f64) (local $e f64) (local $f f64)
+    (call $patch_frame (local.get $x) (local.get $y) (local.get $z) (local.get $rx) (local.get $ry) (local.get $rz))
+    local.set $f local.set $e local.set $d local.set $c local.set $b local.set $a
+    ;; Classify with the original vector. Rounding a unit normal can hide a tangent.
+    drop drop drop local.set $radius
+    (select
+      (select (call $patch_sum (local.get $a) (local.get $b) (local.get $c) (local.get $px) (local.get $py) (local.get $pz))
+        (call $patch_sum (local.get $d) (local.get $e) (local.get $f) (local.get $px) (local.get $py) (local.get $pz))
+        (i32.eqz (local.get $axis)))
+      (f64.const nan)
+      (i32.and (i32.le_u (local.get $axis) (i32.const 1))
+        (f64.ge (call $patch_sum (local.get $x) (local.get $y) (local.get $z) (local.get $px) (local.get $py) (local.get $pz))
+          ;; Eight binary64 epsilons cover a generated rim point and its dot product.
+          ;; The tolerated radial error is below 12 nm even at Earth radius.
+          (f64.mul (f64.const -1.7763568394002505e-15) (f64.mul (local.get $radius) (local.get $radius)))))))
+)

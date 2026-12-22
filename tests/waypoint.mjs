@@ -1,12 +1,15 @@
 // Start from real flight fixtures. Read the stored vector, never a JS
 // replacement for flight guidance. Stage loads use fresh Wasm instances.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick,automatic} from './lander-state.mjs'
 import {reseal} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
+function recordTouchdown(name){
+  if(process.argv.includes('--fixtures'))writeFileSync('build/patch-'+name+'.sav',snapshot(g))
+}
 const berth=readFileSync('build/land-berth.sav')
 const orbit=readFileSync('build/land-reentry.sav')
 let g
@@ -179,6 +182,7 @@ for(const from of [berth,orbit]){
     else reference=snapshot(g)
     load(reference,+accelerated)
     assert.match(frame(),/WILDERNESS/)
+    if(from===berth&&!accelerated)recordTouchdown('far')
     assert.deepEqual(actionIds(g),[998,936,939])
     advance(15)
     assert.deepEqual(bases(),records)
@@ -301,6 +305,7 @@ for(const key of [28,29]){
     polarLens()
     load(snapshot(g))
     polarLens()
+    recordTouchdown('south')
     const parked=snapshot(g)
     act(936)
     let previous=polarLens()

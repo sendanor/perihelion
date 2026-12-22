@@ -266,6 +266,7 @@
       (else
         (if (call $pilot_input (local.get $keys)) (then (call $manual) (global.set $warning (i32.const 0))))
         (local.set $result (call $pilot_tick (local.get $keys)))
+        ;; TODO: Request clearance on inhabited worlds. Allow unauthorized touchdown and record its consequence once, never during a route preview.
         (if (local.get $result)
           (then (call $land_stage_set (select (i32.const 3) (i32.const 5) (i32.eq (local.get $result) (i32.const 1))))
             (global.set $cue (i32.const 4)) (global.set $warning (i32.const 0)))

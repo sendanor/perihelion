@@ -138,6 +138,7 @@
   (func $sim_dock
     (local $need i32)
     (if (i32.eqz (call $dock_ready)) (then return))
+    ;; TODO: Request berth clearance before capture. Allow deliberate unauthorized docking and record its consequence once on arrival.
     (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))

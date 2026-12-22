@@ -33,8 +33,27 @@
 
   ;; Exposed strata extend below the floor. A seam of mineral splits the
   ;; face. Shade the facets by strike and by distance from the cut edge.
+  ;; Continuous mineral field shared across plot edges. A warped contour
+  ;; produces narrow frost fractures or iron-rich bands in the basalt.
+  (func $cv_vein (param $u i32) (param $v i32) (param $ice i32) (param $wall i32) (result i32)
+    (local $x f32) (local $y f32) (local $a f32) (local $b f32) (local $r f32)
+    (local.set $x (f32.convert_i32_s (local.get $u)))
+    (local.set $y (f32.convert_i32_s (local.get $v)))
+    (local.set $a (call $planet_noise (f32.mul (local.get $x) (f32.const 0.024))
+      (f32.mul (local.get $y) (f32.const 0.037))))
+    (local.set $b (call $planet_noise
+      (f32.mul (local.get $x) (select (f32.const 0.11) (f32.const 0.037) (local.get $ice)))
+      (f32.add (f32.mul (local.get $y) (select (f32.const 0.089) (f32.const 0.21) (local.get $ice)))
+        (f32.mul (local.get $a) (f32.const 4)))))
+    (local.set $r (f32.add (f32.mul (local.get $a) (f32.const 2.8)) (f32.mul (local.get $b) (f32.const 0.36))))
+    (local.set $r (f32.abs (f32.sub (local.get $r) (f32.nearest (local.get $r)))))
+    (i32.trunc_f32_s (f32.add
+      (f32.add (f32.mul (f32.const 64) (f32.sub (local.get $a) (f32.const 0.5)))
+        (f32.mul (f32.const 40) (f32.sub (local.get $b) (f32.const 0.5))))
+      (f32.div (select (f32.const 44) (f32.const 89) (local.get $wall))
+        (f32.add (f32.const 1) (f32.mul (f32.const 1450) (f32.mul (local.get $r) (local.get $r))))))))
   (func $cv_rock (param $x i32) (param $y i32) (param $z i32)
-      (param $c i32) (param $seed i32)
+      (param $c i32) (param $seed i32) (param $ice i32)
     (local $u i32) (local $v i32) (local $h i32) (local $i i32)
     (local $j i32) (local $m i32) (local $s i32) (local $n i32)
     (local.set $i (i32.const -22))
@@ -50,6 +69,8 @@
         (local.set $m (i32.add (local.get $s) (select (i32.const 53) (i32.const 23) (i32.lt_s (local.get $i) (i32.const 0)))))
         (local.set $m (i32.sub (local.get $m) (i32.mul (i32.const 2) (local.get $j))))
         (if (i32.eq (local.get $j) (local.get $n)) (then (local.set $m (i32.add (local.get $m) (i32.const 48)))))
+        (local.set $m (i32.add (local.get $m) (call $cv_vein (local.get $u)
+          (i32.add (local.get $v) (local.get $j)) (local.get $ice) (i32.const 1))))
         (call $pixel (local.get $u) (i32.add (local.get $v) (local.get $j))
           (call $glass_mix (global.get $ink) (local.get $c) (call $clamp (local.get $m) (i32.const 3) (i32.const 230))))
         (br_if $wall (i32.lt_s (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.const 24))))
@@ -58,13 +79,11 @@
       (loop $roof
         (local.set $m (i32.add (i32.const 41) (i32.and (local.get $seed) (i32.const 15))))
         (if (local.get $z) (then
-          ;; Diagonal crystalline facets break up the ice or basalt cap.
-          (local.set $m (i32.add (local.get $m) (i32.mul (i32.const 10) (local.get $z))))
-          (local.set $n (i32.add (i32.add (local.get $v) (local.get $j)) (i32.shr_u (i32.add (local.get $u) (local.get $seed)) (i32.const 1))))
-          (local.set $m (i32.add (local.get $m) (i32.and (i32.mul (i32.const 29) (i32.shr_u (local.get $n) (i32.const 3))) (i32.const 31))))
-          (if (i32.eqz (i32.and (local.get $n) (i32.const 31))) (then (local.set $m (i32.add (local.get $m) (i32.const 40)))))))
+          (local.set $m (i32.add (local.get $m) (i32.mul (i32.const 9) (local.get $z))))
+          (local.set $m (i32.add (local.get $m) (call $cv_vein (local.get $u)
+            (i32.add (local.get $v) (local.get $j)) (local.get $ice) (i32.const 0))))))
         (if (i32.eqz (local.get $j)) (then (local.set $m (i32.add (local.get $m) (i32.const 56)))))
-        (call $pixel (local.get $u) (i32.add (local.get $v) (local.get $j)) (call $glass_mix (global.get $ink) (local.get $c) (local.get $m)))
+        (call $pixel (local.get $u) (i32.add (local.get $v) (local.get $j)) (call $glass_mix (global.get $ink) (local.get $c) (call $clamp (local.get $m) (i32.const 4) (i32.const 255))))
         (br_if $roof (i32.lt_s (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.const 1))))
       (br_if $columns (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 23)))))
 
@@ -192,7 +211,7 @@
     (local $i i32) (local $x i32) (local $y i32) (local $sx i32) (local $sy i32)
     (local $col i32) (local $row i32) (local $cell i32) (local $pass i32)
     (local $rock i32) (local $kind i32) (local $tone i32) (local $z i32)
-    (local.set $tone (select (i32.const 0xffdfc351) (i32.const 0xff528fea) (i32.eq (local.get $site) (i32.const 1))))
+    (local.set $tone (select (i32.const 0xffffd774) (i32.const 0xff529bfa) (i32.eq (local.get $site) (i32.const 1))))
     (if (local.get $depth) (then (local.set $tone (call $glass_mix (local.get $tone) (i32.const 0xff812158) (i32.const 72)))))
     ;; Pool of reflected light on the survey glass, with faint registration dots.
     (local.set $y (i32.const 40))
@@ -234,7 +253,8 @@
                 (call $box (i32.sub (local.get $x) (i32.const 6)) (i32.sub (local.get $y) (i32.const 2)) (i32.const 12) (i32.const 1) (local.get $tone))
                 (if (i32.eq (local.get $rock) (i32.const 2)) (then
                   (call $box (i32.sub (local.get $x) (i32.const 6)) (i32.add (local.get $y) (i32.const 2)) (i32.const 12) (i32.const 1) (local.get $tone)))))))
-            (else (call $cv_rock (local.get $x) (local.get $y) (local.get $z) (local.get $tone) (i32.mul (i32.const 1103515245) (i32.add (local.get $cell) (local.get $site))))))
+            (else (call $cv_rock (local.get $x) (local.get $y) (local.get $z) (local.get $tone) (i32.mul (i32.const 1103515245) (i32.add (local.get $cell) (local.get $site)))
+              (i32.eq (local.get $site) (i32.const 1)))))
           (if (i32.and (i32.eq (local.get $i) (i32.load8_u offset=298 (local.get $p))) (i32.eqz (local.get $kind))) (then
             (local.set $y (i32.sub (local.get $y) (local.get $z)))
             (call $box (i32.sub (local.get $x) (i32.const 6)) (local.get $y) (i32.const 13) (i32.const 2) (global.get $gold))

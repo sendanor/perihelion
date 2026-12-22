@@ -1,0 +1,159 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The first row on the landing strip has one spare slot above Pause.
+  (data (i32.const 7331400) "RADIO L / NONE\00")
+  (data (i32.const 7331420) "RADIO L / WAIT\00")
+  (data (i32.const 7331440) "RADIO L / CLEAR\00")
+  (data (i32.const 7331460) "RADIO L / ZONE\00")
+  (data (i32.const 7331500) "NO CLEARANCE / 1 CR RISK\00")
+  (data (i32.const 7331540) "WRONG ZONE / 1 CR RISK\00")
+  (data (i32.const 7331580) "CITATION / 1 CR PAID\00")
+  (data (i32.const 7331620) "CITATION / FINE WAIVED\00")
+  (data (i32.const 7331660) "TOTAL\00")
+
+  ;; District ID times 20 indexes the short names from 7331700.
+  (data (i32.const 7331700) "NONE\00")
+  (data (i32.const 7331720) "COAST\00")
+  (data (i32.const 7331740) "CAPE\00")
+  (data (i32.const 7331760) "PLANETARY\00")
+  (data (i32.const 7331800) "SURFACE RADIO\00")
+  (data (i32.const 7331840) "SKIFF 08 > COAST    ICE FOG OVER THE INLET.\00")
+  (data (i32.const 7331900) "COAST > SKIFF 08    COPY. FOLLOW THE BLUE GATE.\00")
+  (data (i32.const 7331960) "ORE 03 > CAPE       RIDGE IN SIGHT. CROSSING EAST.\00")
+  (data (i32.const 7332020) "CAPE > ORE 03       COPY. WATCH THE BASALT SPIRES.\00")
+  (data (i32.const 7332120) "COAST TOWER\00")
+  (data (i32.const 7332140) "CAPE TOWER\00")
+  (data (i32.const 7332160) "PLANET CONTROL\00")
+  (data (i32.const 7332200) "FIELDS EXTEND 256 M. REQUEST PLANETARY CLEARANCE ELSEWHERE.\00")
+  (data (i32.const 7332280) "LISTENING   /   REPLY OPTIONAL. REQUEST CLEARANCE SEPARATELY.\00")
+  (data (i32.const 7332360) "TARGET\00")
+  (data (i32.const 7332380) "BELOW\00")
+  (data (i32.const 7332400) "PERMIT\00")
+  (data (i32.const 7332420) "CLEARED\00")
+  (data (i32.const 7332440) "RESUME FLIGHT. REPLY IN\00")
+  (data (i32.const 7332480) "MS\00")
+  (data (i32.const 7332500) "LANDING WITHOUT LOCAL CLEARANCE RISKS A CITATION AND 1 CR FINE.\00")
+  (data (i32.const 7332580) "RELEASE SWITCHES TO MANUAL. LANDING WITHOUT LEAVE COSTS 1 CR.\00")
+  (data (i32.const 7332660) "REQUEST COAST\00")
+  (data (i32.const 7332680) "REQUEST CAPE\00")
+  (data (i32.const 7332700) "ASK BELOW / MANUAL\00")
+  (data (i32.const 7332740) "RELEASE PERMIT\00")
+  (data (i32.const 7332780) "CONFIRM RELEASE\00")
+
+  ;; @param id District in the saved grant or physical contact, zero for none.
+  ;; @returns {i32} Caption address shared by the radio and the receipt.
+  (func $tower_name (param $id i32) (result i32)
+    (i32.add (i32.const 7331700) (i32.mul (local.get $id) (i32.const 20))))
+
+  ;; @returns {i32} Short status for the current channel. A pending
+  ;; request cannot authorize contact, even inside the correct district.
+  (func $tower_label (result i32)
+    (if (i32.eqz (call $tower_permit)) (then (return (i32.const 7331400))))
+    (if (call $tower_wait) (then (return (i32.const 7331420))))
+    (select (i32.const 7331460) (i32.const 7331440) (call $tower_caution)))
+
+  ;; Keep row 285 for the flight director. Touch uses the same warning
+  ;; at row 56 but presents it on the phone deck above the controls.
+  (func $tower_band
+    (if (i32.eqz (call $tower_offer (i32.const 1131))) (then return))
+    (if (call $tower_caution) (then
+      (if (i32.eqz (global.get $touchUI)) (then
+        (call $panel (i32.const 8) (i32.const 49) (i32.const 160) (i32.const 21))))
+      (call $text (i32.const 16) (i32.const 56)
+        (select (i32.const 7331540) (i32.const 7331500)
+          (i32.and (i32.ne (call $tower_permit) (i32.const 0)) (i32.eqz (call $tower_wait))))
+        (global.get $orange))))
+    (if (global.get $touchUI)
+      (then (call $touch_label (call $tower_label))
+        (call $hit (i32.const 518) (i32.const 300) (i32.const 110) (i32.const 22) (i32.const 1131)))
+      (else (call $button (i32.const 518) (i32.const 300) (i32.const 110)
+        (call $tower_label) (i32.const 1131) (i32.const 0)))))
+
+  ;; Only a new unauthorized touchdown gets a receipt. Read the stored
+  ;; charge outcome, never the wallet balance on a later visit to the ship.
+  (func $tower_receipt
+    (if (i32.eqz (call $tower_breach)) (then return))
+    (if (i32.eqz (global.get $touchUI)) (then
+      (call $panel (i32.const 8) (i32.const 49) (i32.const 290) (i32.const 21))))
+    (call $text (i32.const 16) (i32.const 56) (call $tower_name (call $tower_breach)) (global.get $white))
+    (call $text (i32.const 82) (i32.const 56)
+      (select (i32.const 7331580) (i32.const 7331620) (i32.eq (call $tower_fine) (i32.const 1))) (global.get $gold))
+    (call $text (i32.const 224) (i32.const 56) (i32.const 7331660) (global.get $ice))
+    (call $number (i32.const 260) (i32.const 56) (call $tower_strikes) (global.get $white)))
+
+  ;; Overheard traffic identifies the selected field. The addressed
+  ;; transmission follows the authority actually handling the request.
+  (func $tower_exchange
+    (local $coast i32) (local $sender i32)
+    (local.set $coast (i32.eq (call $tower_target) (i32.const 1)))
+    (local.set $sender (select (call $tower_permit) (call $tower_target) (call $tower_permit)))
+    (call $text (i32.const 94) (i32.const 69) (select (i32.const 7331840) (i32.const 7331960) (local.get $coast)) (global.get $ice))
+    (call $text (i32.const 94) (i32.const 85) (select (i32.const 7331900) (i32.const 7332020) (local.get $coast)) (global.get $ice))
+    (call $berth_carrier)
+    (call $box (i32.const 94) (i32.const 103) (i32.const 452) (i32.const 1) (global.get $edge))
+    (call $text (i32.const 94) (i32.const 116) (i32.const 7297940) (global.get $cyan))
+    (call $text (i32.const 176) (i32.const 116)
+      (i32.add (i32.const 7332100) (i32.mul (local.get $sender) (i32.const 20))) (global.get $white))
+    (call $text (i32.const 274) (i32.const 116) (i32.const 18536) (global.get $cyan))
+    (call $text (i32.const 292) (i32.const 116) (call $ship_name) (global.get $white))
+    (call $text (i32.const 94) (i32.const 133) (i32.const 7332200) (global.get $white))
+    (call $text (i32.const 94) (i32.const 151)
+      (select (i32.const 7298280) (i32.const 7332280) (call $tower_replied)) (global.get $ice)))
+
+  ;; Display the actual waiting interval rounded up to whole milliseconds.
+  ;; The lander's clock remains frozen while the pilot reads this panel.
+  (func $tower_terms
+    (local $wait i32)
+    (local.set $wait (call $tower_wait))
+    (call $text (i32.const 94) (i32.const 170) (i32.const 7332360) (global.get $ice))
+    (call $text (i32.const 156) (i32.const 170) (call $tower_name (call $tower_target)) (global.get $white))
+    (call $text (i32.const 230) (i32.const 170) (i32.const 7332380) (global.get $ice))
+    (call $text (i32.const 272) (i32.const 170) (call $tower_name (call $tower_below)) (global.get $white))
+    (call $text (i32.const 94) (i32.const 187) (i32.const 7332400) (global.get $ice))
+    (call $text (i32.const 156) (i32.const 187) (call $tower_name (call $tower_permit)) (global.get $white))
+    (if (local.get $wait)
+      (then
+        (call $text (i32.const 230) (i32.const 187) (i32.const 7332440) (global.get $gold))
+        (call $number (i32.const 378) (i32.const 187)
+          (i32.div_u (i32.add (i32.mul (local.get $wait) (i32.const 1000)) (i32.const 59)) (i32.const 60))
+          (global.get $white))
+        (call $text (i32.const 406) (i32.const 187) (i32.const 7332480) (global.get $ice)))
+      (else (if (call $tower_permit)
+        (then (call $text (i32.const 230) (i32.const 187) (i32.const 7332420) (global.get $mint))))))
+    (call $text (i32.const 94) (i32.const 207)
+      (select (i32.const 7332580) (i32.const 7332500) (global.get $tower_warn))
+      (select (global.get $orange) (global.get $gold) (global.get $tower_warn))))
+
+  ;; @param id Action in 1132..1137, mapped to a fixed slot even when
+  ;; neighboring actions disappear. Back remains first in keyboard order.
+  ;; @param label Text address for the same action on desktop and phone.
+  (func $tower_option (param $id i32) (param $label i32)
+    (local $slot i32)
+    (if (i32.eqz (call $tower_offer (local.get $id))) (then return))
+    (local.set $slot (i32.sub (local.get $id) (i32.const 1132)))
+    (call $button (i32.add (i32.const 94) (i32.mul (i32.rem_u (local.get $slot) (i32.const 3)) (i32.const 154)))
+      (select (i32.const 239) (i32.const 272) (i32.lt_u (local.get $slot) (i32.const 3)))
+      (i32.const 144) (local.get $label) (local.get $id) (i32.const 0)))
+
+  ;; Paused surface radio. Reuse the berth carrier and shared captions.
+  ;; The phone presents the same text rows in its own full-height panel.
+  (func $tower_draw
+    (if (i32.eqz (global.get $touchUI)) (then
+      (call $landscape)
+      (call $deck (i32.const 0) (i32.const 40))
+      (call $deck (i32.const 276) (i32.const 84))))
+    (call $panel (i32.const 70) (i32.const 16) (i32.const 500) (i32.const 300))
+    (call $type (i32.const 94) (i32.const 35) (i32.const 7331800) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $text (i32.const 465) (i32.const 35) (i32.const 7297670) (global.get $gold))
+    (call $tower_exchange)
+    (call $tower_terms)
+    (call $tower_option (i32.const 1132) (i32.const 7298980))
+    (call $tower_option (i32.const 1133) (i32.const 7299000))
+    (call $tower_option (i32.const 1134)
+      (select (i32.const 7332660) (i32.const 7332680) (i32.eq (call $tower_target) (i32.const 1))))
+    (call $tower_option (i32.const 1135) (i32.const 7332700))
+    (call $tower_option (i32.const 1136) (i32.const 7332740))
+    (call $tower_option (i32.const 1137) (i32.const 7332780)))
+)

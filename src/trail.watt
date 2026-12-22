@@ -110,14 +110,27 @@
   ;; An unvisited cell holds 65535. Caller supplies a valid cell index.
   (func $bug_parent (param $i i32) (result i32)
     (i32.load16_u offset=7150000 (i32.mul (local.get $i) (i32.const 2))))
+  ;; @param to Neighbour of the live rover cell. Its centre may be
+  ;; unreachable when the rover has stopped beside a physical object.
+  ;; @returns {i32} A direct exit must clear the obstacle and remain
+  ;; within the save format's per-axis limit for an active steering leg.
+  (func $bug_exit_edge (param $to i32) (result i32)
+    (if (f32.gt (f32.abs (f32.sub (call $bug_cx (local.get $to)) (call $bug_x))) (f32.const 4.1))
+      (then (return (i32.const 0))))
+    (if (f32.gt (f32.abs (f32.sub (call $bug_cy (local.get $to)) (call $bug_y))) (f32.const 4.1))
+      (then (return (i32.const 0))))
+    (i32.eqz (call $bug_barrier (call $bug_x) (call $bug_y) (local.get $to))))
+
   ;; Mark a new, open cell with its parent and append it to the search queue.
   ;; Return the unchanged queue tail for an invalid, visited or blocked cell.
-  (func $bug_add (param $i i32) (param $from i32) (param $tail i32) (result i32)
+  (func $bug_add (param $direct i32) (param $i i32) (param $from i32) (param $tail i32) (result i32)
     (if (i32.ge_u (local.get $i) (i32.const 1976)) (then (return (local.get $tail))))
     (if (i32.ne (call $bug_parent (local.get $i)) (i32.const 65535)) (then (return (local.get $tail))))
     (if (call $bug_blocked (global.get $foot_base) (local.get $i)) (then (return (local.get $tail))))
-    (if (call $bug_barrier (call $bug_cx (local.get $i)) (call $bug_cy (local.get $i)) (local.get $from))
-      (then (return (local.get $tail))))
+    (if (i32.eq (local.get $i) (local.get $direct))
+      (then (if (i32.eqz (call $bug_exit_edge (local.get $from))) (then (return (local.get $tail)))))
+      (else (if (call $bug_barrier (call $bug_cx (local.get $i)) (call $bug_cy (local.get $i)) (local.get $from))
+        (then (return (local.get $tail))))))
     (i32.store16 offset=7150000 (i32.mul (local.get $i) (i32.const 2)) (local.get $from))
     (i32.store16 offset=7154000 (i32.mul (local.get $tail) (i32.const 2)) (local.get $i))
     (i32.add (local.get $tail) (i32.const 1)))
@@ -125,11 +138,13 @@
   ;; return the first step, start itself at the goal, or 65535 if no route exists.
   (func $bug_path (param $start i32) (param $goal i32) (result i32)
     (local $i i32) (local $tail i32) (local $head i32) (local $col i32)
+    (local $direct i32)
     (memory.fill (i32.const 7150000) (i32.const 255) (i32.const 3952))
-    ;; The live rover must first reach its own cell centre.
-    (if (call $bug_barrier (call $bug_x) (call $bug_y) (local.get $start))
-      (then (return (i32.const 65535))))
-    (local.set $tail (call $bug_add (local.get $goal) (local.get $goal) (i32.const 0)))
+    ;; Bypass only an obstructed initial centre. Subsequent edges
+    ;; and ordinary starts retain the usual centre-to-centre route.
+    (local.set $direct (select (local.get $start) (i32.const -1)
+      (call $bug_barrier (call $bug_x) (call $bug_y) (local.get $start))))
+    (local.set $tail (call $bug_add (local.get $direct) (local.get $goal) (local.get $goal) (i32.const 0)))
     (block $done (loop $next
       (br_if $done (i32.ge_u (local.get $head) (local.get $tail)))
       (local.set $i (i32.load16_u offset=7154000 (i32.mul (local.get $head) (i32.const 2))))
@@ -137,11 +152,11 @@
       (local.set $head (i32.add (local.get $head) (i32.const 1)))
       (local.set $col (i32.rem_u (local.get $i) (i32.const 52)))
       (if (local.get $col)
-        (then (local.set $tail (call $bug_add (i32.sub (local.get $i) (i32.const 1)) (local.get $i) (local.get $tail)))))
+        (then (local.set $tail (call $bug_add (local.get $direct) (i32.sub (local.get $i) (i32.const 1)) (local.get $i) (local.get $tail)))))
       (if (i32.lt_u (local.get $col) (i32.const 51))
-        (then (local.set $tail (call $bug_add (i32.add (local.get $i) (i32.const 1)) (local.get $i) (local.get $tail)))))
-      (local.set $tail (call $bug_add (i32.sub (local.get $i) (i32.const 52)) (local.get $i) (local.get $tail)))
-      (local.set $tail (call $bug_add (i32.add (local.get $i) (i32.const 52)) (local.get $i) (local.get $tail)))
+        (then (local.set $tail (call $bug_add (local.get $direct) (i32.add (local.get $i) (i32.const 1)) (local.get $i) (local.get $tail)))))
+      (local.set $tail (call $bug_add (local.get $direct) (i32.sub (local.get $i) (i32.const 52)) (local.get $i) (local.get $tail)))
+      (local.set $tail (call $bug_add (local.get $direct) (i32.add (local.get $i) (i32.const 52)) (local.get $i) (local.get $tail)))
       (br $next)))
     (call $bug_parent (local.get $start)))
 
@@ -167,7 +182,9 @@
     (if (i32.eq (call $bug_path (call $bug_here) (local.get $goal)) (i32.const 65535))
       (then (call $panel_result (global.get $blocked) (i32.const 7132600)) return))
     (i32.store offset=16 (global.get $bug) (local.get $mode))
-    (i32.store offset=24 (global.get $bug) (call $bug_here)))
+    (i32.store offset=24 (global.get $bug)
+      (select (call $bug_parent (call $bug_here)) (call $bug_here)
+        (call $bug_barrier (call $bug_x) (call $bug_y) (call $bug_here)))))
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
   ;; Face the crystal, select the current objective and open the driving view.
   (func $bug_deploy

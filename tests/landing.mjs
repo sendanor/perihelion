@@ -112,10 +112,43 @@ function finishRoute(){
   assert.equal(mode(),0,'rover reaches destination')
   return n
 }
+// A rock-stop can leave the rover in a traversable part of a cell
+// whose centre is inside the outcrop. Depart from the wheels instead.
+function departRock(site){
+  const origin=save()
+  act(972)
+  finishRoute()
+  tick(105,4)
+  readout(/ROCK STOP/)
+  act(971)
+  assert.equal(core(site),1)
+  const cargo=save(),balance=money()
+  for(const order of [972,973,975]){
+    reload(cargo)
+    if(order===975){
+      act(974)
+      act(977)
+      readout(/ROUTE OPEN/)
+    }
+    act(order)
+    assert.notEqual(mode(),0,'depart directly with the core')
+    tick(1)
+    reload()
+    tick(80)
+    reload()
+    finishRoute()
+    assert.ok(Math.hypot(px(),py())<7)
+    assert.equal(core(site),order===973?2:1)
+    assert.equal(money(),balance+Number(order===973))
+  }
+  reload(origin)
+  console.log('PASS outcrop exit with Guide, Crew and map',site)
+}
 // A stop must not trade, board or collect. Exercise both directions after
 // loading, with the original cargo still in place.
 reload(parked)
 act(970)
+departRock(0)
 for(const shipStop of [false,true]){
   act(972)
   finishRoute()
@@ -506,6 +539,7 @@ act(938)
 assert.equal(v().getUint8(plot+512+293),0,'separate Cape site')
 act(949)
 act(970)
+departRock(1)
 act(973)
 finishRoute()
 assert.equal(core(1),2)

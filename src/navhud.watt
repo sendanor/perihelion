@@ -2,6 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (data (i32.const 7338000) "USE SWAP ROUTE FOR COAST HOME\00")
   (data (i32.const 7145400) "ORBITAL PATHS\00")
   (data (i32.const 7145432) "ORBITAL FLIGHT\00")
   (data (i32.const 7145464) "NACRE\00")
@@ -133,13 +134,12 @@
           (then (call $nav_read (i32.const 254) (i32.const 7146968) (local.get $last)))
           (else (call $nav_line (i32.const 254) (i32.const 7147000) (global.get $ice))))
         (call $nav_btn (i32.const 7145656) (i32.const 1103)))
-      (else (call $nav_line (i32.const 254) (select (i32.const 7146904) (i32.const 7146936) (i32.lt_u (call $nav_fuel) (call $nav_need))) (global.get $gold))))
+      (else (call $nav_line (i32.const 254) (select (i32.const 7338000) (select (i32.const 7146904) (i32.const 7146936) (i32.lt_u (call $nav_fuel) (call $nav_need))) (call $nav_inbound)) (global.get $gold))))
     (if (i32.eqz (call $nav_inbound)) (then (call $nav_btn (i32.const 7145688) (i32.const 1101))))
     (call $nav_btn (i32.const 7145720) (i32.const 1102))
-    (if (i32.eqz (call $nav_inbound))
-      (then
-        (if (i32.lt_u (call $nav_fuel) (i32.const 10000)) (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
-        (call $nav_btn (i32.const 7146008) (i32.const 1111)))))
+    (if (i32.and (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_fuel) (i32.const 10000)))
+      (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
+    (call $nav_btn (i32.const 7146008) (i32.const 1111)))
 
   ;; Render the post-match radio exchange or the uncrewed rock and expose only available actions.
   (func $nav_hail
@@ -207,7 +207,9 @@
     (if (i32.eq (local.get $s) (i32.const 2))
       (then (call $nav_btn (i32.const 7145816) (i32.const 1105))
         (if (call $nav_skip_ok) (then (call $nav_btn (i32.const 7145848) (i32.const 1106))))))
-    (if (call $nav_replot_ok (local.get $s)) (then (call $nav_btn (i32.const 7145880) (i32.const 1107))))
+    (if (call $nav_replot_ok (local.get $s)) (then
+      (call $nav_btn (i32.const 7145880) (i32.const 1107))
+      (call $nav_btn (i32.const 7146008) (i32.const 1111))))
     (if (i32.eq (local.get $s) (i32.const 5)) (then (call $nav_btn (i32.const 7145912) (i32.const 1108)))))
 
   ;; Render the orbital chart and route controls from the same campaign instant.

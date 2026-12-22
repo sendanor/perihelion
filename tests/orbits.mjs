@@ -77,6 +77,7 @@ g.pointer(80,296,1)
 g.pointer(80,296,2)
 assert.equal(g.scene.value,63)
 const plan=save()
+reject(100,1)
 assert.equal(plan[28],6)
 for(const [p,n] of [[0,4],[4,2],[8,1],[12,8],[16,1],[20,1],[24,1],[36,1],[40,1],[-1532,1],[-308,1]])reject(p,n)
 // The base flight, voyage, charter and chart must all allow a launch.
@@ -107,6 +108,22 @@ act(1103)
 assert.equal(stage(),1)
 act(1107)
 assert.equal(stage(),0)
+// Leaving an outbound wait has the same destination as Back in the plan.
+// Preserve elapsed time and the work clock, including after a missed burn.
+for (const end of [1,2,3]){
+  resume(plan)
+  act(1103)
+  if(end>=2)run()
+  if(end===3)act(1106)
+  assert.equal(stage(),end)
+  const before=word(0)
+  resume()
+  act(1111)
+  assert.equal(g.scene.value,48)
+  assert.deepEqual([nav(0),word(0),word(100)],[0,before,10000])
+  resume()
+}
+resume(plan)
 function run(){
   const s=stage()
   assert.ok(s===1||s===4)
@@ -172,6 +189,8 @@ function leg(fast,back){
   assert.equal(word(100),fuel)
   act(1105)
   assert.equal(stage(),4)
+  assert.equal(nav(100),0)
+  assert.ok(!frame().includes(1111))
   assert.deepEqual(vector(4),launch)
   assert.equal(word(100),fuel-burn)
   assert.equal(word(144),spent+burn)
@@ -262,10 +281,68 @@ function radio(){
   assert.doesNotMatch(transcript(),/REQUEST A BERTH/)
   resume()
 }
+// PLAN HOME is reversible before ignition, even on a cold machine. Try
+// silence, reply, permission, docking and breach on both staffed tracks.
+function cancelHome(track,fast){
+  const first=save()
+  for (const steps of track===3?[[]]:[[],[1118],[1114],[1114,1115],[1116,1117]]){
+    resume(first)
+    act(...steps)
+    const receipt=save(),code=nav(36),ship=vector(4)
+    act(1110)
+    assert.equal(nav(100),1+6*fast+code)
+    reject(100,13)
+    reject(100,1+6*(1-fast))
+    if(!nav(40))reject(100,5+6*fast)
+    if(track===3)reject(100,2+6*fast)
+    const home=save()
+    for(const replot of [false,true]){
+      resume(home)
+      if(replot)act(1102,1103,1107)
+      act(1112)
+      const held=save()
+      tick(4)
+      assert.deepEqual(save(),held)
+      act(1)
+      resume()
+      assert.equal(stage(),0)
+      assert.match(transcript(),/BACK/)
+      act(1111)
+      assert.deepEqual(save(),receipt,'Back changed the original arrival')
+      assert.deepEqual(vector(4),ship)
+      resume()
+    }
+    // A real wait changes the clock, never the identity of this arrival.
+    act(1110,1103)
+    tick(37)
+    const now=word(0),current=vector(4)
+    assert.notDeepEqual(ship,current)
+    resume()
+    act(1107,1111)
+    assert.equal(stage(),7)
+    assert.deepEqual([word(0),nav(36),nav(20+track*4)],[now,code,new DataView(receipt.buffer).getUint32(0,true)])
+    assert.deepEqual(vector(4),current)
+    const after=save()
+    resume()
+    act(1110,1103,1111)
+    assert.deepEqual(save(),after)
+    // Legacy planners left +4056 at zero. Infer the arc from the survey
+    // but do not grant, charge, answer or dock in place of the player.
+    resume(home)
+    v().setUint32(7104056,0,true)
+    resume()
+    act(1111)
+    assert.deepEqual([nav(36),nav(4),stage()],[0,fast,7])
+    assert.deepEqual(vector(4),ship)
+    resume()
+  }
+  resume(first)
+}
 for(let track=1;track<=3;track++)for(const fast of [0,1]){
   resume(plan)
   for(let i=1;i<track;i++)act(1101)
   leg(fast,0)
+  cancelHome(track,fast)
   const last=word(0)
   assert.equal(nav(20+track*4),last)
   reject(20+track*4,last-1)
@@ -324,7 +401,14 @@ for(const back of [0,1]){
   resume(receipt)
   assert.equal(g.refit_mass(),900)
   assert.equal(word(100),back?0:57)
-  if(!back)act(1110)
+  if(!back){
+    act(1110,1102)
+    assert.match(transcript(),/SWAP ROUTE FOR COAST HOME/)
+    assert.ok(!frame().includes(1103))
+    act(1111)
+    assert.deepEqual(save(),receipt)
+    act(1110)
+  }
 }
 console.log('PASS lighter keel, separate impulse rounding and cold receipt at exact reserve')
 // Carry an unpaid Coast warrant and real proceeds into a different port.

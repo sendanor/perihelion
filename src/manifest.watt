@@ -1,5 +1,5 @@
 (module
-  ;; The Veil uses a contiguous file buffer in the final page. The v4
+  ;; The Veil uses a contiguous file buffer above the glyph buffer. The v4
   ;; envelope remains intact at the start of v5, including its checksum.
   ;; The public host only transfers bytes. Earlier saves stay byte-identical.
   (global $file i32 (i32.const 5440000))
@@ -19,20 +19,54 @@
     (i32.store offset=28 (global.get $file) (i32.const 5))
     (memory.copy (i32.add (global.get $file) (local.get $n)) (i32.const 4096) (i32.const 4096))
     (local.set $n (i32.add (local.get $n) (i32.const 4096)))
+    (if (i32.load (i32.const 7104092))
+      (then
+        (i32.store offset=28 (global.get $file) (i32.const 6))
+        (memory.copy (i32.add (global.get $file) (local.get $n)) (i32.const 7100000) (i32.const 4096))
+        (local.set $n (i32.add (local.get $n) (i32.const 4096)))))
     (i32.store offset=5440000 (local.get $n) (call $file_sum (local.get $n)))
     (i32.add (local.get $n) (i32.const 4)))
 
+  ;; The chart pointer still refers to the first extension. The new
+  ;; records must agree with the staged origin and Pell permission.
+  (func $far_valid (param $chart i32) (param $year i32) (result i32)
+    (local $p i32) (local $route i32) (local $i i32)
+    (local.set $p (i32.add (local.get $chart) (i32.const 4096)))
+    (if (i32.ne (i32.load offset=4092 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $boundary_valid (i32.add (local.get $p) (i32.const 0)) (local.get $year))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $archive_valid (i32.add (local.get $p) (i32.const 256)) (local.get $year))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $signals_valid (i32.add (local.get $p) (i32.const 512)) (local.get $year))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $garden_valid (i32.add (local.get $p) (i32.const 768)) (local.get $year))) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=308 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.load offset=516 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
+    (if (i32.load offset=768 (local.get $p))
+      (then (if (i32.lt_u (i32.load offset=1536 (local.get $chart)) (i32.const 6)) (then (return (i32.const 0))))))
+    (local.set $route (i32.load offset=788 (local.get $p)))
+    (if (i32.lt_u (i32.sub (local.get $route) (i32.const 1)) (i32.const 3))
+      (then (if (i32.ne (i32.eq (local.get $route) (i32.const 3))
+        (i32.load (i32.sub (local.get $chart) (i32.const 868)))) (then (return (i32.const 0))))))
+    (local.set $i (i32.const 1024))
+    (loop $padding
+      (if (i32.load (i32.add (local.get $p) (local.get $i))) (then (return (i32.const 0))))
+      (br_if $padding (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 4092))))
+    (i32.const 1))
+
   (func $unpack (export "unpack") (param $n i32) (result i32)
     (local $p i32) (local $year i32)
+    (local $extra i32)
     (if (i32.lt_u (local.get $n) (i32.const 180)) (then (return (i32.const 0))))
-    (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 5))
+    (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 6))
+      (then (local.set $extra (i32.const 4096))))
+    (if (i32.or (local.get $extra) (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 5)))
       (then
-        (if (i32.gt_u (i32.sub (local.get $n) (i32.const 5156)) (i32.const 360)) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.sub (i32.sub (local.get $n) (local.get $extra)) (i32.const 5156)) (i32.const 360)) (then (return (i32.const 0))))
         (local.set $n (i32.sub (local.get $n) (i32.const 4)))
         (if (i32.ne (i32.load offset=5440000 (local.get $n)) (call $file_sum (local.get $n))) (then (return (i32.const 0))))
-        (local.set $n (i32.sub (local.get $n) (i32.const 4096)))
+        (local.set $n (i32.sub (i32.sub (local.get $n) (local.get $extra)) (i32.const 4096)))
         (local.set $p (i32.add (global.get $file) (local.get $n)))
         (local.set $year (i32.load (i32.sub (local.get $p) (i32.const 640))))
+        (if (local.get $extra)
+          (then (if (i32.eqz (call $far_valid (local.get $p) (local.get $year))) (then (return (i32.const 0))))))
         ;; Compare flight-recorder stamps to this candidate's ship clock.
         (if (i32.gt_u (i32.load offset=520 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
         (if (i32.gt_u (i32.load offset=524 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
@@ -55,6 +89,9 @@
     (if (local.get $p)
       (then (memory.copy (i32.const 4096) (local.get $p) (i32.const 4096)))
       (else (memory.fill (i32.const 4096) (i32.const 0) (i32.const 4096))))
+    (if (local.get $extra)
+      (then (memory.copy (i32.const 7100000) (i32.add (local.get $p) (i32.const 4096)) (i32.const 4096)))
+      (else (memory.fill (i32.const 7100000) (i32.const 0) (i32.const 4096))))
     (global.set $cached (i32.const 0))
     (i32.const 1))
 )

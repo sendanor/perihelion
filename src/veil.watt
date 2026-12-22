@@ -102,6 +102,24 @@
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 280)) (i32.const 9))
       (then (global.set $item (i32.sub (local.get $id) (i32.const 280)))))
     (if (i32.eq (local.get $id) (i32.const 99)) (then (call $go (i32.const 23)) return))
+    (if (i32.and (i32.eq (local.get $s) (i32.const 23)) (i32.eq (local.get $id) (i32.const 613)))
+      (then (i32.store (i32.const 7104092) (i32.const 1)) (call $go (i32.const 36)) return))
+    (if (i32.ge_u (local.get $s) (i32.const 36))
+      (then
+        (if (i32.eq (local.get $id) (i32.const 100))
+          (then (call $go (select (i32.const 23) (i32.const 36) (i32.eq (local.get $s) (i32.const 36)))) return))
+        (if (i32.eq (local.get $s) (i32.const 36))
+          (then
+            (if (i32.and (i32.eq (local.get $id) (i32.const 618)) (i32.eqz (call $system_id)))
+              (then (if (i32.load offset=20 (global.get $lume))
+                (then (call $select_world (i32.const 2600)) (call $go (i32.const 23)) (global.set $warning (i32.const 7040650)))) return))
+            (if (i32.lt_u (i32.sub (local.get $id) (i32.const 614)) (i32.const 4))
+            (then (call $go (i32.sub (local.get $id) (i32.const 577))))) return))
+        (if (i32.eq (local.get $s) (i32.const 37)) (then (call $boundary_act (local.get $id))))
+        (if (i32.eq (local.get $s) (i32.const 38)) (then (call $archive_act (local.get $id))))
+        (if (i32.eq (local.get $s) (i32.const 39)) (then (call $signals_act (local.get $id))))
+        (if (i32.eq (local.get $s) (i32.const 40)) (then (call $garden_act (local.get $id))))
+        return))
     (if (i32.ge_u (local.get $s) (i32.const 28))
       (then
         (if (i32.eq (local.get $id) (i32.const 100))
@@ -201,6 +219,7 @@
   (data (i32.const 5376477) "PELL RADIO\00")
 
   (func $veil_name (param $id i32) (result i32)
+    (if (i32.eq (local.get $id) (i32.const 2600)) (then (return (i32.const 7040500))))
     (if (i32.gt_u (local.get $id) (i32.const 3)) (then (return (i32.const 5374230))))
     (i32.add (i32.const 5374150) (i32.mul (local.get $id) (i32.const 20))))
   (func $veil_passage

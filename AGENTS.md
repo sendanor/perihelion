@@ -352,3 +352,41 @@ not hardware certification. Confirm that terrain and samples survive a cold
 start. Validation belongs to the module that now owns each byte, including
 bytes reassigned from the quarry reserve to the rover.
 
+
+## The Veil · d7daa92fca5e8274
+
+Published from b26b3e0. Native npm test passed. WATTLE compiled identical
+124,020-byte Wasm and ran the embedded suite plus tests/veil.mjs. Chrome 159
+verified the exact public binary, offline import, reload during a ferry crossing,
+a 35 s forecast, the two buoy readings, first contact and return to Kestrel.
+
+- The UI career in veil.mjs completes five expeditions including three Pell
+  visits, a Wisp crew and an unnamed world over 11 years. It resumes both
+  legs of every ferry trip and flights cold. The v5 extension starts at the
+  v4 length and uses a separate staging buffer. Keep v2 to v4 import and
+  reject malformed v5 records without affecting the active career.
+- Rounds 025/026, 055, 057/058. contact.mjs checks silence, two references,
+  chart rights, refusals and vent monitoring. Local press capacity bounds
+  self-supply. We model one submerged community, not an entire tech tree.
+- Rounds 046–049. crew.mjs compares specialists with two solo passes,
+  checks departure and succession, four results with spending limits and
+  signal delay. Additional origins and social consequences remain open.
+- Rounds 062, 067, 084–086 and 089. survey.mjs checks signed off-axis
+  forces, ranges, dismissal, both predictions and one payment. Compare
+  reserve before and after the scan or parcel stop. The gate fuel budget
+  belongs to the ferry. Ranges of procedural terrain share three materials
+  and a flight corridor. There are no claims of a billion unique stories.
+
+### WATT toolchain feedback
+
+The readable assembled source reached about 140,300 lexical tokens in
+685 KB. Both the pinned and adjacent CLI failed with “compiler: capacity
+exceeded”. Count closing parentheses too. scripts/compact.mjs emits stack
+syntax for ordinary instructions, retaining structured control, declarations
+and test cases. The entry falls to about 92,300 tokens. Recompiling the
+previous release this way matched its full binary. Future WATT diagnostics
+could name the failing arena, show used and available slots, and suggest
+unfolded syntax when appropriate. Keep a test of binary equivalence. WATT
+libraries that own private state or share an explicit memory interface would
+help larger games grow without reaching one compiler arena.
+

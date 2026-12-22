@@ -43,6 +43,7 @@ for (const [name,args,expected] of [
 }
 
 for (const [code,error] of [
+  ['(macro $square (param $v i32) (result i32) (i32.mul (local.get $v) (local.get $v))) (func ($square (i32.const 5)))',/Unsupported WATT macro/],
   ['(func (with-object $p $T 0 16 (nop)))',/with-object/],
   ['(func (call_indirect (type $T) (i32.const 0)))',/call_indirect/],
   ['(; outer (; inner ;) ;) (func)',/nested block comment/],

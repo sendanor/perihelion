@@ -13,6 +13,7 @@ export function compact(source, parts = 1) {
     // Reject WATT features that the stack rewrite, dependency scan or
     // fixed-address data merger cannot safely transform.
     if (t.startsWith('$"')) throw Error('Unsupported quoted identifier')
+    if (t === 'macro') throw Error('Unsupported WATT macro. Expand before stack conversion and coverage instrumentation.')
     if (t === 'with-object' || t === 'call_indirect') throw Error('Unsupported instruction ' + t)
     if (stack.at(-1)[0] === 'data') {
       if (t.startsWith('$')) throw Error('Unsupported named data')

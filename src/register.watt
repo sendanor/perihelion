@@ -20,10 +20,21 @@
       (call $refit_inc (i32.const 7103836))
       (i32.store offset=84 (global.get $book) (call $stamp_year))
       (call $rig_put (i32.const 8) (i32.const 0)))))
+  ;; Ports 0 and 2 have different names on different legs. Capture the
+  ;; actual destination before a subsequent gate changes the chart.
+  (func $book_port (result i32)
+    (local $far i32)
+    (local.set $far (i32.load (global.get $sim_port)))
+    (if (call $system_id) (then
+      (return (i32.add (i32.const 11) (i32.mul (local.get $far) (call $system_id))))))
+    (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
+      (then (return (i32.add (i32.const 7) (local.get $far)))))
+    (if (local.get $far) (then (return (i32.const 3))))
+    (select (i32.const 5) (i32.const 1) (i32.load (global.get $voy_sector))))
   (func $book_arrive
     (call $repair_hull)
     (if (i32.load (i32.const 7104092)) (then
-      (i32.store offset=60 (global.get $book) (i32.add (i32.load (global.get $sim_port)) (i32.const 1)))
+      (i32.store offset=60 (global.get $book) (call $book_port))
       (i32.store offset=64 (global.get $book) (call $year)))))
   (func $book_rescue
     (if (i32.eqz (i32.load offset=68 (global.get $book)))
@@ -96,7 +107,7 @@
     (global.set $cue (i32.const 3))
     (call $rig_save))
 
-  ;; Journals contain repair count, destination + 1 and year, first escort
+  ;; Journals contain repair count, destination code and year, first escort
   ;; year + 1, title changes and year, last fit and repair years + 1.
   (func $book_log_valid (param $p i32) (param $year i32) (param $legs i32) (param $sold i32) (result i32)
     (local $d i32)
@@ -106,7 +117,8 @@
     (if (i32.load offset=4 (local.get $p))
       (then
         (if (i32.eqz (local.get $legs)) (then (return (i32.const 0))))
-        (if (i32.ne (i32.and (i32.load offset=4 (local.get $p)) (i32.const -3)) (i32.const 1)) (then (return (i32.const 0)))))
+        (if (i32.eqz (i32.and (i32.load offset=4 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.load offset=4 (local.get $p)) (i32.const 2000000009)) (then (return (i32.const 0)))))
       (else (if (i32.load offset=8 (local.get $p)) (then (return (i32.const 0))))))
     (if (i32.gt_u (i32.load offset=16 (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
     (if (i32.ne (local.get $sold) (i32.and (i32.load offset=16 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))

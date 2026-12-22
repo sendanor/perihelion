@@ -63,6 +63,7 @@
         (if (i32.eqz (call $spend (i32.mul (local.get $mode) (i32.const 2))))
           (then (global.set $warning (i32.const 14350) (; MORE CR NEEDED. TRY HAULING FREIGHT. ;)) return))
         (i32.store (global.get $kit) (local.get $mode))
+        (if (i32.load (i32.const 7104092)) (then (i32.store offset=80 (global.get $book) (call $stamp_year))))
         (call $refit_inc (global.get $refit_swaps))))
     (if (i32.and (i32.eq (local.get $id) (i32.const 262)) (i32.ne (i32.load (global.get $kit)) (i32.const 0)))
       (then
@@ -103,8 +104,8 @@
   (data (i32.const 13960) "ROOK GETS FREE SERVICE AT EVERY PORT.\00")
   (data (i32.const 14010) "KITE NEEDS SERVICE TO KEEP FULL THRUST.\00")
   (data (i32.const 14060) "KESTREL FREE. HAVEN 1 CR OR LOCAL PATCH.\00")
-  (data (i32.const 14110) "SELL ROOK AND RESTORE CUTTER    /    +1 CR\00")
-  (data (i32.const 14160) "SELL KITE AND RESTORE CUTTER    /    +2 CR\00")
+  (data (i32.const 14110) "SELL ROOK FAIRING    /    +1 CR\00")
+  (data (i32.const 14160) "SELL KITE FAIRING    /    +2 CR\00")
   (data (i32.const 14210) "INSPECT KITE    /    1 CR\00")
   (data (i32.const 14250) "SHIPYARD  /  INSPECTIONS\00")
   (data (i32.const 14300) "KITE AT 70%. SERVICE AT SHIPYARD.\00")

@@ -7,13 +7,30 @@
   ;; Cells are biased by one. Heading 0/1/2/3 is east/north/west/south.
   ;; Sensor 0 packed, 1 installed, 2 ascent recorded, 3 carried, 4 paid.
   (func $ice_inside (result i32) (i32.load8_u offset=168 (global.get $position)))
+
+  ;; @returns {i32} Zero-based cell 0..63 inside Icefall, -1 outside.
   (func $ice_here (result i32) (i32.sub (call $ice_inside) (i32.const 1)))
+
+  ;; @returns {i32} Quarter turns counterclockwise from east. Zero outside.
   (func $ice_dir (result i32) (i32.load8_u offset=169 (global.get $position)))
+
+  ;; @returns {i32} Sensor state 0..4, including retrieval and payment after departure.
   (func $ice_sensor (result i32) (i32.load8_u offset=171 (global.get $position)))
+
+  ;; @param cell Zero-based gallery index, possibly outside the grid.
+  ;; @returns {i32} Zero outside or in rock, 1..5 for a structure, 6 for a
+  ;; natural passage or 7 for a bore in the live Coast excavation.
   (func $ice_kind (param $cell i32) (result i32)
     (call $ice_tile (i32.const 7102560) (local.get $cell)))
+
+  ;; @returns {i32} True only for rover cell 895 on Coast. Check before entry.
   (func $ice_mouth (result i32)
     (i32.and (i32.eqz (call $cape)) (i32.eq (call $bug_here) (i32.const 895))))
+
+  ;; @param lander Candidate lander address, including the excavation at +256.
+  ;; @returns {i32} Zero for an inconsistent sensor, heading, store or
+  ;; position. An explorer inside needs a stationary rover at the entrance.
+  ;; Validate the staged bytes without reading the live excavation.
   (func $ice_record (param $lander i32) (result i32)
     (local $cell i32) (local $dir i32) (local $store i32) (local $sensor i32)
     (local.set $cell (i32.load8_u offset=168 (local.get $lander)))
@@ -40,14 +57,24 @@
   (global $ice_ticks (mut i32) (i32.const 0))
   (global $ice_from (mut i32) (i32.const 0))
   (global $ice_turn (mut i32) (i32.const 0))
+
+  ;; Brake the rover at the confirmed Coast entrance and start in cell 24.
+  ;; The rover remains parked in stage 7 throughout the gallery visit.
   (func $ice_enter
     (call $bug_brake)
     (i32.store8 offset=168 (global.get $position) (i32.const 25))
     (call $land_stage_set (i32.const 7))
     (call $go (i32.const 62)))
+
+  ;; Record the first Coast departure after installation. Keep the sample
+  ;; at its original store until the player returns to collect it.
   (func $ice_launch
     (if (i32.and (i32.eqz (call $cape)) (i32.eq (call $ice_sensor) (i32.const 1)))
       (then (i32.store8 offset=171 (global.get $position) (i32.const 2)))))
+
+  ;; @param reverse Zero to look forward, one to look back.
+  ;; @returns {i32} Cell at one step. Treat all unsigned values >=64 as
+  ;; outside. East and west stop at the edge instead of wrapping a row.
   (func $ice_ahead (param $reverse i32) (result i32)
     (local $dir i32) (local $cell i32)
     (local.set $dir (i32.xor (call $ice_dir) (i32.shl (local.get $reverse) (i32.const 1))))
@@ -57,12 +84,19 @@
     (if (i32.eq (i32.and (local.get $cell) (i32.const 7)) (select (i32.const 0) (i32.const 7) (local.get $dir)))
       (then (return (i32.const -1))))
     (i32.add (local.get $cell) (select (i32.const -1) (i32.const 1) (local.get $dir))))
+
+  ;; @returns {i32} At a store, offer placement (1097) or retrieval (1098).
+  ;; Return zero away from a store or if the instrument is elsewhere.
   (func $ice_action (result i32)
     (if (i32.ne (call $ice_kind (call $ice_here)) (i32.const 4)) (then (return (i32.const 0))))
     (if (i32.eqz (call $ice_sensor)) (then (return (i32.const 1097))))
     (select (i32.const 1098) (i32.const 0)
       (i32.and (i32.lt_u (call $ice_sensor) (i32.const 3))
         (i32.eq (call $ice_inside) (i32.load8_u offset=170 (global.get $position))))))
+
+  ;; @param id Icefall command 1092..1100. Recheck the rendered drill
+  ;; cell before debiting one ore. A blocked step leaves the pose intact.
+  ;; Returning a recorded sample through cell 24 pays six credits once.
   (func $ice_act (param $id i32)
     (local $cell i32) (local $turn i32)
     (global.set $warning (i32.const 0))

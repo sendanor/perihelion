@@ -53,10 +53,8 @@ src/guild.watt NO_INLINE_TEST $guild_access $guild_valid
 src/habitat.watt MISSING_DOC $habitat_act $habitat_draw $habitat_tick $habitat_valid $lum $lum_bill $lum_button $lum_days $lum_heat $lum_hours $lum_line $lum_loss $lum_materials $lum_set $lum_value $lum_view $lum_water
 src/habitat.watt NO_INLINE_TEST $habitat_valid $lum_log
 src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_vertex $hab_walk $hab_x $hab_y
-src/icehud.watt MISSING_DOC $ice_button $ice_camera $ice_draw $ice_label $ice_plot
 src/icepath.watt MISSING_DOC $ice_bored
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
-src/icewalk.watt MISSING_DOC $ice_act $ice_action $ice_ahead $ice_dir $ice_enter $ice_here $ice_kind $ice_launch $ice_mouth $ice_record $ice_sensor
 src/inspect.watt MISSING_DOC $lens_act $lens_drag $lens_draw $lens_go $lens_move $lens_open $lens_tick
 src/instruments.watt MISSING_DOC $guidance $guide_port
 src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq

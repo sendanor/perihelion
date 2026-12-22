@@ -1,3 +1,4 @@
+import {trafficCamera} from './traffic-camera.mjs'
 // Exercise station geometry, lamps and traffic independently of sky and HUD.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -6,20 +7,15 @@ const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/gam
 const { models, memory } = new WebAssembly.Instance(module).exports
 const bytes = new Uint8Array(memory.buffer)
 const words = new DataView(memory.buffer)
-const camera = new Float64Array(memory.buffer, 20000, 12)
-const image = new Uint8Array(memory.buffer, 65536, 640 * 360 * 4)
 const upper = bytes.slice(32256,33000)
 const lower = bytes.slice(36312,65536)
 const art = bytes.slice(987136,2097152)
 const score = bytes.slice(3018752)
 
 function render(sector, x, direction, time = 0, phase = 0, tick = time) {
-  words.setUint32(0,tick,true)
   words.setUint32(40,phase,true)
-  words.setUint32(2600,sector,true)
-  camera.set([direction,0,0, 0,direction,0, 0,0,1, x,0,0])
+  const image=trafficCamera(memory,direction,x,sector,tick)
   const world = bytes.slice(0,32000)
-  image.fill(0)
   models(time,0)
   assert.deepEqual(bytes.slice(0,32000),world)
   assert.ok(image.subarray(0,40*2560).every(b => b === 0))

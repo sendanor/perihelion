@@ -1,3 +1,4 @@
+import {trafficCamera} from './traffic-camera.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 // Optional before/after comparison when changing the traffic renderer.
@@ -6,14 +7,8 @@ import assert from 'node:assert/strict'
 assert.ok(process.argv[2],'Usage: node tests/traffic-frames.mjs PREVIOUS.wasm [CURRENT.wasm]')
 function setup(path){
   const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path))).exports
-  const w=new DataView(g.memory.buffer)
-  const camera=new Float64Array(g.memory.buffer,20000,12)
-  const img=new Uint8Array(g.memory.buffer,65536,640*360*4)
   return (tick,x,dir,sector,mode)=>{
-    w.setUint32(0,tick,true)
-    w.setUint32(2600,sector,true)
-    camera.set([dir,0,0, 0,dir,0, 0,0,1, x,0,0])
-    img.fill(0)
+    const img=trafficCamera(g.memory,dir,x,sector,tick)
     if(mode)g.hd.value=1
     const t0=performance.now()
     if(mode)g.resolve_models(tick,1800)

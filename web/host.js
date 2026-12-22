@@ -286,7 +286,16 @@ const steerable = () => game.scene.value === 1 || game.scene.value === 49 || gam
 const chartOpen = () => [17,23,48].includes(game.scene.value);
 const chartArrows = {ArrowLeft:26, ArrowRight:27, ArrowUp:28, ArrowDown:29};
 
+// Read exactly the continuous axes used by the next simulation step.
+// Menu shortcuts and one-shot taps must not latch the view controls.
+function keyboardAxes() {
+  let keys = 0;
+  for (const code of held) keys |= code==='Space' && game.scene.value===56 ? 256 : axes[bindings[code]];
+  return keys;
+}
+
 function bind() {
+  window.addEventListener('orientationchange', release);
   window.onkeydown = event => {
     if (deck?.paused()) return;
     if (event.code === 'Escape' && document.fullscreenElement) {
@@ -361,8 +370,7 @@ function draw(now) {
     // Drop stale host time on resume and bound catch-up after a stall.
     elapsed += Math.min(now - (previous ?? now), 100);
     previous = now;
-    let keys = 0;
-    for (const code of held) keys |= code==='Space' && game.scene.value===56 ? 256 : axes[bindings[code]];
+    const keys = keyboardAxes();
     while (elapsed >= tick) {
       // Preserve a quick tap between frames for exactly one simulation tick.
       game.update(keys | tapped | (deck?.axes() || 0));
@@ -408,7 +416,7 @@ async function start() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
-  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels);
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
   bind();
   status.hidden = true;
   requestAnimationFrame(draw);

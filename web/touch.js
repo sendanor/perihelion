@@ -14,7 +14,7 @@ function setText(el, value) {
   if(el.textContent!==value) el.textContent=value;
 }
 
-export function touchDeck(game, canvas, unlock, outputs, pixels) {
+export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
   const words=new Int32Array(bytes.buffer);
@@ -571,8 +571,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(rangeBadge,(side==='left'?'◀ ':side===''?'Range ':'')+metres+' m'+(side==='right'?' ▶':''));
     rangeBadge.setAttribute('aria-label','Landing site '+side+', '+metres+' metres');
   }
+  const steeringHeld=()=>!!stick || contacts.size>0 || (keyboardAxes()&255)!==0;
   function inspect(s){
-    if(stick || contacts.size || panorama?.open || s!==screen())return;
+    if(steeringHeld() || panorama?.open || s!==screen())return;
     release();
     game.land_realtime();
     const modal=node('dialog','panorama');
@@ -647,14 +648,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       wide.textContent=shell.classList.contains('wide')?'Close up':'Wide';
     };
     const focus=button('',()=>{
-      if(stick || contacts.size)return;
+      if(steeringHeld())return;
       shell.classList.remove('wide');
       shell.classList.toggle('scenic');
       deck.scrollTop=0;
       sync();
     },'focus-view');
     const wide=button('',()=>{
-      if(stick || contacts.size)return;
+      if(steeringHeld())return;
       shell.classList.remove('scenic');
       shell.classList.toggle('wide');
       sync();
@@ -874,7 +875,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   }
   // The actual marker can fall outside a zoomed phone view. Mirror its
   // cockpit-relative direction without using world yaw or moving a hit area.
-  const shipDirection=['↖ Up left','↑ Up','↗ Up right','← Left','Ahead','Right →',
+  const targetDirection=['↖ Up left','↑ Up','↗ Up right','← Left','Ahead','Right →',
     '↙ Down left','↓ Down','↘ Down right','← Aft left','Aft right →'];
   function flightStatus(runs) {
     const level=game.dispatch_level();
@@ -952,9 +953,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
     const trackingHint=tracking && !game.aid_stage() && !extra?
-      shipDirection[game.lock_turn.value]+'\n'+
+      targetDirection[game.lock_turn.value]+'\n'+
         (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':'Out of reach'):hint;
-    setText(advice,danger || (level?alert:trackingHint));
+    // Replace only the generic steering prompt. Leave radio, emergency,
+    // refusal and hazard messages in control of their existing strip.
+    const turn=game.lock_turn.value;
+    const portHint=!idle && !auto && !match && !isolated && !airAlarm &&
+      !game.aid_stage() && turn!==4 && hint===help;
+    setText(advice,danger || (level?alert:portHint?'Port · '+targetDirection[turn]+'\nDrag to steer':trackingHint));
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();
@@ -1052,7 +1058,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   }
   return {render,release,steer,due,
     flightTools:()=>active && mode==='flight'?tools:null,
-    steeringHeld:()=>!!stick || contacts.size>0,
+    steeringHeld,
     paused:()=>!!panorama?.open,
     hidden:()=>active && ['home','pilots','dialog','radio','contacts'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),

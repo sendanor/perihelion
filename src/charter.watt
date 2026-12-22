@@ -173,6 +173,8 @@
     (if (i32.eq (local.get $s) (i32.const 16))
       (then (call $button (i32.const 175) (i32.const 323) (i32.const 120) (i32.const 5374000) (i32.const 108) (i32.const 0))
         (call $button (i32.const 304) (i32.const 323) (i32.const 146) (i32.const 64660) (i32.const 106) (i32.const 0))))
+    (if (i32.eq (local.get $s) (i32.const 17))
+      (then (call $button (i32.const 175) (i32.const 323) (i32.const 120) (i32.const 7120000) (i32.const 930) (i32.const 0))))
     (if (i32.and (i32.eq (local.get $s) (i32.const 17)) (call $can_land))
       (then (call $button (i32.const 304) (i32.const 323) (i32.const 146) (i32.const 64640) (i32.const 107) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 23)) (then (call $veil_draw (global.get $clock))))

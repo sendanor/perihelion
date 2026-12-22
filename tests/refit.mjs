@@ -21,6 +21,22 @@ const refuse = id=>{
   assert.deepEqual(save(),before)
 }
 const key = k=>{g.frame(1000);g.key(k)}
+const inspectYard=()=>{
+  const before=save()
+  key(19)
+  new Uint8Array(g.memory.buffer,10000,640).fill(0)
+  g.frame(1000)
+  for(let p=10000;p<10640;p+=20)if(word(p+16)===106){
+    const x=word(p)+4,y=word(p+4)+4
+    g.pointer(x,y,1)
+    g.pointer(x,y,2)
+    break
+  }
+  assert.equal(g.scene.value,22)
+  key(2);key(2)
+  assert.equal(g.scene.value,1)
+  assert.deepEqual(save(),before,'looking at the hull cannot buy or repair it')
+}
 const fly = port=>{
   key(7)
   const now=word(0)
@@ -58,6 +74,7 @@ for(const kit of [0,1,2]) {
   assert.equal(g.refit_thrust(),6000)
   assert.equal(g.refit_valid(3460),1)
   if(kit) { refuse(260);refuse(261) }
+  inspectYard()
   const fitted = save()
   launch()
   refuse(262)
@@ -68,6 +85,7 @@ for(const kit of [0,1,2]) {
   const out=fly(0)
   assert.equal(word(3468),1)
   assert.equal(g.refit_thrust(),kit===2?4200:6000)
+  inspectYard()
   const haven=save()
   restore(haven)
   if(kit===2){

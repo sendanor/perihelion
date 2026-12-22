@@ -51,7 +51,7 @@ function compile(name, code, target) {
   return sources;
 }
 const entries = compile('game', source, 'dist/game.wasm');
-if (process.argv.includes('--test')) {
+if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   watt('build', 'src/flight.watt', '-o', 'build/flight.wasm');
   // Expose internal ledger queries and commands only in the test build.
   compile('ledger', source + `
@@ -59,6 +59,8 @@ if (process.argv.includes('--test')) {
     (func (export "act") (param $action i32) (call $voy_act (local.get $action)))
     (func (export "trigger") (result i32) (call $expose))
   `, 'build/ledger.wasm');
+}
+if (process.argv.includes('--test')) {
   for (const file of ['src/flight.watt', 'src/controller.watt', ...entries]) {
     watt('test', file);
     watt('lint', file, '--strict');

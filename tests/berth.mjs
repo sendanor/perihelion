@@ -358,7 +358,7 @@ function patrol(){
   tick(4500)
   for(const id of [1006,1008,936])act(id)
   tick(4300)
-  act(937)
+  act(1181)
   cold()
   depart()
   g.key(7)

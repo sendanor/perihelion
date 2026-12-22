@@ -54,6 +54,8 @@ async function desktop() {
   const orbit=await page.evaluate(readShip)
   assert.ok(Math.abs(orbit.height-2000)<=100)
   await page.screenshot({path:'build/freeflight-desktop-orbit.png'})
+  for(const key of ['Tab','Tab','Enter'])await page.keyboard.press(key)
+  await waitStage(0)
   await page.close()
 }
 
@@ -194,7 +196,7 @@ async function phone() {
   await touch('touchStart',brake)
   await page.waitForSelector('.brake.held')
   await snap('brake')
-  await page.waitForSelector('[data-action="937"]',{timeout:14000})
+  await page.waitForSelector('[data-action="1181"]',{timeout:14000})
   await touch('touchEnd')
   await notice(/ORBIT SECURE/)
   await layout('orbit')
@@ -202,7 +204,7 @@ async function phone() {
   assert.equal(orbit.stage,4)
   assert.ok(Math.abs(orbit.height-2000)<=100)
   console.log('Touch orbit',Math.round(orbit.height),'m, fuel',Math.round(orbit.fuel),'m/s')
-  await action(937)
+  await action(1181)
   await scene(17)
   await page.close()
 }

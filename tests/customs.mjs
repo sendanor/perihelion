@@ -48,7 +48,7 @@ function land(site){
 function leave(){
   act(936)
   tick(4300)
-  act(937)
+  act(1181)
   resume()
   assert.equal(g.scene.value,1)
 }

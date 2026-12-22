@@ -85,7 +85,7 @@ function returnHome(){
   act(936)
   assert.equal(stage(),2)
   until(()=>stage()===4)
-  act(937)
+  act(1181)
   cold()
   assert.equal(stage(),0)
   assert.equal(g.scene.value,1)

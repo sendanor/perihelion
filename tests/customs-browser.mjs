@@ -44,8 +44,8 @@ try {
   await state({3948:1,3952:1,3616:1})
   await snap('warrant')
   await tap(936)
-  await button(937).waitFor({timeout:110000})
-  await tap(937)
+  await button(1181).waitFor({timeout:110000})
+  await tap(1181)
   await tap(100) // Survey sites → Frontier
   await tap(100) // Frontier → berth
   await tap(15)

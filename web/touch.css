@@ -528,6 +528,36 @@ body:not(.phone) #credits {
   .phone #shell[data-mode=duel] .switches button {min-height:44px}
 }
 
+/* Announce the same panel result once on either display. Reserve a
+   constant height for all four kinds, including the default guidance.
+   A blocked action cannot slide a different control under a held thumb. */
+.feedback {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone #shell:has(.feedback:not(:empty)) {
+  --band:52px;padding-top:calc(var(--band) + env(safe-area-inset-top))
+}
+.phone .feedback:not(:empty) {
+  --accent:#80ecff;--surface:#0c293a;
+  top:env(safe-area-inset-top);left:env(safe-area-inset-left);right:env(safe-area-inset-right);
+  margin:auto;max-width:760px;width:auto;height:var(--band);clip-path:none;
+  color:#f8fcff;background:var(--surface);border-left:4px solid var(--accent);
+  display:flex;align-items:center;gap:12px;padding:4px 10px;
+  font:650 13px/1.26 system-ui,sans-serif;pointer-events:none
+}
+.phone .feedback strong {
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  text-transform:uppercase;letter-spacing:.04em;color:var(--accent);font-size:10px
+}
+.phone .feedback strong::before {content:'ⓘ' / '';font:800 21px/1 system-ui,sans-serif}
+.phone .feedback[data-kind=Success] {--accent:#94ffc3;--surface:#07342b}
+.phone .feedback[data-kind=Success] strong::before {content:'✓' / ''}
+.phone .feedback[data-kind=Blocked] {--accent:#ffd083;--surface:#422609}
+.phone .feedback[data-kind=Blocked] strong::before {content:'×' / ''}
+.phone .feedback[data-kind=Danger] {--accent:#ff9a94;--surface:#451828}
+.phone .feedback[data-kind=Danger] strong::before {content:'!' / ''}
+@media (max-width:365px) {
+  .phone .feedback:not(:empty) {font-size:12px;gap:8px;padding-inline:8px}
+}
+
 /* The blueprint uses the same supersampled turntable as the shipyard. */
 .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #view {width:min(100%,53dvh);aspect-ratio:300/190;align-self:center}
 .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) canvas {position:absolute;width:213.333%;left:-6%;top:-37%;max-height:none;touch-action:none}
@@ -564,7 +594,6 @@ body:not(.phone) #credits {
 .phone #shell[data-page="58"] .equipment {color:var(--ice);margin-bottom:2px}
 .phone #shell[data-page="58"] .history {border-top:1px solid #2a435b;line-height:1.75;color:#edf7ff}
 .phone #shell[data-page="58"] .history span:last-child {color:var(--ice)}
-.phone #shell[data-page="58"] .receipt {color:var(--glow);padding:8px 0 3px}
 .phone #shell[data-page="58"] :is([data-action="1041"],[data-action="1045"]) {grid-column:1/-1}
 @media (max-height:665px) {
   .phone #shell[data-page="58"] .brief {font-size:11px;line-height:1.24}

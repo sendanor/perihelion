@@ -146,10 +146,35 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
 
   // Read only the glyphs WATT authorized for this frame. There is no
   // hidden briefing data in the DOM. Omit labels already on native buttons.
+  // Reserve one live region across page changes, rotation and re-renders.
+  // The desktop canvas carries the same WATT notice visually. On phones it
+  // belongs outside the scrolling deck and any collapsed report.
+  const feedback=node('div','feedback');
+  feedback.setAttribute('role','status');
+  feedback.setAttribute('aria-atomic','true');
+  shell.append(feedback);
+  const kinds=['','Info','Success','Blocked','Danger'];
+  function panelFeedback(){
+    let kind=0, message='';
+    for(let i=0;i<game.runsDrawn.value;i++){
+      const p=5308416+i*128;
+      if(!bytes[p+15])continue;
+      kind=bytes[p+15];
+      message=decode.decode(bytes.subarray(p+16,p+16+bytes[p+14])).trim();
+      break;
+    }
+    const label=kinds[kind];
+    if(feedback.dataset.kind===label && feedback.lastChild?.textContent===message)return;
+    if(!kind && !feedback.hasChildNodes())return;
+    feedback.dataset.kind=label;
+    if(kind)feedback.replaceChildren(node('strong','',label),node('span','',message));
+    else feedback.replaceChildren();
+  }
   function lines() {
     const runs=[];
     for(let i=0;i<game.runsDrawn.value;i++){
       const p=5308416+i*128;
+      if(bytes[p+15])continue;
       const t=decode.decode(bytes.subarray(p+16,p+16+bytes[p+14])).trim();
       if(t)runs.push({x:word(p),y:word(p+4),size:bytes[p+12],color:word(p+8),t});
     }
@@ -179,8 +204,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     // Keep the selected tool's name even when it also labels a button.
     if(s===59)runs=runs.map(r=>r.y===121 && r.x>=329?{...r,y:136}:r);
     if([55,57,59].includes(s))runs=runs.map(r=>r.y===17?{...r,y:28}:r);
-    if(s===55)runs=runs.filter(r=>r.y!==300 || r.t!=='LAUNCH WITH INSTALLED PARTS. BACK DISCARDS DRAFT.')
-      .map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
+    if(s===55)runs=runs.map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
     if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
       r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
@@ -286,7 +310,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const y of [145,153,164,180,183,202,205,221,243]){
       if(field(y))row('history',field(y,0,485),field(y,485));
     }
-    note.append(node('div','receipt',field(299)));
   }
   function buildPanel(s) {
     note=node('div','brief');
@@ -663,6 +686,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(event)setText(task.firstChild,caption(actions.get(event)));
   }
   function render(){
+    panelFeedback();
     if(!active)return;
     const s=screen();
     mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':

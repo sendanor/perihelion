@@ -116,7 +116,7 @@ function present() {
   const end = game.runsDrawn.value * 128;
   for (let i = 0; i < end; i += 128) {
     const scale = labels[i+12], pitch = labels[i+13], count = labels[i+14];
-    if (!count) continue;
+    if (!count || (game.touchUI.value && labels[i+15])) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
     // On touch this cue is already in the responsive flight strip.
     if (game.touchUI.value && (

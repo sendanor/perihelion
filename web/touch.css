@@ -137,6 +137,8 @@ body.phone {
   line-height:1.25;color:var(--ice);font-size:12px;font-variant-numeric:tabular-nums;
 }
 .phone .notice {grid-area:note;background:#112236;color:#ecf5ff;font-size:13px;border-block:1px solid #35516c}
+.phone #shell[data-mode=flight] .notice {align-content:stretch}
+.phone #patrol {display:grid;align-content:center;align-self:stretch}
 .phone .notice:has(.alert) {color:#ffe0b6;background:#462410;border-color:#ff904c;font-weight:700}
 .phone #shell[data-mode=flight]:has(.target:not([hidden])) {
   grid-template-rows:55px minmax(0,1fr) 48px 23px 20px min(25dvh,185px) auto

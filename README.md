@@ -250,6 +250,13 @@ analysis. Tab selects a different action. Cutting a core pays more. Check
 the vent after a few years to see the cost. The ridge holds a layered ruin.
 The community under the ice has its own rules about drilling.
 
+These are local maps reached from a berth. You can claim a deposit and
+return to your survey work. You can also commission a lab in **Research**,
+convert bays at **Port Calls → Lumen Dock** or book a staffed observatory
+in **The Reach → Long Baseline**. You cannot yet place a base on the
+terrain, excavate your own rooms or assemble a station in orbit.
+See [the roadmap](PLAN.md) for construction and expedition plans.
+
 In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
 has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit

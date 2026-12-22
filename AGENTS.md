@@ -661,3 +661,8 @@ summarizes the whole-game acceptance checks.
 - The clean build and WATTLE both produced the 205,789-byte Wasm module
   with SHA-256 fa26f546168123a3a703f0594fdc60606d20ec3c7276ae0f2fc53ba716a81c74.
   Keep all 55 WATT headers and the distributed license on future releases.
+- The existing public ChatGPT Site deployed build `8a8e0fc7b617fe7e`.
+  Anonymous Chrome 159 passed tests/public.mjs on both public origins,
+  including the exact Wasm, offline resume and shipped license. The system
+  views passed on sunwake.quest at 1280 × 720 and 844 × 390. Keep the
+  campaign saves as test inputs and regenerate them when the schema changes.

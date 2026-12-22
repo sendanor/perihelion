@@ -433,7 +433,10 @@ body:not(.phone) #credits {
 .phone #shell[data-page="60"] #view {aspect-ratio:380/266}
 .phone #shell[data-page="60"] canvas {width:168.421%;transform:translateY(-47.5%)}
 .phone #shell[data-page="60"] .choices {grid-template-columns:repeat(12,minmax(0,1fr))}
-.phone #shell[data-page="60"] .choices button {grid-column:span 4}
+.phone #shell[data-page="60"] .choices button {grid-column:span 4;padding-inline:2px;letter-spacing:0}
+@media (orientation:landscape) and (max-width:620px) {
+  .phone #shell[data-page="60"] .choices button.tool {font-size:11px}
+}
 .phone #shell[data-page="60"] .choices button.step {grid-column:span 3;order:1}
 .phone #shell[data-page="60"] .choices button[data-action="1070"] {grid-column:1 / span 3}
 .phone #shell[data-page="60"] .choices button:is([data-action="1066"],[data-action="1067"],[data-action="1068"]) {order:-1}

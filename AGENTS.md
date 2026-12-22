@@ -1285,3 +1285,13 @@ summarizes the G01 connected career checks.
   until the field is shared by the actual pilot, controls and preview.
   A selected moon is insufficient. Supply every physical body in stable
   order at both ends of a step and preserve the inertial coordinate frame.
+
+### Sites v28 · 57208cf5afb5b611
+
+- Use v28 as predecessor for the next release. Recheck the public
+  worker on both origins, including a real return from an earlier save.
+  Receiving new HTML while a worker is installing is insufficient.
+  Confirm the new cache and compare its files offline after activation.
+- The creator authorized direct coordination with Sunwake QA. Name
+  one publisher per release. Hand off the tested revision, build ID,
+  previous release and verification results. Keep credentials private.

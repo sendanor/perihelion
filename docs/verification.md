@@ -527,6 +527,24 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v28
+
+On 2026-12-22 a clean archive of a81fe07 passed npm test. Packaging
+against v27 produced 17 files, identical to the release candidate.
+Both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`57208cf5afb5b611` publicly. The worker, sitemap and other static files
+matched byte for byte. The host adds a challenge script to HTML. Its
+network request can fail offline without affecting the game.
+
+Chrome 159 verified the active chain from `host.a81e0400e3feff73.js`
+to `game.36edf9752a4c86e8.wasm`, save restoration, sharing and a cold
+offline launch on each domain. One early offline check still had the
+old cache. Waiting for worker installation and closing both origins'
+game tabs brought the prior cargo profiles to v28 with matching offline
+files. A separate public touch run reached Nacre at 44,045 and Home
+at 300,210. Keyboard reached Nacre at 44,045 on the original address.
+
 ## F05a Orbital predictions
 
 The [ephemeris](../src/ephemeris.watt) uses the polar plane of the

@@ -23,7 +23,7 @@ the update to download, close all game tabs, then open it again.
 
 ## Orbital flight
 
-After the first delivery, open **Frontier → Survey Sites → Lander → Orbital Paths**.
+In [v28](docs/verification.md#sites-v28), after the first delivery, open **Frontier → Survey Sites → Lander → Orbital Paths**.
 Choose **Next Target** to visit Nacre, Vesper or the uncrewed rock Thorn.
 **Swap Route** compares a coast with a powered flight. Check the arrival
 time and fuel. Missing an early window can make the cheaper route quicker.

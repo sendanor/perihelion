@@ -727,3 +727,41 @@ summarizes the G01 connected career checks.
   native and 1,003 in WATTLE. The guest has padded lengths and repeated
   signatures. Compare the same behavior and layout bytes on both paths.
   All 4,096 pad and corridor pairs passed. See [surface notes](docs/surface.md).
+
+### Coastal flight and Site Works · 197c21cb9105a400
+
+- This release links the earlier experiments into the campaign. Build with
+  WATT 0.1.0 and run `npm test`. A clean archive of f68cf7c produced the
+  same 13 static files. WATTLE matched the 226,210-byte Wasm byte for byte
+  (SHA-256 `2c4db91545a0ed7427a180fdf6ebe3463e54975d7f74227361e90dfd637f351b`).
+  Use GAME_WASM for landing.mjs and ASCENT_WASM for ascent.mjs when checking
+  a guest build. Both passed on native and guest.
+- Reserve 7102304..7102559 for the v6 lander and initialization flag.
+  The two 512-byte sites start at 7102560 and 7103072. Validate the entire
+  staged record before importing it. Keep the old all-zero reserve valid.
+  Closing an excursion clears the flight record and keeps both sites.
+  Verify older saves in the new game. Back up files before downgrading.
+- The 3D picker records visible plots at 7300000. Keep coverage probes
+  within 7292000..7299999 between the camera backup and picker. Check both
+  scripts/coverage.mjs and scripts/collect.mjs whenever memory moves.
+  The [coverage ledger](docs/verification.md) now measures 21 modules.
+- Generate checkpoints with `node tests/landing.mjs --fixtures` and run
+  `node tests/landing-browser.mjs` locally and with GAME_URL on Sites.
+  An action label can change while a thumb is still holding the stick.
+  Refresh the label in place and release contacts when changing modes.
+  Chrome tested 390 × 844, 844 × 390 and 320 × 568. The landing run uses
+  checkpoints. The separate mobile.mjs run flew the first delivery by touch.
+  Physical phone acceptance and the full career are still open.
+- Chrome 159 timing.mjs recorded 1,800 intervals at p95 16.8 ms, jump
+  draw p95 12.2 ms and 9,764,864 Wasm bytes. Initial static files including
+  the worker total 1,148,571 bytes with individual gzip -n compression.
+  For each Node fixture restore into a fresh instance, resume, warm up
+  for 40 update(0) and frame calls, then time 120 pairs. The p95 times
+  were 11.52 ms in orbit, 10.13 in air, 12.67 revisiting, 2.66 in the
+  finished editor and 11.24 climbing. These exclude browser presentation.
+- Public Sites version 19 supersedes the version 18 sitemap release.
+  Both origins passed public.mjs and sharing.mjs including sitemap.xml
+  and robots.txt. The canonical origin passed landing-browser.mjs.
+  Flight still contacts a sphere. Treat the globe as an illustration until
+  terrain, obstacles and rover share coordinates. Ground construction
+  persists. Lab operations, manual ascent and paid cancellation remain open.

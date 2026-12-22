@@ -60,15 +60,15 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The photo release at 164cf93 reached 2,559/2,618 selected statement lines (97.7%). This is a scoped line measure,
-not branch coverage. No line percentage is inferred for rendering, audio,
-the browser host or the other WATT files.
+The coastal release `197c21cb9105a400` reached 3,060/3,129 selected
+statement lines (97.8%). Branch coverage, the browser host, dedicated
+renderers, audio and other WATT files are outside this measure.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
 | frontier | 96/97 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 77/79 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 78/80 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
@@ -82,6 +82,11 @@ the browser host or the other WATT files.
 | tides | 167/170 | Two valid shifts, a forged third shift and a closed season. |
 | guild | 180/180 | Suit fit, declined contracts, disputed title and crew agreement. |
 | watch | 209/209 | Interrupted exposure, independent reports and a single payment. |
+| ascent | 35/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
+| descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
+| footprint | 67/67 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
+| siteworks | 151/156 | Draft, undo, charge once, build in order and reject forged counts and duplicate plots. |
+| lander | 176/179 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat
@@ -119,6 +124,5 @@ from a common starting point. The game uses local authored histories with
 seeded variation. Keep speculative physics as experiments, conflict as
 voluntary negotiation, and the original first flight accessible separately.
 The external review of the pulse (081) and reference hardware (095) stays open.
-Successful missions here establish specific behaviors. For example, the
-four-site inventory test and the staffed observatory recording do not
-demonstrate placing or operating a new base on a planet.
+The [coastal flight](surface.md) now demonstrates placing and revisiting
+buildings. Staffing the new facilities and operating them while away remain open.

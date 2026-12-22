@@ -17,7 +17,7 @@ src/camera.watt MISSING_DOC $backdrop
 src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
 src/charter.watt MISSING_DOC $can_land $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
-src/clearance.watt MISSING_DOC $clear_hit $clear_site $clear_slab $clear_wet $land_departure $land_hazard
+src/clearance.watt MISSING_DOC $clear_hit $clear_site $clear_slab $land_departure $land_hazard
 src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
@@ -63,7 +63,7 @@ src/instruments.watt MISSING_DOC $guidance $guide_port
 src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq
 src/intercept.watt NO_INLINE_TEST $sortie_axis
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
-src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_color $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_render $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
+src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_render $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
 src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_draw $legacy_note $legacy_valid $tram_cells
 src/legacy.watt NO_INLINE_TEST $beacon_on $tram_cells
 src/manifest.watt MISSING_DOC $file_sum $pack $unpack

@@ -1,6 +1,7 @@
 // Fly both beacons using the public controls. The test pilot reads position,
 // velocity and target, with no samples of a guided flight or control laws
 // from the game. Compare unbroken keyboard runs with reloaded stick runs.
+import {snapshot as save,actionIds,importSave} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
@@ -13,7 +14,7 @@ const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const view = g => new DataView(g.memory.buffer)
 const word = (g,offset) => view(g).getUint32(ship+offset,true)
 const stage = g => word(g,120)
-const save = g => new Uint8Array(g.memory.buffer,file,g.pack()).slice()
+
 
 // Optional Chrome checkpoints come from the uninterrupted flights.
 function fixture(g,name) {
@@ -22,9 +23,18 @@ function fixture(g,name) {
   writeFileSync('build/hand-'+site+'-'+name+'.sav',save(g))
 }
 
-function sample(g) {
+// The HUD can share isolated colours with the runway. Real strips fill
+// hundreds of pixels in this crop on short final and at ground level.
+function lampPixels(g){
+  g.frame(100)
+  const pixels=new Uint32Array(g.memory.buffer,65536+640*85*4,640*200)
+  const lamps=new Set([0xffb5faff,0xffa4efef,0xff427fd4,0xffefffff,0xfffaa645,0xff389bf5])
+  return pixels.filter(c=>lamps.has(c)).length
+}
+
+function sample(g,aim) {
   const d = new Float64Array(g.memory.buffer,ship,14)
-  const p = d.slice(0,3), v = d.slice(3,6), target = d.slice(6,9)
+  const p = d.slice(0,3), v = d.slice(3,6), target = aim || d.slice(6,9)
   const r = Math.hypot(...p), up = p.map(x=>x/r), m = Math.hypot(p[0],p[2])
   const east = [p[2]/m,0,-p[0]/m]
   const north = [up[1]*east[2],m/r,-up[1]*east[0]]
@@ -34,7 +44,7 @@ function sample(g) {
 
 function select(g,id,touch,previous) {
   g.frame(100)
-  const items = Array.from({length:g.actionCount.value},(_,i)=>view(g).getUint32(10016+20*i,true))
+  const items = actionIds(g)
   assert.ok(items.includes(id),'expected '+id+' among '+items)
   if (touch) g.touch_action(g.scene.value,id)
   else {
@@ -83,8 +93,7 @@ function resume(g) {
   for(let i=0;i<20;i++) g.update(128)
   assert.deepEqual(save(g),bytes,'paused thrust changes nothing')
   const next = fresh()
-  new Uint8Array(next.memory.buffer,file,bytes.length).set(bytes)
-  assert.equal(next.unpack(bytes.length),1)
+  assert.equal(importSave(next,bytes),1)
   next.touchUI.value = 1
   next.boot(1)
   select(next,1,true)
@@ -139,7 +148,10 @@ function fly(g,launch,touch) {
     if (launch && stage(g)===2) assert.equal(word(g,132),1)
     const b = sample(g)
     peakHeat = Math.max(peakHeat,b.heat)
-    if (!touch && !launch && a.h>20 && b.h<=20) fixture(g,'flare')
+    if (!touch && !launch && a.h>20 && b.h<=20) {
+      assert.ok(lampPixels(g)>1000,'real field illuminated at 20 metres')
+      fixture(g,'flare')
+    }
     assert.ok(b.fuel<=a.fuel && a.fuel-b.fuel<=8/60+1e-10)
     assert.ok(Math.hypot(...b.p.map((p,i)=>p-a.p[i]))<2.5,'no position snap')
     if (ticks) assert.ok(Math.hypot(...b.v.map((v,i)=>v-a.v[i]))<0.2,'no velocity snap')
@@ -228,3 +240,46 @@ for(const cape of [false,true]) {
   assert.deepEqual(stick,keys,'reloaded stick flight matches continuous keyboard flight')
   console.log(cape?'Cape':'Coast','manual entry and launch ticks',keys.descent,keys.ascent,'periapsis m',keys.periapsis)
 }
+
+// Fly the far side by steering only. Leave the selected pin in the
+// lander's memory unchanged even when steering to the same X,Y there.
+function farSide(cape,offset){
+  let g=start(cape,false)
+  const wait=cape?18800:20232
+  for(let i=0;i<wait;i++)g.update(0)
+  const x=(cape?1500:56)+offset,y=cape?-1200:56
+  const aim=[x,y,-Math.sqrt(10000**2-x*x-y*y)]
+  let mask=0,air=false
+  function picture(tag){
+    const lamps=lampPixels(g)
+    assert.ok(lamps<=10,'no duplicate runway on the opposite hemisphere')
+    console.log(cape?'Cape':'Coast',offset,tag,'stage',stage(g),'tick',word(g,124),'lights',lamps)
+    fixture(g,'far'+offset+'-'+tag)
+  }
+  for(let n=0;stage(g)===1&&n<7500;n++){
+    const a=sample(g,aim)
+    if(!air&&a.h<=60){
+      picture('air')
+      air=true
+      g=resume(g)
+      g.touchUI.value=0
+    }
+    if(n%(a.h>20?18:6)===0)mask=descent(a)
+    g.update(mask)
+  }
+  assert.ok(air)
+  assert.ok(sample(g).p[2]<0)
+  assert.equal(g.tower_below(),3)
+  assert.ok(Math.hypot(...sample(g).p.map((v,i)=>v-aim[i]))<3)
+  // Only the western Cape control lies on dry land. Its actual
+  // district is Planetary. The five water rescues incur no citation.
+  const dry=cape&&offset===-512
+  assert.equal(stage(g),dry?3:5)
+  assert.equal(g.tower_strikes(),Number(dry))
+  assert.equal(g.tower_breach(),dry?3:0)
+  assert.equal(g.tower_fine(),Number(dry))
+  picture('contact')
+  const after=resume(g)
+  assert.equal(stage(after),stage(g))
+}
+for(const cape of [false,true])for(const offset of [0,-54,-512])farSide(cape,offset)

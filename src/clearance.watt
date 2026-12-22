@@ -97,10 +97,13 @@
         (i32.add (i32.const 64) (i32.load8_u offset=295 (local.get $site))))))
     (i32.const 0))
 
+  ;; @param x East coordinate of the landing foot in metres.
+  ;; @param y North coordinate in metres. Only +Z fields raise the waterline.
+  ;; @returns {i32} One if the same relief used by the renderer lies under water.
   (func $clear_wet (param $x f32) (param $y f32) (result i32)
     (local $a f32) (local $b f32) (local $cape i32)
     (local.set $cape (f32.gt (local.get $x) (f32.const 770)))
-    (local.set $a (f32.sub (local.get $x) (select (f32.const 1500) (f32.const 56) (local.get $cape))))
+    (local.set $a (call $field_east (local.get $x) (f32.demote_f64 (f64.load offset=16 (global.get $position)))))
     (local.set $b (f32.sub (local.get $y) (select (f32.const -1200) (f32.const 56) (local.get $cape))))
     (f32.lt (call $land_relief
         (f32.mul (local.get $x) (f32.const 0.0625)) (f32.mul (local.get $y) (f32.const 0.0625))

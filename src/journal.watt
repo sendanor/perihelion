@@ -409,7 +409,6 @@
         (call $page (i32.const 3) (i32.const 42414) (; MERIDIAN / OPEN ARCHIVE ;) (i32.const 42438) (; A SEA OF SIGNALS ;))
         (call $copy (i32.const 42455) (; KESTREL SHIPS NOW FOLLOW THE TIDE THROUGH THE RINGS. ;) (i32.const 42508) (; THE FIRST CREW TO MAKE IT HOME NAMES A PASS FOR VELL. ;) (i32.const 42562) (; FLIGHT COMPLETE   /   PATHFINDER ;))))
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2)) (then (call $option (i32.const 42595) (; RETURN TO KESTREL   /   12 MORE YEARS ;) (i32.const 72))))
-    ;; TODO: Label this return to the berth clearly and distinguish it from undocking for free flight.
     (call $option (i32.const 39345) (; RETURN TO BERTH ;) (i32.const 52))
     (call $option (i32.const 42645) (; MAIN MENU ;) (i32.const 7))
     (call $text (i32.const 26) (i32.const 310) (i32.const 7111400) (; SUNWAKE QUEST  /  THE END ;) (global.get $mint)))

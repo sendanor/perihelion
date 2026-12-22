@@ -138,8 +138,33 @@ async function journey({binary,origin,mode,close}, capture = null) {
     reload()
   }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',data()))
-  return {origin,mode,ending:word(2648),tick:word(0),exposure:word(2628),creditsSpent:word(2636)*4+(mode?2:0),
+  const outcome = {origin,mode,ending:word(2648),tick:word(0),exposure:word(2628),creditsSpent:word(2636)*4+(mode?2:0),
     hash:Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')}
+  // Compare the unchanged legacy endpoint above, then continue that exact
+  // career in the shipping v6 format. The remote endings first return home.
+  const port=word(44), fuel=word(100), freight=word(2664)
+  const runs=word(2700),paid=word(2704),credits=g.funds()
+  const unchanged=()=>word(2700)===runs && word(2704)===paid && g.funds()===credits
+  check(port===(mode?2:0),'home berth')
+  if(!mode)enter() // Return to Berth from the courier ending
+  input(23)
+  check(g.scene.value===1 && g.course_idle()===1 && word(44)===port+1,'unassigned departure after ending')
+  const packed=new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+  g=fresh()
+  new Uint8Array(g.memory.buffer,5440000,packed.length).set(packed)
+  check(g.unpack(packed.length)===1,'cold free flight after ending')
+  g.boot(1)
+  enter()
+  check(g.course_idle()===1 && word(48)===0 && g.speed()===0,'restored free flight')
+  check(word(2648)===outcome.ending && word(2604)===origin && word(0)===outcome.tick,'retained ending')
+  check(word(100)===fuel && unchanged() && word(2664)===freight,'no new freight')
+  input(22)
+  input(22)
+  check(g.course_port()===(port?1:3),'select original berth')
+  input(7)
+  for(let i=0;i<1200 && (word(44)&1);i++)tick(1)
+  check(word(44)===port && word(2648)===outcome.ending && unchanged(),'return without reward')
+  return outcome
 }
 const cases = [[0,0,false],[1,1,true],[0,2,false],[1,3,false]].map(([origin,mode,close])=>({binary,origin,mode,close}))
 const reports = []

@@ -53,7 +53,7 @@
       (f64.div (f64.convert_i64_u (i64.rem_u (unwrap $Epoch (local.get $tick)) (local.get $p)))
         (f64.convert_i64_u (local.get $p))))))
 
-  ;; @param turn Positive angle in revolutions.
+  ;; @param turn Signed angle in revolutions.
   ;; @returns {f64} Sine. Fold into the nearest quarter before evaluating
   ;; the series so there are no degree steps during a close rendezvous.
   (func $wave (param $turn $Turn) (result f64)
@@ -71,6 +71,13 @@
         (f64.mul (local.get $n) (f64.sub (local.get $n) (f64.const 1))))))
       (br_if $term (f64.gt (local.tee $n (f64.sub (local.get $n) (f64.const 2))) (f64.const 1))))
     (f64.mul (local.get $x) (local.get $y)))
+
+  ;; @param turns Signed angular displacement in revolutions.
+  ;; @returns {f64} Sine in the same basis as the circular tracks.
+  (func $turn_sine (export "turn_sine") (param $turns f64) (result f64)
+    (test $west (args -0.25) (expect -0.9999999999999999))
+    (test $east (args 1.25) (expect 0.9999999999999999))
+    (call $wave (wrap $Turn (local.get $turns))))
 
   ;; @param track Track number, starting at one.
   ;; @param tick Unsigned shared tick.

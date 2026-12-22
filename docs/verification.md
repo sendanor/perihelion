@@ -498,7 +498,7 @@ calculates each circular radius independently, compares both velocity
 components, and tests ray clearance to the sun on every tick of one
 revolution per body. Maximum disagreement was below 3×10⁻¹¹ m and
 3×10⁻¹³ m/s. Native and WATTLE modules were byte-identical.
-Both rejected a 45th uncovered line and a zero velocity multiplier. The test reopens the eight-byte
+Both rejected an extra uncovered line and a zero velocity multiplier. The test reopens the eight-byte
 epoch in a new instance, including the maximum unsigned 64-bit value.
 It does not exercise a campaign save. This experiment is outside the
 playable release. Validate the real clock, select a transfer, fly both
@@ -534,9 +534,17 @@ the unsigned 64-bit limit. The following tick has no valid future arrival.
 No campaign fuel or player input was involved. Recompute durations
 and check launch windows when changing gravity, periods or inclinations.
 
+The WATT arc sampler solves Kepler's equation from the injection state
+and elapsed ticks. This gives random access to position and velocity
+without replaying every tick. Use the exact initial state at age zero
+because the trigonometric series rounds one unit below one at the peak.
+Against the independent integrator, 15,516 samples including midflight
+cold starts disagreed by at most 0.413 mm and 0.00286 mm/s. WATTLE
+and native bytes matched. These are isolated trajectories.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 44/44, transfer 43/43 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 86/86 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and

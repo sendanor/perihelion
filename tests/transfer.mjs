@@ -19,6 +19,7 @@ function reference(p,fast){
   }
   return Math.round(seconds*60)
 }
+let maxPosition=0,maxSpeed=0,samples=0
 function intercept(id,fast,p,start,epoch){
   const span=g.span(id,fast)
   const wait=g.wait(id,fast,epoch)
@@ -38,6 +39,18 @@ function intercept(id,fast,p,start,epoch){
   let x=r0*Math.sin(a),z=r0*Math.cos(a)
   let vx=v*Math.cos(a)-radial*Math.sin(a),vz=-v*Math.sin(a)-radial*Math.cos(a)
   const gravity=()=>-mu/Math.hypot(x,z)**3
+  // Rotate the WATT local departure frame into the world plane. Sample
+  // out of saved state by age alone, independent of the prior call.
+  const check=(age,api=g)=>{
+    const [dx,dz,ux,uz]=[0,1,2,3].map(i=>api.arc(id,fast,age,i))
+    const c=Math.cos(a),s=Math.sin(a)
+    maxPosition=Math.max(maxPosition,Math.hypot(dx*c+dz*s-x,dz*c-dx*s-z))
+    maxSpeed=Math.max(maxSpeed,Math.hypot(ux*c+uz*s-vx,uz*c-ux*s-vz))
+    samples++
+  }
+  assert.equal(g.arc(id,fast,-1,1),0)
+  assert.equal(g.arc(id,fast,span+1,1),0)
+  check(0)
   let k=gravity(),low=r0
   for(let i=0;i<span;i++){
     vx+=k*x/120;vz+=k*z/120
@@ -45,7 +58,10 @@ function intercept(id,fast,p,start,epoch){
     low=Math.min(low,Math.hypot(x,z))
     k=gravity()
     vx+=k*x/120;vz+=k*z/120
+    if(i%37===0 || i+2===span)check(i+1)
+    if(i+1===Math.floor(span/2))check(i+1,fresh())
   }
+  check(span)
   const r=radius(p),speed=Math.sqrt(mu/r)
   const range=Math.hypot(x-r*Math.sin(b),z-r*Math.cos(b))
   vx+=capture*Math.cos(b)-radial*Math.sin(b)
@@ -94,3 +110,6 @@ for(const [id,fast] of [[0,0],[4,1],[-1,0],[1,2],[3,-1]]){
   assert.equal(g.cost(id,fast,0),-1)
   assert.equal(g.span(id,fast),0)
 }
+console.log('Transfer samples against 60 Hz Verlet', {samples,maxPosition,maxSpeed})
+assert.ok(maxPosition<.001)
+assert.ok(maxSpeed<.00001)

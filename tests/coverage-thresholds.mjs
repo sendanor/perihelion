@@ -28,7 +28,7 @@ function check(path,status,failure,total=18){
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:44,transfer:43,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:86,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){
@@ -50,7 +50,7 @@ const orbit=readFileSync('src/ephemeris.watt','utf8')
 const stopped=orbit.replace('(f64.const 376.99111843077515)','(f64.const 0)')
 assert.notEqual(stopped,orbit)
 writeFileSync('build/orbit-stopped.watt',stopped)
-const stationary=check('build/orbit-stopped.watt',1,'state@eastbound',44)
+const stationary=check('build/orbit-stopped.watt',1,'state@eastbound',45)
 assert.match(stationary,/FAIL test_state@southbound/)
 console.log('PASS both nonzero velocity directions reject a stationary target')
 

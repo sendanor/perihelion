@@ -1231,11 +1231,11 @@ summarizes the G01 connected career checks.
   descent.watt and the lighting vector in landscape.watt. Use the same
   epoch for both station slots and the rock. Never derive it from a
   browser frame time, a local countdown or a frame-dependent clock.
-- The standalone ephemeris module has a 44/44 floor and an independent
+- The standalone ephemeris module has a 45/45 floor and an independent
   180,000-tick reference in tests/ephemeris.mjs. Keep it separate from
   campaign coverage until it is linked. Test a genuine restored flight
   and charges against the plotted burns before accepting F05a.
-- Transfer has a 43/43 floor. The paired trajectories use the same
+- Transfer has an 86/86 floor. The paired trajectories use the same
   starting ship and destination. Compare wait plus travel time. A powered
   arc can arrive later after a missed window. Pin the tick just before,
   exactly on and just after departure. Keep the two impulses separate

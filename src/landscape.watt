@@ -661,6 +661,8 @@
     (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
     (if (local.get $drive) (then
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
+    (if (local.get $drive)
+      (then (call $hab_finish (local.get $c) (local.get $e) (f32.sub (local.get $r) (f32.const 10000)))))
     (global.set $model_top (i32.const 40))
     (global.set $model_end (i32.const 276))
     (global.set $sample_y (f32.const 158)))

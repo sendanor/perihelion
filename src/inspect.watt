@@ -29,7 +29,7 @@
     (if (i32.eqz (local.get $n)) (then return))
     (global.set $lens_order (i32.sub (local.get $n) (i32.const 1)))
     (global.set $lens_radius (i32.const 21))
-    (global.set $lens_yaw (i32.const 676))
+    (global.set $lens_yaw (i32.const 694))
     (call $lens_go (i32.const 54)))
 
   (func $lens_move (param $x i32) (param $y i32)
@@ -72,7 +72,8 @@
     (local.set $r (f32.convert_i32_s (global.get $lens_radius)))
     ;; Lift the lens clear of neighbouring roofs. The boom rises as it pulls
     ;; back to reveal the routes between rooms, without changing projection.
-    (global.set $lens_eye (f32.add (f32.const 7.7) (f32.mul (f32.mul (local.get $r) (local.get $r)) (f32.const 0.008))))
+    (global.set $lens_eye (f32.add (f32.const 6.85) (f32.mul
+      (f32.mul (f32.sub (local.get $r) (f32.const 8)) (f32.sub (local.get $r) (f32.const 8))) (f32.const 0.009))))
     (global.set $lens_tilt (f32.div (f32.sub (global.get $lens_eye) (f32.const 2.45)) (local.get $r)))
     (local.set $yaw (i32.shr_u (global.get $lens_yaw) (i32.const 1)))
     (local.set $frac (select (f64.const 0.5) (f64.const 0) (i32.and (global.get $lens_yaw) (i32.const 1))))

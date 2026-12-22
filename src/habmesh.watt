@@ -392,4 +392,41 @@
       (if (i32.eq (local.get $kind) (i32.const 5)) (then (call $hab_lab (local.get $s) (i32.load offset=376 (local.get $site)))))
       (call $hab_walk (local.get $kind) (call $hab_link (local.get $site) (local.get $tile) (local.get $kind)))
       (br_if $walls (i32.lt_u (local.tee $s (i32.add (local.get $s) (i32.const 1))) (i32.const 4)))))
+
+  ;; Use the tangent plane for a conservative surface mask. A lip facing
+  ;; the evening sky picks up peach light, its reverse picks up blue fill.
+  ;; Sample the unmodified depth so the pass cannot smear into the sky.
+  (func $hab_finish (param $c f32) (param $e f32) (param $eye f32)
+    (local $p i32) (local $row i32) (local $end i32) (local $k i32) (local $tint i32)
+    (local $limit f32) (local $d f32) (local $near f32) (local $far f32) (local $a f32) (local $b f32)
+    (local.set $row (i32.const 33))
+    (loop $rows
+      (local.set $limit (f32.max (f32.const 0.005)
+        (f32.div (f32.add (local.get $e) (f32.mul (local.get $c)
+          (f32.mul (f32.const 0.003571429) (f32.convert_i32_s (i32.sub (local.get $row) (i32.const 180)))))) (local.get $eye))))
+      (local.set $p (i32.add (i32.const 4) (i32.mul (local.get $row) (i32.const 2560))))
+      (local.set $end (i32.add (local.get $p) (i32.const 2552)))
+      (loop $cols
+        (local.set $d (f32.load offset=2097152 (local.get $p)))
+        (if (f32.gt (local.get $d) (local.get $limit)) (then
+          (local.set $a (f32.load offset=2094596 (local.get $p)))
+          (local.set $b (f32.load offset=2099708 (local.get $p)))
+          (local.set $near (f32.mul (local.get $d) (f32.const 1.019)))
+          (local.set $far (f32.mul (local.get $d) (f32.const 0.981)))
+          (local.set $k (i32.load offset=65536 (local.get $p)))
+          ;; Weight the base with reflected soil light. Let the roof pick
+          ;; up a cool sky reflection as it clears the surrounding walls.
+          (local.set $tint (i32.trunc_sat_f32_u (f32.mul (f32.const 38)
+            (call $land_unit (f32.mul (f32.sub (local.get $d) (local.get $limit))
+              (f32.div (local.get $eye) (f32.mul (local.get $d) (f32.const 6))))))))
+          (local.set $k (call $glass_mix (local.get $k) (i32.const 0xff241526) (i32.sub (i32.const 38) (local.get $tint))))
+          (if (f32.lt (local.get $a) (local.get $far))
+            (then (local.set $k (call $glass_mix (local.get $k) (i32.const 0xffbde4ff) (i32.const 87))))
+            (else (if (f32.gt (local.get $a) (local.get $near))
+              (then (local.set $k (call $glass_mix (local.get $k) (i32.const 0xff160f09) (i32.const 75))))
+              (else (if (f32.lt (local.get $b) (local.get $far))
+                (then (local.set $k (call $glass_mix (local.get $k) (i32.const 0xffffb16e) (i32.const 47)))))))))
+          (i32.store offset=65536 (local.get $p) (local.get $k))))
+        (br_if $cols (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 4))) (local.get $end))))
+      (br_if $rows (i32.lt_u (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 317)))))
 )

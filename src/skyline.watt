@@ -52,7 +52,15 @@
       (local.get $d)))
     (local.set $x (f32.mul (f32.add (local.get $x) (f32.mul (local.get $d) (local.get $dx))) (f32.const 0.044)))
     (local.set $y (f32.add (f32.mul (f32.add (local.get $y) (f32.mul (local.get $d) (local.get $dy))) (f32.const 0.092)) (f32.const 49)))
+    (if (f32.gt (global.get $squall) (f32.const 0)) (then
+      (local.set $x (f32.sub (local.get $x) (global.get $cloud_drift)))))
     (local.set $n (call $land_lookup (local.get $x) (local.get $y) (i32.const 7160000)))
+    (if (f32.gt (global.get $squall) (f32.const 0)) (then
+      (local.set $n (f32.add
+        (f32.mul (f32.const 0.53) (local.get $n))
+        (f32.mul (f32.const 0.47) (call $land_lookup (f32.mul (local.get $x) (f32.const 0.19))
+          (f32.mul (local.get $y) (f32.const 0.145)) (i32.const 7160000)))))
+      (local.set $sky (call $storm_cloud (local.get $sky) (local.get $n) (local.get $up) (local.get $glow)))))
     (if (f32.lt (local.get $n) (f32.const 120)) (then (return (local.get $sky))))
     (local.set $n (f32.add (local.get $n)
       (f32.mul (call $planet_noise (f32.mul (local.get $x) (f32.const 0.65)) (f32.mul (local.get $y) (f32.const 0.65))) (f32.const 36))))
@@ -175,8 +183,14 @@
     (if (f32.lt (local.get $alt) (f32.const 420)) (then
       (local.set $sky (call $sky_vapour (local.get $x) (local.get $y) (local.get $dx) (local.get $dy)
         (local.get $up) (local.get $alt) (local.get $glow) (local.get $sky)))))
+    (if (f32.gt (global.get $bolt) (f32.const 0)) (then
+      (local.set $sky (call $storm_leader (local.get $sky) (local.get $dx) (local.get $dy) (local.get $up)))))
     (if (i32.and (f32.lt (local.get $h) (f32.const 0.34)) (f32.lt (local.get $alt) (f32.const 112)))
       (then (local.set $sky (call $sky_crags (local.get $col) (local.get $x) (local.get $y) (local.get $dx) (local.get $dy)
         (local.get $up) (local.get $alt) (local.get $glow) (local.get $sky)))))
+    (if (f32.gt (global.get $squall) (f32.const 0)) (then
+      (local.set $sky (call $haze_mix (local.get $sky) (global.get $rain_hue)
+        (f32.mul (global.get $horizon_fog)
+          (call $storm_light (f32.mul (local.get $up) (f32.const 8))))))))
     (local.get $sky))
 )

@@ -1,0 +1,200 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Per-view optics. These are transient render inputs, not weather state.
+  (global $squall (mut f32) (f32.const 0))
+  (global $horizon_fog (mut f32) (f32.const 0))
+  (global $cloud_drift (mut f32) (f32.const 0))
+  (global $cloud_clock (mut f32) (f32.const 0))
+  (global $rain_kind (mut i32) (i32.const 0))
+  (global $rain_hue (mut i32) (i32.const 0))
+  (global $bolt (mut f32) (f32.const 0))
+  (global $bearing_y (mut f32) (f32.const 0))
+  (global $rain_sign (mut f32) (f32.const 1))
+
+  ;; @param alt Camera height in metres. Only the groundward view sees
+  ;; the upper deck above 420 m. Park the clouds and suppress lightning
+  ;; entirely when ambient motion is disabled.
+  (func $squall_prepare (param $alt f32)
+    (local $t i32) (local $p f32)
+    (global.set $bolt (f32.const 0))
+    (global.set $cloud_drift (f32.const 0))
+    (global.set $squall (f32.mul (f32.const 0.001) (f32.convert_i32_u (call $wx_intensity))))
+    (if (f32.eq (global.get $squall) (f32.const 0)) (then return))
+    (global.set $rain_kind (call $wx_kind))
+    (global.set $rain_hue (select (i32.const 0xff6b9bce)
+      (select (i32.const 0xff997058) (i32.const 0xffe6c6a9) (i32.ge_u (global.get $rain_kind) (i32.const 3)))
+      (i32.eq (global.get $rain_kind) (i32.const 5))))
+    (global.set $rain_sign (f32.copysign (f32.const 1) (f32.demote_f64 (call $wx_wind))))
+    (global.set $horizon_fog (f32.mul (global.get $squall)
+      (f32.mul (f32.const 0.85) (call $sample_unit
+        (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.const 0.006))))))
+    (global.set $cloud_clock (f32.const 0))
+    (if (i32.eqz (global.get $motion)) (then return))
+    (local.set $t (select (i32.div_u (i32.mul (global.get $clock) (i32.const 3)) (i32.const 50))
+      (call $wx_time) (i32.ge_u (call $landing) (i32.const 3))))
+    (global.set $cloud_clock (f32.mul (f32.convert_i32_u (local.get $t)) (f32.const 0.016666667)))
+    (global.set $cloud_drift (f32.mul (global.get $rain_sign) (f32.mul (global.get $cloud_clock) (f32.const 0.66))))
+    (if (i32.and (i32.eq (global.get $rain_kind) (i32.const 4)) (f32.lt (local.get $alt) (f32.const 420)))
+      (then
+        ;; A single smooth 1.2 second envelope. Keep light local to one
+        ;; channel in the cloud. Alternate bearing between discharges.
+        (local.set $p (call $sample_unit (f32.sub (f32.const 1)
+          (f32.mul (f32.const 0.028) (f32.abs (f32.sub
+            (f32.convert_i32_u (i32.and (local.get $t) (i32.const 511))) (f32.const 128)))))))
+        (global.set $bolt (f32.mul (local.get $p) (local.get $p)))
+        (global.set $bearing_y (select (f32.const -0.65) (f32.const -0.02)
+          (i32.and (local.get $t) (i32.const 512)))))))
+
+  ;; @returns {f32} Soft inverse-square light around a normalized angular separation.
+  (func $storm_light (param $d f32) (result f32)
+    (f32.div (f32.const 1) (f32.add (f32.const 1) (f32.mul (local.get $d) (local.get $d)))))
+
+  ;; @returns {i32} A stepped leader with a faint split and violet bloom.
+  ;; Sample the ray direction before drawing the distant ridges so even
+  ;; the lowest branch disappears behind the cliffs when turning.
+  (func $storm_leader (param $sky i32) (param $dx f32) (param $dy f32) (param $up f32) (result i32)
+    (local $d f32) (local $j f32) (local $u f32) (local $energy f32) (local $branch f32)
+    (local.set $d (f32.sub (local.get $dy) (f32.mul (local.get $dx) (global.get $bearing_y))))
+    (if (i32.or (f32.lt (local.get $dx) (f32.const 0)) (f32.gt (f32.abs (local.get $d)) (f32.const 0.68)))
+      (then (return (local.get $sky))))
+    (local.set $energy (f32.mul (global.get $bolt) (global.get $squall)))
+    (local.set $u (f32.mul (local.get $up) (f32.const 17)))
+    (local.set $j (f32.add (f32.mul (f32.const 0.074) (f32.sub
+      (call $planet_noise (local.get $u) (f32.const 7)) (f32.const 0.5)))
+      (f32.mul (f32.const 0.026) (f32.sub (call $planet_noise
+        (f32.mul (local.get $u) (f32.const 4.7)) (f32.const 14)) (f32.const 0.5)))))
+    (local.set $sky (call $haze_mix (local.get $sky) (i32.const 0xffffbca5)
+      (f32.mul (local.get $energy) (f32.mul (call $storm_light (f32.mul (local.get $d) (f32.const 7)))
+        (call $storm_light (f32.mul (f32.sub (local.get $up) (f32.const 0.29)) (f32.const 5)))))))
+    (local.set $d (f32.add (local.get $d) (local.get $j)))
+    (local.set $branch (f32.add (local.get $d) (f32.mul (f32.const 0.86)
+      (f32.sub (local.get $up) (f32.const 0.224)))))
+    (call $haze_mix (local.get $sky) (i32.const 0xfffff8f6)
+      (f32.mul (local.get $energy) (f32.mul
+        (call $sample_unit (f32.mul (f32.sub (f32.const 0.38) (local.get $up)) (f32.const 16)))
+        (f32.add
+          (f32.add (f32.mul (f32.const 2.4) (call $storm_light (f32.mul (local.get $d) (f32.const 248))))
+            (f32.mul (f32.const 0.33) (call $storm_light (f32.mul (local.get $d) (f32.const 42)))))
+          (f32.mul (call $storm_light (f32.mul (local.get $branch) (f32.const 281)))
+            (call $storm_light (f32.mul (f32.sub (local.get $up) (f32.const 0.14)) (f32.const 16)))))))))
+
+  ;; @param n Cloud density sample at the ray's intersection with the
+  ;; 420 m shell, 0..255. Preserve some backlight from a low sun.
+  ;; @returns {i32} Shaded cloud deck beneath the higher orbital haze.
+  (func $storm_cloud (param $sky i32) (param $n f32) (param $up f32) (param $glow f32) (result i32)
+    (local $light f32) (local $shade i32)
+    (local.set $light (f32.add
+      (f32.mul (f32.const 0.0092) (f32.sub (f32.const 157) (local.get $n)))
+      (f32.mul (local.get $glow) (f32.const 0.34))))
+    (local.set $shade (call $haze_mix (i32.const 0xff27140c)
+      (global.get $rain_hue) (local.get $light)))
+    (local.set $shade (call $haze_mix (local.get $shade) (global.get $rain_hue)
+      (call $storm_light (f32.mul (local.get $up) (f32.const 8)))))
+    (call $haze_mix (local.get $sky) (local.get $shade) (f32.mul (global.get $horizon_fog) (f32.const 1.17))))
+
+  ;; @param t Ground intercept in metres. The rain curtain attenuates
+  ;; distant terrain more than close rocks and the runway.
+  ;; @returns {i32} Terrain radiance with a bounded path through mist.
+  (func $storm_surface (param $paint i32) (param $t f32) (result i32)
+    (call $haze_mix (local.get $paint) (global.get $rain_hue)
+      (f32.mul (global.get $squall) (f32.div (local.get $t)
+        (f32.add (f32.const 37) (f32.mul (local.get $t) (f32.const 1.58)))))))
+
+  ;; @returns {f32} Displacement in a repeating 32 metre volume around
+  ;; the eye. Wrap in world coordinates so turns expose the same flakes.
+  (func $storm_wrap (param $seed i32) (param $shift f32) (result f32)
+    (local $v f32)
+    (local.set $v (f32.add (call $planet_hash (local.get $seed)) (local.get $shift)))
+    (f32.sub (f32.mul (f32.sub (local.get $v) (f32.floor (local.get $v))) (f32.const 32)) (f32.const 16)))
+
+  ;; @param a Byte address of one world-space camera axis, three f64s.
+  ;; @returns {f32} Signed projection in metres with the model pass' Z convention.
+  (func $storm_dot (param $a i32) (param $x f32) (param $y f32) (param $z f32) (result f32)
+    (f32.sub (f32.add
+      (f32.mul (local.get $x) (f32.demote_f64 (f64.load (local.get $a))))
+      (f32.mul (local.get $y) (f32.demote_f64 (f64.load offset=8 (local.get $a)))))
+      (f32.mul (local.get $z) (f32.demote_f64 (f64.load offset=16 (local.get $a))))))
+
+  ;; @param inv Reciprocal depth. Every sample of a streak must be in
+  ;; front of the buildings and rover scenery, including the tail.
+  (func $storm_speck (param $x i32) (param $y i32) (param $inv f32) (param $ink i32) (param $alpha i32)
+    (local $p i32)
+    (if (i32.or (i32.ge_u (local.get $x) (i32.const 640))
+        (i32.ge_u (i32.sub (local.get $y) (i32.const 32)) (i32.const 286))) (then return))
+    (local.set $p (i32.shl (i32.add (i32.mul (local.get $y) (i32.const 640)) (local.get $x)) (i32.const 2)))
+    (if (f32.gt (local.get $inv) (f32.load offset=2097152 (local.get $p))) (then
+      (i32.store offset=65536 (local.get $p)
+        (call $glass_mix (i32.load offset=65536 (local.get $p)) (local.get $ink) (local.get $alpha))))))
+
+  ;; Draw a flake or tapered rain trail. Project the velocity across
+  ;; the same view as the drop, accounting for approach and crosswind.
+  (func $storm_drop (param $x f32) (param $y f32) (param $z f32)
+    (param $vx f32) (param $vy f32) (param $vz f32) (param $fade f32) (param $rain i32)
+    (local $inv f32) (local $d f32) (local $u f32) (local $v f32) (local $a i32) (local $b i32)
+    (local $alpha i32) (local $ink i32) (local $n i32)
+    (local.set $d (call $storm_dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
+    (if (f32.lt (local.get $d) (f32.const 2)) (then return))
+    (local.set $inv (f32.div (f32.const 1) (local.get $d)))
+    (local.set $u (f32.mul (local.get $inv) (call $storm_dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z))))
+    (local.set $v (f32.mul (local.get $inv) (call $storm_dot (i32.const 20048) (local.get $x) (local.get $y) (local.get $z))))
+    (if (i32.or (f32.gt (f32.abs (local.get $u)) (f32.const 1.03))
+      (f32.gt (f32.abs (local.get $v)) (f32.const 0.51))) (then return))
+    (local.set $alpha (i32.trunc_sat_f32_u (f32.mul (local.get $fade)
+      (select (f32.const 118) (f32.const 225) (local.get $rain)))))
+    (local.set $vx (f32.mul (local.get $inv) (f32.sub (local.get $vx) (f32.mul (local.get $vz) (local.get $u)))))
+    (local.set $vy (f32.mul (local.get $inv) (f32.sub (local.get $vy) (f32.mul (local.get $vz) (local.get $v)))))
+    (local.set $u (f32.add (f32.const 320) (f32.mul (local.get $u) (f32.const 320))))
+    (local.set $v (f32.add (f32.const 180) (f32.mul (local.get $v) (f32.const 320))))
+    (local.set $ink (select (i32.const 0xffffe8bf) (i32.const 0xfffffcfa) (local.get $rain)))
+    (local.set $n (select (i32.const 7) (i32.const 2) (local.get $rain)))
+    (loop $streak
+      (local.set $a (i32.trunc_sat_f32_s (local.get $u)))
+      (local.set $b (i32.trunc_sat_f32_s (local.get $v)))
+      (call $storm_speck (local.get $a) (local.get $b) (local.get $inv) (local.get $ink) (local.get $alpha))
+      (if (i32.and (i32.eqz (local.get $rain)) (f32.lt (local.get $d) (f32.const 9))) (then
+        (call $storm_speck (i32.add (local.get $a) (i32.const 1)) (local.get $b)
+          (local.get $inv) (local.get $ink) (i32.shr_u (local.get $alpha) (i32.const 1)))))
+      (local.set $u (f32.sub (local.get $u) (f32.mul (local.get $vx) (f32.const 0.35))))
+      (local.set $v (f32.sub (local.get $v) (f32.mul (local.get $vy) (f32.const 0.35))))
+      (local.set $alpha (i32.shr_u (i32.mul (local.get $alpha) (i32.const 13)) (i32.const 4)))
+      (br_if $streak (local.tee $n (i32.sub (local.get $n) (i32.const 1))))))
+
+  ;; Camera position in planet metres, outward unit normal and height
+  ;; above the ground. Fade near the cloud base and clip at the surface.
+  (func $storm_shower (param $x f32) (param $y f32) (param $z f32) (param $nx f32) (param $ny f32)
+    (param $nz f32) (param $eye f32)
+    (local $i i32) (local $rain i32) (local $dx f32) (local $dy f32) (local $dz f32)
+    (local $a f32) (local $b f32) (local $c f32) (local $d f32) (local $f f32) (local $g f32)
+    (local $wind f32) (local $fall f32)
+    (if (i32.or (f32.ge (local.get $eye) (f32.const 420))
+      (i32.gt_u (i32.sub (global.get $rain_kind) (i32.const 2)) (i32.const 2))) (then return))
+    (local.set $rain (i32.ge_u (global.get $rain_kind) (i32.const 3)))
+    (local.set $wind (select (f32.demote_f64 (call $wx_wind)) (f32.const 0) (global.get $motion)))
+    (local.set $fall (select (f32.const -14) (f32.const -3) (local.get $rain)))
+    (local.set $a (call $storm_dot (i32.const 20024) (local.get $wind) (f32.const 0) (local.get $fall)))
+    (local.set $b (call $storm_dot (i32.const 20048) (local.get $wind) (f32.const 0) (local.get $fall)))
+    (local.set $c (call $storm_dot (i32.const 20000) (local.get $wind) (f32.const 0) (local.get $fall)))
+    ;; Advect by the prevailing flow. Local gusts tilt the streaks without
+    ;; retroactively moving the entire field when the wind changes.
+    (local.set $x (f32.mul (f32.sub (f32.mul (f32.mul (global.get $cloud_clock) (f32.const 16))
+      (global.get $rain_sign)) (local.get $x)) (f32.const 0.03125)))
+    (local.set $y (f32.mul (f32.neg (local.get $y)) (f32.const 0.03125)))
+    (local.set $z (f32.mul (f32.sub (f32.mul (local.get $fall) (global.get $cloud_clock))
+      (local.get $z)) (f32.const 0.03125)))
+    (local.set $g (f32.mul (global.get $squall) (call $sample_unit
+      (f32.mul (f32.sub (f32.const 420) (local.get $eye)) (f32.const 0.0125)))))
+    (loop $points
+      (local.set $dx (call $storm_wrap (local.get $i) (local.get $x)))
+      (local.set $dy (call $storm_wrap (i32.add (local.get $i) (i32.const 1)) (local.get $y)))
+      (local.set $dz (call $storm_wrap (i32.add (local.get $i) (i32.const 2)) (local.get $z)))
+      (local.set $d (f32.add (f32.mul (local.get $nx) (local.get $dx))
+        (f32.add (f32.mul (local.get $ny) (local.get $dy)) (f32.mul (local.get $nz) (local.get $dz)))))
+      (if (f32.gt (local.get $d) (f32.neg (local.get $eye))) (then
+        (local.set $f (f32.max (f32.abs (local.get $dx)) (f32.max (f32.abs (local.get $dy)) (f32.abs (local.get $dz)))))
+        (call $storm_drop (local.get $dx) (local.get $dy) (local.get $dz) (local.get $a) (local.get $b) (local.get $c)
+          (f32.mul (local.get $g) (call $sample_unit (f32.mul (f32.const 0.21) (f32.sub (f32.const 16) (local.get $f)))))
+          (local.get $rain))))
+      (br_if $points (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 3))) (i32.const 12288)))))
+)

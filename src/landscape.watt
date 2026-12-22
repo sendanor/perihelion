@@ -539,6 +539,7 @@
         (local.set $z (call $land_height (local.get $x) (local.get $y)))
         (local.set $r (f32.const 10000))))
     (local.set $alt (f32.sub (local.get $r) (f32.const 10000)))
+    (call $squall_prepare (local.get $alt))
     (local.set $nx (f32.div (local.get $x) (local.get $r))) (local.set $ny (f32.div (local.get $y) (local.get $r)))
     (local.set $nz (f32.div (local.get $z) (local.get $r)))
     (local.set $k
@@ -652,6 +653,7 @@
               (local.set $f
                 (f32.add (f32.mul (f32.add (local.get $y) (f32.mul (local.get $dy) (local.get $j))) (f32.const 0.092))
                   (f32.const 49)))
+              (local.set $m (f32.sub (local.get $m) (global.get $cloud_drift)))
               (local.set $w
                 (call $sample_unit
                   (f32.mul
@@ -660,7 +662,7 @@
                         (f32.mul
                           (call $planet_noise (f32.mul (local.get $m) (f32.const 0.65)) (f32.mul (local.get $f) (f32.const 0.65)))
                           (f32.const 36)))
-                      (f32.const 194))
+                      (f32.sub (f32.const 194) (f32.mul (global.get $squall) (f32.const 42))))
                     (f32.const 0.03))))
               (if (f32.gt (local.get $w) (f32.const 0)) (then
                 (local.set $paint (call $glass_mix (local.get $paint) (i32.const 0xffeeeafa)
@@ -682,6 +684,8 @@
                 (f32.store offset=4 (local.get $buffer) (local.get $inv))
                 (f32.store offset=2560 (local.get $buffer) (local.get $inv))
                 (f32.store offset=2564 (local.get $buffer) (local.get $inv))))))
+        (if (i32.and (f32.gt (global.get $squall) (f32.const 0)) (f32.ge (local.get $h) (f32.const 0)))
+          (then (local.set $paint (call $storm_surface (local.get $paint) (local.get $t)))))
         (i32.store (local.get $p) (local.get $paint))
 
         (if (local.get $col) (then (call $land_fill (i32.sub (local.get $p) (i32.const 8)) (i32.const 4))))
@@ -724,6 +728,9 @@
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
     (if (local.get $drive)
       (then (call $hab_finish (local.get $c) (local.get $e) (f32.sub (local.get $r) (f32.const 10000)))))
+    (if (f32.gt (global.get $squall) (f32.const 0)) (then
+      (call $storm_shower (local.get $x) (local.get $y) (local.get $z)
+        (local.get $nx) (local.get $ny) (local.get $nz) (f32.sub (local.get $r) (f32.const 10000)))))
     (global.set $model_top (i32.const 40))
     (global.set $model_end (i32.const 276))
     (global.set $sample_y (f32.const 158)))

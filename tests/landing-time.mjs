@@ -67,6 +67,16 @@ export function landingTime(fresh,orbit){
     assert.equal(tick(g),cape?4157:3368)
     assert.deepEqual(snapshot(g),snapshot(ref))
     assert.equal(g.tower_strikes(),0)
+    // T still reaches the landing controls after touchdown. It must leave
+    // both sites parked, without resuming the clock or enabling fast time.
+    const parked=snapshot(g)
+    g.key(10)
+    g.update(0)
+    g.frame(100)
+    assert.equal(g.scene.value,49)
+    assert.equal(stage(g),3)
+    assert.ok(!actionIds(g).includes(1180))
+    assert.deepEqual(snapshot(g),parked)
     console.log('PASS '+(cape?'Cape':'Coast')+' ×4 grant 90, real time at '+final+', contact '+tick(g))
   }
 

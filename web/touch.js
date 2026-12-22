@@ -24,7 +24,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const contacts=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
-  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb;
+  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -326,6 +326,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
     if(s===1){
+      // Keep both ways to leave a berth on the first row.
+      if(actions.has(1120)){
+        const launch=controls.querySelector('[data-action="1120"]');
+        controls.querySelector('[data-action="15"]').after(launch);
+      }
       if(!actions.has(80))controls.append(shortcut(18,'Ship record'));
       controls.append(shortcut(20,'Photo mode'));
     }
@@ -518,7 +523,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     telemetry.append(shortcut(2,'Pause'));
     note=node('div','notice');
     note.id='patrol';
-    note.setAttribute('role','status');
+    destination=command(1121,'','target');
+    advice=node('span','');
+    advice.setAttribute('role','status');
+    note.append(destination,advice);
     task=node('div','task');
     gauges=node('div','gauges');
     info=node('div','angles');
@@ -536,13 +544,21 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   }
   function flightStatus(runs) {
     const level=game.dispatch_level();
+    const idle=game.course_idle();
+    const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
+    destination.hidden=!actions.has(1121);
+    if(!destination.hidden && destination.textContent!==port){
+      setText(destination,port);
+      destination.setAttribute('aria-label',port+' · Next target');
+    }
     telemetry.children[3].firstChild.nodeValue=level?'Patrol m':'Heading';
     telemetry.children[3].classList.toggle('warn',!!level);
-    const values=[Math.trunc(game.range()),Math.trunc(game.speed()),Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
+    const values=[idle?'—':Math.trunc(game.range()),Math.trunc(game.speed()),idle?'—':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',values[2]<0);
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
-    const ready=runs.some(r=>r.t==='READY');
+    controls.children[0].disabled=controls.children[5].disabled=!!idle;
+    const ready=!idle && runs.some(r=>r.t==='READY');
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
       controls.children[i].setAttribute('aria-pressed',String(on));
     setText(controls.children[3],fast?'Time ×2':'Time ×1');
@@ -556,7 +572,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     note.classList.toggle('alert',level>0);
     const origin=['','COAST ','CAPE '][word(7103952)];
     const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
-    setText(note,level?alert:(runs.find(r=>r.x===14&&r.y===9)?.t||'')+'  /  '+msg);
+    const tip=idle && !extra && !/EMPTY|FAILED/.test(status)?'Tap No target to set a course':msg;
+    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:tip);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();
@@ -604,7 +621,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       last=key;
     }
     if(!changed && now<readAt)return;
-    readAt=now+(s===63?32:80);
+    readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());

@@ -90,10 +90,12 @@ bulletin (license withdrawal), relic (power and repair), drift (packet
 budget and duplicate delivery), garden (sealed routes), boundary (abort
 reserve), signals (spending limits) and archive (insufficient capacity).
 
-## Whole-game acceptance
+## G01 · Connected adventure
 
-Use revision `164cf93` for the six shipped files, release `ef780415d28bb45f`.
-Later tests exercise the same binary. Use `npm test` for the module cases
+This comparison covered the six files from revision `164cf93`, release
+`ef780415d28bb45f`. Later releases have different assets and binaries.
+For wider goals, see [G02](../PLAN.md#completion-goals) and the
+[round checks](round-checks.md). Use `npm test` for the module cases
 and the browser commands in [README](../README.md) for cross-system checks.
 The [study procedures](studies.md) cover the work requiring outside observers,
 new participants or reference hardware.
@@ -117,3 +119,6 @@ from a common starting point. The game uses local authored histories with
 seeded variation. Keep speculative physics as experiments, conflict as
 voluntary negotiation, and the original first flight accessible separately.
 The external review of the pulse (081) and reference hardware (095) stays open.
+Successful missions here establish specific behaviors. For example, the
+four-site inventory test and the staffed observatory recording do not
+demonstrate placing or operating a new base on a planet.

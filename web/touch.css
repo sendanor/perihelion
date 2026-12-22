@@ -382,17 +382,47 @@ body:not(.phone) #credits {
 }
 
 /* The blueprint uses the same supersampled turntable as the shipyard. */
-.phone #shell[data-page="55"] #view {width:min(100%,53dvh);aspect-ratio:300/190;align-self:center}
-.phone #shell[data-page="55"] canvas {position:absolute;width:213.333%;left:-6%;top:-37%;max-height:none;touch-action:none}
-.phone #shell[data-page="57"] #view {display:none}
-.phone #shell:is([data-page="55"],[data-page="57"]) #deck {padding:8px 12px}
-.phone #shell:is([data-page="55"],[data-page="57"]) .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.phone #shell:is([data-page="55"],[data-page="57"]) button {font-size:12px;min-height:44px;padding:5px;overflow-wrap:anywhere}
-.phone #shell[data-page="55"] [data-action="1011"] {grid-column:1/-1}
-.phone #shell[data-page="55"] .brief {font-size:12px;line-height:1.32;margin-bottom:8px}
-.phone #shell[data-page="57"] .brief {line-height:1.45;font-size:13px}
-.phone #shell[data-page="57"] #deck {width:100%;max-width:640px;margin:auto;height:100%}
+.phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #view {width:min(100%,53dvh);aspect-ratio:300/190;align-self:center}
+.phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) canvas {position:absolute;width:213.333%;left:-6%;top:-37%;max-height:none;touch-action:none}
+.phone #shell:is([data-page="57"],[data-page="59"]) #view {display:none}
+.phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) #deck {padding:8px 12px}
+.phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) button {font-size:12px;min-height:44px;padding:5px;overflow-wrap:anywhere}
+.phone #shell:is([data-page="55"],[data-page="58"]) .brief {font-size:12px;line-height:1.32;margin-bottom:8px}
+.phone #shell:is([data-page="57"],[data-page="59"]) .brief {line-height:1.45;font-size:13px}
+.phone #shell:is([data-page="57"],[data-page="59"]) #deck {width:100%;max-width:640px;margin:auto;height:100%}
 @media (orientation:landscape) {
-  .phone #shell[data-page="55"] #view {width:min(46%,142dvh)}
-  .phone #shell[data-page="55"] #deck {min-width:0}
+  .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #view {width:min(46%,142dvh)}
+  .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #deck {min-width:0}
+}
+
+/* Keep long workshop and transfer actions together on narrow screens. */
+.phone #shell[data-page="22"] [data-action="1010"],
+.phone #shell[data-page="22"] [data-action="1050"],
+.phone #shell[data-page="55"] [data-action="1011"],
+.phone #shell[data-page="59"] .choices button {grid-column:1/-1}
+.phone #shell[data-page="58"] [data-action="1044"] {border-color:var(--gold);color:var(--gold)}
+.phone #shell:is([data-page="22"],[data-page="55"],[data-page="58"]) #deck {scrollbar-width:thin}
+@media (orientation:portrait) and (max-height:665px) {
+  .phone #shell:is([data-page="55"],[data-page="58"]) #view {width:44dvh}
+}
+
+.phone #shell[data-page="58"] .brief {max-width:42em;font-variant-numeric:tabular-nums}
+.phone #shell[data-page="58"] .brief > div {display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.phone #shell[data-page="58"] .brief span:last-child {text-align:right}
+.phone #shell[data-page="58"] .funds {color:var(--ice);font-size:11px;letter-spacing:.04em}
+.phone #shell[data-page="58"] .keel {color:var(--glow);font-size:13px;font-weight:650;margin:8px 0 2px}
+.phone #shell[data-page="58"] .keel span:first-child {font-size:18px;color:white;font-weight:800}
+.phone #shell[data-page="58"] .owner {color:var(--gold);margin-bottom:8px}
+.phone #shell[data-page="58"] .equipment {color:var(--ice);margin-bottom:2px}
+.phone #shell[data-page="58"] .history {border-top:1px solid #2a435b;line-height:1.75;color:#edf7ff}
+.phone #shell[data-page="58"] .history span:last-child {color:var(--ice)}
+.phone #shell[data-page="58"] .receipt {color:var(--glow);padding:8px 0 3px}
+.phone #shell[data-page="58"] :is([data-action="1041"],[data-action="1045"]) {grid-column:1/-1}
+@media (max-height:665px) {
+  .phone #shell[data-page="58"] .brief {font-size:11px;line-height:1.24}
+  .phone #shell[data-page="58"] .history {line-height:1.46}
+  .phone #shell[data-page="58"] .owner {margin-bottom:4px}
+  .phone #shell[data-page="58"] .keel {margin-top:4px}
+  .phone #shell[data-page="58"] .keel span:first-child {font-size:15px}
 }

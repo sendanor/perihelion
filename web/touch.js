@@ -156,7 +156,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
-    if(s===55 || s===57)runs=runs.map(r=>r.y===17?{...r,y:28}:r);
+    if(s===59)runs=runs.map(r=>r.y===121 && r.x>=329?{...r,y:136}:r);
+    if([55,57,59].includes(s))runs=runs.map(r=>r.y===17?{...r,y:28}:r);
     if(s===55)runs=runs.filter(r=>r.y!==300 || r.t!=='LAUNCH WITH INSTALLED PARTS. BACK DISCARDS DRAFT.')
       .map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
     if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
@@ -180,10 +181,33 @@ export function touchDeck(game, canvas, unlock, outputs) {
     for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
       if(prev && r.y-prev.y<5)prev.t+=((s===53 && [280,444,512].includes(r.x)) || (s===48 && r.x===520) ||
-        (s===55 && [210,465,170,485].includes(r.x)) || (s===57 && [180,460,163,465,485].includes(r.x))?' · ':'   ')+r.t;
+        (s===59 && r.x===485) || (s===55 && [210,465,170,485].includes(r.x)) || (s===57 && [180,460,163,465,485].includes(r.x))?' · ':'   ')+r.t;
       else rows.push({...r});
     }
     return rows.map(r=>r.t).join('\n').replace(/ WITH E AT /g,' IN FLIGHT AT ').replace('WITH E AS','IN FLIGHT AS');
+  }
+  // Pair the two WATT log columns at phone width.
+  function registerReport(runs) {
+    const key=runs.map(r=>r.t).join('|');
+    if(note.dataset.record===key)return;
+    note.dataset.record=key;
+    const field=(y,min=0,max=640)=>runs.filter(r=>r.y===y && r.x>=min && r.x<max)
+      .sort((a,b)=>a.x-b.x).map(r=>r.t).join(' ').replace(/\s+/g,' ');
+    const row=(cls,left,right='')=>{
+      const line=node('div',cls);
+      line.append(node('span','',left),node('span','',right));
+      note.append(line);
+    };
+    note.replaceChildren();
+    row('funds',field(14),field(17,0,485)+' · '+field(17,485));
+    row('keel',field(50),field(56,230));
+    row('owner',field(56,0,230),field(76));
+    row('equipment',field(96),field(274,0,335));
+    row('equipment',field(114),field(274,335));
+    for(const y of [145,153,164,180,183,202,205,221,243]){
+      if(field(y))row('history',field(y,0,485),field(y,485));
+    }
+    note.append(node('div','receipt',field(299)));
   }
   function buildPanel(s) {
     note=node('div','brief');
@@ -199,7 +223,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===9){
@@ -396,6 +420,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===58?'Drag to turn the registered ship. Switch records to compare.':
+        s===22?'Installed fairing and hull. See the report for the service history.':
         s===55?'Drag to turn your design. Tap a part to cycle options.':
         s===54?'Drag horizontally to orbit the module and vertically to zoom.':
         s===53?'Live model of completed buildings and stored ore.':
@@ -414,6 +440,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
     else if(mode==='duel')duelStatus(lines());
+    else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.

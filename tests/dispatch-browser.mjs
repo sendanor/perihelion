@@ -8,11 +8,11 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL || 'http://127.0.0.1:4173/'
 
-async function journey(service,viewport) {
+async function journey(service,viewport,evade=false) {
   const mobile=!!viewport, police=service==='police'
   const law=police?1:2, route=police?3:1, berth=police?0:2
-  const fixture=mobile?'dispatch-'+service:'ship-pre-'+(police?'pursuit':'navy')
-  const tag=service+(mobile?'-phone':'-desktop')
+  const fixture=mobile&&!evade?'dispatch-'+service:'ship-pre-'+(police?'pursuit':'navy')
+  const tag=service+(evade?'-evasion':mobile?'-phone':'-desktop')
   const page=await browser.newPage({viewport:viewport||{width:1280,height:720},hasTouch:mobile,isMobile:mobile})
   const errors=[]
   page.setDefaultTimeout(20000)
@@ -50,6 +50,9 @@ async function journey(service,viewport) {
     const patrol=page.locator('#patrol.alert[role=status]').filter({hasText:new RegExp(service,'i')})
     await patrol.waitFor()
     assert.match(await patrol.innerText(),police?/160 m.*thrust/i:/240 m.*thrust/i)
+    const range=page.locator('.readings div').nth(3)
+    assert.match(await range.textContent(),/Patrol m\d+/)
+    assert.ok(await range.evaluate(el=>el.clientWidth>=el.scrollWidth),'range fits in the header')
     assert.ok(await patrol.evaluate(el=>{
       const r=el.getBoundingClientRect()
       return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
@@ -66,14 +69,43 @@ async function journey(service,viewport) {
     const [chooser]=await Promise.all([page.waitForEvent('filechooser'),mobile?action(9).tap():click(285,204)])
     await chooser.setFiles(resolve('build/'+fixture+'.sav'))
     const approaching={port:route,wanted:law,pilot:2}
-    if(!mobile) {
+    if(!mobile || evade) {
       await saved({...approaching,phase:0})
-      await page.keyboard.press('KeyT')
+      if(mobile)await action(19).tap()
+      else await page.keyboard.press('KeyT')
     }
     const alert={...approaching,phase:1,role:0,law,route}
     const {launch}=await saved(alert)
     assert.ok(launch>0)
     if(mobile)await warning()
+    if(evade) {
+      // Pitch out of the scan cone, then burn above the lane. The game
+      // automatically releases time compression on the launch warning.
+      const input=await page.context().newCDPSession(page)
+      const touch=(type,...touchPoints)=>input.send('Input.dispatchTouchEvent',{type,touchPoints})
+      const center=async selector=>{
+        const b=await page.locator(selector).boundingBox()
+        return {x:b.x+b.width/2,y:b.y+b.height/2,id:1}
+      }
+      const stick=await center('.pad')
+      await touch('touchStart',stick)
+      await touch('touchMove',{...stick,y:stick.y-52})
+      await page.waitForFunction(()=>/Pitch -([7-9]\d)°/.test(document.querySelector('.angles')?.textContent),null,{timeout:3500})
+      await touch('touchEnd')
+      await touch('touchStart',await center('.thrust'))
+      await page.waitForTimeout(8200)
+      await touch('touchEnd')
+      await snap('burn')
+      await action(16).tap()
+      await action(19).tap()
+      await saved({...approaching,phase:3,role:0,wanted:law,launch})
+      await snap('clear')
+      await saved({port:berth,phase:0,role:0,wanted:law,launch:0})
+      await mode('berth')
+      assert.deepEqual(errors,[])
+      console.log('PASS',tag,'manual touch pitch and burn evade patrol, guidance docks, warrant persists')
+      return
+    }
     await snap('warning')
     if(mobile) {
       await page.getByRole('button',{name:'Pause',exact:true}).tap()
@@ -128,8 +160,14 @@ async function journey(service,viewport) {
 }
 
 try {
-  await journey('police',{width:320,height:568})
-  await journey('navy',{width:390,height:844})
-  await journey('police')
-  await journey('navy')
+  if(process.argv.includes('--evade')){
+    await journey('navy',{width:390,height:844},true)
+  } else if(!process.argv.includes('--desktop')){
+    await journey('police',{width:320,height:568})
+    await journey('navy',{width:390,height:844})
+  }
+  if(!process.argv.includes('--mobile') && !process.argv.includes('--evade')){
+    await journey('police')
+    await journey('navy')
+  }
 } finally {await browser.close()}

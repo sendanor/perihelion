@@ -34,7 +34,7 @@ journal and keeps you docked.
   switch between Haven and Kestrel. **Map** or **N** lets you pick by name.
 - **F** engages the autopilot. Change destination while it's flying and
   it will brake at the new berth. You need clearance to dock there.
-- Open **Radio** with **L** or tap its status in the cockpit. You can listen,
+- In [v31](docs/verification.md#sites-v31), open **Radio** with **L** or tap its status in the cockpit. You can listen,
   choose **Reply Only** or ask for a berth without answering the call.
   **Request Berth** resumes flight. Wait 1.5 seconds of flight time for
   **Clear**, then press **Enter** or tap **Dock** when aligned. The permit

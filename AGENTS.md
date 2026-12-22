@@ -1418,3 +1418,13 @@ summarizes the G01 connected career checks.
   Keep a fresh instance, draw timing, independent expectations, record
   layout and scene checks in the individual test. An old instance must
   stay unchanged after another instance imports a damaged or short file.
+
+### Sites v31 · 85f4a3498b116013
+
+- Use the verified v31 package as the next predecessor. Both public
+  origins [passed](docs/verification.md#sites-v31) after propagation.
+  Check every file more than once. One successful pass can be followed
+  by a stale edge serving HTML at a new dependency URL.
+- The AT03 experiment and lander comments left all 17 files unchanged.
+  The source gate now tracks 115 modules, 30 clean, with 643 missing
+  contracts and 100 inline test findings.

@@ -527,6 +527,38 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v31
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`85f4a3498b116013`. A clean archive of beb0e88 passed `npm test` and
+reproduced the 17 files packaged against v30. The native and WATTLE
+games matched at 339,346 bytes. The active host is
+`host.702acc6cc01b97ca.js` and the Wasm SHA-256 is
+`cbf93092b698c101fce4f7b684d1ab4ea9e5d6852dfa6e96425e488b705ba8d6`.
+The page, worker and active dependencies total 1,466,102 bytes or
+1,215,999 with gzip level 9 on non-PNG files, up 3,514 compressed
+bytes from v30 before headers and hosting additions.
+
+The first requests after deployment saw a v30 worker and some HTML
+responses at new script, stylesheet and Wasm paths. The file check
+rejected this mix. Two subsequent complete checks at both origins
+matched the distribution, allowing only the hosting challenge in HTML.
+Chrome 159 passed the public and sharing checks. The host challenge
+could not connect offline. The game resumed in both v30 profiles with
+the pilot and five cargo cells. Each active cache had eight entries and
+all seven non-HTML hashes matched. On the primary site, keyboard and
+touch pilots restored an unassigned ship after a tow, took free flight,
+changed destinations under manual and assisted control, used berth
+radio, reloaded offline and returned to the station.
+
+On the local release, the 120-sample p95 frame callback interval in
+free flight and on approach was 16.7–16.8 ms on desktop and four
+emulated phone layouts. Holding for a permit measured 33.4 ms at
+844 × 390 and 1280 × 720, with a maximum of 50 ms. These are browser
+callbacks on a workstation. Recheck on physical phones.
+[Radio rules and stopping distances](#corridor-radio-rules)
+
 ## Sites v30
 
 On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the

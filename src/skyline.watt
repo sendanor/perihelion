@@ -2,6 +2,10 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Signed influence for the three ranges in the current camera pass.
+  (global $ridge_zone (mut f32) (f32.const 0))
+
+  ;; Blend two packed colours with a normalized, saturating weight.
   (func $haze_mix (param $a i32) (param $b i32) (param $f f32) (result i32)
     (call $glass_mix (local.get $a) (local.get $b)
       (i32.trunc_sat_f32_s (f32.mul (f32.const 256) (call $sample_unit (local.get $f))))))
@@ -84,12 +88,64 @@
       (f32.mul (f32.const 19) (call $planet_noise (f32.mul (local.get $x) (f32.const 1.54)) (f32.mul (local.get $y) (f32.const 1.54))))))
     (f32.mul (f32.sub (local.get $h) (f32.const 96)) (f32.const 0.00155)))
 
+  ;; Survey plains have full influence within 256 m and fade into the
+  ;; common ranges by 512 m. The antipodes have independent skylines.
+  ;; @param x East coordinate in metres
+  ;; @param y North coordinate in metres
+  ;; @param z Signed depth from the planet centre in metres
+  ;; @returns Coast ice at -1, Cape basalt at +1, ordinary rock at zero
+  (func $ridge_biome (export "ridge_biome") (param $x f32) (param $y f32) (param $z f32) (result f32)
+    (test $ice_centre (args 56 56 9999) (expect -1))
+    (test $ice_edge (args 312 56 9900) (expect -1))
+    (test $cape_centre (args 1500 -1200 9814) (expect 1))
+    (test $cape_apron (args 1500 -816 9800) (expect 0.5))
+    (test $cape_limit (args 988 -1200 9800) (expect 0))
+    (test $far_side (args 1500 -1200 -9814) (expect 0))
+    (test $equator (args 56 56 0) (expect 0))
+    (local $cape i32)
+    (if (f32.le (local.get $z) (f32.const 0)) (then (return (f32.const 0))))
+    (local.set $cape (f32.gt (local.get $x) (f32.const 770)))
+    (local.set $x (f32.sub (local.get $x) (f32.demote_f64 (call $pin_x (local.get $cape)))))
+    (local.set $y (f32.sub (local.get $y) (f32.demote_f64 (call $pin_y (local.get $cape)))))
+    (f32.mul (select (f32.const 1) (f32.const -1) (local.get $cape))
+      (call $sample_unit (f32.sub (f32.const 2) (f32.div (f32.sqrt (f32.add
+        (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y)))) (f32.const 256))))))
+
+  ;; Two resistant rock beds erode into terraces. Use continuous ramps
+  ;; through the cliff faces so a slow turn never snaps to the next tier.
+  (func $sky_terrace (export "sky_terrace") (param $height f32) (result f32)
+    (test $valley (args 0) (expect 0))
+    (test $shelf (args 0.125) (expect 0.0625))
+    (test $summit (args 0.25) (expect 0.125))
+    (f32.mul (f32.const 0.0625) (f32.add
+      (call $sample_unit (f32.mul (f32.const 35) (f32.sub (local.get $height) (f32.const 0.088))))
+      (call $sample_unit (f32.mul (f32.const 38) (f32.sub (local.get $height) (f32.const 0.144)))))))
+
+  ;; Remap the world-space ridge height before range and curvature.
+  ;; Basalt has broad benches, glacial erosion leaves sharp aretes.
+  (func $sky_shape (param $h f32) (param $x f32) (param $y f32) (result f32)
+    (local $shape f32)
+    (if (f32.gt (global.get $ridge_zone) (f32.const 0))
+      (then
+        ;; A broad exposure, sampled independently of fine scree, keeps
+        ;; the two continuous shelves from fragmenting into isolated spikes.
+        (local.set $shape (f32.add (f32.mul (local.get $h) (f32.const 0.39))
+          (call $sky_terrace (f32.add (f32.mul (local.get $h) (f32.const 0.31))
+            (f32.mul (f32.const 0.165) (call $planet_noise (f32.mul (local.get $x) (f32.const 0.095))
+              (f32.mul (local.get $y) (f32.const 0.095)))))))))
+      (else (local.set $shape (f32.mul (local.get $h) (f32.add (f32.const 0.76)
+        (f32.mul (f32.const 2.45) (local.get $h)))))))
+    (local.set $shape (f32.sub (local.get $shape) (f32.mul (f32.const 0.8)
+      (f32.max (f32.const 0) (f32.sub (local.get $shape) (f32.const 0.227))))))
+    (f32.add (local.get $h) (f32.mul (f32.abs (global.get $ridge_zone)) (f32.sub (local.get $shape) (local.get $h)))))
+
   ;; A 320-column horizon cache occupies 6988000..6991839. Rebuild
   ;; every frame from the local horizontal basis. The three angular
   ;; heights include observer elevation and curvature d/(2R).
   (func $sky_profile (param $x f32) (param $y f32) (param $alt f32)
     (param $ex f32) (param $ey f32) (param $hx f32) (param $hy f32) (param $c f32)
     (local $p i32) (local $u f32) (local $d f32) (local $h f32) (local $k f32)
+    (local $east f32) (local $north f32)
     (local.set $p (i32.const 6988000))
     (loop $column
       (local.set $u (f32.mul (local.get $c)
@@ -97,11 +153,12 @@
       (local.set $d (f32.const 550))
       (loop $layer
         (local.set $k (f32.div (local.get $d) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $u) (local.get $u))))))
-        (local.set $h (call $sky_ridge
-          (f32.mul (f32.add (local.get $x) (f32.mul (local.get $k)
-            (f32.add (local.get $ex) (f32.mul (local.get $hx) (local.get $u))))) (f32.const 0.0625))
-          (f32.mul (f32.add (local.get $y) (f32.mul (local.get $k)
-            (f32.add (local.get $ey) (f32.mul (local.get $hy) (local.get $u))))) (f32.const 0.0625))))
+        (local.set $east (f32.mul (f32.add (local.get $x) (f32.mul (local.get $k)
+            (f32.add (local.get $ex) (f32.mul (local.get $hx) (local.get $u))))) (f32.const 0.0625)))
+        (local.set $north (f32.mul (f32.add (local.get $y) (f32.mul (local.get $k)
+            (f32.add (local.get $ey) (f32.mul (local.get $hy) (local.get $u))))) (f32.const 0.0625)))
+        (local.set $h (call $sky_shape (call $sky_ridge (local.get $east) (local.get $north))
+          (local.get $east) (local.get $north)))
         (f32.store (local.get $p)
           (f32.sub (f32.mul (local.get $h) (f32.add (f32.const 0.28) (f32.mul (local.get $d) (f32.const 0.00048))))
             (f32.add (f32.mul (local.get $d) (f32.const 0.00005)) (f32.div (local.get $alt) (local.get $d)))))
@@ -111,6 +168,24 @@
 
   ;; Sample a succession of ridgelines beyond the playable area.
   ;; Blend far to near to avoid bright seams along foreground crests.
+  ;; Expose wind-scoured snow along ridge crests or a sunlit seam
+  ;; below the basalt cap. Preserve the same light and atmospheric depth.
+  (func $sky_strata (param $rock i32) (param $above f32) (param $cut f32) (param $lit f32) (result i32)
+    (local $band f32) (local $tint i32)
+    (if (f32.lt (global.get $ridge_zone) (f32.const 0))
+      (then
+        (local.set $band (call $sample_unit (f32.mul (f32.const 36)
+          (f32.sub (f32.add (local.get $above) (f32.mul (local.get $lit) (f32.const 0.075)))
+            (f32.add (f32.const 0.093) (f32.mul (local.get $cut) (f32.const 0.8)))))))
+        (local.set $tint (call $haze_mix (i32.const 0xffc98d5a) (i32.const 0xffecfbff) (local.get $lit))))
+      (else
+        (local.set $band (call $sample_unit (f32.sub (f32.const 1) (f32.mul (f32.const 165)
+          (f32.abs (f32.sub (local.get $cut) (f32.const 0.016)))))))
+        (local.set $tint (call $haze_mix (i32.const 0xff312033) (i32.const 0xff4987ea)
+          (f32.add (local.get $lit) (f32.mul (local.get $band) (f32.const 0.4)))))
+        (local.set $band (f32.add (f32.const 0.6) (f32.mul (local.get $band) (f32.const 0.4))))))
+    (call $haze_mix (local.get $rock) (local.get $tint) (f32.mul (local.get $band) (f32.abs (global.get $ridge_zone)))))
+
   ;; A lower slice of each ridge exposes foreground gullies at a slant.
   (func $sky_crags (param $col i32) (param $x f32) (param $y f32) (param $dx f32) (param $dy f32)
     (param $up f32) (param $alt f32) (param $glow f32) (param $sky i32) (result i32)
@@ -132,6 +207,7 @@
           (local.set $lit (f32.mul (local.get $lit)
             (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $cut) (f32.const 8))))))
           (local.set $rock (call $haze_mix (i32.const 0xff3d2015) (i32.const 0xff619bfe) (local.get $lit)))
+          (local.set $rock (call $sky_strata (local.get $rock) (local.get $up) (local.get $cut) (local.get $lit)))
           (local.set $haze (f32.add (f32.add (f32.const 0.04) (f32.mul (local.get $d) (f32.const 0.000305)))
             (f32.add (f32.mul (local.get $glow) (f32.const 0.23)) (f32.mul (local.get $cut) (f32.const 2.7)))))
           (local.set $rock (call $haze_mix (local.get $rock)
@@ -143,6 +219,7 @@
       (br_if $layers (f32.gt (local.tee $d (f32.div (local.get $d) (f32.const 1.73))) (f32.const 500))))
     (local.get $sky))
 
+  ;; Resolve one sky ray, including the distant ranges, cloud and storm layers.
   (func $skyline (param $x f32) (param $y f32) (param $alt f32)
     (param $dx f32) (param $dy f32) (param $dz f32) (param $h f32)
     (param $limb f32) (param $air f32) (param $sun f32) (param $p i32) (param $col i32) (result i32)

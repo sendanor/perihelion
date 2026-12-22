@@ -599,6 +599,7 @@
     (global.set $model_end (i32.const 318))
     (memory.fill (i32.const 2179072) (i32.const 0) (i32.const 732160))
     (if (f32.lt (local.get $alt) (f32.const 112)) (then
+      (global.set $ridge_zone (call $ridge_biome (local.get $x) (local.get $y) (local.get $z)))
       (call $sky_profile (local.get $x) (local.get $y) (local.get $alt)
         (local.get $ex) (local.get $ey) (local.get $hx) (local.get $hy) (f32.div (local.get $c) (local.get $scale)))))
     (loop $rows

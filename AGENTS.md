@@ -335,3 +335,20 @@ Those are Node component checks, excluding browser presentation.
   timing, then spend four ore to restore production. The original delivery
   remains settled. The test checks the record and retry. A player's ability
   to explain the two events remains unmeasured.
+
+## Surface release · 1db98ff5bc990bb8
+
+Published from ce6931e. Chrome 159 checked the exact public Wasm, launch,
+offline import of a v3 berth, the coast rover, reload after collecting a
+sample, return, ship purchase, shipment and flight. Native npm test passed.
+WATTLE matched the native Wasm and ran charter, refit and rover checks.
+Assisted outbound and return ticks were 4109/4109 for Cutter, 3980/3980
+for Rook and 3827/4257 for Kite with no service. Keep both legs in the
+comparison. A faster hull can be slower away from its service network.
+
+The HD display test measured 1,724 browser intervals over 30 s after warmup,
+16.8 ms p95 and 50 ms maximum on this host. These are callback intervals,
+not hardware certification. Confirm that terrain and samples survive a cold
+start. Validation belongs to the module that now owns each byte, including
+bytes reassigned from the quarry reserve to the rover.
+

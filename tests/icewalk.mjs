@@ -1,5 +1,6 @@
 // Fly a new pilot to Coast and carry one seismometer through the actual
 // rover controls. Use --fixtures to make starting points for Chrome.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 
@@ -63,9 +64,7 @@ function corrupt(reason,edit){
   const before=save(),candidate=before.slice()
   const p=candidate.length-4100+2304
   edit(candidate,p,p+256)
-  let sum=0x811c9dc5
-  for(const byte of candidate.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  new DataView(candidate.buffer).setUint32(candidate.length-4,sum,true)
+  reseal(candidate)
   bytes().set(candidate,5440000)
   assert.equal(g.unpack(candidate.length),0,reason)
   assert.deepEqual(save(),before,'partial import: '+reason)

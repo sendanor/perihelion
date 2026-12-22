@@ -1,5 +1,6 @@
 // Two owners. Trade the original Kite at Haven, fly the second ship,
 // then recover the first with the same equipment, damage and service due.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -31,9 +32,7 @@ function invalid(offset,value) {
   const prior=save(), bytes=prior.slice(), data=new DataView(bytes.buffer)
   assert.equal(bytes[28],6)
   data.setUint32(bytes.length-4100+3780+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  data.setUint32(bytes.length-4,sum,true)
+  reseal(bytes)
   assert.equal(load(bytes),0,'reject registry+'+offset+' = '+value)
   assert.deepEqual(save(),prior,'failed import must be atomic')
 }

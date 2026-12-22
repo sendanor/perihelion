@@ -1,5 +1,6 @@
 // Earn the berth and disembark with an unarmed ship. Exercise only
 // visible actions. A sealed lot belongs to the site, a warrant to the pilot.
+import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {checkPatrolFrame} from './dispatch-frame.mjs'
@@ -24,9 +25,7 @@ function resume(bytes=save()){
 function invalid(offset,value){
   const before=save(), bytes=before.slice(), data=new DataView(bytes.buffer)
   data.setUint32(bytes.length-4100+offset,value,true)
-  let sum=0x811c9dc5
-  for(const b of bytes.subarray(0,-4))sum=Math.imul(sum^b,16777619)
-  data.setUint32(bytes.length-4,sum,true)
+  reseal(bytes)
   assert.equal(load(bytes),0,'invalid record at '+offset)
   assert.deepEqual(save(),before)
 }

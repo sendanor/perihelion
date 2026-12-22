@@ -1,5 +1,6 @@
 // Fly each transfer through real controls. Verify the campaign receipts
 // independently of the continuous trajectory oracle in transfer.mjs.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -31,9 +32,7 @@ function resume(bytes=save()){
 function reject(offset,value,absolute=false){
   const before=save(), bad=before.slice(), d=new DataView(bad.buffer)
   d.setUint32(absolute?offset:bad.length-4100+3956+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of bad.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  d.setUint32(bad.length-4,sum,true)
+  reseal(bad)
   assert.equal(load(bad),0,'accepted '+offset+' = '+value+' in '+stage())
   assert.deepEqual(save(),before)
 }

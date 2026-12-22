@@ -1,5 +1,6 @@
 // Run both sides of the Rill dispute. Fly the ordinary corridor,
 // compare daily bids, and cold-start through the game's v6 envelope.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -96,9 +97,7 @@ function rejectShift() {
   const p = sumOffset - 4096 + 1536
   const file = new DataView(bytes.buffer)
   file.setUint32(p + 32, 1, true)
-  let sum = 0x811c9dc5
-  for (const byte of bytes.subarray(0, sumOffset)) sum = Math.imul(sum ^ byte, 16777619)
-  file.setUint32(sumOffset, sum, true)
+  reseal(bytes)
   new Uint8Array(g.memory.buffer, 5440000, bytes.length).set(bytes)
   assert.equal(g.unpack(bytes.length), 0)
   assert.deepEqual(save(), old)

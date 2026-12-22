@@ -1,5 +1,6 @@
 // The first crossing has two independent, blinded records. Verify their
 // visible glyph runs as well as the authority, even after a cold start.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -114,9 +115,7 @@ restore(privateLog)
 const altered=privateLog.slice()
 const v=new DataView(altered.buffer)
 v.setUint32(altered.length-4100+64+24,2770,true)
-let sum=0x811c9dc5
-for(const byte of altered.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-v.setUint32(altered.length-4,sum,true)
+reseal(altered)
 bytes(5440000,altered.length).set(altered)
 assert.equal(g.unpack(altered.length),0)
 assert.deepEqual(save(),privateLog)

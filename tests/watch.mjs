@@ -1,4 +1,5 @@
 // Long Baseline. Exercise every source and both clocks from one real berth.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -28,9 +29,7 @@ function bad(offset, value) {
   const bytes = prior.slice()
   const candidate = new DataView(bytes.buffer)
   candidate.setUint32(bytes.length - 4100 + 2048 + offset, value, true)
-  let sum = 0x811c9dc5
-  for (const byte of bytes.slice(0, -4)) sum = Math.imul(sum ^ byte, 16777619)
-  candidate.setUint32(bytes.length - 4, sum, true)
+  reseal(bytes)
   new Uint8Array(g.memory.buffer, 5440000, bytes.length).set(bytes)
   assert.equal(g.unpack(bytes.length), 0, 'invalid offset ' + offset)
   assert.deepEqual(save(), prior)

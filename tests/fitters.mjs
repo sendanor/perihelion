@@ -1,5 +1,6 @@
 // Take one membrane manual from Kestrel. Compare Haven's original
 // inspection, a trained team without supplies and a working patch bench.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 
@@ -26,9 +27,7 @@ function invalid(offset,value){
   const before=save(), bytes=before.slice()
   const data=new DataView(bytes.buffer)
   data.setUint32(bytes.length-4100+3900+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  data.setUint32(bytes.length-4,sum,true)
+  reseal(bytes)
   assert.equal(load(bytes),0,'invalid workshop+'+offset+' = '+value)
   assert.deepEqual(save(),before)
 }

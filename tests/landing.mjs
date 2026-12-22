@@ -1,5 +1,6 @@
 // Start a new career or import a v3 berth. Drive only the actual UI actions.
 // --fixtures emits real saves for offline Chrome and touch runs.
+import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const code = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -50,9 +51,7 @@ function invalid(offset,value){
   const before=save(), broken=before.slice()
   const data=new DataView(broken.buffer)
   data.setUint32(broken.length-4100+2304+offset,value,true)
-  let sum=0x811c9dc5
-  for (const byte of broken.slice(0,-4))sum=Math.imul(sum^byte,16777619)
-  data.setUint32(broken.length-4,sum,true)
+  reseal(broken)
   assert.equal(load(broken),0,'invalid record+'+offset)
   assert.deepEqual(save(),before)
 }

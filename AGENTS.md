@@ -1336,3 +1336,11 @@ summarizes the G01 connected career checks.
 - Both coverage modes use scripts/statements.mjs for selecting lines.
   Preserve separate probes, the hand-labelled test, unreached guards and
   the camera's full memory comparisons.
+
+### Test save envelopes
+
+- Use the independent JS reseal helper in tests/save-envelope.mjs after
+  editing a copy of a saved field for semantic rejection tests. Keep
+  unsealed corruption cases for envelope validation. Compare a repaired
+  copy with a real WATT save, including a nonzero view offset and guard
+  bytes before and after the slice. Keep production packing independent.

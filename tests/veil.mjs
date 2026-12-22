@@ -1,4 +1,5 @@
 // Exercise both ferry directions from the first contract via real UI actions.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -70,9 +71,7 @@ const invalid = (offset,n,original=chart)=>{
   const data = original.slice()
   const v = new DataView(data.buffer)
   v.setUint32(legacy.length+offset,n,true)
-  let sum = 0x811c9dc5
-  for (const byte of data.slice(0,-4)) sum=Math.imul(sum^byte,16777619)
-  v.setUint32(data.length-4,sum,true)
+  reseal(data)
   assert.equal(load(data),0,'invalid record at '+offset)
   assert.deepEqual(save(),original)
 }
@@ -341,9 +340,7 @@ for(const off of [0,12,256,308,512,516,768,1024,4092]){
   const broken=armed.slice()
   const data=new DataView(broken.buffer)
   data.setUint32(broken.length-4100+off,0xffffffff,true)
-  let sum = 0x811c9dc5
-  for(const byte of broken.subarray(0,-4)) sum=Math.imul(sum^byte,16777619)
-  data.setUint32(broken.length-4,sum,true)
+  reseal(broken)
   assert.equal(load(broken),0,'Far Side staging at '+off)
   assert.deepEqual(save(),armed)
 }

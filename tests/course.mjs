@@ -1,5 +1,6 @@
 // Home corridor. Use the same keys and touch actions as the cockpit.
 // Keep the original leg in the freight, tow and patrol logs during turns.
+import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -28,9 +29,7 @@ function reject(offset,value){
   const before=save(),bad=before.slice(),d=new DataView(bad.buffer)
   assert.equal(before[28],6)
   d.setUint32(offset,value,true)
-  let sum=0x811c9dc5
-  for(const b of bad.subarray(0,-4))sum=Math.imul(sum^b,16777619)
-  d.setUint32(bad.length-4,sum,true)
+  reseal(bad)
   assert.equal(load(bad),0,'forged record '+offset+' = '+value)
   assert.deepEqual(save(),before)
 }
@@ -234,6 +233,17 @@ for(const founder of [0,1]){
 start(0)
 depart()
 const idle=save()
+// Compare the test checksum with a genuine WATT save, including when
+// the view occupies only part of its backing array.
+const guarded=new Uint8Array(idle.length+2).fill(0xa5)
+guarded.set(idle,1)
+const copy=guarded.subarray(1,-1)
+copy.fill(0,-4)
+reseal(copy)
+assert.deepEqual(copy,idle)
+assert.equal(guarded[0],0xa5)
+assert.equal(guarded.at(-1),0xa5)
+assert.throws(()=>reseal(copy.subarray(0,3)),RangeError)
 for(const flags of [3,4,5,6,7,0xffffffff])reject(idle.length-100,flags)
 for(const [p,n] of [[40,1],[44,2],[48,2],[idle.length-8196,1],[idle.length-8184,1],[idle.length-9068,1]])reject(p,n)
 for(const port of [0,2,4,-1])assert.equal(g.course_viable(port),0)

@@ -1,5 +1,6 @@
 // Earn the berth and parts through play. Only public controls change
 // flight state. Read the simulated bearings for the X01 comparison.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -31,9 +32,7 @@ function invalid(offset,value) {
   const prior=save(), bytes=prior.slice(), data=new DataView(bytes.buffer)
   assert.equal(bytes[28],6)
   data.setUint32(bytes.length-4100+3584+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  data.setUint32(bytes.length-4,sum,true)
+  reseal(bytes)
   assert.equal(load(bytes),0,'reject rig+'+offset+' = '+value)
   assert.deepEqual(save(),prior,'failed import must be atomic')
 }
@@ -576,9 +575,7 @@ assert.equal(word(7103936),4)
 const legacy=save()
 const patrol=legacy.length-4100+3932
 legacy.fill(0,patrol,patrol+16)
-let checksum=0x811c9dc5
-for(const byte of legacy.subarray(0,-4))checksum=Math.imul(checksum^byte,16777619)
-new DataView(legacy.buffer).setUint32(legacy.length-4,checksum,true)
+reseal(legacy)
 reload(legacy)
 dock(0)
 scene(56)

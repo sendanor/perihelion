@@ -1,4 +1,5 @@
 // Home dispatches, competing offers and the two station launch profiles.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -183,9 +184,7 @@ for(const [offset,value] of [[0,4],[4,2],[8,1],[16,2],[20,3],[24,1],[28,1],[252,
   const data=original.slice()
   const v=new DataView(data.buffer)
   v.setUint32(data.length-4100+1024+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of data.slice(0,-4)) sum=Math.imul(sum^byte,16777619)
-  v.setUint32(data.length-4,sum,true)
+  reseal(data)
   assert.equal(load(data),0,'reject field '+offset)
   assert.deepEqual(save(),original)
 }

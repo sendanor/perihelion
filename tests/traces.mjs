@@ -1,4 +1,5 @@
 // Rook Survey observes a returning lander. No map transmission is requested.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
@@ -25,9 +26,7 @@ function resume(file=save()){
 function reject(offset,value){
   const before=save(),file=before.slice()
   file[file.length-4100+2304+offset]=value
-  let sum=0x811c9dc5
-  for(const byte of file.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  new DataView(file.buffer).setUint32(file.length-4,sum,true)
+  reseal(file)
   assert.equal(load(file),0,'invalid trace offset '+offset+' value '+value)
   assert.deepEqual(save(),before,'reject atomically')
 }

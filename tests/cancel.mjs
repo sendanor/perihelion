@@ -1,4 +1,5 @@
 // Confirm a live quote, retain completed modules and reclaim each reservation once.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
@@ -78,9 +79,7 @@ const broken = now.slice()
 const start = broken.length-4100+2560
 broken.copyWithin(start+512,start,start+64)
 broken.copyWithin(start+512+290,start+290,start+362)
-let sum = 0x811c9dc5
-for (const b of broken.subarray(0,-4)) sum = Math.imul(sum^b,16777619)
-new DataView(broken.buffer).setUint32(broken.length-4,sum,true)
+reseal(broken)
 assert.equal(load(broken),0,'combined reservations exceed mined stock')
 assert.deepEqual(save(),now,'rejected import is atomic')
 

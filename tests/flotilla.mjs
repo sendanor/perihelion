@@ -1,5 +1,6 @@
 // Meet the same archive city on two actual flights. Only the caravan
 // choices use direct exports, so these checks don't depend on menu order.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
@@ -204,9 +205,7 @@ resume(allied)
 const corrupt=allied.slice()
 const view=new DataView(corrupt.buffer)
 view.setUint32(corrupt.length-4100+1280+40,5,true)
-let checksum=0x811c9dc5
-for(const byte of corrupt.subarray(0,-4)) checksum=Math.imul(checksum^byte,16777619)
-view.setUint32(corrupt.length-4,checksum,true)
+reseal(corrupt)
 new Uint8Array(g.memory.buffer,5440000,corrupt.length).set(corrupt)
 assert.equal(g.unpack(corrupt.length),0)
 assert.deepEqual(save(),allied)

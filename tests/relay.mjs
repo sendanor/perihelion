@@ -1,5 +1,6 @@
 // The original tide chart stays under the player's original agreement.
 // Vell's new letters have their own permission and commissioning date.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -202,9 +203,7 @@ for(const origin of [0,1]) {
     const data=valid.slice()
     const view=new DataView(data.buffer)
     view.setUint32(data.length-4100+192+offset,bad,true)
-    let sum=0x811c9dc5
-    for(const byte of data.slice(0,-4)) sum=Math.imul(sum^byte,16777619)
-    view.setUint32(data.length-4,sum,true)
+    reseal(data)
     assert.equal(load(data),0,'invalid record at '+offset)
     assert.deepEqual(save(),valid)
   }

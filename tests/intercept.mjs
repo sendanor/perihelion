@@ -1,5 +1,6 @@
 // Compare public flight controls and campaign dispatch against the independent
 // patrol module, including a full export and restore before contact.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {checkPatrolFrame} from './dispatch-frame.mjs'
 import { readFileSync, existsSync, writeFileSync } from 'node:fs'
@@ -31,9 +32,7 @@ function reject(g,offset,value){
   const before=save(g),bytes=before.slice()
   const data=new DataView(bytes.buffer)
   data.setUint32(bytes.length-4100+3932+offset,value,true)
-  let sum=0x811c9dc5
-  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  data.setUint32(bytes.length-4,sum,true)
+  reseal(bytes)
   new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
   assert.equal(g.unpack(bytes.length),0,'reject staged dispatch offset '+offset+' = '+value)
   assert.deepEqual(save(g),before)

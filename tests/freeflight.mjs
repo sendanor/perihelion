@@ -1,6 +1,7 @@
 // Fly both beacons using the public controls. The test pilot reads position,
 // velocity and target, with no samples of a guided flight or control laws
 // from the game. Compare unbroken keyboard runs with reloaded stick runs.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
 
@@ -193,9 +194,7 @@ function trip(cape,touch) {
     const broken = armed.slice()
     const v = new DataView(broken.buffer)
     v.setUint32(broken.length-4100+2304+132,3,true)
-    let sum=0x811c9dc5
-    for(const byte of broken.slice(0,-4))sum=Math.imul(sum^byte,16777619)
-    v.setUint32(broken.length-4,sum,true)
+    reseal(broken)
     new Uint8Array(entry.g.memory.buffer,file,broken.length).set(broken)
     assert.equal(entry.g.unpack(broken.length),0)
     assert.deepEqual(save(entry.g),armed,'invalid launch mode cannot replace the flight')

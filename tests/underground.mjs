@@ -1,5 +1,6 @@
 // Fly to Coast and excavate a two-level base through the shipping controls.
 // --fixtures writes Base Ops saves for the browser checks.
+import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
 
@@ -86,9 +87,7 @@ function forged(reason,change){
   const before=save(), broken=before.slice()
   const site=broken.length-4100+2304+256
   change(broken,site)
-  let sum=0x811c9dc5
-  for(const byte of broken.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
-  new DataView(broken.buffer).setUint32(broken.length-4,sum,true)
+  reseal(broken)
   assert.equal(load(broken),0,reason)
   assert.deepEqual(save(),before,'reject atomically: '+reason)
 }

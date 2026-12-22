@@ -5,6 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "lint:source": "node scripts/source-lint.mjs",
+    "test:source": "node tests/source-lint.mjs",
     "coverage": "node scripts/coverage.mjs",
     "coverage:full": "node scripts/coverage-full.mjs",
     "build": "node scripts/build.mjs",

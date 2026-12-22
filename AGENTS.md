@@ -174,6 +174,18 @@ and event hashes. Include six versions and seed, save then immediately reload
 at tick 30000, warp 2 at 60000, restore 1 at 90000, finish at 120000. Markers
 are post-drain operations, never domain events.
 
+Run `npm run lint:source` on unmerged sources in addition to the compact
+release tests. Use `SOURCE_WATT` for the newer style checker. The pinned
+release compiler has its own role. Strict lint on packed units omits
+source documentation. Add meaningful English contracts near functions,
+including units, memory ownership and error cases, and named tests for
+pure rules. Check state transitions with actual commands and cold reloads.
+Avoid default getter tests whose only purpose is hiding diagnostics.
+Remove resolved entries with `npm run lint:source -- --prune`. Do not
+allow a new name because an unrelated function became clean.
+Review duplicate computations by physical meaning and units before
+sharing a helper. Keep independent test calculations separate.
+
 Follow `perihelion-browser-verification-gates` and `perihelion-demo-roadmap`.
 Keep 30 s diagnostics distinct from the full B benchmark. Target Raspberry Pi 4
 Model B 4 GB, 64-bit Raspberry Pi OS, Chromium. Three runs each warm up 10 s,

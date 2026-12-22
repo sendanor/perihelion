@@ -224,6 +224,14 @@ unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
 
+Check each original module with `npm run lint:source`. Use a separate
+`SOURCE_WATT` CLI that supports `lint --style --source-only --strict`
+(default `../watt/target/debug/watt`). The pinned build compiler still
+handles release tests. The [baseline](scripts/source-lint.txt) permits
+only existing function and rule pairs. After resolving findings run
+`npm run lint:source -- --prune` and review the deletions.
+`npm run test:source` checks the gate against the actual style checker.
+
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server.

@@ -21,14 +21,12 @@ src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
 src/charter.watt MISSING_DOC $can_land $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
 src/clearance.watt MISSING_DOC $clear_hit $clear_site $clear_slab $clear_wet $land_departure $land_hazard
-src/cockpit.watt MISSING_DOC $brake_status $cockpit $course_note $flightView $gauge $heading_strip $hud $logView $pilot_note $routeView $stationView
 src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
 src/convoy.watt MISSING_DOC $convoy_act $convoy_count $convoy_draw $convoy_init $convoy_open $convoy_paid $convoy_time $convoy_window
 src/convoy.watt NO_INLINE_TEST $convoy_stock $convoy_valid
-src/course.watt MISSING_DOC $course_available $course_cycle $course_hold $course_idle $course_release
-src/course.watt NO_INLINE_TEST $course_hold $course_idle $course_next $course_port $course_switchable $course_viable
+src/course.watt NO_INLINE_TEST $course_hold $course_idle $course_port $course_switchable
 src/crew.watt MISSING_DOC $bell_handover $bell_line $bell_option $bell_skiff $bell_team_view $bell_title $crew_act $crew_draw $crew_tick $crew_time $crew_valid
 src/crew.watt NO_INLINE_TEST $crew_valid
 src/customs.watt MISSING_DOC $customs_clear $customs_site $customs_valid $seal_act $seal_bit $seal_confirm $seal_draw $seal_offer
@@ -52,7 +50,6 @@ src/foundry.watt MISSING_DOC $forge_acquire $forge_aligned $forge_coils $forge_l
 src/foundry.watt NO_INLINE_TEST $forge_coils $forge_stock $forge_units $foundry_valid $sensor
 src/frontier.watt MISSING_DOC $advance $at_home_port $at_mill $earn $frontier_init $frontier_tick $frontier_valid $funds $mill_report $spend $year
 src/frontier.watt NO_INLINE_TEST $funds $year
-src/game.watt MISSING_DOC $boot $button $context $dialog $flying $go $icon $key $message $newFlight $overlays $pause $pointer $progress $stick_rate $title $touch_stick $update export:imported export:sound export:storage export:volume
 src/game.watt NO_INLINE_TEST $progress export:request export:sound export:volume
 src/garden.watt MISSING_DOC $bud $bud_set $garden_act $garden_draw $garden_grow $garden_light $garden_minutes $garden_pay $garden_stock $garden_tick $garden_time $garden_valid $garden_view
 src/garden.watt NO_INLINE_TEST $garden_light $garden_mass $garden_stock $garden_valid
@@ -70,7 +67,6 @@ src/inspect.watt MISSING_DOC $lens_act $lens_drag $lens_draw $lens_go $lens_move
 src/instruments.watt MISSING_DOC $guidance $guide_port
 src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq
 src/intercept.watt NO_INLINE_TEST $sortie_axis
-src/journal.watt MISSING_DOC $base_credits $choose $copy $credits $destination $echoPage $farPort $finale $free_option $journal $millPage $nearPort $option $passage $pilotPage $voy_open
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
 src/lander.watt MISSING_DOC $cape $land_act $land_aim $land_brief $land_draw $land_focus $land_gauge $land_input $land_launch $land_range $land_stage_set $land_update $land_valid $land_zero $landing
 src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_color $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_render $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
@@ -116,8 +112,6 @@ src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line
 src/sight.watt NO_INLINE_TEST $sight_valid
 src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_clock $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_act $signals_draw $signals_tick $signals_time $signals_valid
 src/signals.watt NO_INLINE_TEST $chorus_remote $signals_valid
-src/sim.watt MISSING_DOC $range $sim_dock $sim_steer $sim_target $steer_clear $steer_pair $steer_release $steer_valid
-src/sim.watt NO_INLINE_TEST $dock_ready $steer_valid
 src/siteworks.watt MISSING_DOC $works_act $works_cost $works_draw $works_key $works_kind $works_pick $works_price $works_prompt $works_select $works_start $works_tick $works_tile $works_total $works_valid
 src/skyline.watt MISSING_DOC $haze_mix $skyline
 src/slipmodel.watt MISSING_DOC $abeam $slip_block $slip_drive $slip_mesh $slip_model $slip_mount $slip_origin $slip_utility

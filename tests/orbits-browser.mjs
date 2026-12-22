@@ -56,7 +56,8 @@ async function flight(mobile){
       const word=p=>v.getUint32(p,true)
       return {tick:word(0),fuel:word(100),spent:word(144),track:word(base+3956),
         fast:word(base+3960),inbound:word(base+3964),stage:word(base+3968),
-        departure:word(base+3972),start:word(base+3976),survey:word(base+3980)}
+        departure:word(base+3972),start:word(base+3976),survey:word(base+3980),
+        radio:word(base+3992),breaches:word(base+3996)}
     },stages,{timeout:35000})
     const data=await handle.jsonValue()
     await handle.dispose()
@@ -148,14 +149,26 @@ async function flight(mobile){
     // A matched orbit is not permission to dock. Ask by radio and wait
     // for the dock action before attempting entry at either end.
     if(mobile){
-      assert.ok(!await control(1115).count())
+      assert.equal(matched.radio,0)
+      await control(1114).waitFor()
+      if(!inbound)await rotate('hail')
+      assert.equal(await control(1115).count(),0)
+      if(inbound){
+        await action(1118)
+        await control(1118).waitFor({state:'detached'})
+        assert.equal((await state(7)).radio,1)
+        assert.equal(await control(1115).count(),0,'reply alone granted access')
+      }
       await action(1114)
       await control(1115).waitFor()
+      assert.equal((await state(7)).radio,2)
       await snap(inbound?'home-cleared':'cleared')
       await action(1115)
       await control(inbound?1111:1110).waitFor()
-      assert.equal(await control(1115).count(),0)
+      await control(1115).waitFor({state:'detached'})
       const docked=await state(7)
+      assert.equal(docked.radio,3)
+      assert.equal(docked.breaches,0)
       assert.equal(docked.tick,matched.tick)
       assert.equal(docked.fuel,matched.fuel)
     }

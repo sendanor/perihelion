@@ -13,7 +13,8 @@ const lower = bytes.slice(36312,65536)
 const art = bytes.slice(987136,2097152)
 const score = bytes.slice(3018752)
 
-function render(sector, x, direction, time = 0, phase = 0) {
+function render(sector, x, direction, time = 0, phase = 0, tick = time) {
+  words.setUint32(0,tick,true)
   words.setUint32(40,phase,true)
   words.setUint32(2600,sector,true)
   camera.set([direction,0,0, 0,direction,0, 0,0,1, x,0,0])
@@ -34,6 +35,11 @@ function difference(a,b) {
 const start = render(0,0,1)
 const later = render(0,0,1,300)
 assert.ok(difference(start,later) > 4000, 'transiting ships and thrusters')
+// Freeze station lights and decorative rotation while ships move.
+const quiet=render(0,0,1,0,0,300)
+assert.ok(difference(start,quiet)>4000,'ambient motion off still tracks physical traffic')
+assert.deepEqual(quiet,render(0,0,1,0,0,300),'same moment stays frozen')
+assert.deepEqual(start,render(0,0,1,0,0,13920),'the next group occupies the original lanes')
 const haven = render(0,1300,-1)
 const echo = render(1,1300,-1)
 const gate = render(2,1300,-1)

@@ -232,7 +232,7 @@
         (call $shell (f32.const 38) (f32.const 6) (f32.const 40) (f32.const 0) (i32.const 0xc4955c))
       )
       (else
-        (call $model_ship (i32.const 4720) (f32.const 0) (f32.const 0) (f32.const 1) (i32.eq (local.get $kitId) (i32.const 1)))
+        (call $model_ship (f32.const 0) (f32.const 0) (f32.const 0) (f32.const 1) (i32.eq (local.get $kitId) (i32.const 1)))
         (call $yard_trim (local.get $kitId))))
     (if (i32.eqz (local.get $d)) (then return))
     (loop $side

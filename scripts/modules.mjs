@@ -1,7 +1,7 @@
 // Copy only the sources resolved by import-source into the release compiler.
 // The standalone measurements also exercise experiments outside the game.
-export const gameImports = ['flight','controller','samples','ephemeris','transfer','traffic','jurisdiction','radiopath','impact','salvo']
+export const gameImports = ['flight','controller','samples','ephemeris','transfer','traffic','jurisdiction','radiopath','impact','salvo','flyby']
 export const experiments = ['gravity']
 export const measuredModules = [...gameImports, ...experiments]
-export const independentTests = ['ephemeris','transfer','traffic','jurisdiction','radiopath','impact',...experiments]
+export const independentTests = ['ephemeris','transfer','traffic','jurisdiction','radiopath','impact','flyby',...experiments]
   .map(name=>'tests/'+name+'.mjs')

@@ -3,6 +3,8 @@
 
 (module
   (memory (export "memory") 48 48)
+  (import-source "flyby.watt" "lane_contact" (func $passage_id (param i32 i32) (result i32)))
+  (import-source "flyby.watt" "lane_component" (func $passage_state (param i32 i32 i32) (result f64)))
   ;; Convex faces are clipped in camera space at one metre. In screen space
   ;; 1/depth varies linearly across a flat face, including across a clipped edge.
   ;; Camera vertices: 32000..32127. Screen vertices: 32128..32255.
@@ -268,14 +270,28 @@
         (i32.shr_u (i32.mul (i32.and (local.get $light) (i32.const 255)) (local.get $weight)) (i32.const 8))))
     (select (local.get $sum) (i32.const 255) (i32.lt_u (local.get $sum) (i32.const 255))))
 
-  ;; Freighters and interceptors coast on opposing lanes above and below the
-  ;; ring plane. Each trajectory disappears beyond the berths before repeating.
-  (func $model_ship (param $phase i32) (param $side f32) (param $height f32)
+  ;; @param lane Home traffic slot 0..5. Physical motion follows the
+  ;; saved simulation tick even with cosmetic animation disabled.
+  (func $model_passing (param $lane i32)
+    (local $tick i32) (local $id i32)
+    (local.set $tick (i32.load (i32.const 0)))
+    (local.set $id (call $passage_id (local.get $lane) (local.get $tick)))
+    (call $model_ship
+      (f32.demote_f64 (call $passage_state (local.get $id) (local.get $tick) (i32.const 0)))
+      (f32.demote_f64 (call $passage_state (local.get $id) (local.get $tick) (i32.const 1)))
+      (f32.demote_f64 (call $passage_state (local.get $id) (local.get $tick) (i32.const 2)))
+      (select (f32.const 1) (f32.const -1)
+        (f64.gt (call $passage_state (local.get $id) (local.get $tick) (i32.const 3)) (f64.const 0)))
+      (i32.trunc_sat_f64_u (call $passage_state (local.get $id) (local.get $tick) (i32.const 6)))))
+
+  ;; @param x Corridor metres along the station axis, zero on the slipway.
+  ;; @param side Lateral metres from the berth axis.
+  ;; @param height Vertical coordinate in metres.
+  ;; @param dir Nose direction along X, either +1 or -1.
+  ;; @param freight Draw the cargo fit when set.
+  (func $model_ship (param $x f32) (param $side f32) (param $height f32)
     (param $dir f32) (param $freight i32)
-    (local $x f32) (local $i i32) (local $s f32) (local $stripe i32)
-    (local.set $x (f32.sub (f32.mul (f32.const 1.25) (f32.convert_i32_u
-            (i32.rem_u (i32.add (global.get $model_time) (local.get $phase)) (i32.const 13920)))) (f32.const 5900)))
-    (if (f32.lt (local.get $dir) (f32.const 0)) (then (local.set $x (f32.sub (f32.const 5600) (local.get $x)))))
+    (local $i i32) (local $s f32) (local $stripe i32)
     (global.set $model_x (f32.sub (local.get $x) (f32.demote_f64 (f64.load (i32.const 20072)))))
     (global.set $model_y (f32.sub (local.get $side) (f32.demote_f64 (f64.load (i32.const 20080)))))
     (global.set $model_z (f32.sub (local.get $height) (f32.demote_f64 (f64.load (i32.const 20088)))))
@@ -878,12 +894,10 @@
     (call $guild_model)
     (call $model_station (i32.const 0))
     (call $model_station (i32.const 1))
-    (call $model_ship (i32.const 4980) (f32.const 130) (f32.const -52) (f32.const 1) (i32.const 1))
-    (call $model_ship (i32.const 5330) (f32.const 150) (f32.const -98) (f32.const 1) (i32.const 0))
-    (call $model_ship (i32.const 4450) (f32.const -154) (f32.const 69) (f32.const -1) (i32.const 0))
-    (call $model_ship (i32.const 6250) (f32.const -101) (f32.const 85) (f32.const 1) (i32.const 1))
-    (call $model_ship (i32.const 5910) (f32.const 137) (f32.const -74) (f32.const -1) (i32.const 1))
-    (call $model_ship (i32.const 6010) (f32.const 164) (f32.const -101) (f32.const -1) (i32.const 0))
+    (local.set $i (i32.const 0))
+    (loop $lanes
+      (call $model_passing (local.get $i))
+      (br_if $lanes (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6))))
     (call $dispatch_model)
     (call $model_relief))
 

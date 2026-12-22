@@ -1,0 +1,182 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (func $haze_mix (param $a i32) (param $b i32) (param $f f32) (result i32)
+    (call $glass_mix (local.get $a) (local.get $b)
+      (i32.trunc_sat_f32_s (f32.mul (f32.const 256) (call $land_unit (local.get $f))))))
+
+  ;; Rotate world rays by 0.36 rad around Y into the orbital renderer's
+  ;; basis. Preserve the giant's bearing (y = 0.39, z = 0.183). The centre
+  ;; is 6.8 radii away. The rings, their shadows and the storm use the
+  ;; same intersections and materials seen on the approach to Kestrel.
+  (func $sky_disc (param $dx f32) (param $dy f32) (param $dz f32)
+    (param $p i32) (param $sky i32) (param $air f32) (result i32)
+    (local $rgb i32)
+    (local.set $rgb
+      (call $planet_ray (f32.const 6.181633) (f32.const 2.652) (f32.const -0.997151)
+        (f32.const 46.24) (f32.const 1.541288)
+        (f32.add (f32.mul (local.get $dx) (f32.const 0.935897)) (f32.mul (local.get $dz) (f32.const 0.352274)))
+        (local.get $dy)
+        (f32.sub (f32.mul (local.get $dz) (f32.const 0.935897)) (f32.mul (local.get $dx) (f32.const 0.352274)))
+        (f32.const 0) (local.get $p)))
+    (if (i32.eqz (local.get $rgb)) (then (return (local.get $sky))))
+    (call $haze_mix (local.get $rgb) (local.get $sky) (f32.mul (local.get $air) (f32.const 0.28))))
+
+  ;; Filter the grazing lanes and the bright atmosphere across two
+  ;; subpixel rays. Both see the same unobscured patch of sky.
+  (func $trail_giant (param $dx f32) (param $dy f32) (param $dz f32)
+    (param $p i32) (param $sky i32) (param $air f32) (result i32)
+    (local $q f32)
+    (if (f32.lt (local.get $dx) (f32.const 0.66)) (then (return (local.get $sky))))
+    (local.set $q (f32.add (f32.mul (local.get $dx) (f32.const 0.902447))
+      (f32.add (f32.mul (local.get $dy) (f32.const 0.39)) (f32.mul (local.get $dz) (f32.const 0.183)))))
+    (if (f32.lt (local.get $q) (f32.const 0.925)) (then (return (local.get $sky))))
+    (i32.store (local.get $p) (local.get $sky))
+    (call $glass_mix
+      (call $sky_disc (local.get $dx) (f32.add (local.get $dy) (f32.const 0.0012))
+        (f32.add (local.get $dz) (f32.const 0.00172)) (local.get $p) (local.get $sky) (local.get $air))
+      (call $sky_disc (local.get $dx) (f32.sub (local.get $dy) (f32.const 0.0012))
+        (f32.sub (local.get $dz) (f32.const 0.00172)) (local.get $p) (local.get $sky) (local.get $air))
+      (i32.const 128)))
+
+  ;; Wind-stretched cloud deck on the 420 m shell, viewed from below.
+  ;; Sample the sunward edge for optical thickness and warm rim light.
+  (func $sky_vapour (param $x f32) (param $y f32) (param $dx f32) (param $dy f32)
+    (param $up f32) (param $alt f32) (param $glow f32) (param $sky i32) (result i32)
+    (local $d f32) (local $n f32) (local $cover f32) (local $rim f32) (local $light f32)
+    (local.set $d (f32.mul (f32.add (f32.const 10000) (local.get $alt)) (local.get $up)))
+    (local.set $d (f32.sub
+      (f32.sqrt (f32.add (f32.mul (local.get $d) (local.get $d))
+        (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.add (f32.const 20420) (local.get $alt)))))
+      (local.get $d)))
+    (local.set $x (f32.mul (f32.add (local.get $x) (f32.mul (local.get $d) (local.get $dx))) (f32.const 0.044)))
+    (local.set $y (f32.add (f32.mul (f32.add (local.get $y) (f32.mul (local.get $d) (local.get $dy))) (f32.const 0.092)) (f32.const 49)))
+    (local.set $n (call $land_lookup (local.get $x) (local.get $y) (i32.const 7160000)))
+    (if (f32.lt (local.get $n) (f32.const 120)) (then (return (local.get $sky))))
+    (local.set $n (f32.add (local.get $n)
+      (f32.mul (call $planet_noise (f32.mul (local.get $x) (f32.const 0.65)) (f32.mul (local.get $y) (f32.const 0.65))) (f32.const 36))))
+    (local.set $cover (call $land_unit (f32.mul (f32.sub (local.get $n) (f32.const 156)) (f32.const 0.016))))
+    (local.set $rim (call $land_lookup (f32.add (local.get $x) (f32.const 2.4)) (f32.sub (local.get $y) (f32.const 2.5)) (i32.const 7160000)))
+    (local.set $light (f32.add (f32.mul (f32.sub (local.get $n) (local.get $rim)) (f32.const 0.014))
+      (f32.sub (f32.add (f32.const 0.25) (f32.mul (local.get $glow) (f32.const 0.5))) (f32.mul (local.get $cover) (f32.const 0.49)))))
+    (call $haze_mix (local.get $sky)
+      (call $haze_mix (i32.const 0xff825551) (i32.const 0xffbddaff) (local.get $light))
+      (f32.mul (f32.mul (local.get $cover) (f32.const 0.75))
+        (call $land_unit (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.const 0.005))))))
+
+  ;; Relief profile at a distant range. Flatten along the mean shoreline
+  ;; but keep narrow exposed rock spurs below the frost line.
+  (func $sky_ridge (param $x f32) (param $y f32) (result f32)
+    (local $h f32)
+    (local.set $h (call $land_lookup (local.get $x) (local.get $y) (i32.const 7160000)))
+    (local.set $h (f32.add (local.get $h)
+      (f32.mul (f32.const 39) (call $planet_noise (f32.mul (local.get $x) (f32.const 0.49)) (f32.mul (local.get $y) (f32.const 0.49))))))
+    (local.set $h (f32.add (local.get $h)
+      (f32.mul (f32.const 19) (call $planet_noise (f32.mul (local.get $x) (f32.const 1.54)) (f32.mul (local.get $y) (f32.const 1.54))))))
+    (f32.mul (f32.sub (local.get $h) (f32.const 96)) (f32.const 0.00155)))
+
+  ;; A 320-column horizon cache occupies 6988000..6991839. Rebuild
+  ;; every frame from the local horizontal basis. The three angular
+  ;; heights include observer elevation and curvature d/(2R).
+  (func $sky_profile (param $x f32) (param $y f32) (param $alt f32)
+    (param $ex f32) (param $ey f32) (param $hx f32) (param $hy f32) (param $c f32)
+    (local $p i32) (local $u f32) (local $d f32) (local $h f32) (local $k f32)
+    (local.set $p (i32.const 6988000))
+    (loop $column
+      (local.set $u (f32.mul (local.get $c)
+        (f32.mul (f32.const 0.0005952381) (f32.convert_i32_s (i32.sub (local.get $p) (i32.const 6989920))))))
+      (local.set $d (f32.const 550))
+      (loop $layer
+        (local.set $k (f32.div (local.get $d) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $u) (local.get $u))))))
+        (local.set $h (call $sky_ridge
+          (f32.mul (f32.add (local.get $x) (f32.mul (local.get $k)
+            (f32.add (local.get $ex) (f32.mul (local.get $hx) (local.get $u))))) (f32.const 0.0625))
+          (f32.mul (f32.add (local.get $y) (f32.mul (local.get $k)
+            (f32.add (local.get $ey) (f32.mul (local.get $hy) (local.get $u))))) (f32.const 0.0625))))
+        (f32.store (local.get $p)
+          (f32.sub (f32.mul (local.get $h) (f32.add (f32.const 0.28) (f32.mul (local.get $d) (f32.const 0.00048))))
+            (f32.add (f32.mul (local.get $d) (f32.const 0.00005)) (f32.div (local.get $alt) (local.get $d)))))
+        (local.set $p (i32.add (local.get $p) (i32.const 4)))
+        (br_if $layer (f32.lt (local.tee $d (f32.mul (local.get $d) (f32.const 1.73))) (f32.const 1700))))
+      (br_if $column (i32.lt_u (local.get $p) (i32.const 6991840)))))
+
+  ;; Sample a succession of ridgelines beyond the playable area.
+  ;; Blend far to near to avoid bright seams along foreground crests.
+  ;; A lower slice of each ridge exposes foreground gullies at a slant.
+  (func $sky_crags (param $col i32) (param $x f32) (param $y f32) (param $dx f32) (param $dy f32)
+    (param $up f32) (param $alt f32) (param $glow f32) (param $sky i32) (result i32)
+    (local $d f32) (local $u f32) (local $v f32) (local $h f32) (local $idx i32)
+    (local $cut f32) (local $lit f32) (local $haze f32) (local $rock i32)
+    (local.set $d (f32.const 1646.095))
+    (local.set $idx (i32.add (i32.const 6988008) (i32.mul (local.get $col) (i32.const 6))))
+    (loop $layers
+      (local.set $h (f32.load (local.get $idx)))
+      (local.set $cut (f32.sub (local.get $h) (local.get $up)))
+      (if (f32.gt (local.get $cut) (f32.const 0))
+        (then
+          (local.set $u (f32.mul (f32.add (local.get $x) (f32.mul (local.get $dx) (local.get $d))) (f32.const 0.0625)))
+          (local.set $v (f32.mul (f32.add (local.get $y) (f32.mul (local.get $dy) (local.get $d))) (f32.const 0.0625)))
+          (local.set $v (f32.add (local.get $v) (f32.mul (local.get $cut) (f32.const 34))))
+          (local.set $u (f32.sub (local.get $u) (f32.mul (local.get $cut) (f32.const 56))))
+          (local.set $lit (call $land_lookup (local.get $u) (local.get $v) (i32.const 7225536)))
+          (local.set $lit (call $land_unit (f32.mul (f32.sub (local.get $lit) (f32.const 124)) (f32.const 0.012))))
+          (local.set $lit (f32.mul (local.get $lit)
+            (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $cut) (f32.const 8))))))
+          (local.set $rock (call $haze_mix (i32.const 0xff3d2015) (i32.const 0xff619bfe) (local.get $lit)))
+          (local.set $haze (f32.add (f32.add (f32.const 0.04) (f32.mul (local.get $d) (f32.const 0.000305)))
+            (f32.add (f32.mul (local.get $glow) (f32.const 0.23)) (f32.mul (local.get $cut) (f32.const 2.7)))))
+          (local.set $rock (call $haze_mix (local.get $rock)
+            (call $haze_mix (i32.const 0xffbe9785) (i32.const 0xff80adff) (local.get $glow)) (local.get $haze)))
+          (local.set $sky (call $haze_mix (local.get $sky) (local.get $rock)
+            (f32.mul (call $land_unit (f32.mul (local.get $cut) (f32.const 210)))
+              (call $land_unit (f32.mul (f32.sub (f32.const 112) (local.get $alt)) (f32.const 0.017))))))))
+      (local.set $idx (i32.sub (local.get $idx) (i32.const 4)))
+      (br_if $layers (f32.gt (local.tee $d (f32.div (local.get $d) (f32.const 1.73))) (f32.const 500))))
+    (local.get $sky))
+
+  (func $skyline (param $x f32) (param $y f32) (param $alt f32)
+    (param $dx f32) (param $dy f32) (param $dz f32) (param $h f32)
+    (param $limb f32) (param $air f32) (param $sun f32) (param $p i32) (param $col i32) (result i32)
+    (local $sky i32) (local $up f32) (local $glow f32) (local $w f32) (local $d f32) (local $t f32)
+    (local $n f32) (local $stars f32) (local $warm f32)
+    (local.set $up (f32.sub (local.get $h) (local.get $limb)))
+    (local.set $glow (f32.div (f32.const 0.13) (f32.add (local.get $sun) (f32.const 0.13))))
+    ;; Blue air and the scattering path along the limb. The sunset's
+    ;; long wavelengths penetrate much further into the dust.
+    (local.set $w (f32.div (f32.const 1) (f32.add (f32.const 1)
+      (f32.mul (local.get $h) (call $planet_mix (f32.const 25) (f32.const 5.7) (local.get $air))))))
+    (local.set $d (f32.mul (local.get $w) (local.get $w)))
+    (local.set $t (f32.add (f32.div (f32.const 0.69) (f32.add (local.get $sun) (f32.const 0.003)))
+      (f32.div (f32.const 0.16) (f32.add (local.get $sun) (f32.const 0.00015)))))
+    (local.set $n (call $planet_noise (f32.add (f32.mul (local.get $dx) (f32.const 4)) (f32.const 5))
+      (f32.mul (local.get $dy) (f32.const 7))))
+    (local.set $stars (select (f32.mul (f32.const 108) (f32.sub (f32.const 1) (f32.mul (local.get $air) (f32.const 0.69))))
+      (f32.const 0) (f32.gt (call $planet_noise (f32.mul (local.get $dy) (f32.const 181))
+        (f32.mul (local.get $dz) (f32.const 181))) (f32.const 0.965))))
+    (local.set $warm (f32.mul (f32.mul (local.get $air) (local.get $glow)) (local.get $w)))
+    (local.set $sky (call $planet_rgb
+      (f32.add (f32.add (f32.add (f32.add (f32.const 4) (local.get $stars)) (f32.mul (local.get $n) (f32.const 7)))
+        (f32.mul (local.get $d) (f32.const 255)))
+        (f32.add (f32.mul (local.get $warm) (f32.const 405)) (f32.mul (local.get $t) (f32.const 1.4))))
+      (f32.add (f32.add (f32.add (f32.add (f32.const 6) (local.get $stars)) (f32.mul (local.get $n) (f32.const 12)))
+        (f32.mul (local.get $w) (call $planet_mix (f32.const 125) (f32.const 202) (local.get $air))))
+        (f32.add (f32.mul (local.get $warm) (f32.const 127)) (f32.mul (local.get $t) (f32.const 0.8))))
+      (f32.add (f32.add (f32.add (f32.add (f32.const 17) (local.get $stars)) (f32.mul (local.get $n) (f32.const 19)))
+        (f32.mul (local.get $w) (f32.const 173)))
+        (f32.add (f32.sub (f32.mul (local.get $air) (f32.const 47)) (f32.mul (local.get $warm) (f32.const 95)))
+          (f32.mul (local.get $t) (f32.const 0.41))))))
+    (if (f32.gt (local.get $glow) (f32.const 0.46))
+      (then (local.set $sky (call $haze_mix (local.get $sky) (i32.const 0xffaae2ff)
+        (f32.mul (local.get $air) (f32.mul (f32.const 2.65)
+          (f32.sub (local.get $glow) (f32.const 0.46))))))))
+    (local.set $sky (call $trail_giant (local.get $dx) (local.get $dy) (local.get $dz)
+      (local.get $p) (local.get $sky) (local.get $air)))
+    (if (f32.lt (local.get $alt) (f32.const 420)) (then
+      (local.set $sky (call $sky_vapour (local.get $x) (local.get $y) (local.get $dx) (local.get $dy)
+        (local.get $up) (local.get $alt) (local.get $glow) (local.get $sky)))))
+    (if (i32.and (f32.lt (local.get $h) (f32.const 0.34)) (f32.lt (local.get $alt) (f32.const 112)))
+      (then (local.set $sky (call $sky_crags (local.get $col) (local.get $x) (local.get $y) (local.get $dx) (local.get $dy)
+        (local.get $up) (local.get $alt) (local.get $glow) (local.get $sky)))))
+    (local.get $sky))
+)

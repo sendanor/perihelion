@@ -438,7 +438,7 @@
         (if (i32.eq (global.get $scene) (i32.const 49))
           (then
             (if (i32.eq (local.get $id) (i32.const 10)) (then (call $land_act (i32.const 1180)) return))
-            (if (i32.eq (local.get $id) (i32.const 7)) (then (call $land_act (i32.const 934)) return))
+            (if (i32.eq (local.get $id) (i32.const 7)) (then (call $act (i32.const 934)) return))
             (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4)) (then return))))
         (if (i32.and (i32.eq (global.get $scene) (i32.const 54))
           (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))) (then return))

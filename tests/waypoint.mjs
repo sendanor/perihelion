@@ -443,3 +443,71 @@ for(const site of [1,2]){
   assert.equal(word(108),hit)
 }
 console.log('PASS two manual free-pin finals with pursuit, one salvo and one citation each')
+
+// A held action belongs to the command shown at press time. The same
+// numeric ID can switch meaning while steering without a menu event.
+function heldControl(id=934){
+  frame()
+  assert(actionIds(g).includes(id))
+  const rev=g.site_epoch.value
+  return ()=>{frame();g.site_touch(49,id,rev)}
+}
+const launchMode=()=>new DataView(g.memory.buffer).getUint32(7102304+132,true)
+for(const route of [931,932,1201]){
+  chart(berth,1)
+  if(route!==1201)act(1204)
+  act(route)
+  const descent=snapshot(g)
+  const takeover=heldControl()
+  advance(4)
+  takeover()
+  assert.equal(automatic(g),0,'unchanged long press takes over')
+  for(const mask of [1,4,128]){
+    load(descent,1)
+    const release=heldControl()
+    g.update(mask)
+    assert.equal(automatic(g),0)
+    const manual=snapshot(g)
+    release()
+    assert.deepEqual(snapshot(g),manual,'stale Manual must not engage Auto '+route+'/'+mask)
+    const resume=heldControl()
+    g.update(0)
+    resume()
+    assert.equal(automatic(g),1,'fresh Auto after override '+route+'/'+mask)
+  }
+  load(descent,1)
+  const keyboard=heldControl()
+  g.key(7)
+  assert.equal(automatic(g),0)
+  keyboard()
+  assert.equal(automatic(g),0)
+  if(route===1201)continue
+  load(descent,1)
+  for(let n=0;n<5000&&stage(g)===1;n++)g.update(0)
+  assert.equal(stage(g),3)
+  const pad=snapshot(g)
+  act(936)
+  advance(630)
+  const ascent=snapshot(g)
+  for(const mask of [1,4,128]){
+    load(ascent,1)
+    assert.equal(launchMode(),0)
+    const release=heldControl()
+    g.update(mask)
+    assert.equal(launchMode(),1)
+    release()
+    assert.equal(launchMode(),1,'stale Manual during ascent')
+    heldControl()()
+    assert.equal(launchMode(),0)
+  }
+  load(pad,1)
+  act(998)
+  assert.equal(launchMode(),2)
+  const standDown=heldControl(935)
+  g.update(128)
+  const airborne=snapshot(g)
+  standDown()
+  assert.deepEqual(snapshot(g),airborne)
+  assert.equal(launchMode(),1)
+}
+console.log('PASS held Manual, fresh Auto, keyboard and gear release across descent and ascent')

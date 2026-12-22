@@ -311,7 +311,7 @@
     (if (i32.eq (local.get $s) (i32.const 1))
       (then
         (if (i32.eq (local.get $id) (i32.const 934))
-          (then (if (i32.load (global.get $automatic)) (then (call $manual))
+          (then (if (i32.eqz (call $land_control_mode)) (then (call $manual))
             (else (if (i32.eqz (call $land_file (call $current_pin))) (then (global.set $warning (global.get $land_refused))))))))
         (if (i32.eq (local.get $id) (i32.const 935))
           (then (if (i32.eqz (call $land_file (i32.eqz (call $cape))))
@@ -322,7 +322,7 @@
     (if (i32.eq (local.get $s) (i32.const 2))
       (then
         (if (i32.eq (local.get $id) (i32.const 934))
-          (then (call $pilot_launch (i32.eqz (call $pilot_mode)))))
+          (then (call $pilot_launch (i32.eqz (call $land_control_mode)))))
         (if (i32.eq (local.get $id) (i32.const 935))
           (then
             (if (i32.eq (call $pilot_mode) (i32.const 2))
@@ -365,16 +365,27 @@
       (i32.ne (i32.and (local.get $keys) (local.get $minus)) (i32.const 0))))))
 
   ;; @param keys Current pilot controls. Steering preempts every extra tick.
+  ;; Button 934 offers manual takeover in mode 0 and guidance in modes
+  ;; 1 (manual flight) and 2 (armed gear). Releasing the gear also changes
+  ;; command 935. A scheduled pass remains guided through ignition.
+  (func $land_control_mode (result i32)
+    (if (i32.eq (call $landing) (i32.const 1))
+      (then (return (i32.eqz (i32.or (call $pass_left) (i32.load (global.get $automatic)))))))
+    (call $pilot_mode))
+
   ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.
   (func $land_update (param $keys i32)
-    (local $left i32) (local $wait i32)
+    (local $left i32) (local $wait i32) (local $mode i32)
     (if (i32.ne (global.get $land_rate) (i32.const 1))
       (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
         (then (call $land_realtime)))))
     (local.set $left (global.get $land_rate))
     (loop $batch
       (local.set $wait (call $tower_wait))
+      (local.set $mode (call $land_control_mode))
       (call $land_step (local.get $keys))
+      ;; A stick or keyboard takeover changes the command under a held finger.
+      (if (i32.ne (local.get $mode) (call $land_control_mode)) (then (call $site_changed)))
       (if (i32.eq (global.get $land_rate) (i32.const 1)) (then return))
       (if (i32.or (i32.eq (local.get $wait) (i32.const 1)) (i32.eqz (call $land_can_speed)))
         (then (call $land_realtime) return))
@@ -594,14 +605,14 @@
           (then
             (local.set $label (i32.const 7158830))
             (call $number (i32.const 248) (i32.const 304) (call $nav_seconds (call $pass_left)) (global.get $gold))))
-        (call $button (i32.const 12) (i32.const 328) (i32.const 160) (select (i32.const 7120400) (i32.const 7120500) (i32.or (call $pass_left) (i32.load (global.get $automatic)))) (i32.const 934) (i32.const 0))
+        (call $button (i32.const 12) (i32.const 328) (i32.const 160) (select (i32.const 7120500) (i32.const 7120400) (call $land_control_mode)) (i32.const 934) (i32.const 0))
         (call $button (i32.const 180) (i32.const 328) (i32.const 154) (select (i32.const 7338880) (i32.const 7120600) (call $way_active)) (i32.const 935) (i32.const 0))
         (call $button (i32.const 342) (i32.const 328) (i32.const 168) (i32.const 7120700) (i32.const 936) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 2))
       (then
         (if (call $pilot_mode)
           (then (local.set $label (select (i32.const 7142800) (i32.const 7142900) (i32.eq (call $pilot_mode) (i32.const 2))))))
-        (call $button (i32.const 12) (i32.const 328) (i32.const 233) (select (i32.const 7120500) (i32.const 7120400) (call $pilot_mode)) (i32.const 934) (i32.const 0))
+        (call $button (i32.const 12) (i32.const 328) (i32.const 233) (select (i32.const 7120500) (i32.const 7120400) (call $land_control_mode)) (i32.const 934) (i32.const 0))
         (call $button (i32.const 253) (i32.const 328) (i32.const 257) (select (i32.const 7143000) (i32.const 7143100)
           (i32.eq (call $pilot_mode) (i32.const 2))) (i32.const 935) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 3))

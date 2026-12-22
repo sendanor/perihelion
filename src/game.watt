@@ -132,7 +132,8 @@
         (then (call $act (local.get $id)) return))
       (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next))))
   (func $touch_stick (export "touch_stick") (param $dx i32) (param $dy i32)
-    (if (i32.and (i32.eq (global.get $scene) (i32.const 1)) (call $flying))
+    (if (i32.or (i32.and (i32.eq (global.get $scene) (i32.const 1)) (call $flying))
+        (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.lt_u (i32.sub (call $landing) (i32.const 1)) (i32.const 2))))
       (then
         (global.set $steer_x (call $stick_rate (local.get $dx) (i32.const 60)))
         (global.set $steer_y (call $stick_rate (local.get $dy) (i32.const 60))))))
@@ -178,7 +179,8 @@
                    (i32.mul (i32.sub (global.get $stick_y) (local.get $y)) (i32.const 175)))
         (global.set $stick_x (local.get $x)) (global.set $stick_y (local.get $y)) return))
     ;; Keep a captured stick active across HUD boundaries.
-    (if (i32.and (global.get $drag) (i32.eq (global.get $scene) (i32.const 1)))
+    (if (i32.and (global.get $drag) (i32.or (i32.eq (global.get $scene) (i32.const 1))
+      (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.lt_u (i32.sub (call $landing) (i32.const 1)) (i32.const 2)))))
       (then
         (global.set $steer_x (call $stick_rate (i32.sub (local.get $x) (global.get $stick_x)) (i32.const 96)))
         (global.set $steer_y (call $stick_rate (i32.sub (local.get $y) (global.get $stick_y)) (i32.const 76)))

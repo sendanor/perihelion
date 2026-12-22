@@ -1,0 +1,94 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; +132 is shared with the stowed rover. Only ascent reads it as
+  ;; a launch switch. 0 guided (including v21), 1 manual, 2 gear locked.
+  (global $launch_mode i32 (i32.const 7102436))
+  (func $pilot_radial (result f64)
+    (f64.div (call $descent_dot (global.get $position) (global.get $velocity))
+      (call $length (global.get $position))))
+  (func $pilot_speed (result f64)
+    (f64.sqrt (f64.max (f64.const 0) (f64.sub
+      (call $descent_dot (global.get $velocity) (global.get $velocity))
+      (call $sq (call $pilot_radial))))))
+
+  ;; p = (r * vt)^2 / mu. Eccentricity components in the local frame
+  ;; are p/r - 1 and -r * vt * vr / mu. Reject an ellipse that looks
+  ;; circular at the apoapsis but whose next pass enters the atmosphere.
+  (func $pilot_clear (export "pilot_clear") (param $r f64) (param $vr f64) (param $vt f64) (result i32)
+    (test (args 12000 0 112) (expect 1))
+    (test (args 11900 3 110) (expect 0))
+    (test (args 12000 4 112) (expect 0))
+    (test (args 11899 0 112) (expect 0))
+    (test (args 12000 0 115) (expect 0))
+    (local $h f64) (local $p f64) (local $ecc f64)
+    (if (i32.or (f64.gt (f64.abs (f64.sub (local.get $r) (f64.const 12000))) (f64.const 100))
+                (f64.gt (f64.abs (local.get $vr)) (f64.const 3))) (then (return (i32.const 0))))
+    (if (f64.gt (f64.abs (f64.sub (local.get $vt) (f64.const 112))) (f64.const 2)) (then (return (i32.const 0))))
+    (local.set $h (f64.mul (local.get $r) (local.get $vt)))
+    (local.set $p (f64.div (call $sq (local.get $h)) (f64.const 150000000)))
+    (local.set $ecc (f64.sqrt (f64.add
+      (call $sq (f64.sub (f64.div (local.get $p) (local.get $r)) (f64.const 1)))
+      (call $sq (f64.div (f64.mul (local.get $h) (local.get $vr)) (f64.const 150000000))))))
+    (f64.ge (local.get $p) (f64.mul (f64.const 11200) (f64.add (f64.const 1) (local.get $ecc)))))
+  (func $pilot_orbit (param $p i32) (result i32)
+    (local $v i32) (local $r f64) (local $vr f64)
+    (local.set $v (i32.add (local.get $p) (i32.const 24)))
+    (local.set $r (call $length (local.get $p)))
+    (local.set $vr (f64.div (call $descent_dot (local.get $p) (local.get $v)) (local.get $r)))
+    (call $pilot_clear (local.get $r) (local.get $vr)
+      (f64.sqrt (f64.max (f64.const 0)
+        (f64.sub (call $descent_dot (local.get $v) (local.get $v)) (call $sq (local.get $vr)))))))
+
+  ;; A control input commands acceleration in a local east, north, up
+  ;; frame. Never apply damping or shift the craft onto a target orbit.
+  (func $pilot_axis (param $keys i32) (param $plus i32) (param $minus i32) (param $stick i32) (result f64)
+    (if (i32.and (local.get $keys) (i32.or (local.get $plus) (local.get $minus)))
+      (then (return (call $land_input (local.get $keys) (local.get $plus) (local.get $minus)))))
+    (f64.div (f64.convert_i32_s (local.get $stick)) (f64.const -192)))
+  (func $pilot_tick (param $keys i32) (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $r f64) (local $k f64)
+    (local $ex f64) (local $ez f64) (local $east f64) (local $north f64) (local $up f64)
+    (local.set $r (call $length (global.get $position)))
+    (local.set $x (f64.div (f64.load (global.get $position)) (local.get $r)))
+    (local.set $y (f64.div (f64.load offset=8 (global.get $position)) (local.get $r)))
+    (local.set $z (f64.div (f64.load offset=16 (global.get $position)) (local.get $r)))
+    (local.set $k (f64.sqrt (f64.add (call $sq (local.get $x)) (call $sq (local.get $z)))))
+    (if (f64.gt (local.get $k) (f64.const 0.00000001))
+      (then
+        (local.set $ex (f64.div (local.get $z) (local.get $k)))
+        (local.set $ez (f64.div (f64.neg (local.get $x)) (local.get $k))))
+      (else (local.set $ex (f64.const 1))))
+    (local.set $east (call $pilot_axis (local.get $keys) (i32.const 20) (i32.const 40) (global.get $steer_y)))
+    (local.set $north (call $pilot_axis (local.get $keys) (i32.const 1) (i32.const 2) (global.get $steer_x)))
+    (local.set $up (call $land_input (local.get $keys) (i32.const 128) (i32.const 64)))
+    (call $tick
+      (f64.add (f64.mul (local.get $x) (local.get $up))
+        (f64.add (f64.mul (local.get $ex) (local.get $east))
+          (f64.mul (local.get $north) (f64.mul (local.get $y) (local.get $ez)))))
+      (f64.add (f64.mul (local.get $y) (local.get $up)) (f64.mul (local.get $k) (local.get $north)))
+      (f64.add (f64.mul (local.get $z) (local.get $up))
+        (f64.sub (f64.mul (local.get $ez) (local.get $east))
+          (f64.mul (local.get $north) (f64.mul (local.get $y) (local.get $ex)))))))
+
+  (func $pilot_mode (result i32) (i32.load (global.get $launch_mode)))
+  (func $pilot_input (param $keys i32) (result i32)
+    (i32.or (local.get $keys) (i32.or (global.get $steer_x) (global.get $steer_y))))
+  (func $pilot_launch (param $mode i32)
+    (call $manual)
+    (if (i32.ne (local.get $mode) (i32.const 2))
+      (then (if (i32.eqz (call $ascend)) (then (call $land_stage_set (i32.const 5)) return))))
+    (call $land_stage_set (i32.const 2))
+    (i32.store (global.get $launch_mode) (local.get $mode))
+    (global.set $warning (i32.const 0)))
+  (func $pilot_steer (param $keys i32) (result i32)
+    ;; R releases the gear. While parked the clock and reserve stay put.
+    (if (i32.eq (call $pilot_mode) (i32.const 2))
+      (then
+        (if (i32.eqz (i32.and (local.get $keys) (i32.const 128))) (then (return (i32.const 0))))
+        (call $pilot_launch (i32.const 1))
+        (if (i32.ne (call $landing) (i32.const 2)) (then (return (i32.const 0))))))
+    (if (call $pilot_input (local.get $keys))
+      (then (i32.store (global.get $launch_mode) (i32.const 1))))
+    (i32.const 1)))

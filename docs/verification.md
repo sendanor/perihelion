@@ -530,6 +530,14 @@ brought the western gate and the entire 8 × 8 survey inset into view.
 ## Development build 2ab4ea4e6ba69383
 
 Local package from `1c327e4`, checked separately from the Sites release.
+A clean `npm test` at `897263d` passed including the funded Ridge check.
+The 17 files packaged against the v35 predecessor matched the development
+folder. The later re-entry test ran against both compiler outputs. At
+`665a580` the two newly documented ship modules passed strict lint and
+their packaged game, four compilation units and link manifest remained
+byte-identical. Of 133 modules, 53 now have no source lint findings.
+The baseline still lists 604 missing function descriptions and 99 missing
+inline tests.
 The four WATTLE units passed 100, 96, 74 and 38 tests. Each unit and the
 linked game matched the pinned native compiler. The 368,182-byte game
 has SHA-256 `3e8c1413a151d5dde1e31590cffa8e8c784153e5375d740ebea902300ba0522f`.

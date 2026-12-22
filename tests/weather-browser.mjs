@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio']})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
 const sizes=[[320,568],[568,320],[390,844],[844,390]]
 async function play(width,height){
@@ -73,6 +73,34 @@ async function play(width,height){
     }),'Forecast clipped at '+width)
     await tap(932)
     await show(1131)
+    if(process.argv.includes('--fly')){
+      // No save injection after departure. The approach must stop fast
+      // time in the storm, then let the pilot drive and board at this pad.
+      await page.waitForSelector('[data-action="1131"].clear',{timeout:30000})
+      await tap('.landing-time')
+      await tap('.landing-time')
+      await page.waitForFunction(()=>document.querySelector('.ground-wind')?.classList.contains('storm') &&
+        document.querySelector('.landing-time')?.disabled,undefined,{timeout:100000})
+      assert.match(await control('.landing-time').innerText(),/×1/)
+      await shot('hazard')
+      await page.waitForSelector('[data-action="970"]',{timeout:150000})
+      await shot('landed')
+      const data=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+      const p=data.length-4100+2304
+      assert.equal(data.readUInt32LE(p+120),3)
+      assert.equal(data.readUInt32LE(p+124),4157)
+      assert.equal(data.readDoubleLE(p+48),1500)
+      assert.equal(data.readUInt32LE(p+180)%144000>=72000,true)
+      await tap(970)
+      await shot('on-foot')
+      assert.match(await control('.ground-wind').innerText(),/Lightning/)
+      await tap(971)
+      await show(970)
+      assert.deepEqual(errors,[])
+      await page.close()
+      console.log('PASS offline Cape storm from the chart to touchdown, rover and back on board')
+      return
+    }
     await start('cape-2850')
     await check('controls')
     await tap('.focus-view')
@@ -100,5 +128,5 @@ async function play(width,height){
   await page.close()
 }
 try{
-  for(const [w,h] of [...sizes,[1280,720]])await play(w,h)
+  for(const [w,h] of process.argv.includes('--fly')?[[390,844]]:[...sizes,[1280,720]])await play(w,h)
 }finally{await browser.close()}

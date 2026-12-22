@@ -63,7 +63,9 @@ async function open(touch){
     const p=bytes.length-4100+2304
     assert.equal(bytes.readUInt32LE(p+124),east?47044:45996)
     assert.equal(bytes.readDoubleLE(p+48),east?1500:56)
-    assert.equal(Math.round(bytes.readDoubleLE(p+96)*1000),east?112231:109961)
+    // The local driving trip before launch shifts Cape into light mist.
+    const weatherTicks=bytes.readUInt32LE(p+180)
+    assert.equal(Math.round(bytes.readDoubleLE(p+96)*1000),east?(weatherTicks?112152:112231):109961)
     await shot('landed')
     console.log('PASS offline arrival',touch?'touch':'keyboard',east?'Cape':'Coast')
   }

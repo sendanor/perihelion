@@ -2,7 +2,7 @@
 // A second flight crosses the weather front with time compression and reloads.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 
 const module=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -104,6 +104,41 @@ for(const east of [0,1])for(const slot of [0,1,2,3]){
   g.touchUI.value=0
   stable()
   const touch=g.wx_time()
+  act(970)
+  stable()
+  const atRover=snapshot(g)
+  act(971)
+  assert.equal(g.wx_time(),touch)
+  assert.equal(g.wx_kind(),east?4:2)
+  assert.equal(stage(g),3)
+  load(atRover)
+  // Place the thunderstorm exactly at the peak of its optical envelope.
+  while((g.wx_time()&511)!==128)g.update(0)
+  const atPeak=snapshot(g)
+  g.frame(0)
+  const animated=pixels()
+  // Choose reduced motion through the title menu. The storm still
+  // affects the instruments, but optical activity and flashes cease.
+  g=fresh()
+  assert.equal(importSave(g,atPeak),1)
+  g.boot(1)
+  g.hd.value=1
+  for(const id of [4,12,6,1])act(id)
+  const still=snapshot(g)
+  g.frame(0)
+  const lens=pixels()
+  assert.equal(g.wx_kind(),east?4:2)
+  assert.ok(textRuns(g).includes(east?'LIGHTNING':'SNOW'))
+  assert.ok(!lens.equals(animated),'reduced motion removes animated weather')
+  assert.deepEqual(still,atPeak)
+  stable()
+  for(let i=0;i<32;i++)g.update(0)
+  g.frame(2000)
+  const reduced=snapshot(g)
+  load(still)
+  for(let i=0;i<32;i++)g.update(0)
+  assert.deepEqual(snapshot(g),reduced)
+  load(end)
   act(970)
   assert.equal(g.wx_time(),touch)
   for(let i=0;i<650;i++){

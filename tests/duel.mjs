@@ -26,6 +26,9 @@ writeFileSync('build/duel.watt', src.split('(module')[0] + `(module
   (global $steer_x (mut i32) (i32.const 0))
   (global $steer_y (mut i32) (i32.const 0))
   (global $sim_cargo i32 (i32.const 52))
+  (func $minefield (result i32)
+    (i32.and (i32.eq (i32.load offset=36 (global.get $rig)) (i32.const 2))
+      (i32.eq (i32.load offset=28 (global.get $rig)) (i32.const 1))))
   (func $refit_thrust (result f64) (f64.const 6000))
   (func $refit_mass (result i32) (i32.const 1000))
   ${functions('sim','sim_length','sim_acceleration','steer_sine','steer_pair','steer_input')}
@@ -51,14 +54,14 @@ function flight(config, resume) {
   const bytes = new Uint8Array(buffer,rig,192)
   const loadout = new Int32Array(buffer,rig,16)
   loadout[0] = config
-  loadout[15] = 1001
+  loadout[13] = 1001
   const end = new Int32Array(buffer,base + 128,1)
   end[0] = 2002
   if (resume) bytes.set(resume)
   else g.start()
   const check = () => {
     assert.equal(g.valid(base,config),1,JSON.stringify([...m]))
-    assert.equal(loadout[15],1001)
+    assert.equal(loadout[13],1001)
     assert.equal(end[0],2002)
   }
   const run = (ticks,keys=0) => {
@@ -147,6 +150,24 @@ for (const config of [pulse,tether]) {
   assert.equal(m[0],4)
 }
 
+// Manual flight using the projected bearing as a pilot would. Only fire
+// after alignment. No controller writes to the encounter record.
+for (const config of [pulse,tether]) {
+  const {g,m,v,run} = flight(config)
+  g.action(1030)
+  for (let t=0;t<1200 && m[0]===1;t++) {
+    const x = v[6]-v[0], y = v[7]-v[1], z = v[8]-v[2]
+    const degrees = 180/Math.PI
+    const yaw = (m[12]/1024+180)%360-180
+    const dx = Math.atan2(y,x)*degrees-yaw
+    const dy = Math.atan2(z,Math.hypot(x,y))*degrees-m[13]/1024
+    const keys = (dx>0.75 ? 2 : dx< -0.75 ? 1 : 0) | (dy>0.75 ? 128 : dy< -0.75 ? 64 : 0)
+    run(1,keys | (Math.hypot(dx,dy)<2 ? fire : 0))
+  }
+  assert.equal(m[0],2)
+  assert.equal(m[2],0)
+}
+
 // Unarmed rescue, cancellation and reacquisition, including an exact
 // restore while the rival is still interfering with the transmitter.
 for (const config of [0,pulse,shield | manta]) {
@@ -215,4 +236,47 @@ for (const config of [0,pulse,shield | manta]) {
   }
   assert.deepEqual(bytes,original)
 }
-console.log('Encounter: inertial flight, thermal limits, guidance, rescue, impairment and staged replay passed')
+// Only the military escort meets the drifting field. Its initial line
+// intersects a stationary hull. A burn under guidance passes clear.
+for (const config of [0,pulse]) {
+  const pilot = flight(config)
+  pilot.loadout[7] = 1
+  pilot.loadout[9] = 2
+  pilot.g.action(1032)
+  pilot.run(378)
+  assert.equal(pilot.loadout[14],0)
+  pilot.run(1)
+  assert.equal(pilot.loadout[14],1)
+  assert.equal(pilot.loadout[15],120)
+  assert.equal(pilot.m[3],0)
+  pilot.g.action(1032)
+  assert.equal(pilot.loadout[6],0)
+  const restored = flight(config,pilot.bytes)
+  restored.run(120,fire)
+  pilot.run(120,fire)
+  assert.deepEqual(restored.bytes,pilot.bytes)
+  assert.equal(pilot.loadout[15],0)
+  pilot.g.action(1032)
+  pilot.run(600)
+  assert.equal(pilot.m[0],5)
+  assert.equal(pilot.m[3],1000)
+  pilot.loadout[9] = 1
+  assert.equal(pilot.g.valid(base,config),0)
+}
+for (const manual of [true,false]) {
+  const pilot = flight(0)
+  pilot.loadout[7] = 1
+  pilot.loadout[9] = 2
+  if (manual) {
+    pilot.g.action(1030)
+    pilot.run(20,2)
+  }
+  pilot.g.action(1032)
+  pilot.run(240,forward)
+  pilot.run(360)
+  assert.equal(pilot.loadout[14],2)
+  assert.equal(pilot.m[0],5)
+  assert.equal(pilot.m[3],1000)
+}
+
+console.log('Encounter: inertial flight, thermal limits, guidance, rescue, impairment, mine and staged replay passed')

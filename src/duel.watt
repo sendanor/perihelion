@@ -41,7 +41,37 @@
   ;; The guide counter lives in the yard extension, 40 bytes before
   ;; this record. Value 1 means the radio has just been switched on.
   (func $duel_guide (result i32) (i32.load offset=24 (global.get $rig)))
+  ;; A dormant field mine drifts just off the escort's starting line.
+  ;; The pilot can change course or accelerate past it under guidance.
+  ;; On contact the radio drops and the capacitor drains for two seconds.
+  (func $duel_mine (result i32) (i32.load offset=56 (global.get $rig)))
+  (func $duel_stun (result i32) (i32.load offset=60 (global.get $rig)))
+  (func $duel_mine_x (result f64)
+    (f64.sub (f64.const 126) (f64.mul (f64.const 0.3) (f64.convert_i32_u (call $duel_get (i32.const 4))))))
+  (func $duel_mine_range (result f64)
+    (call $sim_length
+      (f64.sub (call $duel_mine_x) (f64.load offset=56 (global.get $duel)))
+      (f64.sub (f64.const -18) (f64.load offset=64 (global.get $duel)))
+      (f64.sub (f64.const 12) (f64.load offset=72 (global.get $duel)))))
+  (func $duel_pass_mine (param $tick i32)
+    (if (i32.lt_u (local.get $tick) (i32.const 60)) (then return))
+    (if (call $duel_stun)
+      (then
+        (i32.store offset=60 (global.get $rig) (i32.sub (call $duel_stun) (i32.const 1)))
+        (if (call $duel_stun) (then (call $duel_put (i32.const 12) (i32.const 0))))))
+    (if (call $duel_mine) (then return))
+    (if (f64.le (call $duel_mine_range) (f64.const 25))
+      (then
+        (i32.store offset=56 (global.get $rig) (i32.const 1))
+        (i32.store offset=60 (global.get $rig) (i32.const 120))
+        (i32.store offset=24 (global.get $rig) (i32.const 0))
+        (call $duel_put (i32.const 12) (i32.const 0))
+        return))
+    (if (i32.ge_u (local.get $tick) (i32.const 540))
+      (then (i32.store offset=56 (global.get $rig) (i32.const 2)))))
+
   (func $duel_start
+    (i64.store offset=56 (global.get $rig) (i64.const 0))
     (i32.store offset=24 (global.get $rig) (i32.const 0))
     (memory.fill (global.get $duel) (i32.const 0) (i32.const 128))
     (call $duel_put (i32.const 0) (i32.const 1))
@@ -133,7 +163,7 @@
     (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
     (if (i32.eq (local.get $id) (i32.const 1030)) (then (call $duel_put (i32.const 8) (i32.eqz (call $duel_get (i32.const 8))))))
     (if (i32.eq (local.get $id) (i32.const 1031)) (then (call $duel_fire)))
-    (if (i32.eq (local.get $id) (i32.const 1032))
+    (if (i32.and (i32.eq (local.get $id) (i32.const 1032)) (i32.eqz (call $duel_stun)))
       (then (i32.store offset=24 (global.get $rig) (i32.eqz (call $duel_guide)))))
     (if (i32.eq (local.get $id) (i32.const 1038)) (then (call $duel_put (i32.const 0) (i32.const 4)))))
 
@@ -157,6 +187,7 @@
     (call $duel_decay (i32.const 28) (i32.const 1))
     (call $duel_decay (i32.const 32) (i32.const 1))
     (call $duel_decay (i32.const 40) (i32.const 1))
+    (if (call $minefield) (then (call $duel_pass_mine (local.get $tick))))
     ;; Resolve incoming interference before the pilot's trigger on ties.
     (if (i32.and (i32.eqz (i32.rem_u (local.get $tick) (i32.const 300))) (f64.le (call $duel_range) (f64.const 410)))
       (then
@@ -175,11 +206,31 @@
   (func $duel_valid (param $p i32) (param $config i32) (result i32)
     (local $status i32) (local $tick i32) (local $guide i32) (local $hull i32) (local $drive i32)
     (local $weapon i32) (local $delay i32) (local $cool i32) (local $trip i32) (local $i i32) (local $q i32)
+    (local $mine i32) (local $stun i32) (local $yard i32)
+    (local.set $yard (i32.sub (local.get $p) (i32.const 64)))
+    (local.set $mine (i32.load offset=56 (local.get $yard)))
+    (local.set $stun (i32.load offset=60 (local.get $yard)))
     (local.set $status (i32.load (local.get $p)))
     (local.set $guide (i32.load (i32.sub (local.get $p) (i32.const 40))))
     (if (i32.eqz (local.get $status))
-      (then (return (i32.and (i32.eqz (local.get $guide)) (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 128)))))))
+      (then (return (i32.and (i32.eqz (i32.or (local.get $mine) (i32.or (local.get $stun) (local.get $guide)))) (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 128)))))))
     (local.set $tick (i32.load offset=4 (local.get $p)))
+    (if (i32.and (i32.eq (i32.load offset=36 (local.get $yard)) (i32.const 2))
+          (i32.eq (i32.load offset=28 (local.get $yard)) (i32.const 1)))
+      (then
+        (if (i32.or (i32.gt_u (local.get $mine) (i32.const 2)) (i32.gt_u (local.get $stun) (i32.const 120))) (then (return (i32.const 0))))
+        (if (i32.eq (local.get $mine) (i32.const 1))
+          (then
+            (if (i32.lt_u (local.get $tick) (i32.const 60)) (then (return (i32.const 0))))
+            (if (local.get $stun)
+              (then
+                (if (i32.or (local.get $guide) (i32.load offset=12 (local.get $p))) (then (return (i32.const 0))))
+                (if (i32.gt_u (i32.sub (i32.add (local.get $tick) (local.get $stun)) (i32.const 180)) (i32.const 480)) (then (return (i32.const 0))))))
+            (if (i32.and (i32.eqz (local.get $stun)) (i32.lt_u (local.get $tick) (i32.const 180))) (then (return (i32.const 0)))))
+          (else
+            (if (local.get $stun) (then (return (i32.const 0))))
+            (if (i32.ne (i32.eq (local.get $mine) (i32.const 2)) (i32.ge_u (local.get $tick) (i32.const 540))) (then (return (i32.const 0)))))))
+      (else (if (i32.or (local.get $mine) (local.get $stun)) (then (return (i32.const 0))))))
     (local.set $hull (i32.load offset=20 (local.get $p)))
     (local.set $drive (i32.load offset=24 (local.get $p)))
     (local.set $weapon (i32.and (i32.shr_u (local.get $config) (i32.const 6)) (i32.const 3)))
@@ -213,7 +264,7 @@
             (if (i32.or (local.get $guide) (i32.ne (local.get $cool) (local.get $delay))) (then (return (i32.const 0))))
             (if (i32.eqz (i32.load offset=36 (local.get $p))) (then (return (i32.const 0)))))))
       (else
-        (if (i32.or (i32.ne (local.get $drive) (i32.const 100)) (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 1000))) (then (return (i32.const 0))))
+        (if (i32.or (i32.ne (local.get $drive) (i32.const 100)) (i32.and (i32.ne (local.get $mine) (i32.const 1)) (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 1000)))) (then (return (i32.const 0))))
         (if (i32.or (local.get $cool) (i32.or (i32.load offset=16 (local.get $p)) (i32.load offset=36 (local.get $p)))) (then (return (i32.const 0))))))
     (if (i32.ge_u (i32.load offset=48 (local.get $p)) (i32.const 368640)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.add (i32.load offset=52 (local.get $p)) (i32.const 92160)) (i32.const 184320)) (then (return (i32.const 0))))

@@ -43,6 +43,17 @@ try {
   await open('build/berth.sav')
   await reach()
   await snap('reach')
+  const p95=await page.evaluate(async ()=>{
+    const intervals=[]
+    let last
+    for(let i=0;i<121;i++){
+      const now=await new Promise(resolve=>requestAnimationFrame(resolve))
+      if(i)intervals.push(now-last)
+      last=now
+    }
+    return intervals.sort((a,b)=>a-b)[113]
+  })
+  console.log('The Reach orbital chart p95 over 120 callbacks',p95)
   for(const [index,name,hits] of [
     [1,'caravan',[[418,218]]],
     [2,'tides',[[419,142]]],
@@ -70,9 +81,10 @@ try {
   await tap(465,246)
   await key('f')
   await key('t')
+  let seen=false
   for(let i=0;i<160;i++){
     const [,port,,,,salt]=await read()
-    if(salt && port===3)await snap('reach-bell')
+    if(salt && port===3 && !seen){await snap('reach-bell');seen=true}
     if(port===0)break
     await wait(500)
   }

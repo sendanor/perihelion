@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
-  const page = await browser.newPage({viewport:{width:1280,height:720}})
+  const page = await browser.newPage({viewport:{width:1280,height:720},hasTouch:true})
   const errors = []
   page.on('pageerror',e=>errors.push(e.message))
   const ready = async () => {
@@ -55,9 +55,9 @@ try {
   await page.reload()
   await ready()
   if (process.argv.includes('--resume')) {
-    await page.mouse.click(210,530)
+    await page.touchscreen.tap(210,530)
     await page.waitForTimeout(300)
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),page.mouse.click(550,408)])
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),page.touchscreen.tap(550,408)])
     await chooser.setFiles(resolve('build/echo.sav'))
     await page.waitForTimeout(500)
     await wait('sector',1,4000)

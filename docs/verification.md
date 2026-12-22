@@ -60,16 +60,15 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-Far Side at d76b0c8 with additional shipyard and journal checks reached
-1,589/1,642 selected statement lines (96.8%). This is a scoped line measure,
+The Reach at 881fa5c reached 2,530/2,589 selected statement lines (97.7%). This is a scoped line measure,
 not branch coverage. No line percentage is inferred for rendering, audio,
 the browser host or the other WATT files.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
-| frontier | 86/87 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 72/74 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| frontier | 96/97 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
+| manifest | 77/79 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
@@ -78,6 +77,11 @@ the browser host or the other WATT files.
 | refit | 116/118 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
 | records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
 | foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
+| passage | 148/150 | Signed and unclaimed offers, blocked refits and rail payments. |
+| flotilla | 222/223 | Tow and dome, two clocks, refusal and surviving debts. |
+| tides | 167/170 | Two valid shifts, a forged third shift and a closed season. |
+| guild | 180/180 | Suit fit, declined contracts, disputed title and crew agreement. |
+| watch | 209/209 | Interrupted exposure, independent reports and a single payment. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat
@@ -85,4 +89,3 @@ rejected states in beacon (tow, claims, overdue confirmation), habitat
 bulletin (license withdrawal), relic (power and repair), drift (packet
 budget and duplicate delivery), garden (sealed routes), boundary (abort
 reserve), signals (spending limits) and archive (insufficient capacity).
-

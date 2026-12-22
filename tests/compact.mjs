@@ -52,3 +52,30 @@ for (const [code,error] of [
 ]) assert.throws(()=>compact(code),error)
 assert.match(compact(';; call_indirect\n(data (i32.const 0) "with-object (;")'),/with-object/)
 console.log('PASS original and compact WATT agree on mixed locals, unsupported forms rejected explicitly')
+
+// A test in unit 0 needs the full transitive implementation from unit 1.
+// Execute its own Wasm. A linked result alone could hide a stub here.
+for(const [kind,target] of [['named','$inner'],['numbered','2']]){
+  const source=`
+    (global $counter (mut i32) (i32.const 5))
+    (func $outer (export "probe") (result i32)
+      (test $across (args) (expect 12))
+      (global.set $counter (i32.add (global.get $counter) (i32.const 2)))
+      (call ${target}))
+    (func $padding (export "padding") (result i32)
+      (i32.add (i32.const 4) (i32.const 1)))
+    (func $inner (result i32) (call $leaf))
+    (func $leaf (result i32) (i32.add (global.get $counter) (i32.const 5)))`
+  const [first,second]=compact(source,2)
+  assert.ok(second.definitions[2] && second.definitions[3],'targets belong to second unit')
+  assert.ok(first.definitions[2] && first.definitions[3],'test closure crosses unit boundary')
+  assert.ok(first.source.includes('call '+target))
+  assert.ok(first.source.includes('global.set $counter'))
+  assert.ok(first.source.includes('global.get $counter'))
+  const name='cross-'+kind
+  assert.equal(compile(name,first.source).probe(),12)
+  execFileSync(cli,['test',dir+'/'+name+'.watt'],{
+    stdio:'inherit',env:{...process.env,LLVM_PROFILE_FILE:dir+'/compiler-%p.profraw'}
+  })
+}
+console.log('PASS named and numeric transitive calls across compiler units')

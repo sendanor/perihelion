@@ -28,14 +28,12 @@ export function compact(source, parts = 1) {
     } else stack.at(-1).push(t)
   }
   if (stack.length !== 1) throw Error('Incomplete WATT expression')
-  // Resolve direct calls, globals and function locals in the generated entry. WATT
-  // numbers imported source functions in the caller's local namespace.
-  // This avoids repeated linear name lookups in the guest compiler.
-  const globals = forms.filter(v => v[0] === 'global')
+  // WATT resolves named functions and globals. Preserve names in the
+  // generated listings. Local names still need remapping before grouping.
+  // Import-source aliases occupy entries in the caller's function table.
   const funcs = forms.map(v => v[0] === 'import-source' ? v.at(-1) : v)
     .filter(v => v[0] === 'func')
-  const indices = list => new Map(list.map((v,i) => [v[1],String(i)]))
-  const calls = indices(funcs), slots = indices(globals)
+  const calls = new Map(funcs.map((v,i) => [v[1],i]))
   function resolve(v, locals) {
     if (v[0] === 'func') {
       locals = new Map()
@@ -60,9 +58,6 @@ export function compact(source, parts = 1) {
       if(Array.isArray(v[i])) resolve(v[i],locals)
       else if (['local.get','local.set','local.tee'].includes(v[i]) && locals?.has(v[i+1]))
         v[i+1]=locals.get(v[i+1])
-      else if(v[i]==='call' && calls.has(v[i+1])) v[i+1]=calls.get(v[i+1])
-      else if((v[i]==='global.get' || v[i]==='global.set') && slots.has(v[i+1]))
-        v[i+1]=slots.get(v[i+1])
     }
   }
   resolve(forms)
@@ -131,7 +126,7 @@ export function compact(source, parts = 1) {
     function scan(list) {
       for(let i=0;i<list.length;i++){
         if(Array.isArray(list[i])) scan(list[i])
-        else if(list[i]==='call') visit(funcs[Number(list[i+1])],set)
+        else if(list[i]==='call') visit(funcs[Number(calls.get(list[i+1]) ?? list[i+1])],set)
       }
     }
     scan(v)

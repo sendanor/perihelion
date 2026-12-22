@@ -106,6 +106,10 @@ resume(plan)
 v().setUint32(0,0xfffb6b20,true)
 assert.ok(!frame().includes(1103))
 assert.match(transcript(),/END OF FLIGHT CLOCK/)
+v().setUint32(0,0xffffffff,true)
+assert.ok(!frame().includes(1103))
+act(1111)
+assert.equal(g.scene.value,48)
 resume(plan)
 act(1103)
 assert.equal(stage(),1)
@@ -143,11 +147,20 @@ function run(){
 }
 // Compare equal elapsed simulation ticks, including job and facility clocks.
 function compare(){
+  const clock=()=>{
+    const wait=stage()===1
+    const end=wait?nav(16):Number(transcript().match(/END TICK +(\d+)/)[1])
+    const seconds=Math.ceil((end-word(0))/60)
+    const two=n=>String(n).padStart(2,'0')
+    assert.ok(transcript().includes('SIM TO '+(wait?'BURN':'MATCH')+' '+two(Math.floor(seconds/60))+'M '+two(seconds%60)+'S'))
+  }
+  clock()
   const start=save(),now=word(0)
   act(1104)
   tick(1)
   const n=word(0)-now,fast=save()
   assert.ok(n>1)
+  if(stage()===1 || stage()===4)clock()
   resume(start)
   tick(n)
   assert.deepEqual(save(),fast)
@@ -189,6 +202,7 @@ function leg(fast,back){
   if(stage()===1)run()
   assert.equal(stage(),2)
   assert.equal(word(0),nav(16))
+  assert.match(transcript(),/SIM TO BURN 00M 00S/)
   assert.equal(word(100),fuel)
   act(1105)
   assert.equal(stage(),4)
@@ -212,6 +226,7 @@ function leg(fast,back){
   }
   assert.equal(stage(),6)
   assert.equal(word(0),arrival)
+  assert.match(transcript(),/SIM TO MATCH 00M 00S/)
   assert.deepEqual(vector(4),end)
   assert.deepEqual(vector(target),predicted)
   const residual=Math.hypot(end[0]-predicted[0],end[1]-predicted[1])

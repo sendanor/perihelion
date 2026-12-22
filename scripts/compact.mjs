@@ -70,7 +70,32 @@ export function compact(source) {
     const immediate = args.filter(a => !Array.isArray(a))
     return [...operands.map(expression),op,...immediate].join(' ')
   }
-  return forms.map(v => v[0] === 'func'
-    ? '(func ' + v.slice(1).map(expression).join('\n  ') + ')'
-    : folded(v)).join('\n')
+  // A fresh module owns zeroed memory. Non-overlap is checked by build.mjs.
+  // Coalesce nearby strings without changing their byte addresses. Avoid
+  // bridging wide gaps or UTF-8/escape boundaries with unknown lengths.
+  const data = forms.filter(v => v[0] === 'data').sort((a,b) => a[1][1]-b[1][1])
+  const grouped = forms.filter(v => v[0] !== 'data')
+  let end = -100, length = 0
+  for (const [,addr,...parts] of data) {
+    const start = Number(addr[1])
+    const raw = parts.map(s => s.slice(1,-1)).join('')
+    const bytes = raw.replace(/\\[a-fA-F0-9]{2}/g,'_')
+    if (addr[0] !== 'i32.const' || !Number.isInteger(start) || bytes.includes('\\') || start < end)
+      throw Error('Unsupported or overlapping data at ' + start)
+    const gap = start - end
+    if (gap <= 9 && length + raw.length < 4096) {
+      const prev = grouped.at(-1)
+      prev[2] = prev[2].slice(0,-1) + '\\00'.repeat(gap) + raw + '"'
+      length += gap * 3 + raw.length
+    } else {
+      grouped.push(['data',addr,'"' + raw + '"'])
+      length = raw.length
+    }
+    end = start + Buffer.byteLength(bytes)
+  }
+  // Parentheses delimit list tokens.
+  return grouped.map(v => v[0] === 'func'
+    ? '(func ' + v.slice(1).map(expression).join(' ') + ')'
+    : folded(v)).map(line => line.replace(/"(?:\\.|[^"\\])*"| (?=\()|(?<=\)) /g,
+      token => token === ' ' ? '' : token)).join('\n')
 }

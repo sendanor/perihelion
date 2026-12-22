@@ -49,6 +49,31 @@ novice arms, voluntary continuation and an independent player explanation of
 the second stoppage have no recorded observations. No design decision in
 this ledger relies on a claimed outcome from those studies.
 
+## X01 · Encounter controls
+
+In `0142af0fc11277e9`, run `node tests/shipyard.mjs`. Compare the first
+3 CR independent escort from the same save four ways. A test-only abstract
+shortcut charges a single hit and resolves after 600 ticks. Radio holds
+position while guiding. Both armed runs hold fire continuously. Assisted
+aim follows the drone. The scripted manual controller samples relative
+bearing every 100 ms and issues ordinary yaw and pitch key presses.
+Repeat each flown case with a cold transfer at tick 240.
+
+| Ship and installed equipment | Shortcut | Radio | Assisted fire | Manual fire |
+| --- | --- | --- | --- | --- |
+| Cutter, pulse, no shield | 600 ticks, 78 hull | 600, 56 | 901, 34 | 901, 34 |
+| Manta, tether, shield, boost | 600 ticks, 92 hull | 600, 84 | 481, 92 | 481, 92 |
+
+All paid 3 CR. Both armed Cutter runs needed a 1 CR repair or a flight
+at reduced thrust. The shortcut missed that consequence and erased the
+Manta's time advantage. All restarted results matched. The held input
+mask changed once per assisted run and 155 and 80 times respectively
+for the scripts. These are control transitions, not measured human effort.
+The two builds differ in several parts. This does not isolate a hull effect.
+Keep manual flight available, assist by default and radio at full pay.
+Revisit assist if players report unwanted steering or fail to disengage.
+Revisit the shortcut if encounters delay routine civilian flights.
+
 ## Critical rules and measurement boundaries
 
 Run `npm run coverage` after building WATT. The runner works under

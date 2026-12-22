@@ -1,5 +1,5 @@
-// Earn the berth and parts through play. Use only visible menu actions,
-// flight controls and the public save format, including on cold restart.
+// Earn the berth and parts through play. Only public controls change
+// flight state. Read the simulated bearings for the X01 comparison.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -505,3 +505,71 @@ assert.equal(rig(32),0)
 assert.equal(rig(0),manta)
 assert.equal(word(60),5)
 console.log('PASS KV-17 builds, thrust, recovery, rescue, patrols, raids, escalation and one settlement per job')
+
+// X01. Compare a test-only shortcut with the very same escort flown
+// three ways. No input is a human trial. A manual controller samples
+// the pilot's bearing every 100 ms and issues ordinary held keys.
+function shortcut(damage) {
+  // One flat incident before safe delivery, no aim, motion or heat.
+  return {ticks:600,hull:100-damage,pay:3,repair:0}
+}
+function track() {
+  const view=new DataView(g.memory.buffer)
+  const [x,y,z]=[0,8,16].map(k=>view.getFloat64(7103648+104+k,true)-view.getFloat64(7103648+56+k,true))
+  const degrees=180/Math.PI
+  return [Math.atan2(y,x)*degrees,Math.atan2(z,Math.hypot(x,y))*degrees].map((angle,i)=>{
+    const error=(angle-(duel(48+i*4)|0)/1024+540)%360-180
+    return Math.max(-6,Math.min(6,Math.round(error/1.5)))
+  })
+}
+function compare(bytes,mode,restart) {
+  reload(bytes)
+  design()
+  missions()
+  act(1020)
+  if(mode==='manual')act(1030)
+  if(mode==='radio')act(1032)
+  let changes=0,previous=0
+  while(duel(0)===1) {
+    if(restart && duel(4)===240)reload()
+    const [yaw,pitch]=mode==='manual'?track():[0,0]
+    for(let i=0;i<6 && duel(0)===1;i++){
+      const mask=(mode==='radio'?0:256) |
+        (i<Math.abs(yaw)?yaw>0?2:1:0) |
+        (i<Math.abs(pitch)?pitch>0?128:64:0)
+      if(mask!==previous)changes++
+      previous=mask
+      g.update(mask)
+    }
+  }
+  const status=duel(0),ticks=duel(4),hull=duel(20)
+  const pay=status===2||status===5?3:0
+  settle(status,pay)
+  return {status,ticks,hull,pay,repair:rig(8),changes}
+}
+for(const [name,bytes,damage] of [['Cutter',pulse,22],['Manta',armed,8]]) {
+  const abstract=shortcut(damage)
+  console.log(name,'shortcut',abstract)
+  let assisted
+  for(const mode of ['radio','assisted','manual']){
+    const result=compare(bytes,mode,false)
+    assert.deepEqual(compare(bytes,mode,true),result)
+    console.log(name,mode,JSON.stringify(result))
+    assert.equal(result.status,mode==='radio'?5:2)
+    assert.equal(result.pay,abstract.pay)
+    if(mode==='radio'){
+      assert.equal(result.ticks,abstract.ticks)
+      assert.equal(result.hull,100-2*damage)
+      assert.equal(result.repair,0)
+    }
+    if(mode==='assisted'){
+      assert.equal(result.repair,name==='Cutter'?1:0)
+      assert.notEqual(result.ticks,abstract.ticks)
+      assisted=result
+    }
+    if(mode==='manual'){
+      assert.ok(result.changes>assisted.changes)
+      assert.deepEqual({...result,changes:assisted.changes},assisted)
+    }
+  }
+}

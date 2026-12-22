@@ -52,7 +52,7 @@ absolute paths, agent conversations or machine credentials.
   Normally request docking and inhabited landing clearance. Keep physical
   readiness independent, allow a deliberate breach and apply its visible
   consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
-  Preserve rescue and peaceful routes. Follow AT00–AT05 in PLAN.md.
+  Preserve rescue and peaceful routes. Follow AT00–AT06 in PLAN.md.
   Offer undocking without a destination. Mayday is a call for help only.
   Simulate in-world radio even offline. Neither contact nor rendezvous
   authorizes service. Require specific player approval after showing
@@ -1424,8 +1424,8 @@ summarizes the G01 connected career checks.
   Invalidate stale presses across a round trip to the same tower.
 - Keep v6 +4024 for the district, acknowledgement, beacon and hull,
   +4028 for the delay, +4032 and +4036 for the citation count and last
-  payment, +4040 for this landing's breach. Keep +4044 through +4091
-  reserved. An old zero address preserves an in-flight approach until
+  payment, +4040 for this landing's breach. AT06 uses +4044 through +4055.
+  Reserve +4056 through +4091. An old zero address preserves an in-flight approach until
   an explicit change. Never mix the surface log with berth or theft data.
 - Run tests/tower.mjs, tests/tower-save.mjs and tests/tower-browser.mjs
   with the fixtures in README. The uninhabited rule needs a playable
@@ -1469,3 +1469,26 @@ summarizes the G01 connected career checks.
   Compare each path and retry during propagation. Recheck after the first
   full match. Load old saves through the file picker. An outgoing page
   can replace a staged localStorage value with its own last autosave.
+
+### AT06 · Local defenses
+
+- The creator wants armed sites to use the equipment they have. Identify
+  the local threat before commitment. Keep unarmed sites unarmed, allow
+  a legal approach and a retreat, and protect mission reserves. Never
+  fire merely for declining a hail or looking at a warning.
+- Track an incursion separately from a completed arrival. Allow
+  one volley per continuous local incursion.
+  v6 extension +4044 is the pursuing district, +4048 the age in 60 Hz
+  ticks, +4052 the district whose patrol fired before being recalled.
+  Returning to a paused scene, reloading or filing late must not create
+  another shot. Clear these fields on departure, recovery or arrival.
+  Keep a pending request distinct from a grant at touchdown.
+- Simulate impacts once in WATT. Never apply damage in the renderer.
+  A field shield protects the hull and halves charge loss. Render both
+  patrol models within the center of the phone crop, below View and Wide.
+  Check warnings and beams at 320 and 390 px in both orientations. Test
+  both the frame of impact and the end of the firing effect with the simulation
+  clock. A browser screenshot can arrive several ticks after contact.
+- Run `node tests/defence.mjs --fixtures` followed by
+  `node tests/tower-browser.mjs --defence`. Retain the ordinary tower
+  suite and the independent unarmed Vesper comparison in orbits.mjs.

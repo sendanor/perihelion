@@ -53,6 +53,7 @@ releases it even if you switch back. Without clearance the autopilot
 holds. When aligned within 12 m at up to 2 m/s, **No Permit** followed by
 **Force Dock** enters anyway. Each unauthorized arrival earns a citation
 and costs one credit if available. Reserved passage funds stay protected.
+Check the [local defenses](#local-defenses) before confirming.
 
 This works in the home corridor. The first delivery and journeys through
 the gate have fixed destinations. The fuel warning checks whether you
@@ -75,7 +76,8 @@ time and fuel. Missing an early window can make the cheaper route quicker.
    **Request** asks for a berth. After clearance choose **Dock**.
    **No Permit** previews the consequence. Confirming **Force Dock**
    records a violation and costs one available credit. A protected
-   mission reserve stays intact. Cancelling incurs no penalty.
+   mission reserve stays intact. Armed platforms also fire. Cancelling
+   incurs no penalty.
 4. Choose **Plan Home**. You can leave a platform without docking.
    The rock needs no permit. Fly the return, arrange entry at Home
    and choose **Close**. Survey dates and violations survive reload.
@@ -318,6 +320,8 @@ node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
 node tests/tower.mjs --fixtures
 node tests/tower-browser.mjs
+node tests/defence.mjs --fixtures
+node tests/tower-browser.mjs --defence
 node tests/beacons.mjs --browser
 node tests/freeflight-browser.mjs
 node tests/base-browser.mjs
@@ -538,6 +542,34 @@ control without clearance. Check the warning in the last 150 m. Landing
 without permission for that spot earns one citation and costs one credit
 if available. You can still turn away. A rescue, an unanswered call or
 a trip back from your rover incurs no charge.
+
+## Local defenses
+
+Read the weapon warning before choosing **Force Dock**. If you have
+clearance, dock normally. If you prefer to wait, the autopilot can hold
+outside an unassigned berth.
+
+| Location | Response to an unauthorized entry |
+| --- | --- |
+| Haven in the home corridor | Cannon fire damages the hull and drains 30% of full charge |
+| Kestrel Mill, Nacre and the Home orbital platform | Ion fire drains 60% of full charge |
+| Vesper | An unarmed port reports the violation |
+| Coast and remote districts on the inhabited world | One interceptor damages the hull and drains 30% |
+| Cape | Two interceptors damage the hull and drain 60% |
+
+On a manual approach inside the last **150 m**, the warning shows how
+many jets are closing. They fire once after **three seconds** or at an
+unauthorized touchdown, whichever comes first. Climb out, abort or press
+**L** and request the district beneath you. Opening the radio pauses the
+countdown. A matching request calls off the patrol. Wait for **Clear**
+before landing. A pending request can still leave you with a citation.
+
+![Cape interceptors firing above the landing pad on a phone](docs/interceptors.png)
+
+A **Field Shield** prevents hull damage and halves the drain. An
+unshielded hull hit reduces thrust by 20% until repair or the next docking
+service. Battery charge recovers over time in the home corridor. A
+volley never spends return fuel.
 
 ## Build beneath the ice
 

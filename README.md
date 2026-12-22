@@ -368,7 +368,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 22 WATT coverage minimums and checks that adding an
+`npm test` includes 23 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -480,7 +480,7 @@ node tests/view-browser.mjs --repeat-escape
 node tests/view-browser.mjs --timing
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
-node tests/shipyard-browser.mjs
+node tests/shipyard-browser.mjs --offers
 node tests/intercept.mjs --fixtures
 node tests/dispatch-browser.mjs --mobile
 node tests/dispatch-browser.mjs --desktop
@@ -489,7 +489,7 @@ node tests/customs.mjs --fixtures
 node tests/customs-browser.mjs
 node tests/register.mjs --fixtures
 node tests/fitters.mjs --fixtures
-node tests/register-browser.mjs
+node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
@@ -687,6 +687,10 @@ a lift, select **Build lift** separately.
    F4 and a lab at E3. Use **Undo last** to revise an unpaid draft.
    **Build draft** spends 10 ore for this layout. Give the crew ten
    seconds on site to finish all five pieces.
+   In the [local build](docs/verification.md#development-build-e174af698bc2b5a9)
+   **Added to draft** records an unpaid piece. **Draft paid** starts work.
+   **In use** describes the selected plot. If you change the draft while
+   holding Build, release and review the new price before pressing again.
 5. From the ship, open **Base Ops → Inspect 3D**. Drag to orbit a building,
    spread two fingers to zoom in or use WASD. Step between completed plots. You can
    also inspect the same base remotely from **Coast Link** or **Cape Link**.
@@ -931,6 +935,11 @@ Coast → Open track**. With 4 CR and six ore, open **Frontier → Shipyard →
 Build Ship / Contracts → Registry** at either home port. Commission **Petrel**,
 an unarmed Manta. You stay aboard **Peregrine** until you select **Board**.
 
+In the [local build](docs/verification.md#development-build-5ace6d7aaf24a406),
+**Sell** opens a [transfer review](docs/registry-confirm.png).
+Choose **Transfer** to sell the ship with its installed equipment, or
+**Cancel** to keep it. Each ship has its own boarding button position.
+
 The other vessel stays at its berth. Return there to board it or confirm
 a sale to the guild for 3 CR. Pay 4 CR to buy it back. Check its equipment
 and log before you fly. The guild stores it with any damage or inspection
@@ -954,6 +963,8 @@ Drag the ship to turn it. Cycle a part to preview the new mass, thrust, power
 draw and price. Mine ore at **Survey sites → Coast → Open track → Extract**.
 A KV-17 Cutter can run a standard drive, shield and pulse on seven units.
 For boost with a shield and tether, fit a Manta. Tap **Build** to pay.
+If you change a part during a press, wait for the new quote and tap
+again. You can still spin the preview without changing the order.
 **Contracts** uses the installed parts and discards any unbuilt changes.
 
 ![Manta in the shipyard](docs/shipyard.png)

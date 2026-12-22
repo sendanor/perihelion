@@ -1722,6 +1722,31 @@ summarizes the G01 connected career checks.
   return targets. Determine policing from the actual location, including
   guarded uninhabited regions. See MAP02–03 and AT07.
 
+### Site Works and flight framing
+
+- A held action belongs to the displayed selection and draft revision.
+  Recheck both in WATT on activation. A changed order needs a fresh
+  confirmation even if the quoted price returns to the previous value.
+  Test pointer release across Enter, Space, a new cell and cancellation.
+- A successful order makes a plot unavailable. Show the order result
+  separately from availability. Keep fixed space for both states.
+- The press check handles a held input. Prevent the separate race where
+  a new click arrives after an edit and before its price appears. Retire
+  old hit rectangles immediately and check the same rule with Enter.
+  Rotation of an unchanged preview must leave its quote available.
+- Repeat real clicks from the link into the registry through commission,
+  boarding, transfer and repurchase. Include raw taps 4 px inside the top
+  corners after scrolling. Chrome may target a nearby control even when
+  a geometric point test finds none.
+- Compare changes to the survey material against an earlier Wasm with
+  `COMPARE_WASM=path/to/game.wasm node tests/regions.mjs --survey --bench`.
+  Preserve the 23,718 hit bytes per site, reciprocal depth, the floor
+  plan and all 16 checkpoints. Track user CPU time separately from the
+  browser frame interval.
+- Test the entire instrument rectangle at maximum scale against both
+  the visible canvas crop and the touch controls. Check the physical
+  edges before tapping so automatic scrolling cannot hide a failure.
+
 ### Regression gates for combined builds
 
 - Keep the low-reserve launch, relay catalog and deck history probes in the

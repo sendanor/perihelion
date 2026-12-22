@@ -527,6 +527,94 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 5ace6d7aaf24a406
+
+Local build from 3fdfca0. WATT 6604aca produced a 389,749-byte game.
+SHA-256 `19c05c4ce8c31323e28004aecc0414d2e13d5b61c5c019abe3209740991fc0a6`.
+The five WATTLE parts and the linked module matched the native build
+byte for byte. WATTLE passed 408 inline cases. The last part ran in
+a second invocation after checking all four earlier binaries again.
+The [workshop](../tests/shipyard.mjs), registry, site, cancellation, cave
+and underground suites also passed against the guest build.
+The active set and worker took 1,249,886 bytes with gzip. Chrome's
+two-tab tests upgraded from 9dc13e49c5528f36 and separately from the
+public v34 package using the corresponding previous dependencies.
+Both kept the last save offline. These were local server tests.
+
+[Workshop](../tests/shipyard.mjs) starts with 3 credits and 12 ore.
+An ion mount on the Cutter costs 1 credit and 1 ore. Changing the hull
+to Manta raises that to 3 and 4. In the previous build a click between
+the edit and the next frame bought the Manta at the unseen price.
+In Chrome 159 the two events were 9.4 ms apart on the corrected build.
+The pilot retained 3 and 12 until a fresh click left 0 and 8. Test
+keyboard, pointer and Tab on the same frame and a [held order](../tests/shipyard-browser.mjs)
+through cancellation, a round trip, Space and continued model rotation.
+
+[Registry](../tests/register-browser.mjs) exercises a separate hazard.
+Previously a double click on Sell could transfer the hull and a third
+click would buy it back at a loss. Repeat each desktop command three
+times, 99 ms apart, including the link into the registry. The
+[confirmation screen](registry-confirm.png) requires a distinct choice.
+A separate
+[desktop journey](../tests/register-keys.mjs) cancelled the offer with
+Escape before completing a second offer. The touch test repeats the upper centre and corners 4 CSS pixels inside
+the original button, including a scrolled deck, at 320×568, 568×320,
+390×844 and 844×390. Check both ownership and the active hull.
+
+## Development build 9dc13e49c5528f36
+
+Local build from fc385dd. Clean npm test and 15 packaged files matched
+the working build with e174af698bc2b5a9 as predecessor. All five WATTLE
+parts matched, with 408 inline tests. The 389,740-byte Wasm has SHA-256
+`19ccc47c1d9f6ca631cf2493b97800e364dfff1f69d854fb2bea8a15a7aa4582`.
+The two statement measurements reached 16,919/16,919 and 5,149/5,149.
+The two-tab update retained the final delivery offline.
+
+[Compare the sites](regions.png) with the same five buildings.
+The fixed camera reconstructs ground positions from the depth buffer
+and samples the same continuous material across the grid. Three samples
+toward the light darken the soil near a roof or rock. This is a
+screen-space approximation. Occluders outside the image cannot cast shadows.
+The [survey check](../tests/regions.mjs) measured 38,179 changed terrain
+pixels on Coast and 38,043 on Cape. All 23,718 picking bytes per site,
+depth values, floor plans, 16 saves and 14 other views matched exactly.
+
+After 60 warm-up draws, the p95 user CPU time over 120 draws rose
+from 2.84 to 6.55 ms on Coast and from 3.05 to 6.88 ms on Cape. The
+corresponding wall times rose from 3.74 to 7.69 ms and 4.85 to 10.21 ms.
+This measures Node rendering on the development machine. Physical
+phone frame pacing and blind recognition on a second world remain open.
+
+## Development build e174af698bc2b5a9
+
+Local build from 4aeebc0. CLI WATT 6604aca and WATTLE matched on all
+five parts and the 389,293-byte game. The linked SHA-256 is
+5169323a876e4fc17f390f359e0d08d9a7aa0df6bb97c84d5dd192e42aeeaee7.
+WATTLE ran 408 inline tests. A clean npm test and release matched.
+The separate measurements reached 16,902/16,902 in 133 modules and
+5,149/5,149 in 39 modules. The CLI and WATTLE rejected all 23 missing
+line controls, an incorrect lab duration and the wrong ore unit.
+The 17-file package retained the previous
+underground build's dependencies. A two-tab upgrade from f73d374d4f4ac2c1
+preserved the last save offline. The active set plus worker compressed
+to 1,249,284 bytes with gzip.
+
+[Site Works](../tests/sitepreview.mjs) starts with 12 ore. Hold the
+two-ore order and add E4 with Enter. Releasing the old button must leave
+12 ore with two proposed pieces and zero paid. A fresh confirmation
+leaves nine ore and two paid pieces. Holding Add at occupied D4 while
+moving to E4 must leave E4 empty. A blocked tap gets a
+[separate refusal](site-refusal.png). Successful orders report payment
+even though the cell now rejects a second placement. [Save checks](../tests/cancel.mjs)
+accept the final legal ticks 120 and 60 and reject 121 and 61 atomically.
+
+[Chrome 159](../tests/view-browser.mjs) checked 320×568, 568×320,
+390×844 and 844×390 in Controls and View. On landscape phones,
+the camera shifts only when the full [FLOW scale](flow-landscape.png)
+would clip. The check covers x 264–375 and y 235–255, including the
+bars at 120 m/s. A separate keyboard flight reached that speed in
+all eight layouts. Devices were emulated.
+
 ## Development build f73d374d4f4ac2c1
 
 Local build from 87f7bdb. CLI WATT 6604aca and WATTLE produced five
@@ -535,6 +623,12 @@ identical parts and the same 389,072-byte game. The linked SHA-256 is
 WATTLE passed 404 inline cases and the two expedition suites. The
 17-file local package retains the previous regional build's dependencies.
 The two-tab update from that build retained the last save offline.
+A clean npm test passed and the package matched across all 17 files.
+The smaller measurement reached 5,142 of 5,142 selected lines in 39 modules.
+After 50604f8 the source audit reported 72 clean modules, 569 missing
+descriptions and 99 missing inline tests. The 22 threshold checks also
+passed after 4036ebb switched pure rule extraction to compiler byte spans.
+The journal, pass and optics samples survived UTF-8 comments and CRLF.
 The broad run of 79 programs covered all 16,891 selected statement
 lines across 133 modules. The separate [notice checks](../tests/notices-browser.mjs)
 confirmed the workshop's two-tap refusal and single announcement.

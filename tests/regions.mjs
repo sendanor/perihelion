@@ -1,5 +1,6 @@
 // Matched gameplay views for the M03 visual review. Use --capture to
 // present the HD layers in Chrome without the host's label pass.
+import {actionIds,snapshot} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -9,7 +10,7 @@ function expedition(cape,module=code){
   const g=new WebAssembly.Instance(module).exports
   const mem=new Uint8Array(g.memory.buffer)
   const word=offset=>new DataView(mem.buffer).getUint32(offset,true)
-  const save=()=>mem.slice(5440000,5440000+g.pack())
+  const save=()=>snapshot(g)
   const frames=[]
   function view(name){
     const before=save()
@@ -34,7 +35,7 @@ function expedition(cape,module=code){
   function act(...ids){
     for(const id of ids){
       g.frame(160)
-      const offered=Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+      const offered=actionIds(g)
       assert.ok(offered.includes(id),'missing '+id+' in '+g.scene.value+' with '+offered)
       g.touch_action(g.scene.value,id)
     }

@@ -1,6 +1,7 @@
 // Use the linked campaign from a new pilot. Close obstacle placements and
 // velocities isolate the sweep boundary, flight cues and rescue limits.
 import {readFileSync} from 'node:fs'
+import {actionIds,continueSave,snapshot} from './game-io.mjs'
 import assert from 'node:assert/strict'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -10,19 +11,15 @@ let g=fresh()
 const bytes=()=>new Uint8Array(g.memory.buffer)
 const d=()=>new Float64Array(g.memory.buffer,ship,14)
 const stage=()=>bytes()[ship+120]
-const save=()=>bytes().slice(5440000,5440000+g.pack())
+const save=()=>snapshot(g)
 function resume(file){
   g=fresh()
-  bytes().set(file,5440000)
-  assert.equal(g.unpack(file.length),1)
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,file)
   assert.deepEqual(save(),file)
 }
 function act(id){
   g.frame(0)
-  const actions=Array.from({length:g.actionCount.value},(_,i)=>new DataView(g.memory.buffer).getUint32(10016+20*i,true))
+  const actions=actionIds(g)
   assert.ok(actions.includes(id),'missing button '+id)
   g.touch_action(g.scene.value,id)
 }
@@ -205,7 +202,7 @@ approach(700,-900,0.001)
 result(3)
 readout(/OUTSIDE THE SITE/)
 const outside=save()
-const actions=Array.from({length:g.actionCount.value},(_,i)=>new DataView(g.memory.buffer).getUint32(10016+20*i,true))
+const actions=actionIds(g)
 for(const id of [938,970,980]){
   assert.ok(!actions.includes(id))
   g.touch_action(49,id)

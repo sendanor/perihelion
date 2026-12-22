@@ -337,7 +337,7 @@ async function start() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
-  if (hd) deck = touchDeck(game,canvas,unlock,outputs);
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels);
   bind();
   status.hidden = true;
   requestAnimationFrame(draw);

@@ -460,3 +460,36 @@ body:not(.phone) #credits {
 @media (orientation:landscape) {
   .phone #shell[data-page="61"] #view {width:min(46%,130dvh)}
 }
+
+/* Icefall. The view and map stay together above the movement controls. */
+.phone #shell[data-page="62"] #view {width:100%;aspect-ratio:640/260;align-self:center;pointer-events:none}
+.phone #shell[data-page="62"] #view canvas {position:absolute;width:100%;top:-13.46%;left:0;max-height:none}
+.phone #shell[data-page="62"] #deck {padding:10px 12px}
+.phone #shell[data-page="62"] .brief {font-size:13px;line-height:1.55;margin-bottom:10px}
+.phone #shell[data-page="62"] .choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.phone #shell[data-page="62"] .choices button {font-size:12px;min-height:46px;padding:4px;overflow-wrap:anywhere}
+.phone #shell[data-page="62"] [data-action="1096"] {color:var(--gold)}
+@media (orientation:landscape) {
+  .phone #shell[data-page="62"] #view {width:52%}
+  .phone #shell[data-page="62"] #deck {width:48%;min-width:0;padding:6px 9px}
+  .phone #shell[data-page="62"] .brief {font-size:12px;line-height:1.35;margin-bottom:6px}
+}
+
+.phone #shell[data-page="62"] .survey {display:none}
+@media (orientation:portrait) {
+  .phone #shell[data-page="62"] #view {flex:1 1 0;min-height:18dvh;container-type:size}
+  .phone #shell[data-page="62"] #view canvas {
+    width:max(165%,247cqh);left:50%;top:50%;transform:translate(-50%,-45.83%);
+  }
+  .phone #shell[data-page="62"] #deck {flex:0 1 auto;padding:10px 12px 14px;border-top:1px solid #335575}
+  .phone #shell[data-page="62"] .survey {display:flex;align-items:center;gap:6vw;margin:0 auto 10px;max-width:380px}
+  .phone #shell[data-page="62"] .locator {width:clamp(88px,17dvh,36vw);image-rendering:pixelated}
+  .phone #shell[data-page="62"] .legend {display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;font-size:13px;color:#c9deef}
+  .phone #shell[data-page="62"] .legend strong {grid-column:span 2;font-size:16px;text-transform:uppercase;letter-spacing:.08em;color:#fff}
+  .phone #shell[data-page="62"] .legend span::before {content:'';display:inline-block;width:9px;height:9px;background:#ff8939;margin-right:6px}
+  .phone #shell[data-page="62"] .legend span:nth-child(3)::before {background:#fff}
+  .phone #shell[data-page="62"] .legend span:nth-child(4)::before {background:#77f7ba}
+  .phone #shell[data-page="62"] .legend span:nth-child(5)::before {background:#60e1ef}
+  .phone #shell[data-page="62"] .brief {margin:0 auto 8px;min-height:6.2em;border-top:1px solid #2a435d;padding-top:5px}
+  .phone #shell[data-page="62"] .choices button {min-height:clamp(46px,7dvh,66px)}
+}

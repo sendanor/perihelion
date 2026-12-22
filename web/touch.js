@@ -14,7 +14,7 @@ function setText(el, value) {
   if(el.textContent!==value) el.textContent=value;
 }
 
-export function touchDeck(game, canvas, unlock, outputs) {
+export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
   const words=new Int32Array(bytes.buffer);
@@ -24,7 +24,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
   const contacts=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
-  let note, controls, telemetry, gauges, info, task, pad, thumb;
+  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -167,6 +167,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
+    if(s===62){
+      // Native text retains the location and objective on a small screen.
+      runs=runs.filter(r=>r.y===14 || r.y===305).map(r=>{
+        if(r.y===14 && r.x>=236)return {...r,y:28};
+        if(r.y===305 && r.x>=144)return {...r,y:320};
+        return r;
+      });
+    }
     if(s===61){
       const level=runs.find(r=>r.x===221 && r.y===14);
       for(const b of controls.querySelectorAll('.level')){
@@ -238,7 +246,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===61 && id>=1081 && id<=1083)b.classList.add('level');
@@ -251,6 +259,20 @@ export function touchDeck(game, canvas, unlock, outputs) {
         b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
       }
       controls.append(b);
+    }
+    if(s===62){
+      // Portrait crops the sides of the perspective view. Preserve the actual
+      // WATT map, including the heading pip, at a readable scale below it.
+      const survey=node('div','survey');
+      const map=node('canvas','locator');
+      map.width=map.height=108;
+      map.setAttribute('aria-hidden','true');
+      iceMap=map.getContext('2d',{alpha:false});
+      const legend=node('div','legend');
+      legend.append(node('strong','','Icefall  /  −16 m'));
+      for(const name of ['You','Exit','Store','Passage'])legend.append(node('span','',name));
+      survey.append(map,legend);
+      deck.prepend(survey);
     }
     if(s===61)deck.prepend(controls);
     if(s===48){
@@ -449,6 +471,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===62?'Icefall gallery. Orange marks your position, white the exit and mint a store.':
         s===61?'Flare detector, local shielding and Rook orbital observations.':
         s===60?'Tap the cutaway or plan to select a cell. Choose a tool and check the ore cost before building.':
         s===58?'Drag to turn the registered ship. Switch records to compare.':
@@ -467,6 +490,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     if(!changed && now<readAt)return;
     readAt=now+80;
+    if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
@@ -478,7 +502,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
+    const interval=s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;

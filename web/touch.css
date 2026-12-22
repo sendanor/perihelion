@@ -325,12 +325,52 @@ body:not(.phone) #credits {
 .phone #shell[data-page="48"] canvas {
   position:absolute;left:0;top:-14.07%;width:210.526%;max-height:none
 }
-.phone #shell[data-page="48"] #deck {padding:10px 12px}
-.phone #shell[data-page="48"] .brief {font-size:13px;line-height:1.42;margin-bottom:10px}
-.phone #shell[data-page="48"] .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.phone #shell[data-page="48"] button {min-height:44px;padding:6px;font-size:12px}
+/* Keep the actions at thumb height while the longer site briefing scrolls.
+   Flight readings update in place. Never shift a button to fit a number. */
+.phone #shell:is([data-page="48"],[data-page="63"]) #deck {
+  display:flex;flex-direction:column;min-width:0;padding:8px 10px;gap:7px
+}
+.phone #shell:is([data-page="48"],[data-page="63"]) .brief {
+  width:100%;margin:0 auto;overflow:auto;flex:1;min-height:0;
+  scrollbar-width:thin;font-size:13px;line-height:1.42;font-variant-numeric:tabular-nums
+}
+.phone #shell:is([data-page="48"],[data-page="63"]) .choices {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none
+}
+.phone #shell:is([data-page="48"],[data-page="63"]) button {
+  min-height:clamp(44px,6.8dvh,60px);padding:4px 2px;font-size:12px;letter-spacing:0;overflow-wrap:anywhere
+}
+.phone #shell[data-page="48"] [data-action="1100"] {color:var(--glow);border-color:#52a7ab}
+.phone #shell[data-page="48"] [data-action="940"]:nth-child(7) {grid-column:1/-1}
+.phone #shell[data-page="48"] [data-action="940"]:nth-child(8) {grid-column:span 2}
+/* Frame the whole orbital plot, x=0..315 and y=42..303. */
+.phone #shell[data-page="63"] #view {
+  width:min(100%,54dvh);aspect-ratio:316/262;align-self:center;pointer-events:none
+}
+.phone #shell[data-page="63"] canvas {
+  position:absolute;left:0;top:-16.03%;width:202.532%;max-height:none
+}
+.phone #shell[data-page="63"] .brief {
+  font:500 clamp(12px,3.8vw,16px)/clamp(16px,3dvh,1.6em) ui-monospace,monospace
+}
+.phone #shell[data-page="63"] .choices:has(> :is(:nth-child(2),:nth-child(4)):last-child) {
+  grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.phone #shell[data-page="63"] .choices :only-child {grid-column:1/-1}
+.phone #shell[data-page="63"] .choices :nth-child(5):last-child {grid-column:span 2}
 @media (orientation:landscape) {
   .phone #shell[data-page="48"] #view {width:min(48%,110dvh)}
+  .phone #shell[data-page="63"] #view {width:min(47%,120dvh)}
+  .phone #shell[data-page="63"] .brief {font-size:clamp(12px,3.6dvh,16px);line-height:1.45}
+}
+@media (max-width:365px),(max-height:349px) {
+  .phone #shell:is([data-page="48"],[data-page="63"]) #deck {padding:6px 8px;gap:6px}
+  .phone #shell:is([data-page="48"],[data-page="63"]) button {font-size:11px}
+  .phone #shell:is([data-page="48"],[data-page="63"]) .brief {font-size:12px;line-height:1.35}
+}
+@media (orientation:landscape) and (max-height:365px) {
+  .phone #shell[data-page="48"] #view {width:43%}
+  .phone #shell[data-page="48"] .brief {line-height:1.2}
 }
 @media (orientation:portrait) {
   .phone #shell[data-page="49"] .switches:has(> :nth-child(6)) {

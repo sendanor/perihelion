@@ -159,7 +159,23 @@ async function flight(mobile){
         assert.equal((await state(7)).radio,1)
         assert.equal(await control(1115).count(),0,'reply alone granted access')
       }
-      await action(1114)
+      // A repeated tap after repaint must not confirm or leave the encounter.
+      const repeat=async(id,next)=>{
+        const b=await control(id).boundingBox()
+        const tap=()=>page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+        await tap()
+        await control(next).waitFor()
+        await checkDeck(true)
+        await tap()
+        await page.waitForTimeout(140)
+        const again=await state(7)
+        assert.equal(again.breaches,0)
+        assert.equal(again.inbound,inbound)
+        assert.equal(again.radio,id===1114?2:inbound)
+      }
+      await repeat(1116,1117)
+      if(await control(1119).count())await action(1119)
+      await repeat(1114,1115)
       await control(1115).waitFor()
       assert.equal((await state(7)).radio,2)
       await snap(inbound?'home-cleared':'cleared')

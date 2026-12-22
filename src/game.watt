@@ -354,6 +354,10 @@
         (return)))
     (if (i32.eq (global.get $scene) (i32.const 5)) (then (if (i32.eq (local.get $id) (i32.const 1)) (then (call $go (i32.const 0)))) (return)))
     (if (i32.eqz (global.get $count)) (then return))
+    ;; A second Enter after a changed orbital contact may only focus.
+    (if (i32.eq (global.get $item) (i32.const -1)) (then
+      (global.set $item (i32.const 0))
+      (if (i32.eq (local.get $id) (i32.const 1)) (then return))))
     (if (i32.eq (local.get $id) (i32.const 1))
       (then (call $act (i32.load offset=10016 (i32.mul (global.get $item) (i32.const 20)))) (return)))
     (if (i32.or (i32.eq (local.get $id) (i32.const 3)) (i32.eq (local.get $id) (i32.const 5)))

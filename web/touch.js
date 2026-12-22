@@ -272,6 +272,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       const primary=s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
+      if(s===63){
+        // Use the Wasm action rectangle so radio targets never jump on touch.
+        const p=10000+20*controls.childElementCount;
+        b.style.gridColumn=String(1+(word(p)-324)/102);
+        b.style.gridRow=word(p+4)===284?'1':'2';
+      }
       if(s===61 && id>=1081 && id<=1083)b.classList.add('level');
       if(s===60){
         if(id>=1061 && id<=1065)b.classList.add('tool');

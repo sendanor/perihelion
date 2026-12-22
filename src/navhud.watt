@@ -84,9 +84,17 @@
   (func $nav_read (param $y i32) (param $label i32) (param $value i32)
     (call $nav_line (local.get $y) (local.get $label) (global.get $ice))
     (call $number (i32.const 430) (local.get $y) (local.get $value) (global.get $white)))
+  ;; Stable columns, even after a redraw. IDs 1101..1119 each own
+  ;; a slot in the 3 x 2 deck. Changes of permission never place a
+  ;; docking action beneath a request, reply or override warning.
+  (data (i32.const 7147800) "\01\02\00\01\02\00\03\04\02\04\04\05\03\00\02\03\02\01\03")
+  (data (i32.const 7147832) "TO YOU / BERTH ASSIGNED\00")
+  (data (i32.const 7147864) "TO YOU / MOORING SECURE\00")
   (func $nav_btn (param $label i32) (param $id i32)
-    (call $button (i32.add (i32.const 324) (i32.mul (i32.const 102) (i32.rem_u (global.get $count) (i32.const 3))))
-      (select (i32.const 316) (i32.const 284) (i32.ge_u (global.get $count) (i32.const 3)))
+    (local $slot i32)
+    (local.set $slot (i32.load8_u (i32.add (i32.const 7147800) (i32.sub (local.get $id) (i32.const 1101)))))
+    (call $button (i32.add (i32.const 324) (i32.mul (i32.const 102) (i32.rem_u (local.get $slot) (i32.const 3))))
+      (select (i32.const 316) (i32.const 284) (i32.ge_u (local.get $slot) (i32.const 3)))
       (i32.const 98) (local.get $label) (local.get $id) (i32.const 0)))
 
   (func $nav_name (param $id i32) (result i32)
@@ -139,7 +147,9 @@
     (call $nav_line (i32.const 144) (i32.const 7147256) (global.get $ice))
     (call $nav_line (i32.const 166) (i32.const 7147288) (global.get $ice))
     (call $nav_line (i32.const 188) (call $nav_name (call $nav_target)) (global.get $cyan))
-    (call $text (i32.const 377) (i32.const 188) (i32.const 7147096) (global.get $cyan))
+    (call $text (i32.const 377) (i32.const 188)
+      (select (i32.const 7147096) (select (i32.const 7147832) (i32.const 7147864)
+        (i32.eq (local.get $r) (i32.const 2))) (i32.lt_u (local.get $r) (i32.const 2))) (global.get $cyan))
     (call $nav_read (i32.const 254) (i32.const 7147320) (i32.load offset=40 (global.get $nav)))
     (if (i32.lt_u (local.get $r) (i32.const 2))
       (then
@@ -194,7 +204,7 @@
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
     (call $nav_view (global.get $clock))
     (call $type (i32.const 16) (i32.const 14) (i32.const 7145432) (i32.const 2) (i32.const 12) (global.get $white))
-    (call $type (i32.const 324) (i32.const 14) (call $nav_name (call $nav_track)) (i32.const 2) (i32.const 12) (global.get $cyan))
+    (call $type (i32.const 324) (i32.const 14) (call $nav_name (call $nav_target)) (i32.const 2) (i32.const 12) (global.get $cyan))
     (call $box (i32.const 16) (i32.const 35) (i32.const 608) (i32.const 1) (global.get $edge))
     (call $nav_line (i32.const 52) (select (i32.const 7146296) (i32.const 7146264) (call $nav_inbound)) (global.get $mint))
     (call $text (i32.const 404) (i32.const 52) (select (i32.const 7145592) (i32.const 7145624) (call $nav_fast)) (global.get $gold))

@@ -668,6 +668,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     setText(note,runs.find(r=>r.y===285)?.t||'');
   }
+  // Range rate is positive for a receding contact, in both displays.
+  function laneRate(i){
+    const value=game.lane_rate(i);
+    return (value>0?'+':'')+value.toFixed(1);
+  }
   // A paused list uses the same fixed lane IDs as picking a rendered hull.
   function buildContacts(){
     const heading=node('h2','','Ship contacts');
@@ -684,13 +689,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       if(i<0 || i>=6)continue;
       const b=command(id,'','lane');
       b.setAttribute('aria-pressed',String(i===current));
-      const rate=game.lane_rate(i);
       const ready=!!game.lane_ready(i);
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
         node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':'Out of reach')),
-        node('span','',(rate>0?'+':'')+rate.toFixed(1)+' m/s'));
+        node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }
     deck.append(heading,help,list,footer);
@@ -731,7 +735,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
     const lane=game.lock_lane(), tracking=lane>=0;
-    const reachable=tracking && !!game.lane_ready(lane);
+    // Avoid re-running the active formation forecast in the browser.
+    const reachable=tracking && actions.has(16);
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
     const permit=game.berth_status();
     const sos=telemetry.children[4];
@@ -765,7 +770,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       .map(label=>textAt(label.value)).join('\n') : '';
     telemetry.children[2].firstChild.nodeValue=impact?'Impact':tracking?'Rate m/s':'Margin m';
     const values=[tracking?Math.round(game.lane_range(lane)):idle?'—':Math.trunc(game.range()),Math.trunc(game.speed()),
-      impact?(tenths/10).toFixed(1)+'s':tracking?game.lane_rate(lane).toFixed(1):idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
+      impact?(tenths/10).toFixed(1)+'s':tracking?laneRate(lane):idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
@@ -776,7 +781,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       controls.children[i].setAttribute('aria-pressed',String(on));
     setText(controls.children[3],fast?'Time ×2':'Time ×1');
     setText(gauges,'Fuel '+Math.floor(word(100)/100)+'%   Heat '+Math.floor(word(104)/100)+'%   Power '+Math.floor(word(108)/100)+'%');
-    setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°');
+    const bearing=tracking?'   Bearing '+game.lane_bearing(lane)+'°':'';
+    setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°'+bearing);
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
     const compact=shell.classList.contains('scenic');
     const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';

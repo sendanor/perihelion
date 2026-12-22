@@ -236,7 +236,8 @@ function play(cue, volume) {
     null, [[880], 0.075, 0], [[392, 494, 587, 784], 0.85, 0],
     [[988, 784, 988], 0.42, 0.5], [[82, 123, 164], 1.4, -0.3],
     [[55, 82.4, 110, 164.8, 220, 329.6], 4, 0],
-    [[196, 123, 61], 0.34, -0.5], [[659, 494, 659], 0.18, 0.4]
+    [[196, 123, 61], 0.34, -0.5], [[659, 494, 659], 0.18, 0.4],
+    [[932, 622, 932], 0.15, 0]
   ][cue];
   frequencies.forEach((hz, index) => {
     const start = audio.currentTime + index * 0.12;
@@ -385,7 +386,7 @@ async function start() {
   } else canvas.style.imageRendering = 'pixelated';
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
-  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
+  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5, 4096 for v6 and 72 for v7.
   staging = new Uint8Array(game.memory.buffer, 5440000, 9684);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;

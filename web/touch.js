@@ -626,10 +626,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     telemetry.children[3].firstChild.nodeValue=level?'Patrol m':'Heading';
     telemetry.children[3].classList.toggle('warn',!!level);
     const ready=!idle && runs.some(r=>r.t==='READY');
+    // Keep the live countdown outside the screen reader's status region.
+    const tenths=game.alarm_time.value,impact=tenths>=0;
+    const danger=impact ? [game.alarm_name,game.alarm_bearing,game.alarm_action]
+      .map(label=>textAt(label.value)).join('\n') : '';
+    telemetry.children[2].firstChild.nodeValue=impact?'Impact':'Margin m';
     const values=[idle?'—':Math.trunc(game.range()),Math.trunc(game.speed()),
-      idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
+      impact?(tenths/10).toFixed(1)+'s':idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
-    telemetry.children[2].classList.toggle('warn',values[2]<0);
+    telemetry.children[2].classList.toggle('warn',impact || values[2]<0);
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
     if(controls.children[0].disabled!==!!idle)controls.children[0].disabled=controls.children[5].disabled=!!idle;
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
@@ -639,11 +644,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°');
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
     const compact=shell.classList.contains('scenic');
-    // TODO: Keep WATT's collision warning visible above routine flight hints in both touch layouts, including free flight.
     const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
-    advice.classList.toggle('alert',level>0);
+    advice.classList.toggle('alert',level>0 || impact);
     const origin=['','COAST ','CAPE '][word(7103952)];
     const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
     // Translate only the desktop shortcut, never replace refusal messages.
@@ -653,7 +657,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const approach=ready && !radio.hidden && !extra;
     const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
-    setText(advice,level?alert:hint);
+    setText(advice,danger || (level?alert:hint));
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();

@@ -124,6 +124,7 @@
     (if (local.get $extra)
       (then (memory.copy (i32.const 7100000) (i32.add (local.get $p) (i32.const 4096)) (i32.const 4096)))
       (else (memory.fill (i32.const 7100000) (i32.const 0) (i32.const 4096))))
+    (global.set $alert_port (i32.const 0))
     (call $tower_reset)
     (global.set $cached (i32.const 0))
     (i32.const 1))

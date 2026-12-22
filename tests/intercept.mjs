@@ -42,6 +42,8 @@ function track(level,turn,rejoin=false) {
   let m=new DataView(g.memory.buffer)
   const word=addr=>m.getUint32(addr,true)
   const port=word(44),law=word(7103616),escapes=word(7103632)
+  assert.equal(g.sortie(2,law,0),0,'never dispatch on a docked code')
+  assert.equal(g.contact(port,law,1800,0,0,0),0,'expired patrol cannot intercept')
   assert.equal(port,level===1?3:1)
   assert.equal(law,level)
   let launch=-1,hit=-1,closest=Infinity
@@ -78,6 +80,7 @@ function track(level,turn,rejoin=false) {
       assert.equal(g.dispatch_level(),level)
       if(age===600 && !turn){
         reject(g,0,word(0)+1)
+        reject(g,-3932-4096-872,1) // Echo sector, outside the home lane
         for(const phase of [0,2,3,5])reject(g,4,phase)
         reject(g,8,3-level)
         reject(g,12,4-port)

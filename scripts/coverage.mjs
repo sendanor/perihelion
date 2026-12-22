@@ -38,6 +38,10 @@ function measure(name,source){
 
 mkdirSync(root+'/build',{recursive:true})
 for(const folder of ['scripts','src','web','LICENSE'])cpSync(folder,root+'/'+folder,{recursive:true})
+// Keep the patrol oracle free of probes. This pure standalone module
+// has no memory. The campaign copy below records the actual hit bytes.
+env.INTERCEPT_WASM=resolve(root,'build/intercept-reference.wasm')
+execFileSync(cli,['build','src/intercept.watt','-o',env.INTERCEPT_WASM],{env,stdio:'inherit'})
 for(const file of files){
   const path=root+'/src/'+file+'.watt'
   writeFileSync(path,measure(file,readFileSync(path,'utf8')))
@@ -51,8 +55,8 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(ids.size)
-for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','sitepreview','beacons','clearance','freeflight','shipyard','register','fitters','customs','ascent','descent','footprint']){
-  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs')],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})
+for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','ascent','descent','footprint']){
+  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,ids.size)
   flags.forEach((v,i)=>{hit[i]|=v})

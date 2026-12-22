@@ -132,6 +132,12 @@ Build `f95cc1a119324258` used 307,796 Wasm bytes. A clean native build
 matched the distribution and the linked WATTLE game matched SHA-256
 `d17f6ed7615df20f0a4f4adee51cd62abdc20b2532bf5fc511f8fd7c43859d17`.
 The nine offline assets total 1,192,344 bytes at gzip level 9.
+WATT `6604aca` compiled the three units from `bb4f32a` with their
+original function and global names. Each matched its WATTLE counterpart
+on a fresh disk. Both 35-file and 90-file reports were byte-identical to
+those produced before the change. The distribution and ledger binary
+also matched. The test in [compact](../tests/compact.mjs) independently
+executes named and numeric transitive calls across a unit boundary.
 Six v24 shipyard snapshots re-exported unchanged, as did later local
 service, patrol and excavation saves.
 

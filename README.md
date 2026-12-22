@@ -124,6 +124,8 @@ saves include your pilot, steering, observations, passage and satellite state.
 Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
 WATT 0.1.0 at revision
 `4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
+For the current develop branch use the [tested compiler revision](https://github.com/sendanor/watt/commit/6604aca0a95471ed8d342965ac5f3762f34c8ef626627b32ec0bdf677106e607).
+It handles named calls and globals in the large coverage builds.
 With a sibling WATT checkout, run
 `cargo build --locked --manifest-path ../watt/Cargo.toml` if needed. The build looks for
 `WATT` in the environment, then `../watt/target/debug/watt`, then `watt` on PATH.

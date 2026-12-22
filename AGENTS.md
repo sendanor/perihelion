@@ -425,9 +425,9 @@ Wasm, passed the embedded cases and replayed tests/veil.mjs. The same
 v5 file now uses all eight reserved blocks. The game has 106 fixed pages.
 Chrome 159 ran the Wisp scenario offline and reloaded after settling the
 claims. The guest hit an execution fuel limit resolving repeated symbol names.
-scripts/compact.mjs now uses local function and global indices in the build
+At the time, scripts/compact.mjs used function and global indices in the build
 entry. A clean rebuild of d7daa92fca5e8274 produced the same bytes. Keep
-the WATT sources named. Suggest an indexed lookup in the compiler.
+the WATT sources named. See the compiler update below for the current toolchain.
 
 - V01. Compare launch, cruise, totality and approach with tests/vistas.mjs
   at 1280 × 720 and muted, low-motion 844 × 390. Keep the distant sky
@@ -1064,3 +1064,22 @@ summarizes the G01 connected career checks.
 - After integrating parallel work, confirm patch equivalence, clean status
   and ownership before cleaning up the temporary worktrees and branches.
   Preserve unmerged work, local edits and any unrelated or active tree.
+
+### Compiler update · 6604aca
+
+- Preserve direct calls and global names in generated listings. Local names
+  still become numeric slots before grouping adjacent declarations. Keep
+  imported functions in the caller's table. Resolve named or numeric calls
+  when tracing test dependencies. Both forms cross unit boundaries in
+  tests/compact.mjs. Run the first unit independently so the final linker
+  cannot hide a missing implementation.
+- Use the WATT revision pinned in README for the full diagnostic. An
+  earlier compiler could exhaust the execution budget on large units
+  containing inline tests and named references. With 6604aca the clean
+  native build and a freshly bootstrapped WATTLE disk agree on all three
+  game units. Keeping symbols in generated WATT does not change the
+  distributed assets or the ledger binary.
+- Native and guest coverage controls need no standard input. Pass
+  `stdio: ['ignore','pipe','pipe']` in the process runner. On this host an
+  unused stdin pipe could report EPERM even when the child completed.
+  Verify both the real exit status and the expected missing line.

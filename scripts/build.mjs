@@ -1,13 +1,11 @@
 import { link } from './link.mjs';
 import { compact } from './compact.mjs';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 
 const sibling = '../watt/target/debug/watt';
 const cli = process.env.WATT || (existsSync(sibling) ? sibling : 'watt');
 mkdirSync('build', { recursive: true });
-mkdirSync('dist', { recursive: true });
 
 const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n';
 for (const dir of ['src', 'tests']) {
@@ -117,35 +115,4 @@ if (process.argv.includes('--test')) {
     watt('test', suite, '--target', 'build/game.wasm');
   }
 }
-copyFileSync('build/game.wasm','dist/game.wasm');
-// Canonical origin for the static HTML and the share button.
-const site = 'https://sunwake.quest';
-// The campaign is local state. Index only the canonical game entry point.
-writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${site}/</loc></url>
-</urlset>
-`);
-writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
-const version = createHash('sha256').update(readFileSync('build/game.wasm'));
-// TODO: Give runtime assets content-based filenames after resolving JS and CSS references. Keep / and sw.js stable.
-// TODO: Record how title.png and portraits.png were generated and edited,
-// including any reference images and reuse terms, keyed by each PNG's hash.
-for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js', 'sunwake-eclipse.png', 'sunwake-square.png']) {
-  if (name === 'index.html') writeFileSync('dist/' + name, readFileSync('web/' + name, 'utf8').replaceAll('__SITE__',site));
-  else copyFileSync('web/' + name, 'dist/' + name);
-  version.update(readFileSync('dist/' + name));
-}
-copyFileSync('LICENSE', 'dist/license.txt');
-version.update(readFileSync('dist/license.txt'));
-// The host may add a script to HTML. Stamp its template separately
-// and require an exact match for each immutable offline response.
-const hashes = {};
-for (const name of ['license.txt','host.js','touch.js','touch.css','game.wasm','title.png','portraits.png']) {
-  hashes[name] = 'sha256-' + createHash('sha256').update(readFileSync('dist/' + name)).digest('base64');
-}
-const worker = readFileSync('web/sw.js', 'utf8').replace('__ASSET_DIGESTS__',JSON.stringify(hashes));
-const id = version.update(worker).digest('hex').slice(0, 16);
-writeFileSync('dist/index.html', readFileSync('dist/index.html','utf8').replaceAll('__VERSION__', id));
-writeFileSync('dist/sw.js', worker.replaceAll('__VERSION__', id));
-console.log('Sunwake ' + id + ' built in dist/');
+execFileSync(process.execPath, ['scripts/package.mjs'], {stdio:'inherit'});

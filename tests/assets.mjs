@@ -1,0 +1,38 @@
+// Check the public graph independently of the compiler and of cache state.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
+import {assets,inventory,runtime} from '../scripts/assets.mjs'
+
+const read=name=>readFileSync(name==='game.wasm'?'build/game.wasm':name==='license.txt'?'LICENSE':'web/'+name)
+const names=inventory('dist')
+const bytes=name=>readFileSync('dist/'+(names[name] || name))
+for(const name of runtime){
+  const hash=createHash('sha256').update(bytes(name)).digest('hex').slice(0,16)
+  assert.equal(names[name],name.replace('.','.'+hash+'.'))
+}
+for(const name of ['game.wasm','touch.js','title.png','portraits.png','license.txt']){
+  assert.ok(bytes(name).equals(read(name)),name)
+}
+const html=bytes('index.html').toString()
+const sw=bytes('sw.js').toString()
+const id=sw.match(/const release = prefix \+ '([0-9a-f]{16})'/)[1]
+assert.ok(html.includes('data-sunwake-release="'+id+'"'))
+for(const name of ['host.js','touch.css'])assert.ok(html.includes('"./'+names[name]+'"'))
+const host=bytes('host.js').toString()
+for(const name of ['game.wasm','touch.js','title.png','portraits.png'])assert.ok(host.includes(names[name]))
+const images=Array.from(bytes('touch.css').toString().matchAll(/url\(([^)]+)\)/g),m=>m[1])
+assert.deepEqual(images.sort(),[names['portraits.png'],...Array(3).fill(names['title.png'])])
+assert.ok(host.includes("asset('sw.js')"))
+assert.equal(names['license.txt'],'license.txt')
+assert.deepEqual(assets(read).names,names)
+for(const name of [...runtime,'license.txt','index.html','sw.js']){
+  const changed=assets(path=>path===name?Buffer.concat([read(path),Buffer.from(' ') ]):read(path))
+  const expected=new Set([name])
+  if(['game.wasm','touch.js','title.png','portraits.png'].includes(name))expected.add('host.js')
+  if(name.endsWith('.png'))expected.add('touch.css')
+  for(const key of runtime)assert.equal(changed.names[key]!==names[key],expected.has(key),name+' -> '+key)
+}
+const size=['index.html','sw.js',...Object.keys(names)].reduce((sum,name)=>sum+gzipSync(bytes(name),{level:9}).length,0)
+console.log('PASS',id,'six content hashes, dependency changes and stable names, offline set plus worker gzip bytes',size)

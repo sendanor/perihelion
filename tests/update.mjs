@@ -9,6 +9,9 @@ import assert from 'node:assert/strict'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 const previous=process.env.PRIOR_DIST
+import {inventory} from '../scripts/assets.mjs'
+const paths={'index.html':'index.html','sw.js':'sw.js',...inventory('dist')}
+const route=new Map(Object.entries(paths).map(([name,path])=>[path,name]))
 const worker=readFileSync('dist/sw.js','utf8')
 const original=worker.match(/const release = prefix \+ '([0-9a-f]+)'/)[1]
 let candidate=false, fault='', missed=false
@@ -16,14 +19,14 @@ const types = new Map([['license.txt','text/plain'],['index.html','text/html'],[
   ['host.js','text/javascript'],['touch.js','text/javascript'],['touch.css','text/css'],['title.png','image/png'],['portraits.png','image/png'],['game.wasm','application/wasm']])
 const server = createServer((request,response) => {
   if (request.url === '/index.html') return response.writeHead(307,{Location:'/'}).end()
-  const name = request.url.slice(1) || 'index.html'
+  const name = route.get(request.url.slice(1) || 'index.html')
   if (!types.has(name)) return response.writeHead(404).end()
-  if (fault==='503' && name === 'game.wasm') {
+  if ((fault==='503' && name === 'game.wasm') || (fault==='404' && name==='touch.js')) {
     missed = true
-    return response.writeHead(503).end()
+    return response.writeHead(Number(fault)).end()
   }
   response.writeHead(200,{'Content-Type':types.get(name),'Cache-Control':'no-store'})
-  let data=readFileSync('dist/'+name)
+  let data=readFileSync('dist/'+paths[name])
   if (candidate && name==='sw.js')data=worker.replaceAll(original,'repaired')
   if (candidate && name==='index.html') {
     // A provider-added script must not prevent a matching page from installing.
@@ -94,8 +97,8 @@ try {
   assert.ok(await second.evaluate(key=>caches.has(key),prefix+original))
   await second.evaluate(()=>caches.open('unrelated').then(()=>true))
   await context.setOffline(false)
-  const mixed=['game.wasm','host.js','index.html']
-  if(previous)mixed.push(...mixed.map(name=>'previous-'+name))
+  const mixed=['404','game.wasm','host.js','index.html']
+  if(previous)mixed.push(...mixed.slice(1).map(name=>'previous-'+name))
   for(const name of mixed){
     fault=name
     missed=false
@@ -108,7 +111,7 @@ try {
     await second.waitForSelector('#status',{state:'hidden',timeout:5000})
     assert.equal(await second.evaluate(()=>typeof document.querySelector('#fullscreen')?.onclick),'function')
     await context.setOffline(false)
-    console.log('PASS HTTP 200 from another release refused',name)
+    console.log('PASS refused',name==='404'?'missing dependency':'HTTP 200 from another release',name)
   }
   fault=''
   assert.deepEqual(await updateWorker(),['installed',true])
@@ -134,7 +137,7 @@ try {
     const cache=await caches.open(key)
     return (await cache.keys()).map(req=>req.url).sort()
   },prefix+'repaired')
-  assert.deepEqual(files,['','game.wasm','host.js','license.txt','portraits.png','title.png','touch.css','touch.js'].map(x=>url+x))
+  assert.deepEqual(files,['',...Object.values(inventory('dist'))].map(x=>url+x).sort())
   console.log('PASS repair waits for both old tabs, preserves the save and unrelated cache, and boots offline')
 } finally {
   await browser.close()

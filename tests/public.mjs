@@ -3,6 +3,9 @@ import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
+import {inventory} from '../scripts/assets.mjs'
+const paths=inventory('dist')
+const expected=['/',...Object.values(paths).map(path=>'/'+path)].sort()
 const { chromium } = createRequire(import.meta.url)('playwright')
 const urlRoot = process.env.GAME_URL || 'https://sunwake.quest/'
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -13,7 +16,7 @@ try {
   page.on('pageerror', e=>errors.push(e.message))
   page.on('requestfailed', r=>{
     const url=new URL(r.url())
-    if(url.origin===new URL(urlRoot).origin && ['/','/license.txt','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+    if(url.origin===new URL(urlRoot).origin && expected.includes(url.pathname))
       errors.push(url.pathname+' '+r.failure()?.errorText)
   })
   page.on('console', c=>{
@@ -33,18 +36,18 @@ try {
     const registration=await navigator.serviceWorker.getRegistration()
     return registration?.active?.state==='activated'
   })
-  const inventory=await page.evaluate(async version=>{
+  const cached=await page.evaluate(async version=>{
     const prefix='sunwake:'+new URL('./',location.href).href+':'
     const releases=(await caches.keys()).filter(name=>name.startsWith(prefix))
     if(releases.length!==1 || releases[0]!==prefix+version)return []
     const cache=await caches.open(releases[0])
     return (await cache.keys()).map(request=>new URL(request.url).pathname).sort()
   },id)
-  assert.deepEqual(inventory,['/','/game.wasm','/host.js','/license.txt','/portraits.png','/title.png','/touch.css','/touch.js'])
-  const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
+  assert.deepEqual(cached,expected)
+  const remote = await page.evaluate(async path => Array.from(new Uint8Array(await (await fetch('./'+path)).arrayBuffer())),paths['game.wasm'])
   const local=readFileSync('build/game.wasm')
   assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
-  for(const name of ['sw.js','license.txt','host.js','touch.js','touch.css','title.png','portraits.png']){
+  for(const name of ['sw.js',...Object.values(paths).filter(name=>name!==paths['game.wasm'])]){
     const digest=await page.evaluate(async path=>{
       const response=await fetch('./'+path)
       const bytes=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())

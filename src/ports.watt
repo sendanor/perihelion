@@ -33,9 +33,9 @@
     (local.set $p (i32.const 20000))
     (loop $axes
       (local.set $f (f64.load (local.get $p)))
-      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (f64.const -2300)))
+      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (f64.const -2490)))
       (f64.store offset=24 (local.get $p) (f64.sub (f64.load offset=24 (local.get $p)) (f64.mul (f64.const 0.522) (local.get $f))))
-      (f64.store offset=48 (local.get $p) (f64.sub (f64.load offset=48 (local.get $p)) (f64.mul (f64.const 0.145) (local.get $f))))
+      (f64.store offset=48 (local.get $p) (f64.sub (f64.load offset=48 (local.get $p)) (f64.mul (f64.const 0.061) (local.get $f))))
       (br_if $axes (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 8))) (i32.const 20024))))
     (if (local.get $far) (then (f64.store (i32.const 20072) (f64.add (f64.const 5600) (f64.load (i32.const 20072))))))
     (global.set $model_time (i32.div_u (local.get $now) (i32.const 16)))

@@ -162,8 +162,22 @@
       (if (i32.and (local.get $seed) (i32.const 4))
         (then
           (call $box (i32.add (local.get $x) (i32.const 6)) (i32.sub (local.get $top) (i32.const 17)) (i32.const 1) (i32.const 18) (global.get $ink))
-          (call $pixel (i32.add (local.get $x) (i32.const 6)) (i32.sub (local.get $top) (i32.const 17)) (global.get $orange))))
+          (call $pixel (i32.add (local.get $x) (i32.const 6)) (i32.sub (local.get $top) (i32.const 17)) (global.get $orange))
+          (call $lamp_glow (i32.add (local.get $x) (i32.const 6)) (i32.sub (local.get $top) (i32.const 17)) (i32.const 6) (i32.const 0x3650fd))))
       (br_if $tower (i32.lt_u (local.tee $lot (i32.add (local.get $lot) (i32.const 1))) (i32.const 22))))
+    ;; Harbor Light towers over the mill. Only today's clock shows the
+    ;; new installation. A pinned view keeps the original train and lots.
+    (if (i32.and (i32.eqz (global.get $legacyOpen)) (i32.ne (i32.load (global.get $lamp)) (i32.const 0)))
+      (then
+        (call $box (i32.const 244) (i32.const 143) (i32.const 7) (i32.const 100) (global.get $ink))
+        (call $box (i32.const 244) (i32.const 143) (i32.const 2) (i32.const 100) (i32.const 0xff754f3c))
+        (call $box (i32.const 239) (i32.const 146) (i32.const 17) (i32.const 3) (global.get $ink))
+        (call $box (i32.const 247) (i32.const 124) (i32.const 1) (i32.const 21) (global.get $ink))
+        (if (call $beacon_on)
+          (then
+            (call $lamp_glow (i32.const 247) (i32.const 124) (i32.const 26) (i32.const 0xffcd39))
+            (call $lamp_glow (i32.const 247) (i32.const 124) (i32.const 6) (global.get $white))
+            (call $lamp_glow (i32.const 247) (i32.const 144) (i32.const 9) (global.get $cyan))))))
     (call $box (i32.const 20) (i32.const 242) (i32.const 295) (i32.const 5) (global.get $ink))
     (call $box (i32.const 20) (i32.const 243) (i32.const 295) (i32.const 1) (select (global.get $cyan) (global.get $edge) (local.get $on)))
     (local.set $x (i32.const 26))
@@ -178,7 +192,8 @@
           (if (i32.lt_u (local.get $x) (i32.const 296))
             (then
               (call $box (local.get $x) (i32.const 236) (i32.const 19) (i32.const 6) (global.get $orange))
-              (call $box (i32.add (local.get $x) (i32.const 1)) (i32.const 237) (i32.const 17) (i32.const 2) (global.get $white))))
+              (call $box (i32.add (local.get $x) (i32.const 1)) (i32.const 237) (i32.const 17) (i32.const 2) (global.get $white))
+              (call $lamp_glow (i32.add (local.get $x) (i32.const 10)) (i32.const 238) (i32.const 10) (global.get $orange))))
           (local.set $train (i32.add (local.get $train) (i32.const 21)))
           (br_if $cars (i32.lt_u (local.tee $lot (i32.add (local.get $lot) (i32.const 1))) (i32.const 25)))))))
 

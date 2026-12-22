@@ -197,9 +197,7 @@
   ;; buffer. Only the optical halo around a visible light crosses silhouettes.
   (func $model_glint (param $x f32) (param $y f32) (param $z f32)
     (param $size f32) (param $color i32)
-    (local $d f32) (local $r i32) (local $s i32) (local $a i32) (local $b i32)
-    (local $u i32) (local $v i32) (local $i i32) (local $j i32)
-    (local $p i32) (local $c i32) (local $q i32) (local $m i32)
+    (local $d f32) (local $r i32) (local $u i32) (local $v i32) (local $p i32)
     (call $model_vertex (i32.const 0) (local.get $x) (local.get $y) (local.get $z))
     (local.set $d (f32.load (i32.const 32000)))
     (if (f32.lt (local.get $d) (f32.const 1)) (then return))
@@ -210,6 +208,13 @@
     (local.set $p (i32.add (i32.mul (local.get $v) (i32.const 2560)) (i32.mul (local.get $u) (i32.const 4))))
     (if (f32.gt (f32.load offset=2097152 (local.get $p)) (f32.mul (local.get $d) (f32.const 1.003))) (then return))
     (local.set $r (i32.trunc_f32_s (f32.min (f32.const 28) (f32.add (f32.const 2) (f32.mul (local.get $size) (f32.mul (f32.const 320) (local.get $d)))))))
+    (call $lamp_glow (local.get $u) (local.get $v) (local.get $r) (local.get $color)))
+
+  ;; Additive point-spread profile shared by depth-tested flight lamps
+  ;; and the foreground lights in the promenade view.
+  (func $lamp_glow (param $u i32) (param $v i32) (param $r i32) (param $color i32)
+    (local $s i32) (local $a i32) (local $b i32) (local $i i32) (local $j i32)
+    (local $p i32) (local $c i32) (local $q i32) (local $m i32)
     (local.set $s (i32.mul (local.get $r) (local.get $r)))
     (local.set $b (i32.sub (i32.const 0) (local.get $r)))
     (loop $rows

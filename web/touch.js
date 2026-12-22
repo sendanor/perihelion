@@ -50,7 +50,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
-    const addressed=s===64 || s===65 || s===49 && [934,935,936,1131].includes(id) ||
+    const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131].includes(id) ||
       s===1 && [15,16,1121,1124].includes(id);
     let pressed;
     const b=button(label,e=>{
@@ -303,7 +303,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const [id,title] of actions){
       const label=id===1120?'Free flight':id===20?'Map':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===63){
@@ -565,7 +565,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       field.append(node('b',''));
       telemetry.append(field);
     }
-    telemetry.append(shortcut(2,'Pause'));
+    telemetry.append(command(1139,'Mayday','sos'),shortcut(2,'Pause'));
     note=node('div','notice');
     destination=command(1121,'','target');
     advice=node('span','');
@@ -593,6 +593,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const idle=game.course_idle();
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
     const permit=game.berth_status();
+    const sos=telemetry.children[4];
+    sos.hidden=!actions.has(1139);
+    sos.classList.toggle('calling',game.aid_stage()!==0);
     const hideRadio=!actions.has(1124);
     if(radio.hidden!==hideRadio)radio.hidden=hideRadio;
     if(!radio.hidden){
@@ -634,7 +637,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
       game.course_hold() && /^(HAVEN|KESTREL) /.test(msg)?msg+' · '+(ready?'Tap Dock':'Dock manually'):msg;
     const approach=ready && !radio.hidden && !extra;
-    const hint=approach && permit===1?'Aligned · Awaiting clearance':
+    const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
     setText(advice,level?alert:destination.hidden?port+'  /  '+msg:hint);
     const event=[585,77,21].find(id=>actions.has(id));
@@ -649,7 +652,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(!active)return;
     const s=screen();
     mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
-      s===64||s===65?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+      s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');

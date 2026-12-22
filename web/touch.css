@@ -784,3 +784,17 @@ dialog.panorama {
   .phone [data-mode=radio] .choices {grid-template-rows:repeat(3,clamp(48px,16dvh,68px))}
   .phone [data-mode=radio] .choices button {font-size:clamp(11px,1.8vw,15px)}
 }
+
+/* Distress traffic keeps an independent button outside steering gestures. */
+.phone .readings .sos {color:#ffd39b;border-color:#bd7844;min-width:44px}
+.phone .readings .sos.calling {background:#773512;color:white}
+.phone [data-page="66"] .choices {grid-template-rows:repeat(2,minmax(46px,auto))}
+.phone [data-action="1140"] {grid-area:1/1}
+.phone [data-action="1141"],.phone [data-action="1143"] {grid-area:1/2}
+.phone [data-action="1142"] {grid-area:2/1}
+.phone [data-action="1144"] {grid-area:2/2}
+@media (max-width:380px) {
+  .phone [data-mode=flight] .readings {padding-inline:3px;letter-spacing:0}
+  .phone [data-mode=flight] .readings button {font-size:11px;padding-inline:4px;min-width:44px}
+  .phone [data-mode=flight] .readings div {letter-spacing:0}
+}

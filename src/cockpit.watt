@@ -233,6 +233,11 @@
 
   ;; Show local course advice only when the patrol channel and urgent notice slot are clear.
   (func $pilot_note
+    (if (call $aid_stage) (then
+      (call $text (i32.const 158) (i32.const 280)
+        (select (i32.const 7335800) (select (i32.const 7335900) (select (i32.const 7335850)
+          (call $aid_status) (i32.eq (call $aid_stage) (i32.const 2))) (i32.eq (call $aid_stage) (i32.const 3)))
+          (call $aid_towing)) (global.get $gold)) return))
     (if (call $course_switchable) (then (call $course_note) return))
     (call $text (i32.const 158) (i32.const 280)
           (select (i32.const 18570) (; FUEL EMPTY. PAUSE TO RESTART. ;) (select
@@ -244,8 +249,13 @@
   (func $flightView
     (call $canopy)
     (call $guidance)
-    (call $panel (i32.const 12) (i32.const 273) (i32.const 117) (i32.const 20))
-    (call $text (i32.const 24) (i32.const 280) (select (i32.const 18538) (; AUTOPILOT ;) (select (i32.const 18548) (; MATCH VELOCITY ;) (i32.const 18563) (; MANUAL ;) (i32.load (global.get $sim_mode))) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))) (global.get $cyan))
+    (if (call $aid_lane)
+      (then (call $button (i32.const 12) (i32.const 273) (i32.const 117)
+        (i32.add (i32.const 7334030) (i32.mul (i32.load (global.get $sim_mode)) (i32.const 30)))
+        (i32.const 1139) (i32.ne (call $aid_stage) (i32.const 0))))
+      (else
+        (call $panel (i32.const 12) (i32.const 273) (i32.const 117) (i32.const 20))
+        (call $text (i32.const 24) (i32.const 280) (select (i32.const 18538) (; AUTOPILOT ;) (select (i32.const 18548) (; MATCH VELOCITY ;) (i32.const 18563) (; MANUAL ;) (i32.load (global.get $sim_mode))) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))) (global.get $cyan))))
     (if (i32.eqz (call $course_idle)) (then (call $approach)))
     (if (call $dispatch_level) (then (call $dispatch_hud))
       (else (if (call $watch_owner)

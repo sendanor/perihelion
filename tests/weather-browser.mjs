@@ -28,10 +28,10 @@ async function play(width,height){
   }
   const tap=async id=>{await show(id);await control(id).tap();await wait()}
   const key=async code=>{await page.keyboard.press(code);await wait()}
-  const start=async name=>{
+  const start=async(name,prefix="weather")=>{
     await page.reload()
     await ready()
-    await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),readFileSync('build/weather-'+name+'.sav','base64'))
+    await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),readFileSync('build/'+prefix+'-'+name+'.sav','base64'))
     await page.reload()
     await ready()
     if(mobile)await tap(1)
@@ -56,6 +56,25 @@ async function play(width,height){
   await ready()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
+  if(process.argv.includes('--bases')){
+    for(const name of ['thunder','snow']){
+      await start(name,'base')
+      if(mobile)await tap(1001)
+      else{
+        const b=await page.locator('#view canvas').boundingBox()
+        await page.mouse.click(b.x+400*b.width/640,b.y+330*b.height/360)
+      }
+      await wait()
+      if(mobile)await show(949)
+      await shot(name+'-base')
+      if(mobile)await tap(949)
+      else await key('Escape')
+    }
+    assert.deepEqual(errors,[])
+    console.log('PASS offline weather inspection',width)
+    await page.close()
+    return
+  }
   await start('berth')
   if(mobile){
     for(const id of [99,101,930,995,1182,1182])await tap(id)

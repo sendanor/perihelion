@@ -148,7 +148,7 @@ function inspect(local){
   }
   assert.deepEqual(save(),before,'inspection must preserve a completed base')
 }
-function start(iris=false, cape=false){
+function start(iris=false, cape=false, wait=false){
   g=fresh()
   g.boot(0)
   for(const k of [1,1,1,1,7]){
@@ -160,7 +160,9 @@ function start(iris=false, cape=false){
   g.key(1)
   tick(180)
   g.key(19)
-  for(const id of [101,111,114,115,930,cape?932:931])act(id)
+  for(const id of [101,111,114,115,930])act(id)
+  if(wait){act(1182);act(1182)}
+  act(cape?932:931)
   tick(4500)
   act(938)
   act(950)
@@ -399,4 +401,22 @@ assert.equal(watch(52),0)
 act(982)
 assert.equal(g.ore(),2)
 reload()
+// Repeat construction in active weather. Both trips retain real supplies,
+// a working link and a local inspection after the same cold restore.
+for(const cape of [false,true]){
+  start(false,cape,true)
+  assert.equal(g.wx_kind(),cape?4:2)
+  fixture(cape?'thunder':'snow')
+  act(1001)
+  frame()
+  const front=Buffer.from(new Uint8Array(g.memory.buffer,65536+2560*50,2560*210))
+  const phase=g.wx_time()
+  tick(300)
+  assert.equal(g.wx_time(),phase+300)
+  frame()
+  assert.ok(!front.equals(Buffer.from(g.memory.buffer,65536+2560*50,2560*210)))
+  act(949)
+  assert.equal(stage(),9)
+  assert.equal(g.ore(),2)
+}
 console.log('PASS two founders, both observatories, reserved ore, rejected and confirmed forecasts, workshop resupply, fitted reading and payout')

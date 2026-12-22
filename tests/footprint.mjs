@@ -22,6 +22,17 @@ function act({g,memory},tile,kind,status) {
   assert.deepEqual(memory,expected)
 }
 
+const survey = site()
+survey.memory[64+27]=1
+const untouched=survey.memory.slice()
+assert.equal(survey.g.foot_suggest(27),19) // first of four equal distances
+assert.deepEqual(survey.memory,untouched)
+survey.vertex(3,3,5) // plots 19 and 26 now have too much relief
+assert.equal(survey.g.foot_suggest(27),28)
+survey.memory.fill(1,64,128)
+assert.equal(survey.g.foot_suggest(27),-1)
+assert.equal(survey.g.foot_suggest(64),-1)
+
 const map = site(), world = site()
 for (const s of [map,world]) {
   // A planar incline crossing zero at the centre of plot (3,3).

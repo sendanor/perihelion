@@ -694,13 +694,13 @@ body:not(.phone) #credits {
   .phone #shell[data-page="60"] .brief {line-height:1.1;margin-bottom:2px}
 }
 .phone #shell[data-page="60"] .choices button {min-height:44px;padding-block:2px}
-.phone #shell:is([data-page="60"],[data-page="62"]):has(.feedback:not(:empty)) {padding-top:env(safe-area-inset-top)}
-.phone #shell:is([data-page="60"],[data-page="62"]) .feedback:not(:empty) {
+.phone #shell:is([data-page="50"],[data-page="60"],[data-page="62"]):has(.feedback:not(:empty)) {padding-top:env(safe-area-inset-top)}
+.phone #shell:is([data-page="50"],[data-page="60"],[data-page="62"]) .feedback:not(:empty) {
   position:static;flex:none;margin:0 auto 6px;font-size:12px;line-height:1.15;height:48px;gap:6px;padding:2px 6px
 }
-.phone #shell[data-page="60"] .feedback:not(:empty) {height:34px;margin-bottom:4px}
+.phone #shell:is([data-page="50"],[data-page="60"]) .feedback:not(:empty) {height:34px;margin-bottom:4px}
 @media (orientation:landscape) and (max-height:390px) {
-  .phone #shell:is([data-page="60"],[data-page="62"]) .feedback strong {font-size:0;gap:0}
+  .phone #shell:is([data-page="50"],[data-page="60"],[data-page="62"]) .feedback strong {font-size:0;gap:0}
 }
 .phone #shell[data-page="62"] #view {container-type:size;pointer-events:none}
 .phone #shell[data-page="62"] #view canvas {
@@ -1021,4 +1021,14 @@ dialog.panorama {
 .panorama[data-scene="53"] .strip.crop-survey canvas {
   mask-image:linear-gradient(to right,transparent 22.5%,black 24%),
     linear-gradient(transparent 26.5%,black 29%)
+}
+
+/* Keep the quote and eligibility message above a fixed row of site tools. */
+.phone #shell[data-page="50"] #deck {padding-block:4px}
+.phone #shell[data-page="50"] .brief {margin-bottom:4px;line-height:1.16}
+.phone #shell[data-page="50"] .choices {gap:4px}
+@media (orientation:landscape) {
+  .phone #shell[data-page="50"] #view {width:min(54%,134dvh)}
+  .phone #shell[data-page="50"] .choices {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .phone #shell[data-page="50"] .choices button {font-size:11px;letter-spacing:0;padding:2px}
 }

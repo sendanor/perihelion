@@ -198,11 +198,11 @@ reject(reverse,'cannot back into the opposite wall')
 obstacle(/WALL BEHIND.*AHEAD/,false,true)
 reject(forward,'solid ice blocks the shortcut')
 obstacle(/WALL AHEAD.*1 ORE/,false,true)
-const pressedAtShaft=g.cave_epoch.value
+const pressedAtShaft=g.site_epoch.value
 walk(left,right)
 at(27,3)
 draw()
-g.cave_touch(62,1096,pressedAtShaft)
+g.site_touch(62,1096,pressedAtShaft)
 assert.equal(g.ore(),17)
 assert.equal(bores(),0n)
 act(1096)

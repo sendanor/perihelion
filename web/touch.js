@@ -25,7 +25,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
-  let shownCave, shownEpoch, traffic, life, air, loop, drives;
+  let shownSite, shownEpoch, traffic, life, air, loop, drives;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -46,32 +46,32 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     b.onclick=e=>{unlock();fn(e);outputs();drawnAt=-Infinity};
     return b;
   }
-  const cavePage=s=>s===60 || s===62;
+  const sitePage=s=>s===50 || s===60 || s===62;
   function command(id,label,cls='') {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
       s===1 && [15,16,1121,1124].includes(id);
-    const cave=cavePage(s);
+    const site=sitePage(s);
     let pressed, space;
     const b=button(label,e=>{
-      if(cave){
+      if(site){
         // Touch click can be retargeted to a replacement button after a turn.
         // Space activates on release. Assistive clicks have no pointer press.
-        const epoch=e.detail ? pressed?.id===e.pointerId ? pressed.epoch : undefined : space??shownCave;
+        const epoch=e.detail ? pressed?.id===e.pointerId ? pressed.epoch : undefined : space??shownSite;
         pressed=space=undefined;
-        if(epoch!==undefined)game.cave_touch(s,id,epoch);
+        if(epoch!==undefined)game.site_touch(s,id,epoch);
         return;
       }
       if(addressed && (e.detail?pressed:shownEpoch)!==game.berth_epoch.value)return;
       game.touch_action(s,id);
     },cls);
-    if(cave){
-      b.onpointerdown=e=>{pressed={id:e.pointerId,epoch:shownCave}};
+    if(site){
+      b.onpointerdown=e=>{pressed={id:e.pointerId,epoch:shownSite}};
       b.onpointercancel=()=>{pressed=undefined};
       b.onkeydown=e=>{
-        if(e.code==='Space' && !e.repeat)space=shownCave;
+        if(e.code==='Space' && !e.repeat)space=shownSite;
         if(e.code==='Enter' && e.repeat)e.preventDefault();
       };
       b.onblur=()=>{space=undefined};
@@ -442,7 +442,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       }
       const label=id===1067?caption(title).replace(/ m$/i,'\u00a0m'):id===1068?'Build':id===1182?caption(title).replace(/ T$/,''):id===1120?'Free flight':id===20?'Map':id===1190?'Contacts':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:cavePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
+      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===63){
@@ -476,7 +476,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       survey.append(map,legend);
       deck.prepend(survey);
     }
-    if(cavePage(s))note.after(feedback);
+    if(sitePage(s))note.after(feedback);
     if(s===53 && actions.has(1060)){
       // Local facilities open directly below or beside the model, even
       // when a long radio report pushes project actions below the fold.
@@ -974,7 +974,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(changed){
       const prev=shell.dataset.page;
       release();
-      if(deck.contains(feedback) && !cavePage(s))shell.append(feedback);
+      if(deck.contains(feedback) && !sitePage(s))shell.append(feedback);
       deck.replaceChildren();
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
@@ -1012,7 +1012,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         landingTime.classList.toggle('fast',!label.endsWith('1'));
       }
     }
-    shownCave=game.cave_epoch.value;
+    shownSite=game.site_epoch.value;
+    if(s===50)controls.querySelector('[data-action="950"]')?.classList.toggle('primary',!!game.works_ready.value);
     if(s===60)controls.querySelector('[data-action="1068"]')?.classList.toggle('primary',!!game.deep_ready.value);
     if(s===62)controls.querySelector('[data-action="1092"]').classList.toggle('primary',!!game.ice_open.value);
     if(s===69)return;

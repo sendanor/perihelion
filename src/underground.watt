@@ -2,22 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; Transient selection revision. Even a round trip to the same tile
-  ;; invalidates a held action. Each frame publishes its revision to the deck.
-  (global $cave_epoch (export "cave_epoch") (mut i32) (i32.const 0))
   (global $deep_ready (export "deep_ready") (mut i32) (i32.const 0))
-
-  ;; Retire pending presses on both levels, in the gallery and on map picks.
-  (func $cave_changed
-    (global.set $cave_epoch (i32.add (global.get $cave_epoch) (i32.const 1))))
-
-  ;; @param page Page shown when the control was pressed.
-  ;; @param id Command on that exact control.
-  ;; @param epoch Last drawn revision before the press, never the release frame.
-  (func $cave_touch (export "cave_touch") (param $page i32) (param $id i32) (param $epoch i32)
-    (if (i32.eq (local.get $epoch) (global.get $cave_epoch))
-      (then (call $touch_action (local.get $page) (local.get $id)))))
-
   (data (i32.const 7007700) "READY TO BUILD\00")
   ;; The editor is transient. Save stage 9 reopens the local Base Ops desk.
   (global $deep_tile (mut i32) (i32.const 0))
@@ -100,7 +85,7 @@
     (local $tile i32)
     (local.set $tile (call $cavern_pick (local.get $x) (local.get $y) (global.get $deep_plan)))
     (if (i32.ge_u (local.get $tile) (i32.const 64)) (then (return (i32.const 0))))
-    (call $cave_changed)
+    (call $site_changed)
     (global.set $deep_tile (local.get $tile))
     (global.set $warning (i32.const 0))
     (i32.const 1))
@@ -136,7 +121,7 @@
     (if (i32.ne (call $landing) (i32.const 9)) (then return))
     (local.set $p (global.get $foot_base))
     (local.set $n (i32.load8_u offset=388 (local.get $p)))
-    (call $cave_changed)
+    (call $site_changed)
     (local.set $a (i32.add (local.get $p) (global.get $deep_depth)))
     (global.set $warning (i32.const 0))
     (if (i32.eq (local.get $id) (i32.const 1069)) (then (call $go (i32.const 53)) return))

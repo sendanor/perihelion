@@ -115,7 +115,7 @@
   ;; Returning a recorded sample through cell 24 pays six credits once.
   (func $ice_act (param $id i32)
     (local $cell i32) (local $turn i32)
-    (call $cave_changed)
+    (call $site_changed)
     (global.set $warning (i32.const 0))
     (global.set $io (i32.const 1))
     (global.set $item (i32.const 0))

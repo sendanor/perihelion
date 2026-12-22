@@ -51,6 +51,7 @@
 
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
+    (call $site_changed)
     (global.set $lock_press (i32.const 0))
     (memory.fill (global.get $blips) (i32.const 0) (i32.const 96))
     (if (call $globe_open) (then (call $globe_home)))
@@ -224,6 +225,21 @@
         (then (return (local.get $i))))
       (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next)))
     (i32.const -1))
+
+  ;; Transient selection revision. Even a round trip to the same tile
+  ;; invalidates a held action. Each frame publishes its revision to the deck.
+  (global $site_epoch (export "site_epoch") (mut i32) (i32.const 0))
+
+  ;; Retire pending presses after plot, tool, level, draft or gallery changes.
+  (func $site_changed
+    (global.set $site_epoch (i32.add (global.get $site_epoch) (i32.const 1))))
+
+  ;; @param page Page shown when the control was pressed.
+  ;; @param id Command on that exact control.
+  ;; @param epoch Last drawn revision before the press, never the release frame.
+  (func $site_touch (export "site_touch") (param $page i32) (param $id i32) (param $epoch i32)
+    (if (i32.eq (local.get $epoch) (global.get $site_epoch))
+      (then (call $touch_action (local.get $page) (local.get $id)))))
 
   ;; The mobile deck shares the visible action list with canvas and keyboard.
   ;; Recheck each action on activation. A deferred tap must not buy an item

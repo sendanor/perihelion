@@ -121,6 +121,106 @@ const mouse=site(false), touch=site(true)
 assert.deepEqual(mouse.history,touch.history)
 console.log('PASS matching 3D and plan picks, tool limits, outcrop, occupancy, connectivity, undo and draft quote')
 
+// The physical target and the displayed price both belong to the press.
+function pendingDraft(){
+  const g=fresh()
+  new Uint8Array(g.memory.buffer).set(initial,5440000)
+  assert.equal(g.unpack(initial.length),1)
+  g.boot(1)
+  g.touchUI.value=1
+  g.frame(0)
+  g.key(1)
+  const epoch=()=>{g.frame(0);return g.site_epoch.value}
+  const use=id=>g.site_touch(50,id,epoch())
+  const held=(id,change)=>{
+    const start=epoch()
+    change()
+    const before=save(g)
+    g.site_touch(50,id,start)
+    assert.deepEqual(save(g),before)
+    assert.equal(g.ore(),12)
+  }
+  use(950)
+  const pick=name=>{const [x,y]=points[name][0];g.pointer(x,y,1);g.pointer(x,y,2)}
+  held(950,()=>pick('E4'))
+  held(950,()=>{pick('D4');pick('E4')})
+  held(950,()=>{use(953);use(952)})
+  held(957,()=>use(950))
+  held(957,()=>{use(956);use(950)})
+  const totals=()=>Array.from(bytesOf(save(g)).slice(293,295))
+  assert.deepEqual(totals(),[2,0])
+  const confirm=epoch()
+  g.site_touch(50,957,confirm)
+  g.site_touch(50,957,confirm)
+  assert.deepEqual(totals(),[2,2])
+  assert.equal(g.ore(),9)
+}
+pendingDraft()
+console.log('PASS held plot, tool and draft revisions rejected, fresh quote charged once')
+
+async function holds(page,button){
+  const input=await page.context().newCDPSession(page)
+  const control=id=>page.locator('#deck [data-action="'+id+'"]')
+  const wait=()=>page.waitForTimeout(300)
+  const order=async()=>{
+    const raw=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    const p=raw.length-4100+2560
+    return [raw[p+293],raw[p+294],raw.readUInt32LE(p-256-6980+24)]
+  }
+  async function press(id,keys,end='touchEnd'){
+    const b=await control(id).boundingBox()
+    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:b.x+b.width/2,y:b.y+b.height/2}]})
+    for(const key of keys)await page.keyboard.press(key)
+    await wait()
+    await input.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]})
+    await wait()
+  }
+  await button(950)
+  await wait()
+  assert.deepEqual(await order(),[1,0,12])
+  const blocked=page.locator('#deck .feedback[data-kind=Blocked]')
+  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+    await page.setViewportSize({width,height})
+    await wait()
+    const boxes=()=>page.locator('#deck button').evaluateAll(nodes=>nodes.map(b=>{
+      const {x,y,width,height}=b.getBoundingClientRect()
+      return [b.dataset.action,x,y,width,height,document.elementFromPoint(x+width/2,y+height/2)===b]
+    }))
+    const before=await boxes()
+    for(const [id,x,y,w,h,top] of before)
+      assert.ok(top && w>=44 && h>=44 && x>=0 && y>=0 && x+w<=width && y+h<=height,[width,id,x,y,w,h,top].join())
+    assert.equal(await control(950).evaluate(b=>b.classList.contains('primary')),false)
+    await button(950)
+    await wait()
+    assert.match(await blocked.innerText(),/PLOT OCCUPIED/)
+    assert.deepEqual(await boxes(),before)
+    assert.deepEqual(await order(),[1,0,12])
+    await page.screenshot({path:'build/site-hold-'+width+'.png'})
+  }
+  await press(950,['d'])
+  // Cursor movement alone need not write local storage.
+  assert.match(await page.locator('.brief').innerText(),/E\s*4/)
+  assert.equal(await control(950).evaluate(b=>b.classList.contains('primary')),true)
+  await press(950,['a','d'])
+  assert.deepEqual(await order(),[1,0,12])
+  await control(950).focus()
+  await press(957,['Enter'])
+  assert.deepEqual(await order(),[2,0,12],'holding the two-ore quote cannot pay for three')
+  await press(957,[],'touchCancel')
+  await control(957).focus()
+  await page.keyboard.down('Space')
+  for(const key of ['a','d'])await page.keyboard.press(key)
+  await wait()
+  await page.keyboard.up('Space')
+  await wait()
+  assert.deepEqual(await order(),[2,0,12])
+  await button(957)
+  await wait()
+  assert.deepEqual(await order(),[2,2,9])
+  await input.detach()
+  console.log('PASS touch and keyboard ownership of Add and Build Draft')
+}
+
 if(process.argv.includes('--browser')){
   const {chromium}=createRequire(import.meta.url)('playwright')
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -156,13 +256,23 @@ if(process.argv.includes('--browser')){
         await page.waitForTimeout(180)
       }
       if(mobile){
-        assert.match((await page.locator('.brief').textContent()).replace(/\s+/g,' '),/RISE 10 \/ 160 CM .*BLOCKED PLOT OCCUPIED DRAFT 10 ORE 10 SEC/)
+        assert.match((await page.locator('.brief').textContent()).replace(/\s+/g,' '),/RISE 10 \/ 160 CM .*BLOCKED DRAFT 10 ORE 10 SEC/)
+        assert.match(await page.locator('#deck .feedback[data-kind=Blocked]').innerText(),/PLOT OCCUPIED/)
         const overflow=await page.locator('#deck').evaluate(el=>[el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])
         assert.deepEqual(overflow,[0,0])
       }
       await page.screenshot({path:'build/sitepreview-'+(mobile?'phone':'mouse')+'.png'})
       const record=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
       assert.deepEqual(bytesOf(new Uint8Array(Buffer.from(record,'base64'))),mobile?touch.layout:mouse.layout)
+      if(mobile){
+        await page.setViewportSize({width:390,height:844})
+        await page.addInitScript(raw=>localStorage.setItem('sunwake.flight',raw),Buffer.from(initial).toString('base64'))
+        await page.reload()
+        await page.waitForSelector('#status',{state:'hidden'})
+        await button(1)
+        await page.waitForSelector('#shell[data-page="50"]')
+        await holds(page,button)
+      }
       assert.deepEqual(errors,[])
       await page.close()
     }

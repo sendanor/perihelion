@@ -228,6 +228,11 @@ body.phone {
     grid-template-columns:1.1fr 1fr;grid-template-rows:50px minmax(0,1fr) 48px 54px;
   }
   .phone #shell[data-mode=flight] #view {width:100%}
+  /* Keep the usual aim point until the bottom of FLOW (256/360) would
+     clip. Reserve three more canvas rows below it on short screens. */
+  .phone #shell[data-mode=flight] canvas {
+    transform:translate(-50%,min(-43.89%,calc(50cqh - 72%)))
+  }
   .phone .readings {padding:0 12px}
   .phone .readings div {font-size:11px}
   .phone .readings b {display:inline;margin-left:6px}

@@ -27,6 +27,19 @@ async function run(phone){
   const size=async(width,height)=>{await page.setViewportSize({width,height});await wait(300)}
   const full=async yes=>page.waitForFunction(flag=>!!document.fullscreenElement===flag,yes)
   const view=()=>page.locator('#view').boundingBox()
+  // The ten FLOW bars at 120 m/s span x=264..375 and y=235..255.
+  // The final rows also contain the label, even at zero speed.
+  async function checkFlow(v){
+    const c=await page.locator('#view canvas').boundingBox()
+    const flow={top:c.y+c.height*235/360,bottom:c.y+c.height*256/360,
+      left:c.x+c.width*264/640,right:c.x+c.width*376/640}
+    assert.ok(flow.top>=v.y && flow.bottom<=v.y+v.height,'FLOW clipped vertically')
+    assert.ok(flow.left>=v.x && flow.right<=v.x+v.width,'FLOW clipped horizontally')
+    for(const id of ['.thrust','.brake']){
+      const b=await page.locator(id).boundingBox()
+      assert.ok(b.y+b.height<=flow.top || b.y>=flow.bottom || b.x+b.width<=flow.left || b.x>=flow.right,'FLOW scale obscured by '+id)
+    }
+  }
   // Browser callbacks include layout and host work. They do not prove
   // unique frames (the static base panel deliberately redraws less often).
   async function timing(width,scene,name,mode){
@@ -167,6 +180,7 @@ async function run(phone){
         await size(width,height)
         await timing(width,scene,name,'controls')
         const before=await view()
+        if(scene===1)await checkFlow(before)
         if(scene===53)await checkBase(false)
         if(scene===62)await checkProbe()
         await tap('.focus-view')
@@ -174,14 +188,7 @@ async function run(phone){
         await snap(name+'-'+width)
         const after=await view()
         if(scene===62)await checkProbe()
-        if(scene===1){
-          const c=await page.locator('#view canvas').boundingBox()
-          const flow={top:c.y+c.height*235/360,right:c.x+c.width*376/640}
-          for(const id of ['.thrust','.brake']){
-            const b=await page.locator(id).boundingBox()
-            assert.ok(b.y+b.height<=flow.top || b.x>=flow.right,'FLOW scale obscured by '+id)
-          }
-        }
+        if(scene===1)await checkFlow(after)
         console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
         if(width===320 || width===390)assert.ok(after.width*after.height>before.width*before.height)
         if(scene===53){

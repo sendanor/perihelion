@@ -183,7 +183,26 @@ function start(iris=false, cape=false){
   inspect(true)
   assert.equal(at((cape?512:0)+364),iris?2:1)
 }
+// Sample only the diorama. Exclude titles, gauges, controls and inset.
+function diorama(cape){
+  const site=plot+(cape?512:0)
+  const layout=new Uint8Array(g.memory.buffer,site,64).slice()
+  const shots=[]
+  for(const hd of [0,1]){
+    g.hd.value=hd
+    frame()
+    const rgb=new Uint32Array(g.memory.buffer,65536,640*360)
+    const cell=t=>rgb[(95-6*(t>>3))*640+25+6*(t&7)]
+    for(let t=0;t<64;t++)assert.equal(cell(t)===0xffb7f972,layout[t]!==0,'completed plot '+t)
+    for(const t of cape?[8,47]:[13,56])assert.equal(cell(t),cape?0xffdbbe9b:0xff5589ce)
+    assert.equal(rgb[76*640+20]===0xfff9e45e,!cape,'the gate belongs to Coast')
+    shots.push(rgb.slice(100*640,250*640).filter((_,i)=>i%640<316))
+  }
+  g.hd.value=0
+  return {layout,shots}
+}
 start()
+const coastView=diorama(false)
 const home=save()
 orbit()
 remote()
@@ -357,6 +376,12 @@ for(const [id,cost,duration] of [[880,2,720],[881,1,480],[882,0,240]]){
   assert.equal(at(380),1)
 }
 start(true,true)
+const capeView=diorama(true)
+assert.deepEqual(capeView.layout,coastView.layout)
+for(const hd of [0,1]){
+  const difference=coastView.shots[hd].reduce((n,c,i)=>n+(c!==capeView.shots[hd][i]),0)
+  assert.ok(difference>1000,'matching structures need distinct geological sections: '+difference)
+}
 act(981)
 act(983)
 act(985)

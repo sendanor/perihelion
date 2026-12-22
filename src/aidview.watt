@@ -1,0 +1,122 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Mirror the same service cradle on each side of the rescue keel.
+  ;; The shared camera eye puts the origin at the centre of each pod.
+  ;; @param kind One for a tow fork, two for a cryostat, three for a manipulator.
+  ;; @param paint Diffuse livery, packed BGR.
+  (func $aid_pod (param $kind i32) (param $paint i32)
+    (local $x f32)
+    (call $slip_origin (f32.const 24) (f32.const 2))
+    (call $shell (f32.const -46) (f32.const 7) (f32.const -39) (f32.const 10) (i32.const 0x45352b))
+    (call $shell (f32.const -39) (f32.const 10) (f32.const -36) (f32.const 10) (local.get $paint))
+    (call $shell (f32.const -36) (f32.const 10) (f32.const -29) (f32.const 9) (i32.const 0xc9c5ba))
+    (call $shell (f32.const -33) (f32.const 10) (f32.const -32) (f32.const 10) (i32.const 0x654935))
+    (call $shell (f32.const -29) (f32.const 9) (f32.const -26) (f32.const 9) (i32.const 0x51382a))
+    (call $shell (f32.const -26) (f32.const 9) (f32.const -19) (f32.const 8) (local.get $paint))
+    (call $model_box (f32.const -35) (f32.const -2) (f32.const -11) (f32.const 11) (f32.const 4) (f32.const 2) (i32.const 0x423629))
+    (call $model_glint (f32.const -30) (f32.const 0) (f32.const -11) (f32.const 4) (i32.const 0xffc155))
+    (if (i32.eq (local.get $kind) (i32.const 2))
+      (then
+        (call $shell (f32.const -19) (f32.const 8) (f32.const -13) (f32.const 14) (i32.const 0xeadfce))
+        (call $shell (f32.const -13) (f32.const 14) (f32.const 19) (f32.const 14) (i32.const 0xeadfce))
+        (call $shell (f32.const 19) (f32.const 14) (f32.const 24) (f32.const 11) (local.get $paint))
+        (call $shell (f32.const 24) (f32.const 11) (f32.const 27) (f32.const 5) (i32.const 0xeadfce))
+        (call $shell (f32.const 27) (f32.const 5) (f32.const 28) (f32.const 0) (i32.const 0x493526))
+        (local.set $x (f32.const -12))
+        (loop $bands
+          (call $shell (local.get $x) (f32.const 14.3) (f32.add (local.get $x) (f32.const 2)) (f32.const 14.3) (i32.const 0x544235))
+          (br_if $bands (f32.lt (local.tee $x (f32.add (local.get $x) (f32.const 10))) (f32.const 19)))))
+      (else
+        (call $shell (f32.const -19) (f32.const 8) (f32.const -2) (f32.const 8) (i32.const 0xd1d6dc))
+        (call $shell (f32.const -2) (f32.const 8) (f32.const 3) (f32.const 6) (i32.const 0x604033))
+        (call $shell (f32.const 3) (f32.const 6) (f32.const 4) (f32.const 0) (i32.const 0x442f25))
+        (if (i32.eq (local.get $kind) (i32.const 1))
+          (then
+            (call $model_box (f32.const -9) (f32.const -5) (f32.const -5) (f32.const 53) (f32.const 10) (f32.const 9) (i32.const 0x4d3d2c))
+            (call $model_box (f32.const -6) (f32.const -4) (f32.const -7) (f32.const 33) (f32.const 8) (f32.const 4) (local.get $paint))
+            (call $model_box (f32.const 33) (f32.const -7) (f32.const -8) (f32.const 12) (f32.const 14) (f32.const 16) (i32.const 0xd6dfe4))
+            (call $model_box (f32.const 33) (f32.const -5) (f32.const -9) (f32.const 12) (f32.const 10) (f32.const 1) (i32.const 0x64553e))
+            (call $model_box (f32.const 37) (f32.const -4) (f32.const -10) (f32.const 3) (f32.const 8) (f32.const 1) (local.get $paint))
+            (call $model_box (f32.const 8) (f32.const -4) (f32.const -8) (f32.const 3) (f32.const 8) (f32.const 1) (i32.const 0x372f27))
+            (call $model_box (f32.const 14) (f32.const -4) (f32.const -8) (f32.const 3) (f32.const 8) (f32.const 1) (i32.const 0x372f27))
+            (call $model_box (f32.const 45) (f32.const -6) (f32.const -7) (f32.const 3) (f32.const 12) (f32.const 14) (local.get $paint))
+            (call $model_glint (f32.const 48) (f32.const 0) (f32.const -4) (f32.const 6) (i32.const 0x36beff)))
+          (else
+            (call $model_box (f32.const -10) (f32.const -3) (f32.const -20) (f32.const 11) (f32.const 6) (f32.const 20) (local.get $paint))
+            (call $model_box (f32.const -12) (f32.const -4) (f32.const -23) (f32.const 15) (f32.const 8) (f32.const 7) (i32.const 0xd0dce2))
+            (call $model_box (f32.const 3) (f32.const -2) (f32.const -22) (f32.const 31) (f32.const 4) (f32.const 4) (i32.const 0x958473))
+            (call $model_box (f32.const 19) (f32.const -3) (f32.const -23) (f32.const 14) (f32.const 6) (f32.const 6) (local.get $paint))
+            (call $model_box (f32.const 30) (f32.const -4) (f32.const -24) (f32.const 7) (f32.const 8) (f32.const 10) (i32.const 0x45392a))
+            (call $model_box (f32.const 37) (f32.const -2) (f32.const -21) (f32.const 10) (f32.const 4) (f32.const 4) (i32.const 0xc5bbad))
+            (call $model_glint (f32.const 47) (f32.const 0) (f32.const -19) (f32.const 9) (i32.const 0xffee75)))))))
+
+  ;; A short rescue cutter carries a panoramic pressure blister, gimballed
+  ;; outriggers and a dorsal beacon. Local +X is forward and +Z is down.
+  (func $aid_mesh (param $kind i32)
+    (local $paint i32) (local $side f32)
+    (local.set $paint (select (i32.const 0x2374ff)
+      (select (i32.const 0xcc9034) (i32.const 0x46d5fc) (i32.eq (local.get $kind) (i32.const 2)))
+      (i32.eq (local.get $kind) (i32.const 1))))
+    (local.set $side (global.get $slip_side))
+    (global.set $slip_side (f32.const -1))
+    (loop $flanks
+      (call $slip_origin (f32.const 0) (f32.const 0))
+      (call $patrol_panel (global.get $slip_side) (f32.const 5) (f32.const 0) (f32.const 24) (f32.const 2)
+        (f32.const 1) (f32.const -31) (i32.const 0x6a5849))
+      (call $aid_pod (local.get $kind) (local.get $paint))
+      (global.set $slip_side (f32.neg (global.get $slip_side)))
+      (br_if $flanks (f32.gt (global.get $slip_side) (f32.const 0))))
+    (global.set $slip_side (local.get $side))
+    (call $slip_origin (f32.const 0) (f32.const 0))
+    (call $shell (f32.const -36) (f32.const 4) (f32.const -29) (f32.const 10) (i32.const 0x654f3d))
+    (call $shell (f32.const -29) (f32.const 10) (f32.const -9) (f32.const 12) (i32.const 0xe6e6e2))
+    (call $shell (f32.const -9) (f32.const 12) (f32.const -5) (f32.const 12) (local.get $paint))
+    (call $shell (f32.const -5) (f32.const 12) (f32.const 3) (f32.const 11) (i32.const 0x46372a))
+    (call $shell (f32.const 3) (f32.const 11) (f32.const 10) (f32.const 14) (local.get $paint))
+    (call $shell (f32.const 10) (f32.const 14) (f32.const 20) (f32.const 14) (i32.const 0xe6ecef))
+    (call $shell (f32.const 20) (f32.const 14) (f32.const 22) (f32.const 13) (i32.const 0x3a251c))
+    (call $shell (f32.const 22) (f32.const 13) (f32.const 23) (f32.const 13) (i32.const 0xfffaca54))
+    (call $shell (f32.const 23) (f32.const 13) (f32.const 30) (f32.const 10) (i32.const 0x693211))
+    (call $shell (f32.const 30) (f32.const 10) (f32.const 31) (f32.const 9) (i32.const 0xffd6823b))
+    (call $shell (f32.const 31) (f32.const 9) (f32.const 33) (f32.const 7) (i32.const 0x423027))
+    (call $shell (f32.const 33) (f32.const 7) (f32.const 34) (f32.const 6) (i32.const 0xc8dbe2))
+    (call $shell (f32.const 34) (f32.const 6) (f32.const 35) (f32.const 0) (i32.const 0x55463a))
+    (call $model_glint (f32.const 28) (f32.const -5) (f32.const -11) (f32.const 6) (i32.const 0xffb73b))
+    (call $model_box (f32.const -27) (f32.const -4) (f32.const -14) (f32.const 27) (f32.const 8) (f32.const 5) (i32.const 0x594135))
+    (call $model_box (f32.const -12) (f32.const -3) (f32.const -16) (f32.const 7) (f32.const 6) (f32.const 2) (local.get $paint))
+    (call $model_glint (f32.const -9) (f32.const 0) (f32.const -16) (f32.const 7) (i32.const 0x197bfe))
+    (call $model_box (f32.const 12) (f32.const -5) (f32.const -15) (f32.const 5) (f32.const 10) (f32.const 2) (i32.const 0x46382c))
+    (call $model_box (f32.const 14) (f32.const -4) (f32.const -16) (f32.const 1) (f32.const 8) (f32.const 1) (local.get $paint)))
+
+  ;; Radio identification lens, x=350..598 and y=95..240. A fourth-root
+  ;; range scale keeps the distant silhouette visible. Like the yard pass,
+  ;; borrow the first depth row to preserve the entire camera and eye.
+  ;; @param kind One for tug, two for tanker, three for repair tender.
+  ;; @param range Nonnegative distance in metres. Zero means alongside.
+  ;; @param tick Ship clock in sixtieths of a second.
+  (func $aid_view (param $kind i32) (param $range i32) (param $tick i32)
+    (local $d f64) (local $p i32) (local $x f32) (local $y f32)
+    (local $sign f32) (local $light i32)
+    (memory.fill (i32.const 2340352) (i32.const 0) (i32.const 373760))
+    (memory.copy (i32.const 2097152) (i32.const 20000) (i32.const 96))
+    (local.set $x (global.get $sample_x)) (local.set $y (global.get $sample_y))
+    (local.set $sign (global.get $model_sign)) (local.set $light (global.get $model_light))
+    (global.set $sample_x (select (f32.const 460) (f32.const 480) (i32.eq (local.get $kind) (i32.const 2))))
+    (global.set $sample_y (select (f32.const 156) (f32.const 167) (i32.eq (local.get $kind) (i32.const 1))))
+    (global.set $model_sign (f32.const 1)) (global.set $model_light (i32.const 256))
+    (call $fine_attitude (i32.add (i32.const 130048) (select
+      (i32.trunc_f32_s (f32.mul (f32.const 8192) (call $model_sine (i32.mul (local.get $tick) (i32.const 10)))))
+      (i32.const 0) (global.get $motion))) (i32.const 27648) (i32.const 4096))
+    (local.set $d (f64.add (f64.const 184) (f64.mul (f64.const 24) (f64.sqrt (f64.sqrt (f64.convert_i32_u (local.get $range)))))))
+    (local.set $p (i32.const 20000))
+    (loop $eye
+      (f64.store offset=72 (local.get $p) (f64.mul (f64.neg (local.get $d)) (f64.load (local.get $p))))
+      (br_if $eye (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 8))) (i32.const 20024))))
+    (global.set $model_x (f32.neg (f32.demote_f64 (f64.load (i32.const 20072)))))
+    (call $aid_mesh (local.get $kind))
+    (global.set $model_sign (local.get $sign)) (global.set $model_light (local.get $light))
+    (global.set $sample_x (local.get $x)) (global.set $sample_y (local.get $y))
+    (memory.copy (i32.const 20000) (i32.const 2097152) (i32.const 96)))
+)

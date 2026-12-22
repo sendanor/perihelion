@@ -45,10 +45,10 @@ function act(...actions){
   }
 }
 function tick(n){while(n-->0)g.update(0)}
-function start(fullSurfaceLab=false){
+function start(fullSurfaceLab=false,atCape=false){
   g=fresh()
   g.boot(0)
-  for(const key of [1,1,1,1,7]){g.frame(0);g.key(key)}
+  for(const key of [1,1,1,1,7]){g.frame(0);if(atCape && g.scene.value===9)act(51);else g.key(key)}
   tick(7500)
   assert.equal(word(44),2)
   g.key(1)
@@ -56,7 +56,7 @@ function start(fullSurfaceLab=false){
   g.key(19)
   act(101,111,114,115)
   if(!fullSurfaceLab)act(115)
-  act(930,931)
+  act(930,atCape?932:931)
   tick(4500)
   act(938,950) // D4 pad
   if(fullSurfaceLab){
@@ -76,7 +76,7 @@ function start(fullSurfaceLab=false){
   act(949,980)
   atBase()
   assert.equal(g.ore(),fullSurfaceLab?2:22)
-  assert.equal(bytes()[coast+295],fullSurfaceLab?5:1)
+  assert.equal(bytes()[(atCape?cape:coast)+295],fullSurfaceLab?5:1)
   reload()
 }
 function forged(reason,change){
@@ -302,3 +302,51 @@ act(986,982)
 assert.equal(word(coast+372),0)
 assert.equal(g.ore(),12)
 console.log('PASS Lark old and new charts, separate grids, shielded depth and staffed lab recorder')
+
+// Clicking the same plot in either projection agrees with keyboard input.
+reload(pad)
+open()
+const click=(x,y)=>{g.pointer(x,y,1);g.pointer(x,y,2);draw()}
+click(640,360)
+g.key(7)
+assert.equal(g.deep_kind(coast,27),1)
+act(1062)
+click(212,164)
+g.key(7)
+assert.equal(g.deep_kind(coast,28),2)
+g.key(8)
+act(1063)
+click(238,155)
+g.key(7)
+assert.equal(g.deep_kind(coast,29),3)
+g.key(5)
+g.key(3)
+act(1065)
+g.key(7)
+assert.equal(g.deep_kind(coast,36),5)
+g.key(4)
+g.key(6)
+act(1067)
+draw()
+g.key(2)
+atBase()
+forged('unregistered underground rooms',(b,p)=>{b.fill(0,p+364,p+388)})
+
+// Repeat the Coast layout on Cape with Iris. Three cells cut solid rock.
+start(false,true)
+assert.equal(word(cape+364),2)
+assert.equal(bytes()[cape+298],27)
+open()
+act(1068,1071,1062,1068,1071,1063,1068,1070,1073,1064,1068,1072,1072,1065,1068)
+assert.equal(g.deep_lab(cape,0),1)
+assert.equal(g.deep_spent(cape,2),13)
+assert.equal(g.deep_spent(cape,1),10)
+assert.equal(g.ore(),9)
+assert.equal(bytes()[coast+388],0)
+act(1074,1075,1076,1069,981,983,985)
+reload()
+assert.equal(word(cape+376),2)
+assert.equal(word(7102048+52),2)
+assert.equal(bytes()[cape+458],5)
+fixture('cape')
+console.log('PASS matching projections and keyboard, Iris at Cape, +3 ore vs Coast and separate observer')

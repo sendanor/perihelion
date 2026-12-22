@@ -430,3 +430,46 @@ the WATT sources named. Suggest an indexed lookup in the compiler.
   an absence. The tide computation resumes from the saved hourly ledger.
   The crew and reef share a finite supply. Long-term population remains open.
 
+
+## Return Journeys · 01296f0e0aa28142
+
+At 617e7b0 native npm test passed. WATTLE compiled byte-identical
+152,874-byte Wasm, passed embedded cases and replayed Veil. No new save
+version. Earlier v4 and v5 files have zeros in the newly allocated records.
+Keep shared sensor results scoped to the reviewing port. Opening its screen
+must never change the observation or release date.
+
+- 005, 023, 032–033, 080, 090. tests/charter.mjs checks a short absence,
+  pins year zero, returns at year 100 with and without a two-credit freight
+  contract and compares both skylines at the same camera and animation time.
+  Taking over a stopped line costs four ore and buys twenty years. The
+  evidence preserves the stop date and leaves the isolation cause open.
+  A second light operator costs one credit early or three after lapse.
+  Local government keeps control. Require real freight before awarding pay.
+- 013, 082–083. tests/campaign.mjs and tests/relay.mjs follow both pilots
+  home. Five of twelve repair combinations fit. Bind one to a prior exposure.
+  A paid request starts tide reports and leaves location rights unchanged.
+  Waiting for the school's repair invalidates the job and leaves freight open.
+- 020, 043–044. tests/drift.mjs compares a quiet passage with a missed
+  and two completed intercepts. The packet uses an ideal two-impulse burn,
+  347 or 136 m/s at the opening ticks. The ship state at tick 3300 agrees.
+  Limit one payment per career. Keep the 60 s Osprey circuit on quiet flights.
+- 027, 063–064, 093. tests/sight.mjs, quarry.mjs and rover.mjs distinguish
+  the two observers, station-specific name, wrong year-two fix and confirmed
+  K17. The ridge archive corroborates only the port with that measurement.
+- 087. foundry.mjs checks one prototype at tick 599 and two units at 600.
+  Ten plates and five coils leave two plates and one coil, including reload.
+
+Chrome 159 measured 1,801 intervals at p95 16.7 ms in tests/timing.mjs,
+peak 6,946,816 Wasm bytes, jump draw p95 10.1 ms. The HD flight saw 1,746
+intervals at p95 16.8 ms. All six static files totaled 1,101,614 gzip bytes.
+These are desktop callbacks. The Pi and novice studies remain open.
+The WATT CLI reached its fuel ceiling extracting tests. Group local
+declarations, resolve numeric local indices and coalesce adjacent UTF-8 data.
+Compare the initialized memory before and after. The recipe relies on a
+new zero-initialized memory with non-overlapping data.
+
+Public Site verified after publishing 293140e. Chrome compared the served
+Wasm byte for byte, launched anonymously, flew offline, restored the year-100
+district and resumed a packet sent at tick 730 in tests/return-browser.mjs.
+

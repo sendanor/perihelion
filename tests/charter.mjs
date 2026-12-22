@@ -169,6 +169,11 @@ console.log('PASS charter, cargo, cold reload, research, mill reports, upgraded 
 
 // Leave the same skyline behind twice. The Y40 service contract buys 60 years.
 // Both timelines may reopen the line from local ore after the first shutdown.
+let unpaidSkyline
+const skyline = () => {
+  g.frame(1000)
+  return Array.from({length:210},(_,y)=>new Uint32Array(g.memory.buffer,65536+4*((y+55)*640+20),295).slice())
+}
 for(const pledge of [false,true]){
   g=fresh()
   assert.equal(load(charter),1)
@@ -176,7 +181,9 @@ for(const pledge of [false,true]){
   enter()
   base()
   select(101);select(111);select(114);select(115);back()
-  select(104);select(218);select(219);select(218)
+  select(104);select(218);select(219)
+  const pin = skyline()
+  select(218)
   assert.equal(word(3732),1)
   assert.equal(word(3736),30)
   if(pledge) wait(214)
@@ -185,6 +192,14 @@ for(const pledge of [false,true]){
   assert.equal(g.tram_cells(),pledge?10:0)
   assert.equal(g.service(),Number(pledge))
   base();select(104)
+  // Match frontages above the rail, where only development can replace sky.
+  const lots = skyline().slice(90,144)
+  if(pledge){
+    assert.notDeepEqual(lots,unpaidSkyline)
+  } else unpaidSkyline=lots
+  select(218)
+  assert.deepEqual(skyline(),pin,'dated skyline survives cold start')
+  select(218)
   if(pledge) wait(212)
   select(218);select(220)
   assert.equal(g.ore(),8)

@@ -166,3 +166,53 @@ assert.equal(word(3200),0)
 assert.deepEqual(save(),before)
 console.log('PASS charter, cargo, cold reload, research, mill reports, upgraded ship and 110 years')
 
+
+// Leave the same skyline behind twice. The Y40 service contract buys 60 years.
+// Both timelines may reopen the line from local ore after the first shutdown.
+for(const pledge of [false,true]){
+  g=fresh()
+  assert.equal(load(charter),1)
+  g.boot(1)
+  enter()
+  base()
+  select(101);select(111);select(114);select(115);back()
+  select(104);select(218);select(219);select(218)
+  assert.equal(word(3732),1)
+  assert.equal(word(3736),30)
+  if(pledge) wait(214)
+  wait(213);wait(213)
+  reload()
+  assert.equal(g.tram_cells(),pledge?10:0)
+  assert.equal(g.service(),Number(pledge))
+  base();select(104)
+  if(pledge) wait(212)
+  select(218);select(220)
+  assert.equal(g.ore(),8)
+  assert.equal(g.tram_cells(),20)
+  if(!pledge) select(221)
+  reload()
+  assert.equal(word(3728),pledge?110:50)
+  assert.equal(word(3736),30)
+  assert.equal(g.service(),1)
+  if(!pledge){
+    assert.equal(g.funds(),1)
+    enter();select(53);fly(0)
+    assert.equal(g.funds(),5,'three freight plus one Harbor Light credit')
+    const first = save()
+    for(const early of [false,true]){
+      assert.equal(load(first),1)
+      base();select(104)
+      if(early){select(218);select(222);select(218)}
+      wait(212);wait(211)
+      assert.equal(g.beacon_on(),Number(early))
+      if(!early){select(218);select(222);select(218)}
+      assert.equal(g.funds(),early?4:2)
+      wait(212)
+      reload()
+      assert.equal(g.beacon_on(),1)
+      assert.equal(g.tram_cells(),0)
+      assert.equal(g.service(),0)
+    }
+  }
+}
+console.log('PASS pinned night line, two centuries, local restart, light lapse, replacement and freight bonus')

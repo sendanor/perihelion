@@ -55,6 +55,7 @@
     (if (i32.and (i32.eq (i32.load (global.get $voy_flight)) (i32.const 1)) (i32.eqz (i32.load (global.get $sim_port))))
       (then
         (i32.store (global.get $voy_flight) (i32.const 0))
+        (if (call $beacon_on) (then (call $earn (i32.const 1))))
         (i32.store (global.get $runs) (i32.add (i32.load (global.get $runs)) (i32.const 1)))
         (i32.store (global.get $paid) (i32.load (i32.const 0))) (global.set $io (i32.const 1)))))
 

@@ -157,7 +157,10 @@
     (if (i32.eq (local.get $s) (i32.const 17)) (then (call $quarry_draw (global.get $clock))))
     (if (i32.eq (local.get $s) (i32.const 18)) (then (call $foundry_draw (global.get $clock))))
     (if (i32.eq (local.get $s) (i32.const 19)) (then (call $convoy_draw (global.get $clock))))
-    (if (i32.eq (local.get $s) (i32.const 20)) (then (call $calendar_draw (global.get $clock))))
+    (if (i32.eq (local.get $s) (i32.const 20)) (then
+      (call $calendar_draw (global.get $clock))
+      (if (i32.eqz (i32.or (global.get $legacyOpen) (global.get $warning)))
+        (then (call $button (i32.const 220) (i32.const 323) (i32.const 230) (i32.const 5580000) (i32.const 218) (i32.const 0))))))
     (if (i32.eq (local.get $s) (i32.const 21)) (then (call $rover_draw (global.get $clock))))
     (if (i32.eq (local.get $s) (i32.const 22)) (then (call $refit_draw (global.get $clock))))
     (if (i32.eq (local.get $s) (i32.const 16))

@@ -220,7 +220,35 @@ for(const [x,y] of [[117,197],[119,197],[118,196],[118,198]]){
   assert.equal(g.tower_target(),g.tower_below())
   assert.equal(g.tower_strikes(),0)
 }
-console.log('PASS automatic guidance declines a border crossing, four neighbouring flights land with clearance')
+// Opposite direction on the return orbit. A pin inside Cape would come
+// down outside. Neither the rejected preview nor a stale launch may
+// spend the ascent reserve. Adjacent pins still have different owners.
+for(const dx of [0,-1,1]){
+  chart(orbit,1)
+  const before=snapshot(g)
+  g.pointer(110,170,1);g.pointer(100,167,0);g.pointer(100,167,2)
+  const report=tap(142+dx,185)
+  assert.deepEqual(snapshot(g),before)
+  if(!dx){
+    assert.match(report,/CAPE.*BORDER/)
+    assert(!actionIds(g).includes(1201))
+    g.touch_action(48,1201)
+    assert.equal(g.scene.value,48)
+    assert.deepEqual(snapshot(g),before)
+    continue
+  }
+  assert.match(report,dx<0?/PLANETARY.*AUTO LAND/:/CAPE.*AUTO LAND/)
+  act(1201)
+  const coast=dx<0?37200:37800
+  assert.equal(g.tower_target(),dx<0?3:2)
+  advance(coast-1)
+  load(snapshot(g),1)
+  for(let n=0;n<6000&&stage(g)===1;n++)g.update(0)
+  assert.equal(stage(g),3)
+  assert.equal(g.tower_below(),dx<0?3:2)
+  assert.equal(g.tower_strikes(),0)
+}
+console.log('PASS both directions across Cape control rejected, all six neighbours land with clearance')
 
 // Releasing a real clearance is still a choice. On the last 55 metres
 // fly by hand, applying only radial lift against gravity. The interception

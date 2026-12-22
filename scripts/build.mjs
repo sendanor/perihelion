@@ -10,9 +10,12 @@ mkdirSync('build', { recursive: true });
 mkdirSync('dist', { recursive: true });
 
 const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n';
-for (const path of readdirSync('src', {recursive:true})) {
-  if (path.endsWith('.watt') && !readFileSync('src/' + path, 'utf8').replaceAll('\r\n', '\n').startsWith(header))
-    throw Error('Missing Sendanor copyright or FSL-1.1-MIT header in src/' + path);
+for (const dir of ['src', 'tests']) {
+  if (!existsSync(dir)) continue; // An instrumented build copies only src.
+  for (const path of readdirSync(dir, {recursive:true})) {
+    if (path.endsWith('.watt') && !readFileSync(dir + '/' + path, 'utf8').replaceAll('\r\n', '\n').startsWith(header))
+      throw Error('Missing Sendanor copyright or FSL-1.1-MIT header in ' + dir + '/' + path);
+  }
 }
 
 // WATT links pure functions with import-source. Only the entry can own memory.

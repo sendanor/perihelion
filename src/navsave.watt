@@ -31,6 +31,7 @@
   ;; Charter begins 644 bytes before chart. Shipyard starts 372 bytes
   ;; before navigation. Fuel use must match this ship, including damage.
   (func $nav_receipt (param $p i32) (param $chart i32) (result i32)
+    ;; TODO: Share a pure fuel quote with $nav_price and $nav_need. Read only the candidate ship here and keep an independent round-trip test.
     (local $a f64) (local $rig_at i32) (local $keel i32) (local $track i32) (local $fast i32)
     (local $back i32) (local $s i32) (local $before i32) (local $first i32) (local $second i32)
     (local $reserve i32) (local $paid i32) (local $tank i32)

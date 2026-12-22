@@ -561,3 +561,39 @@ body:not(.phone) #credits {
   .phone #shell.scenic[data-page="53"] #deck {width:40%}
   .phone #shell.scenic .viewtools .lens {display:none}
 }
+
+/* A paused panorama keeps the entire horizontal field available to swipe.
+   The browser owns scrolling and isolates the modal from game input. */
+dialog.panorama {
+  border:0;padding:0;margin:0;background:#030619;
+  width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+}
+.panorama .strip {height:100%;display:grid;align-items:center;overflow:auto;overscroll-behavior:contain}
+.panorama canvas.still {margin:auto;max-height:100dvh;height:100dvh;width:auto;max-width:none;touch-action:pan-x}
+.panorama[data-scene="53"] .resume-view {right:calc(8px + env(safe-area-inset-right));left:auto}
+.panorama .resume-view {
+  position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));
+  min-height:44px;background:#081727d9;color:#99ffff;border:1px solid #65ceda;border-radius:10px;padding:8px 14px;
+}
+@media (orientation:landscape) {
+  .phone #shell[data-mode=dialog] #credits {margin-top:5px}
+  .phone #shell[data-mode=dialog] .brief {margin-bottom:10px}
+  .phone #shell[data-mode=dialog] .choices {row-gap:5px}
+}
+.phone #shell.scenic[data-mode=flight] .task {max-width:calc(100% - 138px)}
+.phone #shell.scenic[data-mode=flight] .helm .thrust {display:block;min-width:60px;font-size:12px}
+.phone #shell.scenic[data-mode=flight] .helm .engines {min-width:134px}
+
+/* On long phones inspect the 316-pixel model through a scrollable window.
+   Crop the source to the model column before permitting horizontal swipes. */
+@media (orientation:portrait) and (min-height:720px) {
+  .phone #shell.scenic[data-page="53"] #view {
+    height:min(100vw,48dvh);overflow-x:auto;overflow-y:hidden;pointer-events:auto;
+    overscroll-behavior:contain;scrollbar-width:none
+  }
+  .phone #shell.scenic[data-page="53"] #view canvas {
+    width:auto;height:173.077%;aspect-ratio:316/360;object-fit:cover;object-position:left;
+    touch-action:pan-x
+  }
+  .phone #shell.scenic[data-page="53"] .facilities {display:grid}
+}

@@ -267,6 +267,7 @@ const steerable = () => game.scene.value === 1 || game.scene.value === 49 || gam
 
 function bind() {
   window.onkeydown = event => {
+    if (deck?.paused()) return;
     if (event.code === 'Escape' && document.fullscreenElement) {
       // Let the browser use Escape without also firing a game command.
       if (!event.repeat) document.exitFullscreen().catch(syncDisplay);
@@ -317,7 +318,12 @@ function bind() {
 }
 
 function draw(now) {
-  if (!document.hidden) {
+  if (deck?.paused()) {
+    // Drop wall time while inspecting a still, including during rotation.
+    previous = undefined;
+    elapsed = tapped = 0;
+    held.clear();
+  } else if (!document.hidden) {
     // Drop stale host time on resume and bound catch-up after a stall.
     elapsed += Math.min(now - (previous ?? now), 100);
     previous = now;

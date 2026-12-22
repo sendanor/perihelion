@@ -55,6 +55,12 @@ async function run(phone){
     await full(true)
     if(phone){
       await size(568,320)
+      await snap('settings-rotated')
+      const beyond=await page.locator('#credits :is(button,a)').evaluateAll(items=>items.filter(b=>{
+        const r=b.getBoundingClientRect()
+        return r.width && (r.left<0 || r.top<0 || r.bottom>innerHeight || r.right>innerWidth)
+      }).map(b=>b.textContent))
+      assert.deepEqual(beyond,[])
       await tap('#fullscreen')
     }else await page.keyboard.press('Escape')
     await full(false)
@@ -103,7 +109,13 @@ async function run(phone){
         const after=await view()
         if(scene===62)await checkProbe()
         console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
-        if(width===320)assert.ok(after.width*after.height>before.width*before.height)
+        if(width===320 || width===390)assert.ok(after.width*after.height>before.width*before.height)
+        if(width===390 && scene===53){
+          const crop=await page.locator('#view canvas').boundingBox()
+          assert.ok(Math.abs(crop.x+crop.width/2-after.width/2)<1)
+          assert.ok(Math.abs(crop.width/crop.height-316/360)<.001)
+          assert.ok((after.y+after.height-crop.y)*360/crop.height<254)
+        }
         assert.equal(await page.locator('.focus-view').textContent(),'Controls')
         for(const sel of scene===1?['.brake','.readings button','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){
           assert.ok(await page.locator(sel).isVisible(),sel)
@@ -115,6 +127,27 @@ async function run(phone){
             document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b
         }).map(b=>b.innerText))
         assert.deepEqual(blocked,[])
+        if(width===320){
+          const save=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+          await tap('.inspect-view')
+          const frozen=await save()
+          await snap('paused-'+name)
+          const strip=page.locator('.panorama .strip')
+          assert.ok(await strip.evaluate(el=>el.scrollLeft>0))
+          const finger=await contact('.panorama .strip',1)
+          await touch('touchStart',finger)
+          await touch('touchMove',{...finger,x:finger.x-85})
+          await touch('touchEnd')
+          await wait(300)
+          assert.ok(await strip.evaluate(el=>el.scrollLeft>(el.scrollWidth-el.clientWidth)/2))
+          await size(height,width)
+          await snap('paused-wide-'+name)
+          await page.keyboard.press('w')
+          assert.equal(await save(),frozen)
+          await tap('.resume-view')
+          assert.equal(await page.locator('dialog[open]').count(),0)
+          await size(width,height)
+        }
         await tap('.focus-view')
         assert.equal(await page.locator('.scenic').count(),0)
       }

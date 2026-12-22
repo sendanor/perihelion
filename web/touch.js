@@ -310,13 +310,54 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   // control or move a live pointer target under a second finger.
   const tools=node('div','viewtools');
   shell.append(tools);
+  // Inspect the last presented frame. Use a modal scroll area so a pan
+  // cannot steer, spend ore or touch any of the live buttons underneath.
+  let panorama;
+  function inspect(s){
+    if(stick || contacts.size || panorama?.open || s!==screen())return;
+    release();
+    const modal=node('dialog','panorama');
+    modal.dataset.scene=String(s);
+    modal.setAttribute('aria-label','Paused. Swipe to explore the scene.');
+    const strip=node('div','strip');
+    const still=node('canvas','still');
+    const [x,y,w,h]=s===53?[0,44,316,208]:s===62?[119,35,402,260]:
+      s===1?[0,42,640,232]:[0,46,640,254];
+    const scale=canvas.width/640;
+    still.width=w*scale;
+    still.height=h*scale;
+    still.getContext('2d').drawImage(canvas,x*scale,y*scale,still.width,still.height,0,0,still.width,still.height);
+    strip.append(still);
+    const resume=button('Resume',()=>modal.close(),'resume-view');
+    modal.append(strip,resume);
+    modal.onclose=()=>modal.remove();
+    document.body.append(modal);
+    panorama=modal;
+    modal.showModal();
+    centreView();
+  }
+  function centreView(){
+    if(!panorama?.open)return;
+    const strip=panorama.firstChild;
+    strip.scrollLeft=(strip.scrollWidth-strip.clientWidth)/2;
+  }
+  window.addEventListener('resize',centreView);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && panorama?.open)panorama.close();
+  });
   function viewTools(s,reset){
     tools.replaceChildren();
     if(reset)shell.classList.remove('scenic','wide');
     if(!['flight','landing'].includes(mode) && ![53,62].includes(s))return;
     const sync=()=>{
       const scenic=shell.classList.contains('scenic');
+      if(s===53){
+        const view=canvas.parentElement;
+        view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;
+      }
       focus.textContent=scenic?'Controls':'View';
+      look.hidden=!scenic;
+      wide.hidden=scenic;
       focus.setAttribute('aria-pressed',String(scenic));
       wide.textContent=shell.classList.contains('wide')?'Close up':'Wide';
     };
@@ -333,7 +374,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       shell.classList.toggle('wide');
       sync();
     },'lens');
-    tools.append(focus);
+    const look=button('Look',()=>inspect(s),'inspect-view');
+    tools.append(focus,look);
     if(mode==='flight' || mode==='landing')tools.append(wide);
     sync();
   }
@@ -469,7 +511,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(gauges,'Fuel '+Math.floor(word(100)/100)+'%   Heat '+Math.floor(word(104)/100)+'%   Power '+Math.floor(word(108)/100)+'%');
     setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°');
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
-    const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':'Drag to steer · Hold thrust or brake';
+    const compact=shell.classList.contains('scenic');
+    const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
     note.classList.toggle('alert',level>0);
@@ -517,7 +560,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
-      viewTools(s,prev!==String(s));
+      viewTools(s,prev!==String(s) || mode==='berth');
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
     }
@@ -541,6 +584,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     return true;
   }
   return {render,release,steer,due,
+    paused:()=>!!panorama?.open,
     hidden:()=>active && ['home','pilots','dialog'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
     axes(){const value=mask|pulse|lateral;pulse=0;return value}};

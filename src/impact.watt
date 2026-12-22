@@ -1,0 +1,300 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; All positions are relative to the obstacle. Each displacement is the
+  ;; change in that relative position over a tick or a prediction interval.
+  ;; A contact means entering solid material. Tangency, departure or a
+  ;; pre-existing overlap alone cannot deliver a second hit.
+  (distinct $Axial f64)
+  (distinct $Radial f64)
+
+  ;; @returns {f64} Root with negative derivative of a t² + 2 b t + c.
+  ;; Two is the internal miss sentinel, beyond the end of the segment.
+  ;; Rationalising the approaching root also handles a linear crossing.
+  (func $impact_entry (param $a f64) (param $b f64) (param $c f64) (result f64)
+    (local $d f64) (local $t f64)
+    (local.set $d (f64.sub (f64.mul (local.get $b) (local.get $b)) (f64.mul (local.get $a) (local.get $c))))
+    (if (f64.le (local.get $d) (f64.const 0)) (then (return (f64.const 2))))
+    (local.set $d (f64.sqrt (local.get $d)))
+    (if (f64.lt (local.get $b) (f64.const 0))
+      (then (local.set $t (f64.div (local.get $c) (f64.sub (local.get $d) (local.get $b)))))
+      (else (local.set $t (f64.div (f64.neg (f64.add (local.get $d) (local.get $b))) (local.get $a)))))
+    (select (f64.max (local.get $t) (f64.const 0)) (f64.const 2)
+      (i32.and (f64.ge (local.get $t) (f64.const 0)) (f64.le (local.get $t) (f64.const 1)))))
+
+  ;; @param x Relative axial separation in metres.
+  ;; @param y Relative lateral separation in metres.
+  ;; @param z Relative vertical separation in metres.
+  ;; @param dx Ship minus obstacle displacement along X in metres.
+  ;; @param dy Relative displacement along Y in metres.
+  ;; @param dz Relative displacement along Z in metres.
+  ;; @param radius Sum of both collision radii in metres.
+  ;; @returns {f64} First entry fraction in [0,1] or -1 for no entry.
+  (func $impact_sphere (export "impact_sphere") (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (param $radius f64) (result f64)
+    (test $both_moving (args -14 0 0 20 0 0 4) (expect 0.5))
+    (test $tangent (args 3 4 22 0 0 -100 5) (expect -1))
+    (test $outside (args 3 4.000001 22 0 0 -100 5) (expect -1))
+    (test $at_end (args 0 0 -12 0 0 8 4) (expect 1))
+    (test $touch_inward (args 0 -4 0 0 5 0 4) (expect 0))
+    (test $touch_outward (args 0 -4 0 0 -5 0 4) (expect -1))
+    (test $past_hit (args 0 0 1 0 0 8 4) (expect -1))
+    (test $parallel (args 0 0 5 0 0 0 4) (expect -1))
+    (test $invalid_radius (args 0 0 5 0 0 -10 -4) (expect -1))
+    (local $t f64)
+    (if (f64.le (local.get $radius) (f64.const 0)) (then (return (f64.const -1))))
+    (local.set $t (call $impact_entry
+      (f64.add (f64.mul (local.get $dx) (local.get $dx))
+        (f64.add (f64.mul (local.get $dy) (local.get $dy)) (f64.mul (local.get $dz) (local.get $dz))))
+      (f64.add (f64.mul (local.get $x) (local.get $dx))
+        (f64.add (f64.mul (local.get $y) (local.get $dy)) (f64.mul (local.get $z) (local.get $dz))))
+      (f64.sub (f64.add (f64.mul (local.get $x) (local.get $x))
+        (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))
+        (f64.mul (local.get $radius) (local.get $radius)))))
+    (select (local.get $t) (f64.const -1) (f64.le (local.get $t) (f64.const 1))))
+
+  ;; An annular end face. The caller passes only the approaching direction.
+  ;; a, b and c describe squared cylindrical radius a t² + 2 b t + c.
+  ;; @param lo Smallest exposed radius. A negative value includes the axis.
+  ;; @param hi Outer edge. An exact radial skim does not enter the material.
+  ;; @param closed Include the concave corner at the shoulder (1) or backstop (2).
+  (func $impact_cap (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $dx f64) (param $plane $Axial)
+      (param $lo $Radial) (param $hi $Radial) (param $closed i32) (result f64)
+    (local $t f64) (local $r f64)
+    (local.set $t (f64.div (f64.sub (unwrap $Axial (local.get $plane)) (local.get $x)) (local.get $dx)))
+    (if (i32.or (f64.lt (local.get $t) (f64.const 0)) (f64.gt (local.get $t) (f64.const 1)))
+      (then (return (f64.const 2))))
+    (local.set $r (f64.sqrt (f64.max (f64.const 0)
+      (f64.add (local.get $c) (f64.mul (local.get $t) (f64.add (f64.mul (local.get $a) (local.get $t))
+        (f64.add (local.get $b) (local.get $b))))))))
+    (select (f64.max (local.get $t) (f64.const 0)) (f64.const 2)
+      (i32.and
+        (i32.or (f64.gt (local.get $r) (unwrap $Radial (local.get $lo)))
+          (i32.and (i32.eq (local.get $closed) (i32.const 1)) (f64.eq (local.get $r) (unwrap $Radial (local.get $lo)))))
+        (i32.or (f64.lt (local.get $r) (unwrap $Radial (local.get $hi)))
+          (i32.and (i32.eq (local.get $closed) (i32.const 2)) (f64.eq (local.get $r) (unwrap $Radial (local.get $hi))))))))
+
+  ;; Revolve one edge of the axial profile. When the edge goes towards
+  ;; decreasing X, crossing from smaller to larger radius enters the wall.
+  ;; @param x Starting axial position of the ship centre in metres.
+  ;; @param dx Axial travel in metres.
+  ;; @returns {f64} First entering root within this finite edge, or two.
+  (func $impact_rim (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $dx f64)
+      (param $x0 $Axial) (param $r0 $Radial) (param $x1 $Axial) (param $r1 $Radial) (result f64)
+    (local $u f64) (local $v f64) (local $s f64) (local $t f64)
+    (local $offset f64) (local $width f64) (local $along f64)
+    (local.set $offset (f64.sub (local.get $x) (unwrap $Axial (local.get $x0))))
+    (local.set $width (f64.sub (unwrap $Axial (local.get $x1)) (unwrap $Axial (local.get $x0))))
+    (local.set $s (f64.copysign (f64.const 1) (local.get $width)))
+    (local.set $v (f64.div (f64.sub (unwrap $Radial (local.get $r1)) (unwrap $Radial (local.get $r0))) (local.get $width)))
+    (local.set $u (f64.add (unwrap $Radial (local.get $r0)) (f64.mul (local.get $v) (local.get $offset))))
+    (local.set $v (f64.mul (local.get $v) (local.get $dx)))
+    (local.set $t (call $impact_entry
+      (f64.mul (local.get $s) (f64.sub (local.get $a) (f64.mul (local.get $v) (local.get $v))))
+      (f64.mul (local.get $s) (f64.sub (local.get $b) (f64.mul (local.get $u) (local.get $v))))
+      (f64.mul (local.get $s) (f64.sub (local.get $c) (f64.mul (local.get $u) (local.get $u))))))
+    (local.set $offset (f64.mul (local.get $s) (f64.add (local.get $offset) (f64.mul (local.get $dx) (local.get $t)))))
+    ;; At a join use the edge the trajectory enters. In particular, a
+    ;; ray grazing the outer wheel must leave the bevel without a hit.
+    ;; Allow 1 nm of axial roundoff when comparing the two endpoints.
+    (local.set $along (f64.mul (local.get $s) (local.get $dx)))
+    (local.set $width (f64.abs (local.get $width)))
+    (if (f64.le (local.get $offset) (f64.const 1e-9)) (then
+      (return (select (local.get $t) (f64.const 2)
+        (i32.and (f64.ge (local.get $offset) (f64.const -1e-9)) (f64.ge (local.get $along) (f64.const 0)))))))
+    (if (f64.ge (local.get $offset) (f64.sub (local.get $width) (f64.const 1e-9))) (then
+      (return (select (local.get $t) (f64.const 2)
+        (i32.and (f64.le (local.get $offset) (f64.add (local.get $width) (f64.const 1e-9)))
+          (f64.le (local.get $along) (f64.const 0)))))))
+    (local.get $t))
+
+  ;; Axial offsets expand front and rear faces by the ship half-length.
+  (func $fore (param $x f64) (param $r f64) (result $Axial)
+    (wrap $Axial (f64.sub (local.get $x) (local.get $r))))
+
+  ;; @returns {$Axial} Rear surface shifted away from the pilot, in metres.
+  (func $aft (param $x f64) (param $r f64) (result $Axial)
+    (wrap $Axial (f64.add (local.get $x) (local.get $r))))
+
+  ;; @returns {$Radial} Free bore radius in metres.
+  (func $inner (param $radius f64) (param $r f64) (result $Radial)
+    (wrap $Radial (f64.sub (local.get $radius) (local.get $r))))
+
+  ;; @returns {$Radial} Clearance needed to pass outside the shell, in metres.
+  (func $outer (param $radius f64) (param $r f64) (result $Radial)
+    (wrap $Radial (f64.add (local.get $radius) (local.get $r))))
+
+  ;; Reject disjoint axial intervals and parallel skims of an end face.
+  ;; Include a face reached precisely at the end of the current tick.
+  (func $impact_span (param $x f64) (param $dx f64) (param $front $Axial) (param $rear $Axial) (result i32)
+    (local $end f64)
+    (local.set $end (f64.add (local.get $x) (local.get $dx)))
+    (i32.and
+      (i32.or (f64.gt (local.get $x) (unwrap $Axial (local.get $front)))
+        (i32.and (f64.gt (local.get $dx) (f64.const 0)) (f64.ge (local.get $end) (unwrap $Axial (local.get $front)))))
+      (i32.or (f64.lt (local.get $x) (unwrap $Axial (local.get $rear)))
+        (i32.and (f64.lt (local.get $dx) (f64.const 0)) (f64.le (local.get $end) (unwrap $Axial (local.get $rear)))))))
+
+  ;; Capture ring, shoulder, backstop and pressure vessel.
+  ;; @returns {f64} First surface crossing or two if outside this component.
+  (func $impact_hub (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $dx f64) (param $r f64) (result f64)
+    (local $t f64)
+    (if (i32.eqz (call $impact_span (local.get $x) (local.get $dx)
+      (call $fore (f64.const 0) (local.get $r)) (call $aft (f64.const 238) (local.get $r))))
+      (then (return (f64.const 2))))
+    (local.set $t (f64.const 2))
+    (if (f64.gt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $fore (f64.const 0) (local.get $r))
+        (call $inner (f64.const 36) (local.get $r)) (call $outer (f64.const 48) (local.get $r)) (i32.const 0))))
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $fore (f64.const 17) (local.get $r))
+        (call $outer (f64.const 60) (local.get $r)) (call $outer (f64.const 90) (local.get $r)) (i32.const 1))))
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $fore (f64.const 148) (local.get $r))
+        (wrap $Radial (f64.const -1)) (call $inner (f64.const 30) (local.get $r)) (i32.const 2))))))
+    (if (f64.lt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $aft (f64.const 238) (local.get $r))
+        (wrap $Radial (f64.const -1)) (call $outer (f64.const 0) (local.get $r)) (i32.const 0))))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 148) (local.get $r)) (call $inner (f64.const 30) (local.get $r))
+      (call $fore (f64.const 0) (local.get $r)) (call $inner (f64.const 36) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 0) (local.get $r)) (call $outer (f64.const 48) (local.get $r))
+      (call $fore (f64.const 17) (local.get $r)) (call $outer (f64.const 60) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 17) (local.get $r)) (call $outer (f64.const 90) (local.get $r))
+      (call $fore (f64.const 18) (local.get $r)) (call $outer (f64.const 90) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 18) (local.get $r)) (call $outer (f64.const 90) (local.get $r))
+      (call $fore (f64.const 51) (local.get $r)) (call $outer (f64.const 124) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 51) (local.get $r)) (call $outer (f64.const 124) (local.get $r))
+      (call $aft (f64.const 215) (local.get $r)) (call $outer (f64.const 124) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $aft (f64.const 215) (local.get $r)) (call $outer (f64.const 124) (local.get $r))
+      (call $aft (f64.const 238) (local.get $r)) (call $outer (f64.const 0) (local.get $r)))))
+    (local.get $t))
+
+  ;; Front bevels and both skins of the habitat wheel.
+  ;; @returns {f64} First surface crossing or two if outside this component.
+  (func $impact_wheel (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $dx f64) (param $r f64) (result f64)
+    (local $t f64)
+    (if (i32.eqz (call $impact_span (local.get $x) (local.get $dx)
+      (call $fore (f64.const 96) (local.get $r)) (call $aft (f64.const 162) (local.get $r))))
+      (then (return (f64.const 2))))
+    (local.set $t (f64.const 2))
+    (if (f64.gt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $fore (f64.const 96) (local.get $r))
+        (call $inner (f64.const 289) (local.get $r)) (call $outer (f64.const 318) (local.get $r)) (i32.const 0))))))
+    (if (f64.lt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $aft (f64.const 162) (local.get $r))
+        (call $inner (f64.const 278) (local.get $r)) (call $outer (f64.const 330) (local.get $r)) (i32.const 0))))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 96) (local.get $r)) (call $outer (f64.const 318) (local.get $r))
+      (call $fore (f64.const 110) (local.get $r)) (call $outer (f64.const 330) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 110) (local.get $r)) (call $outer (f64.const 330) (local.get $r))
+      (call $aft (f64.const 162) (local.get $r)) (call $outer (f64.const 330) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $aft (f64.const 162) (local.get $r)) (call $inner (f64.const 278) (local.get $r))
+      (call $fore (f64.const 110) (local.get $r)) (call $inner (f64.const 278) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 110) (local.get $r)) (call $inner (f64.const 278) (local.get $r))
+      (call $fore (f64.const 96) (local.get $r)) (call $inner (f64.const 289) (local.get $r)))))
+    (local.get $t))
+
+  ;; The Mill also carries a narrow second hoop.
+  ;; @returns {f64} First surface crossing or two if outside this component.
+  (func $impact_hoop (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $dx f64) (param $r f64) (result f64)
+    (local $t f64)
+    (if (i32.eqz (call $impact_span (local.get $x) (local.get $dx)
+      (call $fore (f64.const 202) (local.get $r)) (call $aft (f64.const 221) (local.get $r))))
+      (then (return (f64.const 2))))
+    (local.set $t (f64.const 2))
+    (if (f64.gt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $fore (f64.const 202) (local.get $r))
+        (call $inner (f64.const 230) (local.get $r)) (call $outer (f64.const 230) (local.get $r)) (i32.const 0))))))
+    (if (f64.lt (local.get $dx) (f64.const 0)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_cap (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+        (call $aft (f64.const 221) (local.get $r))
+        (call $inner (f64.const 230) (local.get $r)) (call $outer (f64.const 239) (local.get $r)) (i32.const 0))))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 202) (local.get $r)) (call $outer (f64.const 230) (local.get $r))
+      (call $fore (f64.const 205) (local.get $r)) (call $outer (f64.const 239) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $fore (f64.const 205) (local.get $r)) (call $outer (f64.const 239) (local.get $r))
+      (call $aft (f64.const 221) (local.get $r)) (call $outer (f64.const 239) (local.get $r)))))
+    (local.set $t (f64.min (local.get $t) (call $impact_rim (local.get $a) (local.get $b) (local.get $c) (local.get $x) (local.get $dx)
+      (call $aft (f64.const 221) (local.get $r)) (call $inner (f64.const 230) (local.get $r))
+      (call $fore (f64.const 202) (local.get $r)) (call $inner (f64.const 230) (local.get $r)))))
+    (local.get $t))
+
+  ;; Collision envelope from model_station in models.watt. Use the smooth
+  ;; revolved pressure hull and wheel profiles, excluding trim, spokes,
+  ;; panels and other non-axisymmetric attachments. Expand each profile by
+  ;; a cylinder with equal axial half-length and radius, aligned with the
+  ;; station axis. This preserves the open bore and the gap under the wheel.
+  ;; @param x Axial centre in metres. Use -worldX at Haven, worldX-5600 at the Mill.
+  ;; @param y Lateral centre in metres.
+  ;; @param z Vertical centre in metres.
+  ;; @param dx Axial travel in station coordinates, positive into the tunnel.
+  ;; @param dy Lateral travel in metres.
+  ;; @param dz Vertical travel in metres.
+  ;; @param r Ship clearance in metres, strictly between 0 and 30.
+  ;; @param style Zero Haven, one Mill, other stations use only the shared hub.
+  ;; @returns {f64} First entry fraction in [0,1] or -1 for no entry.
+  (func $impact_station (export "impact_station") (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (param $r f64) (param $style i32) (result f64)
+    (test $far_station (args -5600 0 0 10 0 0 4 1) (expect -1))
+    (test $face_skim (args -4 0 0 0 100 0 4 1) (expect -1))
+    (test $radial_on_cap (args 166 310 0 0 50 0 4 1) (expect -1))
+    (test $normal_dock (args -100 0 0 100 0 0 4 1) (expect -1))
+    (test $reverse_launch (args 0 0 0 -500 0 0 4 0) (expect -1))
+    (test $end_wall (args -56 0 0 400 0 0 4 0) (expect 0.5))
+    (test $nose_at_wall (args 144 0 0 1 0 0 4 1) (expect 0))
+    (test $pull_out (args 144 0 0 -1 0 0 4 0) (expect -1))
+    (test $airlock_lip (args -14 40 0 20 0 0 4 1) (expect 0.5))
+    (test $shoulder (args -7 0 90 40 0 0 4 1) (expect 0.5))
+    (test $tilted_tunnel (args 70 0 0 0 0 58 4 0) (expect 0.5))
+    (test $through_gap (args -100 170 0 600 0 0 4 1) (expect -1))
+    (test $wheel_entry (args 0 180 240 184 0 0 4 0) (expect 0.5))
+    (test $outer_skim (args 125 334 -100 0 0 200 4 0) (expect -1))
+    (test $wheel_from_back (args 206 300 0 -80 0 0 4 0) (expect 0.5))
+    (test $wheel_from_hole (args 130 200 0 0 148 0 4 0) (expect 0.5))
+    (test $back (args 252 0 0 -20 0 0 4 1) (expect 0.5))
+    (test $mill_rear (args 245 230 0 -40 0 0 4 1) (expect 0.5))
+    (test $mill_second (args 158 230 0 80 0 0 4 1) (expect 0.5))
+    (test $axis_over_wheel (args -100 334 0 500 0 0 4 0) (expect -1))
+    (test $axis_over_barrel (args -100 128 0 500 0 0 4 0) (expect -1))
+    (test $axis_under_wheel (args -100 274 0 500 0 0 4 0) (expect -1))
+    (test $axis_end_corner (args 44 26 0 200 0 0 4 0) (expect 0.5))
+    (test $other_hub (args -100 300 0 600 0 0 4 2) (expect -1))
+    (test $invalid_clearance (args 0 0 0 100 0 0 30 1) (expect -1))
+    (local $a f64) (local $b f64) (local $c f64) (local $t f64)
+    (if (i32.or (f64.le (local.get $r) (f64.const 0)) (f64.ge (local.get $r) (f64.const 30)))
+      (then (return (f64.const -1))))
+    (local.set $a (f64.add (f64.mul (local.get $dy) (local.get $dy)) (f64.mul (local.get $dz) (local.get $dz))))
+    (local.set $b (f64.add (f64.mul (local.get $y) (local.get $dy)) (f64.mul (local.get $z) (local.get $dz))))
+    (local.set $c (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))
+    (local.set $t (call $impact_hub (local.get $a) (local.get $b) (local.get $c)
+      (local.get $x) (local.get $dx) (local.get $r)))
+    (if (i32.le_u (local.get $style) (i32.const 1)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_wheel (local.get $a) (local.get $b) (local.get $c)
+        (local.get $x) (local.get $dx) (local.get $r))))))
+    (if (i32.eq (local.get $style) (i32.const 1)) (then
+      (local.set $t (f64.min (local.get $t) (call $impact_hoop (local.get $a) (local.get $b) (local.get $c)
+        (local.get $x) (local.get $dx) (local.get $r))))))
+    (select (local.get $t) (f64.const -1) (f64.le (local.get $t) (f64.const 1))))
+)

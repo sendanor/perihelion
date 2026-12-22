@@ -446,3 +446,17 @@ body:not(.phone) #credits {
 @media (orientation:landscape) {
   .phone #shell[data-page="60"] #view {width:min(53%,134dvh)}
 }
+
+/* Flare Watch keeps the projected scene. WATT text runs supply the report. */
+.phone #shell[data-page="61"] #view {width:min(100%,48dvh);aspect-ratio:380/266;align-self:center;pointer-events:none}
+.phone #shell[data-page="61"] canvas {position:absolute;width:168.421%;left:0;top:-14.29%;max-height:none}
+.phone #shell[data-page="61"] #deck {padding:8px 12px}
+.phone #shell[data-page="61"] .choices {grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.phone #shell[data-page="61"] .choices button {grid-column:span 2;font-size:12px;padding:6px 2px;min-height:44px}
+.phone #shell[data-page="61"] .choices button:not(.level) {grid-column:span 4}
+.phone #shell[data-page="61"] .choices button:last-child {grid-column:span 2}
+.phone #shell[data-page="61"] .choices button:last-child:nth-child(4) {grid-column:1/-1}
+.phone #shell[data-page="61"] .brief {font-size:13px;line-height:1.45}
+@media (orientation:landscape) {
+  .phone #shell[data-page="61"] #view {width:min(46%,130dvh)}
+}

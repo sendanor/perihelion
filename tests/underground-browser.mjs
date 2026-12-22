@@ -4,7 +4,7 @@ import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function survey(mobile) {
+async function survey(mobile,flare=false) {
   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile})
   const errors=[]
   page.setDefaultTimeout(12000)
@@ -42,9 +42,50 @@ async function survey(mobile) {
     await page.context().setOffline(true)
     await use(4,105,276)
     const [chooser]=await Promise.all([page.waitForEvent('filechooser'),use(9,285,204)])
-    await chooser.setFiles(resolve('build/deep-pad.sav'))
+    await chooser.setFiles(resolve(flare?'build/deep-flare-1.sav':'build/deep-pad.sav'))
     await state(295,1)
     await pause()
+    if(flare){
+      await use(1080,225,265)
+      await use(1082,502,22)
+      await snap('watch')
+      if(mobile){
+        for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+          await page.setViewportSize({width,height})
+          await page.waitForTimeout(500)
+          await snap('watch-'+width)
+          const report=await page.locator('#deck').innerText()
+          assert.match(report,/FLARE RECORDED/i)
+          assert.match(report,/BURIED BASE LIKELY/i)
+          assert.match(report,/LEVEL 16 M/i)
+          assert.equal(await action(1082).getAttribute('aria-pressed'),'true')
+          assert.equal(await action(1081).getAttribute('aria-pressed'),'false')
+          const button=await action(1086).boundingBox()
+          assert.ok(button.y>=0 && button.y+button.height<=height,'repair visible after rotation')
+          assert.ok(await page.locator('#deck button').evaluateAll(nodes=>nodes.every(el=>
+            el.clientHeight>=el.scrollHeight && el.clientWidth>=el.scrollWidth)))
+        }
+      }
+      await use(1086,513,182)
+      await state(465,3)
+      await page.reload()
+      await page.waitForSelector('#status',{state:'hidden'})
+      if(mobile)await use(1)
+      else {await page.keyboard.press('Enter');await pause()}
+      await state(465,3)
+      await use(1080,225,265)
+      await use(1082,502,22)
+      if(mobile){
+        assert.equal(await action(1086).count(),0)
+        assert.match(await page.locator('#deck').innerText(),/5 CR PAID/i)
+      }
+      await snap('paid')
+      await use(1089,548,331)
+      await state(465,3)
+      assert.deepEqual(errors,[])
+      console.log('PASS offline flare recovery, Rook report and reload',mobile?'touch':'desktop')
+      return
+    }
     await snap('entry')
     await use(1060,85,265)
     await snap('shaft')
@@ -105,6 +146,8 @@ async function survey(mobile) {
   finally{await page.close()}
 }
 try {
-  if(!process.argv.includes('--mobile'))await survey(false)
-  if(!process.argv.includes('--desktop'))await survey(true)
+  for(const flare of process.argv.includes('--flare')?[true]:[false,true]){
+    if(!process.argv.includes('--mobile'))await survey(false,flare)
+    if(!process.argv.includes('--desktop'))await survey(true,flare)
+  }
 }finally{await browser.close()}

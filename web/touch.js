@@ -167,6 +167,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
+    if(s===61){
+      const level=runs.find(r=>r.x===221 && r.y===14);
+      for(const b of controls.querySelectorAll('.level')){
+        b.setAttribute('aria-pressed',String(actions.get(Number(b.dataset.action)).trim()===level?.t));
+      }
+      runs=runs.filter(r=>r.x>=380 || r.y<36 || r.y===330)
+        .map(r=>r===level?{...r,t:'LEVEL '+r.t}:r);
+    }
     if(s===53)runs=runs.map(r=>{
       if(r.y===288 && r.x>=336)return {...r,y:305};
       if(r.y<32 && r.x>=403)return {...r,y:32};
@@ -230,9 +238,10 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
+      if(s===61 && id>=1081 && id<=1083)b.classList.add('level');
       if(s===60){
         if(id>=1061 && id<=1065)b.classList.add('tool');
         if(id>=1070 && id<=1073)b.classList.add('step');
@@ -243,6 +252,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       }
       controls.append(b);
     }
+    if(s===61)deck.prepend(controls);
     if(s===48){
       for(const id of [994,995])controls.querySelector('[data-action="'+id+'"]')?.setAttribute('aria-pressed',String(actions.get(933).includes(id===994?'COAST':'CAPE')));
     }
@@ -439,6 +449,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===61?'Flare detector, local shielding and Rook orbital observations.':
         s===60?'Tap the cutaway or plan to select a cell. Choose a tool and check the ore cost before building.':
         s===58?'Drag to turn the registered ship. Switch records to compare.':
         s===22?'Installed fairing and hull. See the report for the service history.':

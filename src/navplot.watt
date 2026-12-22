@@ -1,0 +1,76 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "ephemeris.watt" "state" (func $nav_state (param i32 i64 i32) (result f64)))
+  (import-source "transfer.watt" "window" (func $nav_window (param i32 i32 i32 i64) (result i32)))
+  (import-source "transfer.watt" "span" (func $nav_span (param i32 i32) (result i32)))
+  (import-source "transfer.watt" "cost" (func $nav_cost (param i32 i32 i32) (result i32)))
+  (import-source "transfer.watt" "home_state" (func $nav_home (param i64 i32) (result f64)))
+  (import-source "transfer.watt" "vector" (func $nav_vector (param i32 i32 i32 i64 i32 i32) (result f64)))
+
+  ;; First 24 bytes of the v6 orbital log. The 60 Hz campaign clock owns
+  ;; the epoch. The ship stays assigned to its launch port until return.
+  (global $nav i32 (i32.const 7103956))
+  (func $nav_track (result i32) (i32.load (global.get $nav)))
+  (func $nav_fast (result i32) (i32.load offset=4 (global.get $nav)))
+  (func $nav_inbound (result i32) (i32.load offset=8 (global.get $nav)))
+  (func $nav_stage (result i32) (i32.load offset=12 (global.get $nav)))
+  (func $nav_now (result i32) (i32.load (i32.const 0)))
+  (func $nav_delay (param $fast i32) (result i32)
+    (call $nav_window (call $nav_track) (local.get $fast) (call $nav_inbound) (i64.load (i32.const 0))))
+  (func $nav_span_now (result i32) (call $nav_span (call $nav_track) (call $nav_fast)))
+  (func $nav_start (result i32)
+    (if (call $nav_stage) (then (return (i32.load offset=16 (global.get $nav)))))
+    (i32.add (call $nav_now) (call $nav_delay (call $nav_fast))))
+  (func $nav_end (result i32) (i32.add (call $nav_start) (call $nav_span_now)))
+
+  ;; @param body 0 home, 1 or 2 staffed platforms, 3 hollow asteroid.
+  ;; @returns {f64} Position in metres or velocity in metres per second.
+  (func $nav_body (param $body i32) (param $tick i32) (param $axis i32) (result f64)
+    (if (local.get $body) (then (return (call $nav_state (local.get $body) (i64.extend_i32_u (local.get $tick)) (local.get $axis)))))
+    (call $nav_home (i64.extend_i32_u (local.get $tick)) (local.get $axis)))
+  (func $nav_target (result i32) (select (i32.const 0) (call $nav_track) (call $nav_inbound)))
+  (func $nav_arc (param $p i32) (param $tick i32) (param $axis i32) (result f64)
+    (local $start i32)
+    (local.set $start (i32.load offset=16 (local.get $p)))
+    (call $nav_vector (i32.load (local.get $p)) (i32.load offset=4 (local.get $p)) (i32.load offset=8 (local.get $p))
+      (i64.extend_i32_u (local.get $start)) (i32.sub (local.get $tick) (local.get $start)) (local.get $axis)))
+
+  ;; @param body 0..3 current bodies, 4 player, 5 intercept, 6 injection,
+  ;; 10..42 plot samples inclusive. The planet is at the origin.
+  ;; @param axis X, Z, Vx, Vz in that order.
+  (func $nav_component (export "nav_component") (param $body i32) (param $axis i32) (result f64)
+    (if (i32.le_u (local.get $body) (i32.const 3))
+      (then (return (call $nav_body (local.get $body) (call $nav_now) (local.get $axis)))))
+    (if (i32.eq (local.get $body) (i32.const 4))
+      (then
+        (if (i32.lt_u (call $nav_stage) (i32.const 4))
+          (then (return (call $nav_body (select (call $nav_track) (i32.const 0) (call $nav_inbound)) (call $nav_now) (local.get $axis)))))
+        (if (i32.lt_u (call $nav_stage) (i32.const 7))
+          (then (return (call $nav_arc (global.get $nav) (call $nav_now) (local.get $axis)))))
+        (return (call $nav_body (call $nav_target) (call $nav_now) (local.get $axis)))))
+    (if (i32.eq (local.get $body) (i32.const 5))
+      (then (return (call $nav_body (call $nav_target) (call $nav_end) (local.get $axis)))))
+    (if (i32.eq (local.get $body) (i32.const 6)) (then (local.set $body (i32.const 10))))
+    (call $nav_vector (call $nav_track) (call $nav_fast) (call $nav_inbound) (i64.extend_i32_u (call $nav_start))
+      (i32.shr_u (i32.mul (i32.sub (local.get $body) (i32.const 10)) (call $nav_span_now)) (i32.const 5)) (local.get $axis)))
+
+  ;; Range from the pilot to the moving target, not its future location.
+  (func $nav_range (result f64)
+    (call $sim_norm
+      (f64.sub (call $nav_component (i32.const 4) (i32.const 0)) (call $nav_component (call $nav_target) (i32.const 0)))
+      (f64.sub (call $nav_component (i32.const 4) (i32.const 1)) (call $nav_component (call $nav_target) (i32.const 1)))))
+
+  ;; Use the same ray test for the transfer ellipse and circular positions.
+  (func $nav_lit (param $x f64) (param $z f64) (result i32)
+    (local $dot f64)
+    (local.set $dot (f64.sub (f64.mul (f64.const 0.8532) (local.get $x)) (f64.mul (f64.const 0.246) (local.get $z))))
+    (i32.or (f64.ge (local.get $dot) (f64.const 0))
+      (f64.le (call $sq (local.get $dot)) (f64.mul (f64.const 0.99914724)
+        (f64.sub (f64.add (call $sq (local.get $x)) (call $sq (local.get $z))) (f64.const 100000000))))))
+  (func $nav_light (export "nav_light") (result i32)
+    (call $nav_lit (call $nav_component (i32.const 5) (i32.const 0)) (call $nav_component (i32.const 5) (i32.const 1))))
+  (func $nav_sun (param $p i32) (param $t i32) (result i32)
+    (call $nav_lit (call $nav_arc (local.get $p) (local.get $t) (i32.const 0)) (call $nav_arc (local.get $p) (local.get $t) (i32.const 1))))
+)

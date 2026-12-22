@@ -79,6 +79,13 @@
   (data (i32.const 6984700) "LAUNCH WITH INSTALLED PARTS. BACK DISCARDS DRAFT.\00")
   (data (i32.const 6984800) "DRAFT   /   POWER LIMIT EXCEEDED\00")
   (data (i32.const 6984900) "AIM ASSIST F   /   FIRE SPACE   /   STEER A D R Q   /   THRUST W\00")
+  (data (i32.const 6985000) "HUSH   /   FOLLOW BEACON\00")
+  (data (i32.const 6985100) "REPAIR   /   HUSH CREW   /   FREE\00")
+  (data (i32.const 6985200) "HUSH ACCEPTS YOUR CODE. REPAIRS ARE NOW FREE.\00")
+  (data (i32.const 6985300) "GUARD SALVAGED   /   +3 CR   /   HUSH LOCKED DOWN\00")
+  (data (i32.const 6985400) "HUSH   /   FREE REPAIRS\00")
+  (data (i32.const 6985500) "HUSH   /   LOCKDOWN\00")
+  (data (i32.const 6985600) "RESCUE PAID. THE CREW SENT A HIDDEN BEACON CODE.\00")
   (func $rig_head (param $label i32)
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
     (call $type (i32.const 18) (i32.const 14) (local.get $label) (i32.const 2) (i32.const 12) (global.get $white))
@@ -145,9 +152,13 @@
     (call $button (i32.const 322) (i32.const 232) (i32.const 299) (i32.const 6982400) (i32.const 1023) (i32.const 0))))))
     (if (call $rig_get (i32.const 8)) (then
     (call $text (i32.const 20) (i32.const 269) (i32.const 6984300) (global.get $gold))
-    (call $button (i32.const 18) (i32.const 325) (i32.const 294) (i32.const 6982600) (i32.const 1025) (i32.const 0)))
+    (call $button (i32.const 18) (i32.const 325) (i32.const 294) (select (i32.const 6985100) (i32.const 6982600) (call $hush_friend)) (i32.const 1025) (i32.const 0)))
       (else
     (call $text (i32.const 20) (i32.const 269) (select (i32.const 6980600) (i32.const 6984400) (call $rig_busy)) (global.get $cyan))))
+    (if (call $hush_open) (then
+      (call $button (i32.const 322) (i32.const 263) (i32.const 299) (i32.const 6985000) (i32.const 1027) (i32.const 0))))
+    (if (call $rig_get (i32.const 192)) (then
+      (call $text (i32.const 335) (i32.const 269) (select (i32.const 6985400) (i32.const 6985500) (call $hush_friend)) (global.get $mint))))
     (if (global.get $warning) (then
     (call $text (i32.const 20) (i32.const 295) (global.get $warning) (global.get $gold))))
     (call $button (i32.const 322) (i32.const 325) (i32.const 299) (i32.const 6984600) (i32.const 1029) (i32.const 0))))

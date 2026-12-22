@@ -159,7 +159,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===55 || s===57)runs=runs.map(r=>r.y===17?{...r,y:28}:r);
     if(s===55)runs=runs.filter(r=>r.y!==300 || r.t!=='LAUNCH WITH INSTALLED PARTS. BACK DISCARDS DRAFT.')
       .map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
-    if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.y===93 && r.x>=335?{...r,y:107}:r);
+    if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
+      r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);

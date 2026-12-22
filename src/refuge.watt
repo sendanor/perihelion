@@ -12,7 +12,7 @@
   (func $refuge (param $time i32)
     (local $i i32) (local $tile i32) (local $port i32) (local $z f32)
     (call $refuge_origin)
-    (local.set $port (select (global.get $mint) (i32.const 0xffffad74) (call $duel_guide)))
+    (local.set $port (select (global.get $mint) (i32.const 0xffffad74) (i32.gt_u (call $duel_guide) (i32.const 1))))
     (local.set $time (i32.mul (local.get $time) (i32.const 3)))
     (global.set $model_u (call $model_sine (i32.add (local.get $time) (i32.const 1800))))
     (global.set $model_v (call $model_sine (local.get $time)))
@@ -49,7 +49,7 @@
   (func $refuge_lights
     (local $c i32)
     (call $refuge_origin)
-    (local.set $c (select (i32.const 0x63ff35) (i32.const 0xff7732) (call $duel_guide)))
+    (local.set $c (select (i32.const 0x63ff35) (i32.const 0xff7732) (i32.gt_u (call $duel_guide) (i32.const 1))))
     (call $model_glint (f32.const -31) (f32.const 0) (f32.const 0) (f32.const 23) (local.get $c))
     (call $model_glint (f32.const 0) (f32.const 0) (f32.const -110) (f32.const 15) (local.get $c))
     (call $model_glint (f32.const 0) (f32.const 0) (f32.const 102) (f32.const 12) (local.get $c))

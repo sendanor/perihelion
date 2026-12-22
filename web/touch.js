@@ -53,33 +53,27 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
       s===1 && [15,16,1121,1124].includes(id);
-    const site=sitePage(s);
+    // Commands share one press contract. The original element owns the
+    // pointer, and the original frame owns the quote. Flight controls also
+    // track a radio address that can change between commands.
+    const revision=()=>({menu:shownSite,address:shownEpoch});
     let pressed, space;
     const b=button(label,e=>{
-      if(site){
-        // Touch click can be retargeted to a replacement button after a turn.
-        // Space activates on release. Assistive clicks have no pointer press.
-        const epoch=e.detail ? pressed?.id===e.pointerId ? pressed.epoch : undefined : space??shownSite;
-        pressed=space=undefined;
-        if(epoch!==undefined)game.site_touch(s,id,epoch);
-        return;
-      }
-      if(addressed && (e.detail?pressed:shownEpoch)!==game.berth_epoch.value)return;
-      game.touch_action(s,id);
+      // A replacement button can inherit click but never pointerdown.
+      // Keyboard and assistive activation have zero click detail.
+      const source=e.detail ? pressed && (e.pointerId==null || pressed.id===e.pointerId) && pressed
+        : space??revision();
+      pressed=space=undefined;
+      if(!source || (addressed && source.address!==game.berth_epoch.value))return;
+      game.site_touch(s,id,source.menu);
     },cls);
-    if(site){
-      b.onpointerdown=e=>{pressed={id:e.pointerId,epoch:shownSite}};
-      b.onpointercancel=()=>{pressed=undefined};
-      b.onkeydown=e=>{
-        if(e.code==='Space' && !e.repeat)space=shownSite;
-        if(e.code==='Enter' && e.repeat)e.preventDefault();
-      };
-      b.onblur=()=>{space=undefined};
-    }
-    if(addressed){
-      b.onpointerdown=()=>{pressed=shownEpoch};
-      b.onpointercancel=()=>{pressed=undefined};
-    }
+    b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
+    b.onpointercancel=()=>{pressed=undefined};
+    b.onkeydown=e=>{
+      if(e.code==='Space' && !e.repeat)space=revision();
+      if(e.code==='Enter' && e.repeat)e.preventDefault();
+    };
+    b.onblur=()=>{space=undefined};
     b.dataset.action=String(id);
     return b;
   }

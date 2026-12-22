@@ -47,6 +47,57 @@ try {
   await restore('fresh',1)
   for(const id of [99,106,1010])await tap(id)
   await check(55)
+  if(process.argv.includes('--offers')){
+    const input=await page.context().newCDPSession(page)
+    const hold=async id=>{
+      const b=await btn(id).boundingBox()
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+        {x:b.x+b.width/2,y:b.y+b.height/2,id:11}]})
+    }
+    const lift=async(type='touchEnd')=>{
+      await wait(300)
+      await input.send('Input.dispatchTouchEvent',{type,touchPoints:[]})
+      await wait(300)
+    }
+    // Cutter + ion costs 1 credit and 1 ore. The same Build on Manta
+    // charges 3 and 4. Never authorise the new quote on release.
+    await tap(1014)
+    const saved=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+    const before=await saved()
+    await hold(1016)
+    await page.keyboard.press('Enter')
+    await lift()
+    assert.equal(await saved()===before,true,'Cutter press built a Manta')
+    await snap('retired')
+    // Releasing touch focuses Build. Explicitly put Enter back on Hull.
+    await btn(1011).focus()
+    await hold(1016)
+    await page.keyboard.press('Enter')
+    await wait(200)
+    await page.keyboard.press('Enter')
+    await lift()
+    assert.equal(await saved()===before,true,'returning to the same hull revived a quote')
+    await hold(1016)
+    await lift('touchCancel')
+    assert.equal(await saved()===before,true,'cancelled press')
+    // Changing the draft with a separate control before Space is
+    // released must not commit the changed price either.
+    await btn(1016).focus()
+    await page.keyboard.down('Space')
+    await btn(1011).evaluate(b=>b.click())
+    await wait(250)
+    await page.keyboard.up('Space')
+    await wait(250)
+    assert.equal(await saved()===before,true,'Space committed a changed order')
+    await hold(1016)
+    await wait(500)
+    await lift()
+    assert.equal(await field(0),64,'preview rotation should preserve the fresh quote')
+    assert.equal(await field(4),1)
+    console.log('PASS held ship quote, round trip, cancellation, Space and rotating preview offline')
+    await restore('fresh',1)
+    for(const id of [99,106,1010])await tap(id)
+  }
   await snap('cutter')
   for(const id of [1013,1014,1015,1016])await tap(id)
   assert.equal(await field(0),336)

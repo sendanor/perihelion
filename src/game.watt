@@ -143,6 +143,9 @@
 
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
+    ;; Retire the last presented menu before dispatch. A part choice, gift,
+    ;; trade or sale can replace an offer without navigating to a new page.
+    (call $site_changed)
     (global.set $cue (i32.const 1))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1190)) (i32.const 8))
       (then (call $lock_action (local.get $id)) return))
@@ -226,11 +229,11 @@
       (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next)))
     (i32.const -1))
 
-  ;; Transient selection revision. Even a round trip to the same tile
+  ;; Transient command revision. Even a round trip to the same offer
   ;; invalidates a held action. Each frame publishes its revision to the deck.
   (global $site_epoch (export "site_epoch") (mut i32) (i32.const 0))
 
-  ;; Retire pending presses after plot, tool, level, draft or gallery changes.
+  ;; Retire held controls on commands, navigation and direct selection changes.
   (func $site_changed
     (global.set $site_epoch (i32.add (global.get $site_epoch) (i32.const 1))))
 

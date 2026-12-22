@@ -271,7 +271,15 @@ function trade(origin) {
   inspect()
   unavailable(1044) // Confirmation never survives a reload.
   act(1043)
-  act(1044)
+  offered()
+  const sale=g.site_epoch.value
+  const unsold=save()
+  g.key(2)
+  act(1043)
+  offered()
+  g.site_touch(58,1044,sale)
+  assert.deepEqual(save(),unsold,'cancelled sale cannot approve a reopened offer')
+  g.site_touch(58,1044,g.site_epoch.value)
   assert.equal(register(4),2)
   assert.equal(g.funds(),7)
   assert.equal(register(104),1)

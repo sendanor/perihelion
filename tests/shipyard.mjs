@@ -164,6 +164,28 @@ assert.equal(g.ore(),12)
 assert.equal(g.funds(),3)
 fixture('fresh')
 const coast=save()
+// The gesture authorises the displayed hull and quote, even if an input
+// changes the hull twice before release. Spinning the model costs nothing.
+for(const changes of [1,2]){
+  reload(coast)
+  design()
+  act(1014)
+  offered()
+  const held=g.site_epoch.value
+  for(let i=0;i<changes;i++)act(1011)
+  offered()
+  g.site_touch(55,1016,held)
+  assert.deepEqual(save(),coast,'retired quote after '+changes+' changes')
+  const current=g.site_epoch.value
+  g.frame(5700)
+  g.site_touch(55,1016,current)
+  assert.deepEqual([rig(0),rig(4),g.funds(),g.ore()],changes===1?[65,1,0,8]:[64,1,2,11])
+  const paid=save()
+  g.site_touch(55,1016,current)
+  assert.deepEqual(save(),paid)
+}
+console.log('PASS retired workshop offers, round trip, rotation and fresh payment')
+reload(coast)
 thrust(coast,1000,6000)
 reload(coast)
 yard()

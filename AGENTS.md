@@ -1042,6 +1042,10 @@ summarizes the G01 connected career checks.
   32 ordered cell and kind pairs at +392..455. Add 64 to the tile index
   for the second deck. Validate every prefix against the pad and earlier
   links. Include both sites' excavation surcharges in the ore ledger.
+- Build `f95cc1a119324258` fixes the tail check. Keep land_zero valid
+  for arbitrary byte lengths. The 50-byte site tail follows the chart.
+  A word overread falsely rejected a legal pad on the next site's A1.
+  Include both sites' last bytes and a cold return through the Veil.
 - The six bytes +456..461 are paired deck records for sent, received
   and previous maps. +462..511 stay reserved. Keep each chart limited
   to its historical prefix and its own depth. Do not copy the owner's

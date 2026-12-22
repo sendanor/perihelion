@@ -128,10 +128,10 @@ The nine offline assets total 1,187,971 bytes at gzip level 9.
 
 ## F04 Ice and basalt
 
-Build `6feeec0822bf1dfe` used 307,789 Wasm bytes. A clean native build
+Build `f95cc1a119324258` used 307,796 Wasm bytes. A clean native build
 matched the distribution and the linked WATTLE game matched SHA-256
-`ec129c324bbe7b525e434a5f19601b48aca8a7cd10a7d61ea900ebb884cc8e7c`.
-The nine offline assets total 1,192,337 bytes at gzip level 9.
+`d17f6ed7615df20f0a4f4adee51cd62abdc20b2532bf5fc511f8fd7c43859d17`.
+The nine offline assets total 1,192,344 bytes at gzip level 9.
 Six v24 shipyard snapshots re-exported unchanged, as did later local
 service, patrol and excavation saves.
 
@@ -143,6 +143,19 @@ costs two more ore in each case.
 | --- | --- | --- | --- | --- |
 | Coast ice | Mara | 10 | 12 | Nia records the booking |
 | Cape basalt | Iris | 13 | 9 | Orin records the booking |
+
+Round 093 uses the same Coast flight. The crew analyzed a crystal in
+the buried lab for three credits. After crossing the Veil the pilot
+reloaded in a new Wasm instance, returned and landed. All 512 site bytes
+matched, including both levels, storage, the earlier chart and the spent
+crystal. A second rover trip paid nothing. The [regional test](../tests/quarry.mjs)
+checks reverse discovery order and boundary heights independently.
+
+Build `f95cc1a119324258` fixes an import failure found in `6feeec0822bf1dfe`.
+The last 50 bytes at Coast used to be checked four bytes at a time,
+including the first two plots at Cape. A legal pad at Cape A1 triggered
+a false rejection. The new check reads exactly the requested span. Both
+sites still reject a nonzero final reserved byte.
 
 Both pilots staff the laboratory and reserve the recorder. The linked
 surface lab costs ten ore including the pad. One generator supports local
@@ -161,7 +174,11 @@ both rotations. Reducing the tool label spacing kept Generator on one
 line at 568 × 320. In Node the textured lab cutaway took 10.5 ms at p95
 for both sites, compared with 1.8 ms for the plan. Each had 60 warmups
 and 120 measured draws under test load. These are Wasm draw times.
-Physical phones and external playtests remain separate.
+Physical phones and external playtests remain separate. The updated
+build passed all four campaign replays in Chrome 159 and Node, then a
+touch-only delivery, simultaneous controls, rotation and offline resume.
+Over 1,781 intervals, Chrome measured 16.8 ms p95, 33.4 ms maximum,
+12.8 ms p95 for a jump draw and 9,764,864 peak Wasm bytes.
 
 ## Critical rules and measurement boundaries
 
@@ -181,15 +198,16 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,669/4,672 selected statement lines across
-  35 files in build `6feeec0822bf1dfe`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,670/4,673 selected statement lines across
+  35 files in build `f95cc1a119324258`. It inserts hit bytes in a separate
   build. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 90 files, 61 programs reached 13,335/13,339 selected statement
+  Across 90 files, 61 programs reached 13,336/13,340 selected statement
   lines. See `build/full-lines/coverage.json`. The initial underground
   check was 13,124/13,340. Tests now exercise 212 of those missing
   lines. Consolidating the duplicate voyage check removed a covered line.
+  The bounded site check added one.
 - Prior build `c5c085e28991a057` measured 4,332/4,424 in 32 files and
   12,572/12,891 in 86 files.
 
@@ -200,7 +218,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | Source | Why it remains | Recheck when |
 | --- | --- | --- |
 | echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
-| lander.watt 149–150 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
+| lander.watt 151–152 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
 | relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
 
 | File | Hit / eligible | Successful and rejected cases |
@@ -234,7 +252,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | siteworks | 218/218 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
 | clearance | 75/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 268/270 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| lander | 269/271 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 215/215 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |

@@ -7,7 +7,7 @@ mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Tested locally** on 2026-12-22, build `6feeec0822bf1dfe` includes the
+**Tested locally** on 2026-12-22, build `f95cc1a119324258` includes the
 [registry and workshop](README.md#ship-registry-and-kite-workshop) and
 [home patrols](README.md#patrols-and-ground-warrants), plus two levels of
 [underground construction](README.md#build-beneath-the-ice). Publication is pending.
@@ -56,8 +56,8 @@ G02 is the goal for the wider design.
 
 | Round status | Count | Meaning |
 | --- | ---: | --- |
-| Done | 43 | The named behavior works at the stated scale. Keep the listed regression passing. |
-| Partial | 50 | A narrower case works. The acceptance check identifies remaining work. |
+| Done | 44 | The named behavior works at the stated scale. Keep the listed regression passing. |
+| Partial | 49 | A narrower case works. The acceptance check identifies remaining work. |
 | Decision | 5 | A related experiment exists. A broader design choice is unresolved. |
 | Study | 2 | The decision depends on human or device evidence we do not have. |
 
@@ -230,7 +230,7 @@ for exact numerical comparisons.
 - [x] **090 · Done · Coming home.** Pilots can pin the tram and compare a century of change. Keep old and fresh reports distinct. Demonstrate both maintenance outcomes and a restoration attempt. ([charter](tests/charter.mjs) · [check](docs/round-checks.md#090))
 - [ ] **091 · Partial · Time advancement.** Annual and jumped histories agree for a supply contract. Resolve the calendar range and history budget. Compare fine steps, jumps and mid-save replay with interacting crews, facilities and shipments. Require equal state and event order. ([calendar](tests/calendar.mjs) · [check](docs/round-checks.md#091))
 - [ ] **092 · Partial · Causal world generation.** A two-region shipment conserves cargo through a delayed report. Generate shared routes between independently loaded regions. Visit in opposite orders after long absences and compare events, goods and knowledge. ([convoy](tests/convoy.mjs) · [check](docs/round-checks.md#092))
-- [ ] **093 · Partial · Persistent detail.** A four-site region preserves depletion and continuity through revisits. The two landing sites retain their exact layouts and spent crystals after a journey across the Veil. Rebuild a modified district and its buried modules from regional state after eviction. Match exact resources, topology and observer access. ([quarry](tests/quarry.mjs) · [check](docs/round-checks.md#093))
+- [x] **093 · Done · Persistent detail.** After extracting 12, recreate the four-site ledger in a new instance and survey in reverse. The result remains 40/18/20/10 with shared edge heights. Fly through the Veil, restore cold while away and return to the exact 512-byte site, two buried decks, depleted crystal, ore and earlier Lark map. This covers the two landing sites. Other interior environments remain F04c. ([quarry](tests/quarry.mjs) · [underground](tests/underground.mjs) · [check](docs/round-checks.md#093))
 - [x] **094 · Done · WATT browser engine.** WATT owns simulation and the host handles input, storage and display. Keep the native and guest module identical and replay the pinned saves across render modes. ([link](tests/link.mjs) · [check](docs/round-checks.md#094))
 - [ ] **095 · Study · Browser verification.** Replay and scoped line coverage exist. Presented-frame measurements on the reference device are missing. Complete S01 and distinguish measured lines, unmeasured paths and actual frame presentation from callback timing. ([studies](tests/studies.mjs) · [check](docs/round-checks.md#095))
 - [x] **096 · Done · Release scope.** The original flight and expanded offline adventure both remain available. Start both versions. Finish the adventure without research management and preserve all endings. ([campaign](tests/campaign.mjs) · [check](docs/round-checks.md#096))

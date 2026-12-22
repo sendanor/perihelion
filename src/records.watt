@@ -81,7 +81,7 @@
   ;; TODO: Route Mayday through a reachable radio link. Quote a nearby base, ETA and fee before dispatch, then resume the tow across saves and charge once.
   (func $rescue
     (if (i32.eqz (call $flying)) (then return))
-    (call $shore) (call $steer_clear)
+    (call $shore) (call $steer_clear) (call $course_release)
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
     (i32.store (global.get $sim_mode) (i32.const 0))

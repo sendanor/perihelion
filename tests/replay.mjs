@@ -114,3 +114,52 @@ if (process.argv.includes('--browser')) {
     await browser.close()
   }
 }
+
+// Stock Firefox uses SpiderMonkey. A disposable profile talks only to
+// this loopback harness for the module, fixture and final report.
+if (process.argv.includes('--firefox')) {
+  const {createServer}=await import('node:http')
+  const {spawn}=await import('node:child_process')
+  const {mkdtempSync,rmSync}=await import('node:fs')
+  const {tmpdir}=await import('node:os')
+  const {join}=await import('node:path')
+  const {once}=await import('node:events')
+  const {randomUUID}=await import('node:crypto')
+  const profile=mkdtempSync(join(tmpdir(),'sunwake-replay-'))
+  const route='/'+randomUUID()
+  const report=Promise.withResolvers()
+  const server=createServer((req,res)=>{
+    if (req.url!==route) {res.writeHead(404).end();return}
+    if (req.method==='GET'){
+      res.writeHead(200,{'Content-Type':'text/html'}).end(
+        '<script type="module">const send=o=>fetch(location.href,{method:"POST",body:JSON.stringify(o)});'+
+        'try{const trace=await ('+replay.toString()+')('+JSON.stringify(input)+');'+
+        'await send({ua:navigator.userAgent,trace})}catch(e){await send({error:e.message})}</script>')
+      return
+    }
+    let body=''
+    req.on('data',d=>{body+=d;if(body.length>10000)req.destroy()})
+    req.on('end',()=>{
+      res.end()
+      try{report.resolve(JSON.parse(body))}catch(e){report.reject(e)}
+    })
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const url='http://127.0.0.1:'+server.address().port+route
+  const proc=spawn(process.env.FIREFOX_PATH || 'firefox',['--headless','--no-remote','--profile',profile,url],{stdio:'ignore'})
+  const stop=once(proc,'exit').catch(e=>{report.reject(e)})
+  const timer=setTimeout(()=>report.reject(Error('Firefox replay timed out')),30000)
+  try {
+    const {ua,trace,error}=await report.promise
+    if(error)throw Error(error)
+    assert.match(ua,/Firefox/)
+    verify(ua,trace)
+    assert.deepEqual(trace,local)
+  } finally {
+    clearTimeout(timer)
+    server.close()
+    if(proc.pid){proc.kill();await stop}
+    rmSync(profile,{recursive:true,force:true})
+  }
+}

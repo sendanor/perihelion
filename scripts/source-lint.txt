@@ -4,7 +4,6 @@ src/archive.watt NO_INLINE_TEST $archive_valid
 src/ascent.watt NO_INLINE_TEST $ascend $climb
 src/beacon.watt MISSING_DOC $beacon_act $beacon_draw $beacon_tick $beacon_time $beacon_valid $linnet_arrival $linnet_chart $linnet_choice $linnet_commit $linnet_day $linnet_endurance $linnet_job $linnet_line $linnet_mission $linnet_note $linnet_payout $linnet_price $linnet_read $linnet_route $linnet_share $linnet_tow
 src/beacon.watt NO_INLINE_TEST $beacon_valid
-src/beacons.watt MISSING_DOC $beacon_pick $beacon_pin $beacon_select $pin_x $pin_y
 src/beyond.watt MISSING_DOC $far_draw $far_title
 src/bookview.watt MISSING_DOC $berth_fit $book_controls $book_date $book_note $book_port_name $book_value $register_draw $turntable $view_berth
 src/boundary.watt MISSING_DOC $boundary_act $boundary_draw $boundary_tick $boundary_time $boundary_valid $seam_delay $seam_energy $seam_key $seam_law $seam_line $seam_offer $seam_ready
@@ -77,7 +76,7 @@ src/pilot.watt MISSING_DOC $pilot_input $pilot_launch $pilot_mode $pilot_orbit $
 src/pixels.watt MISSING_DOC $box $clamp $glyph_run $logo $number $readout $text $type
 src/planet.watt MISSING_DOC $planet_blend
 src/ports.watt MISSING_DOC $port_hint $ports_draw
-src/quarry.watt MISSING_DOC $ore $quarry_access $quarry_act $quarry_allowed $quarry_disc $quarry_draw $quarry_globe $quarry_init $quarry_row $quarry_scan $quarry_stock $quarry_target $quarry_valid $site $use_ore
+src/quarry.watt MISSING_DOC $ore $quarry_access $quarry_act $quarry_allowed $quarry_disc $quarry_init $quarry_row $quarry_scan $quarry_stock $quarry_target $quarry_valid $site $use_ore
 src/quarry.watt NO_INLINE_TEST $ore $quarry_access $quarry_height $quarry_valid $site
 src/reach.watt MISSING_DOC $reach_draw $reach_title
 src/receiver.watt MISSING_DOC $center $instrument $locked $radio $scienceHUD $tune_accept $tune_adjust $tune_begin
@@ -110,7 +109,7 @@ src/tides.watt MISSING_DOC $rill $rill_bid $rill_next $rill_open $rill_orders $r
 src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_stock $tides_valid
 src/traces.watt MISSING_DOC $trace_observe
 src/underground.watt MISSING_DOC $deep_act $deep_advice $deep_button $deep_cell $deep_draw $deep_label $deep_open $deep_pick $deep_price
-src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $select_world $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
+src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id
 src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_fly $voy_reset $voy_tick
 src/voyage.watt NO_INLINE_TEST $resume $snapshot

@@ -4,31 +4,21 @@
 (module
   ;; Preview from 2.5 km above the pole. Only a flight commits the target.
   (global $beacon_choice (mut i32) (i32.const 0))
+  ;; Set the preview and move keyboard focus to the same beacon.
   (func $beacon_select (param $id i32)
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 994)) (i32.const 2))
       (then (global.set $beacon_choice (i32.sub (local.get $id) (i32.const 994)))
         (global.set $item (global.get $beacon_choice)))))
 
-  ;; Focal length 87. Project the same survey coordinates used on approach.
-  (func $pin_project (param $axis f64) (param $r2 f64) (result i32)
+  ;; @param depth Distance toward the polar camera in metres. The focal
+  ;; length is 87 px and the camera is 12500 m from the centre.
+  ;; @returns {i32} Offset from the principal point, rounded to the closest pixel.
+  (func $pin_project (export "pin_project") (param $axis f64) (param $depth f64) (result i32)
+    (test $polar_centre (args 0 10000) (expect 0))
+    (test $positive_limb (args 6000 8000) (expect 116))
+    (test $negative_limb (args -6000 8000) (expect -116))
     (i32.trunc_sat_f64_s (f64.nearest (f64.div (f64.mul (local.get $axis) (f64.const 87))
-      (f64.sub (f64.const 12500) (f64.sqrt (f64.sub (f64.const 100000000) (local.get $r2))))))))
-  (func $pin_x (param $east i32) (result i32)
-    (i32.add (i32.const 154) (select (call $pin_project (f64.const 1500) (f64.const 3690000))
-      (call $pin_project (f64.const 56) (f64.const 6272)) (local.get $east))))
-  (func $pin_y (param $east i32) (result i32)
-    (i32.sub (i32.const 170) (select (call $pin_project (f64.const -1200) (f64.const 3690000))
-      (call $pin_project (f64.const 56) (f64.const 6272)) (local.get $east))))
-  (func $beacon_pick (param $x i32) (param $y i32)
-    (local $i i32) (local $u i32) (local $v i32)
-    (loop $pins
-      (local.set $u (i32.sub (local.get $x) (call $pin_x (local.get $i))))
-      (local.set $v (i32.sub (local.get $y) (call $pin_y (local.get $i))))
-      ;; Either the pin or its attached label. Distant sea cannot be selected.
-      (if (i32.and (i32.lt_u (i32.add (local.get $v) (i32.const 22)) (i32.const 45))
-          (i32.lt_u (i32.add (local.get $u) (select (i32.const 22) (i32.const 98) (local.get $i))) (i32.const 121)))
-        (then (call $beacon_select (i32.add (local.get $i) (i32.const 994))) return))
-      (br_if $pins (i32.eq (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 1)))))
+      (f64.sub (f64.const 12500) (local.get $depth))))))
 
   ;; Ray/sphere intersection in metres. The discriminant measures how far
   ;; this ray is from the limb. Keep east to the right and north upward.
@@ -52,10 +42,14 @@
     (local.set $light (call $sample_unit (f32.add (f32.const 0.12)
       (f32.mul (f32.const 0.00017) (f32.add (f32.mul (local.get $t) (local.get $a))
         (f32.mul (f32.const 0.265) (local.get $z)))))))
+    ;; North is positive Y on this world. Rotate the hit, not the sunlight.
+    (call $globe_body (local.get $x) (f32.neg (local.get $y)) (local.get $z))
+    local.set $z local.set $y local.set $x
+    (local.set $y (f32.neg (local.get $y)))
     (local.set $c (call $land_color (local.get $x) (local.get $y) (local.get $z) (f32.const 2500)
       (f32.mul (f32.const 40) (call $sample_unit (f32.mul (local.get $a) (f32.const 0.014)))) (f32.const 0)))
     ;; High cloud veils warp as they cross the terminator.
-    (local.set $a (f32.mul (local.get $x) (f32.const 0.022)))
+    (local.set $a (f32.mul (f32.add (local.get $x) (f32.min (local.get $z) (f32.const 0))) (f32.const 0.022)))
     (local.set $b (f32.mul (local.get $y) (f32.const 0.031)))
     (local.set $fog (call $land_lookup (local.get $a) (local.get $b) (i32.const 7160000)))
     (local.set $fog (f32.add (local.get $fog) (f32.mul (f32.const 0.42)
@@ -72,15 +66,26 @@
       (i32.trunc_sat_f32_u (f32.mul (local.get $fog)
         (f32.add (f32.const 82) (f32.mul (local.get $light) (f32.const 174)))))))
 
+  ;; @param east Coast at zero, Cape at one. Only the cap with z >= R²/d
+  ;; faces this finite camera. Omit the pin, label and hit area beyond it.
   (func $beacon_pin (param $east i32)
     (local $x i32) (local $y i32) (local $active i32) (local $label i32) (local $color i32)
     (local $a i32) (local $b i32) (local $r i32) (local $s i32)
-    (local.set $x (call $pin_x (local.get $east)))
-    (local.set $y (call $pin_y (local.get $east)))
+    (local $u f64) (local $v f64) (local $z f64) (local $right i32)
+    (call $globe_site (select (f64.const 1500) (f64.const 56) (local.get $east))
+      (select (f64.const 1200) (f64.const -56) (local.get $east)) (f64.const 100000000))
+    local.set $z local.set $v local.set $u
+    (if (f64.lt (local.get $z) (f64.const 8000)) (then return))
+    (local.set $x (i32.add (i32.const 154) (call $pin_project (local.get $u) (local.get $z))))
+    (local.set $y (i32.add (i32.const 170) (call $pin_project (local.get $v) (local.get $z))))
+    (local.set $right (call $clamp (local.get $east) (i32.lt_s (local.get $x) (i32.const 84))
+      (i32.lt_s (local.get $x) (i32.const 222))))
     (local.set $active (i32.eq (global.get $beacon_choice) (local.get $east)))
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $active)))
-    (local.set $label (i32.add (local.get $x) (select (i32.const 25) (i32.const -81) (local.get $east))))
-    (call $box (i32.add (local.get $x) (select (i32.const 7) (i32.const -28) (local.get $east)))
+    (local.set $label (i32.add (local.get $x) (select (i32.const 25) (i32.const -81) (local.get $right))))
+    (call $globe_mark (i32.add (i32.const 994) (local.get $east)) (local.get $x) (local.get $y)
+      (local.get $label) (i32.sub (local.get $y) (i32.const 9)))
+    (call $box (i32.add (local.get $x) (select (i32.const 7) (i32.const -28) (local.get $right)))
       (local.get $y) (i32.const 22) (i32.const 1) (local.get $color))
     (call $plate (local.get $label) (i32.sub (local.get $y) (i32.const 9)) (i32.const 56) (i32.const 19)
       (select (local.get $color) (global.get $ink) (local.get $active)))
@@ -127,5 +132,7 @@
       (memory.copy (local.get $dst) (local.get $src) (i32.const 1040))
       (local.set $dst (i32.sub (local.get $dst) (i32.const 2560)))
       (br_if $copy (i32.lt_u (local.tee $src (i32.add (local.get $src) (i32.const 1040))) (i32.const 5251136))))
+    (call $globe_hint (i32.const 39))
+    (global.set $globe_marks (i32.const 0))
     (call $beacon_pin (i32.const 0))
     (call $beacon_pin (i32.const 1))))

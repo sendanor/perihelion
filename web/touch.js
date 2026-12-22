@@ -131,7 +131,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const enabled=(navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches)
       && (Math.min(innerWidth,innerHeight)<=600 || Math.max(innerWidth,innerHeight)<=1100);
     release();
-    game.pointer(0,0,2);
+    game.pointer(0,0,3);
     game.touchUI.value=Number(enabled);
     active=enabled;
     document.body.classList.toggle('phone',enabled);
@@ -208,6 +208,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
       r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
+    if(s===17 || s===23)runs=runs.filter(r=>r.x>=305 || r.y<36 || r.y>=304)
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
@@ -311,6 +313,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       if(field(y))row('history',field(y,0,485),field(y,485));
     }
   }
+  const globe=s=>s===17||s===23||s===48;
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
@@ -387,6 +390,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         }
       }
       for(const id of [994,995])controls.querySelector('[data-action="'+id+'"]')?.setAttribute('aria-pressed',String(actions.get(933).includes(id===994?'COAST':'CAPE')));
+    }
+    if(globe(s)){
+      if(s===17){
+        // Keep purchases and travel in place when sites rotate out of view.
+        for(let id=110;id<=113;id++){
+          if(!actions.has(id))controls.insertBefore(node('span','behind'),controls.children[id-110]);
+        }
+      }
+      controls.append(shortcut(17,'Centre','centre-globe'));
     }
     if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
@@ -713,7 +725,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       deck.replaceChildren();
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
-      canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
+      canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
+        (s===48?' Tap Coast or Cape to preview its approach.':s===17?' Tap a visible site to select it.':''):
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':
@@ -763,7 +776,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=s===63||s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
+    const interval=globe(s)?32:s===63||s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;

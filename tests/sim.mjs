@@ -56,6 +56,29 @@ function importSave(data, ok = 1) {
   if (!ok) assert.deepEqual(state(), before, 'Rejected save mutated live state')
 }
 
+// A pre-launch contract can resume at Haven but cannot already be in flight.
+init(1)
+for (const phase of [0, 1]) {
+  if (phase) command(1)
+  const home = snapshot()
+  view.setUint32(44, 1, true)
+  const premature = snapshot()
+  importSave(home)
+  assert.equal(word(40), phase)
+  assert.deepEqual(ledger(), [phase * 5, 0, 0])
+  importSave(premature, 0)
+}
+
+// Ordinary docking cannot create a fresh fuel batch to cover a shortfall.
+launch()
+view.setFloat64(64, 5600, true)
+view.setUint32(100, 8000, true)
+view.setUint32(140, 1999, true)
+view.setUint32(144, 90001, true)
+command(1)
+assert.deepEqual([44, 100, 140, 144].map(word), [2, 9999, 0, 90001])
+importSave(snapshot())
+
 launch()
 const original = state()
 command(999)
@@ -213,13 +236,29 @@ for (const [variant, choices, expected] of [[0, [5, 7], 0], [1, [], 1], [1, [6, 
   // production encoder writes valid checksums around these invalid test worlds.
   for (const [offset, value] of [
     [8, 1], [28, 1], [52, 5], [96, 360], [100, 10001], [112, 1],
-    [152, 0x7ff80000], [160, 0x7ff00000], [164, -90], [168, 360], [188, 2]
+    [152, 0x7ff80000], [160, 0x7ff00000], [164, -90], [168, 360], [188, 2],
+    [48, 1], [136, 1], [164, -1], [168, 1], // Docked with guidance, burn or tilt.
+    [68, 0], [56, 1], [60, 4], // Wrong berth position, extra stock, missing consumption.
+    [184, 1], [208, 1], [196, 2] // Reserved event fields or mismatched kind.
   ]) {
     importSave(complete)
     view.setUint32(offset, value, true)
     const invalid = snapshot()
     importSave(pending)
     importSave(invalid, 0)
+  }
+  if (expected === 4) {
+    // Replace the scan with another pulse or an early disclosure. Keep
+    // both representations of the event ID and the checksum consistent.
+    for (const kind of [8, 11]) {
+      importSave(complete)
+      const scan = 176 + 36 * events().indexOf(10)
+      view.setUint32(scan + 20, kind, true)
+      view.setUint32(scan + 28, kind, true)
+      const invalid = snapshot()
+      importSave(pending)
+      importSave(invalid, 0)
+    }
   }
   importSave(complete)
   assert.equal(word(40), 4)

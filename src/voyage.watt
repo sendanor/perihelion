@@ -118,6 +118,9 @@
       (then (if (i32.or (i32.ne (call $sim_read (global.get $sim_port)) (i32.const 1)) (i32.ne (i32.load (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))))
     (local.set $i (i32.const 72))
     (loop $dates
+      ;; Freight, tow and fuel batch counters are counts, not timestamps.
+      (if (i32.eq (local.get $i) (i32.const 100)) (then (local.set $i (i32.const 104))))
+      (if (i32.eq (local.get $i) (i32.const 108)) (then (local.set $i (i32.const 116))))
       (if (i32.gt_u (i32.load (i32.add (local.get $p) (local.get $i))) (local.get $now)) (then (return (i32.const 0))))
       (br_if $dates (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 128))))
     (i32.const 1))

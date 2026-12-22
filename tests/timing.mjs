@@ -41,7 +41,16 @@ try {
     g.frame(0)
     g.key(1)
     await run(10000)
-    return run(30000)
+    const flight = await run(30000)
+    const jump = []
+    for (let t=1;t<=420;t++) {
+      const start = performance.now()
+      g.jump(t)
+      draw.putImageData(pixels,0,0)
+      jump.push(performance.now()-start)
+    }
+    jump.sort((a,b)=>a-b)
+    return {...flight,jumpDrawP95:jump[Math.ceil(jump.length*.95)-1]}
   }, Array.from(readFileSync('dist/game.wasm')))
   console.log({ browser:browser.version(), ...report })
 } finally { await browser.close() }

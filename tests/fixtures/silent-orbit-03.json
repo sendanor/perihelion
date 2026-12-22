@@ -1,0 +1,42 @@
+{
+  "schema": 3,
+  "lark": 1,
+  "expected": [
+    {
+      "origin": 0,
+      "mode": 0,
+      "ending": 1,
+      "tick": 8660,
+      "exposure": 0,
+      "creditsSpent": 0,
+      "hash": "8cbbd690b3e22bf4835d4c92b256e0eee3a10fadd1d1a64a163f2cdc2fc07a70"
+    },
+    {
+      "origin": 1,
+      "mode": 1,
+      "ending": 3,
+      "tick": 16879,
+      "exposure": 10611,
+      "creditsSpent": 10,
+      "hash": "f3cf37faabb87e27d96fbcf1e0c851a02f2d499565cc437d713222920f065909"
+    },
+    {
+      "origin": 0,
+      "mode": 2,
+      "ending": 2,
+      "tick": 16879,
+      "exposure": 10861,
+      "creditsSpent": 6,
+      "hash": "8b7d7e7ee35fc7ff57a7a6801b4785819b32642a3969763c1ebc88842847bbbf"
+    },
+    {
+      "origin": 1,
+      "mode": 3,
+      "ending": 2,
+      "tick": 16879,
+      "exposure": 10810,
+      "creditsSpent": 10,
+      "hash": "697b6541b9a701f3cde1b9b568f0e4b2a72e5babc215b96dcb9a6da4ed1e0436"
+    }
+  ]
+}

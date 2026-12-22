@@ -144,7 +144,9 @@ async function journey({binary,origin,mode,close}, capture = null) {
 const cases = [[0,0,false],[1,1,true],[0,2,false],[1,3,false]].map(([origin,mode,close])=>({binary,origin,mode,close}))
 const reports = []
 for(const scenario of cases) reports.push(await journey(scenario))
-console.log(JSON.stringify(reports))
+const fixture = JSON.parse(readFileSync(new URL('fixtures/silent-orbit-03.json',import.meta.url)))
+assert.deepEqual(reports,fixture.expected,'campaign transaction or save hash changed')
+console.log('PASS campaign schema',fixture.schema,'Lark version',fixture.lark,reports.length,'journeys')
 assert.notEqual(reports[1].exposure,reports[2].exposure)
 if(process.argv.includes('--browser')) {
   const { chromium } = createRequire(import.meta.url)('playwright')

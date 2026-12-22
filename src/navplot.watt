@@ -31,6 +31,7 @@
     (if (local.get $body) (then (return (call $nav_state (local.get $body) (i64.extend_i32_u (local.get $tick)) (local.get $axis)))))
     (call $nav_home (i64.extend_i32_u (local.get $tick)) (local.get $axis)))
   (func $nav_target (result i32) (select (i32.const 0) (call $nav_track) (call $nav_inbound)))
+  ;; TODO: Predict moon flybys with the same masses, positions and gravity as the flight model. Show closest approach and deflection.
   (func $nav_arc (param $p i32) (param $tick i32) (param $axis i32) (result f64)
     (local $start i32)
     (local.set $start (i32.load offset=16 (local.get $p)))

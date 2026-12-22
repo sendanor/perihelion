@@ -75,6 +75,7 @@
     (i32.store (global.get $sim_seq) (i32.load (global.get $sim_count))))
 
   ;; Target in the co-rotating frame. Both ports have zero local velocity.
+  ;; TODO: Track the selected destination independently of the departure port so the pilot can switch targets or return to the same berth.
   (func $sim_target (result f64)
     (select (f64.const 5600) (f64.const 0)
       (i32.lt_u (i32.load (global.get $sim_port)) (i32.const 3))))
@@ -374,6 +375,7 @@
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
       (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))
+    ;; TODO: Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))
         (f64.div (call $survey_force (f64.load (global.get $sim_z))) (f64.const 60))))))

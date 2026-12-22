@@ -85,6 +85,7 @@
     (call $go (i32.const 1)))
 
   (func $context
+    ;; TODO: Offer a manual undock without choosing a route, starting freight or engaging the autopilot.
     (local $old i32) (local $place i32)
     (local.set $old (i32.load (global.get $sim_phase))) (local.set $place (i32.load (global.get $sim_port)))
     (if (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (i32.eqz (call $flying))) (then (if (call $system_id) (then (call $frontier_open (i32.const 23))) (else (call $voy_open))) return))
@@ -339,6 +340,7 @@
       (then
         (if (i32.eq (local.get $id) (i32.const 1)) (then (call $act (i32.const 15))))
         (if (i32.eq (local.get $id) (i32.const 2)) (then (call $act (i32.const 14))))
+        ;; TODO: Cycle known flight targets with one key and a touch equivalent. Keep the map accessible when changing the Tab binding.
         (if (i32.eq (local.get $id) (i32.const 12)) (then (call $act (i32.const 20))))
         (if (i32.eq (local.get $id) (i32.const 13)) (then (global.set $previous (i32.const 1)) (call $go (i32.const 3))))
         (if (i32.and (i32.eq (local.get $id) (i32.const 11)) (i32.and (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 0)) (i32.ne (i32.load (global.get $sim_pulse)) (i32.const 2)))) (then (call $go (i32.const 7))))

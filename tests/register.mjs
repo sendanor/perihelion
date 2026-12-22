@@ -211,6 +211,22 @@ function limits(twoShips) {
   reload(twoShips)
 }
 
+// Redraw between clicks so this tests new targets, not a stale action list.
+function repeatRegisterPoint(id) {
+  const idx=offered().indexOf(id)
+  assert.ok(idx>=0)
+  const pos=10000+idx*20,x=word(pos),y=word(pos+4),w=word(pos+8),h=word(pos+12)
+  const press=(a,b)=>{g.pointer(a,b,1);g.pointer(a,b,2);offered()}
+  press(x+(w>>1),y+(h>>1))
+  const after=save()
+  for(const a of [x+1,x+(w>>1),x+w-1]){
+    for(const b of [y+1,y+h-1]){
+      press(a,b)
+      assert.deepEqual(save(),after,'second click after '+id)
+    }
+  }
+  return offered()
+}
 function trade(origin) {
   start(origin)
   if(!origin)fixture('yard')
@@ -218,7 +234,7 @@ function trade(origin) {
   assert.deepEqual(original,[2,1,1,1,0,0,1,64,1,1])
   inspect()
   unchanged([1046,1046])
-  act(1041)
+  assert.ok(repeatRegisterPoint(1041).includes(1043))
   scene(58)
   assert.equal(g.funds(),4)
   assert.equal(g.ore(),23)
@@ -240,7 +256,7 @@ function trade(origin) {
   assert.equal(register(64),2)
   assert.equal(register(68),3)
   assert.equal(register(80),3)
-  act(1042)
+  repeatRegisterPoint(1042)
   scene(58)
   assert.equal(register(0),1)
   reject([[80,1],[56,1],[84,1]]) // Same edit after boarding the Petrel.
@@ -270,8 +286,7 @@ function trade(origin) {
   reload()
   inspect()
   unavailable(1044) // Confirmation never survives a reload.
-  act(1043)
-  offered()
+  assert.ok(repeatRegisterPoint(1043).includes(1044))
   const sale=g.site_epoch.value
   const unsold=save()
   g.key(2)
@@ -279,7 +294,7 @@ function trade(origin) {
   offered()
   g.site_touch(58,1044,sale)
   assert.deepEqual(save(),unsold,'cancelled sale cannot approve a reopened offer')
-  g.site_touch(58,1044,g.site_epoch.value)
+  assert.ok(repeatRegisterPoint(1044).includes(1045))
   assert.equal(register(4),2)
   assert.equal(g.funds(),7)
   assert.equal(register(104),1)
@@ -330,7 +345,7 @@ function recover(sold,restart) {
   act(1029)
   ledger()
   const balance=g.funds()
-  act(1045)
+  repeatRegisterPoint(1045)
   assert.equal(g.funds(),balance-4)
   assert.equal(register(4),1)
   unavailable(1045)

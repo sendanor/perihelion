@@ -56,6 +56,36 @@ try {
     await tap(1040)
     await check(58)
   }
+  if(process.argv.includes('--edges')){
+    for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
+      await size(w,h)
+      await restore('register-yard',1)
+      await register()
+      const repeat=async(id,next,owner,atHelm=0)=>{
+        await btn(id).waitFor()
+        const box=await btn(id).boundingBox()
+        assert.ok(box.y>=0 && box.y+box.height<=h && box.height>=44,id+' visible')
+        const touch=async(x,y)=>{await page.touchscreen.tap(box.x+x,box.y+y);await wait(260)}
+        await touch(box.width/2,4)
+        await btn(next).waitFor()
+        for(const x of [box.width/2,4,box.width-4])await touch(x,4)
+        assert.equal(await field(4),owner,id+' ownership')
+        assert.equal(await field(0),atHelm,id+' helm')
+        await btn(next).waitFor()
+      }
+      await repeat(1041,1043,1)
+      await page.locator('#deck').evaluate(deck=>deck.scrollTop=deck.scrollHeight)
+      await wait(180)
+      await repeat(1043,1044,1)
+      await snap('offer-'+w)
+      await repeat(1044,1045,2)
+      await repeat(1045,1042,1)
+      await repeat(1042,1043,1,1)
+      await check(58)
+      console.log('PASS register top edges and corners',w,h)
+    }
+    await size(390,844)
+  }
   await restore('register-yard',1)
   await register()
   await snap('plans')

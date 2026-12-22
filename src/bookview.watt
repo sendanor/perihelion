@@ -60,24 +60,26 @@
     (i32.and (i32.eq (global.get $scene) (i32.const 58)) (global.get $stored)))
   (func $berth_fit (result i32)
     (select (i32.load offset=44 (global.get $book)) (i32.const 513) (call $title_other)))
+  ;; Reserve separate columns for payment, transfer and sale. Boarding
+  ;; moves to the other half of its column after swapping the two bridges.
   (func $book_controls
     (if (global.get $offer)
       (then
-        (call $button (i32.const 18) (i32.const 325) (i32.const 295) (i32.const 6996400) (i32.const 1048) (i32.const 0))
-        (call $button (i32.const 322) (i32.const 325) (i32.const 300) (i32.const 6996100) (i32.const 1044) (i32.const 0)) return))
-    (call $button (i32.const 18) (i32.const 325) (i32.const 145)
+        (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6996400) (i32.const 1048) (i32.const 0))
+        (call $button (i32.const 296) (i32.const 325) (i32.const 131) (i32.const 6996100) (i32.const 1044) (i32.const 0)) return))
+    (call $button (i32.const 18) (i32.const 325) (i32.const 98)
       (select (i32.const 6995700) (select (i32.const 6995600) (i32.const 6995500) (call $title_other)) (global.get $stored))
       (i32.const 1046) (i32.const 0))
-    (call $button (i32.const 482) (i32.const 325) (i32.const 140) (i32.const 6996300) (i32.const 1047) (i32.const 0))
+    (call $button (i32.const 553) (i32.const 325) (i32.const 69) (i32.const 6996300) (i32.const 1047) (i32.const 0))
     (if (i32.eqz (global.get $stored)) (then return))
     (if (i32.eqz (call $title_other)) (then
-      (call $button (i32.const 170) (i32.const 325) (i32.const 305) (i32.const 6995800) (i32.const 1041) (i32.const 0)) return))
+      (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6995800) (i32.const 1041) (i32.const 0)) return))
     (if (i32.eqz (call $moored)) (then return))
     (if (i32.eq (call $title_other) (i32.const 2))
-      (then (call $button (i32.const 170) (i32.const 325) (i32.const 305) (i32.const 6996200) (i32.const 1045) (i32.const 0)))
+      (then (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6996200) (i32.const 1045) (i32.const 0)))
       (else
-        (call $button (i32.const 170) (i32.const 325) (i32.const 138) (i32.const 6995900) (i32.const 1042) (i32.const 0))
-        (call $button (i32.const 315) (i32.const 325) (i32.const 160) (i32.const 6996000) (i32.const 1043) (i32.const 0)))))
+        (call $button (select (i32.const 365) (i32.const 296) (call $petrel)) (i32.const 325) (i32.const 62) (i32.const 6995900) (i32.const 1042) (i32.const 0))
+        (call $button (i32.const 439) (i32.const 325) (i32.const 105) (i32.const 6996000) (i32.const 1043) (i32.const 0)))))
   (func $book_date (param $y i32) (param $label i32) (param $stamp i32)
     (if (local.get $stamp) (then
       (call $text (i32.const 485) (local.get $y) (local.get $label) (global.get $ice))

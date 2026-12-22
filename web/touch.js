@@ -478,7 +478,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       for(const id of [1060,1080])facilities.append(controls.querySelector('[data-action="'+id+'"]'));
       deck.prepend(facilities);
     }
-    if(s===61)deck.prepend(controls);
+    if(s===58 || s===61)deck.prepend(controls);
     if(s===48){
       if(actions.has(930)){
         for(const id of [931,932,933,1138,940]){
@@ -1007,6 +1007,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       }
     }
     shownSite=game.site_epoch.value;
+    // Boarding can change the destination without changing action IDs.
+    // Read the live WATT slot even when the deck was reused.
+    if(s===58 && actions.has(1042)){
+      const i=[...actions.keys()].indexOf(1042);
+      controls.querySelector('[data-action="1042"]').classList.toggle('return-bridge',word(10000+i*20)===365);
+    }
     if(s===50)controls.querySelector('[data-action="950"]')?.classList.toggle('primary',!!game.works_ready.value);
     if(s===60)controls.querySelector('[data-action="1068"]')?.classList.toggle('primary',!!game.deep_ready.value);
     if(s===62)controls.querySelector('[data-action="1092"]').classList.toggle('primary',!!game.ice_open.value);

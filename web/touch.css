@@ -646,7 +646,20 @@ body:not(.phone) #credits {
 .phone #shell[data-page="58"] .equipment {color:var(--ice);margin-bottom:2px}
 .phone #shell[data-page="58"] .history {border-top:1px solid #2a435b;line-height:1.75;color:#edf7ff}
 .phone #shell[data-page="58"] .history span:last-child {color:var(--ice)}
-.phone #shell[data-page="58"] :is([data-action="1041"],[data-action="1045"]) {grid-column:1/-1}
+/* Keep the register anchored when the history or receipt changes height.
+   Sell and Transfer sit at opposite ends with a full slot between them. */
+.phone #shell[data-page="58"] .choices {
+  position:sticky;top:0;z-index:1;background:#071321;margin-bottom:8px;
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:52px 52px;
+  gap:15px 9px
+}
+.phone #shell[data-page="58"] .choices button {font-size:11px;padding:3px;letter-spacing:0}
+.phone #shell[data-page="58"] [data-action="1046"] {grid-area:1/1}
+.phone #shell[data-page="58"] [data-action="1047"] {grid-area:1/3}
+.phone #shell[data-page="58"] :is([data-action="1041"],[data-action="1045"],[data-action="1048"]) {grid-area:1/2}
+.phone #shell[data-page="58"] :is([data-action="1042"],[data-action="1044"]) {grid-area:2/1}
+.phone #shell[data-page="58"] [data-action="1042"].return-bridge {grid-area:2/2}
+.phone #shell[data-page="58"] [data-action="1043"] {grid-area:2/3}
 @media (max-height:665px) {
   .phone #shell[data-page="58"] .brief {font-size:11px;line-height:1.24}
   .phone #shell[data-page="58"] .history {line-height:1.46}

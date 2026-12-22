@@ -77,6 +77,57 @@ act(1204)
 frame()
 assert(actionIds(g).includes(995))
 
+// The exact limb has 12 integer pixels. The mint arms at offsets 7..11
+// lie outside the pin disc. Check the image the pilot actually receives.
+function marked(x,y){
+  const pixels=new Uint32Array(g.memory.buffer,65536,640*360)
+  return [7,8,9,10,11].every(i=>pixels[y*640+x+i]===0xffb7f972)
+}
+const sweep=process.argv.includes('--rim')
+let rims=0
+const angles=[[12,24]]
+if(sweep)angles.push([0,0],[49,-32],[-64,44],[83,75])
+for(const [dx,dy] of angles){
+  chart()
+  if(dx||dy){
+    g.pointer(110,170,1);g.pointer(110+dx,170+dy,0);g.pointer(110+dx,170+dy,2)
+  }
+  const save=snapshot(g)
+  for(let u=-116;u<=116;u++){
+    const v=Math.sqrt(116**2-u**2)
+    if(!Number.isInteger(v))continue
+    for(const w of v?[-v,v]:[0]){
+      if(!sweep && (u!==-84||w!==-80))continue
+      const x=154+u,y=170+w
+      tap(x,y)
+      assert(marked(x,y),'missing tangent at '+[dx,dy,x,y])
+      const epoch=g.site_epoch.value
+      tap(x+Math.sign(u),y+Math.sign(w))
+      assert.equal(g.site_epoch.value,epoch,'outside selects another site')
+      assert(marked(x,y))
+      for(let i=0;i<4;i++)g.key(27)
+      frame()
+      assert(!marked(308-x,y),'back-face pin')
+      for(let i=0;i<4;i++)g.key(27)
+      frame()
+      assert(marked(x,y),'return to tangent')
+      const a=x-Math.sign(u),b=y-Math.sign(w)
+      tap(a,b)
+      assert(marked(a,b),'inside neighbour')
+      for(let i=0;i<4;i++)g.key(27)
+      frame()
+      assert(!marked(308-a,b),'inside neighbour now behind')
+      for(let i=0;i<4;i++)g.key(27)
+      frame()
+      assert(marked(a,b),'inside neighbour after a full turn')
+      assert.deepEqual(snapshot(g),save)
+      rims++
+    }
+  }
+}
+assert.equal(rims,sweep?60:1)
+console.log('PASS visible chart tangencies, outside misses, hidden back and inside neighbours',rims)
+
 // Four exact quarter turns about the polar axis, then a point 64 px
 // left of centre. Independently intersect the viewing ray and sphere.
 for(const from of [berth,orbit]){

@@ -42,8 +42,14 @@
     (local.set $x (f64.load (global.get $way_pin)))
     (local.set $y (f64.neg (f64.load offset=8 (global.get $way_pin))))
     (local.set $z (f64.load offset=16 (global.get $way_pin)))
-    (local.set $d (call $globe_dot (i32.const 7339048) (local.get $x) (local.get $y) (local.get $z)))
-    (if (f64.lt (local.get $d) (f64.const 8000)) (then return))
+    (local.set $d (call $way_depth))
+    ;; A complete turn can change the last f64 bits. Keep the 8000 m
+    ;; horizon strict for every ray except the selected tangent.
+    (if (f64.lt (local.get $d) (f64.const 8000))
+      (then
+        (if (f64.lt (global.get $way_limb) (f64.const 0)) (then return))
+        (if (f64.gt (f64.abs (f64.sub (local.get $d) (global.get $way_limb))) (f64.const 1e-8))
+          (then return))))
     (local.set $u (i32.add (i32.const 154) (call $pin_project
       (call $globe_dot (i32.const 7339000) (local.get $x) (local.get $y) (local.get $z)) (local.get $d))))
     (local.set $v (i32.add (i32.const 170) (call $pin_project

@@ -81,6 +81,16 @@
     (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 
+  ;; The terrain sample is f32. For an integer ray tangent to the disc,
+  ;; remember its actual round-trip depth in metres. Only that sightline
+  ;; can override the normal occlusion test. Negative means no tangent.
+  (global $way_limb (mut f64) (f64.const -1))
+
+  ;; @returns {f64} Camera depth of the free pin in metres. Body Y is north.
+  (func $way_depth (result f64)
+    (call $globe_dot (i32.const 7339048) (f64.load (global.get $way_pin))
+      (f64.neg (f64.load offset=8 (global.get $way_pin))) (f64.load offset=16 (global.get $way_pin))))
+
   ;; @param x Chart pixel from the left.
   ;; @param y Chart pixel from the top. Invert the globe camera before
   ;; converting its down axis to north. Normalise the f32 sample in f64.
@@ -101,6 +111,7 @@
     (call $xyz (global.get $way_pin) (f64.mul (local.get $k) (f64.promote_f32 (local.get $a)))
       (f64.mul (f64.neg (local.get $k)) (f64.promote_f32 (local.get $b)))
       (f64.mul (local.get $k) (f64.promote_f32 (local.get $c))))
+    (global.set $way_limb (select (call $way_depth) (f64.const -1) (f32.eq (local.get $d) (f32.const 0))))
     (call $way_predict)
     (global.set $way_preview (i32.const 1))
     (call $site_changed)

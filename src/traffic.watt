@@ -1,0 +1,81 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; Home corridor only. The caller cancels an outstanding request on
+  ;; diversion, departure or handover, even for a later return to this port.
+  (distinct $Approach i32)
+  (distinct $Hull i32)
+
+  ;; @param port Approach 1 to Kestrel or 3 to Haven.
+  ;; @param ship Active register ID, Peregrine 0 or Petrel 1.
+  ;; @returns {i32} A nonzero address for this station and ship, zero outside the lane.
+  (func $address (param $port $Approach) (param $ship $Hull) (result i32)
+    (local $p i32) (local $h i32)
+    (local.set $p (unwrap $Approach (local.get $port)))
+    (local.set $h (unwrap $Hull (local.get $ship)))
+    (if (i32.gt_u (local.get $h) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $p) (i32.const 1)) (i32.ne (local.get $p) (i32.const 3)))
+      (then (return (i32.const 0))))
+    (i32.add (local.get $p) (i32.shl (local.get $h) (i32.const 2))))
+
+  ;; @param port Current approach. Pass zero during unassigned flight.
+  ;; @param ship Active hull from the register.
+  ;; @returns {i32} Address for the current call. A reply alone never creates a request.
+  (func $recipient (export "recipient") (param $port i32) (param $ship i32) (result i32)
+    (test $kestrel_peregrine (args 1 0) (expect 1))
+    (test $haven_petrel (args 3 1) (expect 7))
+    (test $idle (args 0 0) (expect 0))
+    (test $berthed (args 2 0) (expect 0))
+    (test $unknown_hull (args 1 2) (expect 0))
+    (call $address (wrap $Approach (local.get $port)) (wrap $Hull (local.get $ship))))
+
+  ;; @param port Current approach ID.
+  ;; @param ship Active hull ID.
+  ;; @param request Address at the time of the request, zero for silence or reply only.
+  ;; @param age Elapsed simulation ticks since request, calculated on the full 64-bit clock.
+  ;; @returns {i32} 0 absent, 1 awaiting reply, 2 granted, 3 expired. Allow two minutes after reply.
+  (func $permission (export "permission") (param $port i32) (param $ship i32)
+      (param $request i32) (param $age i64) (result i32)
+    (test $silence (args 1 0 0 100) (expect 0))
+    (test $different_station (args 1 0 3 90) (expect 0))
+    (test $different_ship (args 3 0 7 90) (expect 0))
+    (test $future_request (args 3 1 7 -1) (expect 0))
+    (test $first_wait (args 1 1 5 0) (expect 1))
+    (test $last_wait (args 1 0 1 89) (expect 1))
+    (test $first_clear (args 1 1 5 90) (expect 2))
+    (test $last_clear (args 3 1 7 7289) (expect 2))
+    (test $lapsed (args 3 0 3 7290) (expect 3))
+    (test $no_clock_alias (args 3 0 3 4294967386) (expect 3))
+    (if (i32.or (i32.eqz (local.get $request)) (i64.lt_s (local.get $age) (i64.const 0)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (local.get $request) (call $recipient (local.get $port) (local.get $ship)))
+      (then (return (i32.const 0))))
+    (if (i64.lt_u (local.get $age) (i64.const 90)) (then (return (i32.const 1))))
+    (select (i32.const 2) (i32.const 3) (i64.lt_u (local.get $age) (i64.const 7290))))
+
+  ;; @param ready Physical capture envelope, independent of any exchange.
+  ;; @param status Current permission for the active address, recomputed at contact.
+  ;; @param command 0 guidance, 1 manual attempt, 2 explicit confirmation for this address.
+  ;; @returns {i32} 0 hold, 1 clear capture, 2 show warning, 3 unauthorized capture.
+  ;; Consume a confirmation in the caller. Record a breach only after actual capture.
+  (func $admission (export "admission") (param $ready i32) (param $status i32)
+      (param $command i32) (result i32)
+    (test $no_contact (args 0 2 0) (expect 0))
+    (test $cannot_force_contact (args 0 0 2) (expect 0))
+    (test $pilot_waits (args 1 1 0) (expect 0))
+    (test $pilot_holds_after_expiry (args 1 3 0) (expect 0))
+    (test $pilot_authorized (args 1 2 0) (expect 1))
+    (test $warn_before_entry (args 1 0 1) (expect 2))
+    (test $deliberate_entry (args 1 0 2) (expect 3))
+    (test $late_grant_prevents_fine (args 1 2 2) (expect 1))
+    (test $unknown_status (args 1 4 2) (expect 0))
+    (test $unknown_command (args 1 2 -1) (expect 0))
+    (if (i32.ne (local.get $ready) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (local.get $status) (i32.const 3)) (i32.gt_u (local.get $command) (i32.const 2)))
+      (then (return (i32.const 0))))
+    (if (i32.eq (local.get $status) (i32.const 2)) (then (return (i32.const 1))))
+    (if (i32.eqz (local.get $command)) (then (return (i32.const 0))))
+    (i32.add (local.get $command) (i32.const 1)))
+)

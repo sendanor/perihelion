@@ -28,7 +28,7 @@ function check(path,status,failure,total=18){
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:19,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){
@@ -76,3 +76,12 @@ assert.notEqual(wrong,samples)
 writeFileSync('build/wrong-sample.watt',wrong)
 assert.match(check('build/wrong-sample.watt',2),/TYPE_MISMATCH/)
 console.log('PASS interpolating with a sample in place of a weight fails at compile time')
+
+// A station ID must never become a valid hull argument by accident.
+const traffic=readFileSync('src/traffic.watt','utf8')
+const swapped=traffic.replace('(wrap $Approach (local.get $port)) (wrap $Hull (local.get $ship))',
+  '(wrap $Hull (local.get $ship)) (wrap $Approach (local.get $port))')
+assert.notEqual(swapped,traffic)
+writeFileSync('build/wrong-address.watt',swapped)
+assert.match(check('build/wrong-address.watt',2),/TYPE_MISMATCH/)
+console.log('PASS swapping approach and hull rejected before execution')

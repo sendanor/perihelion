@@ -153,8 +153,12 @@
       (else (call $yard_pass (local.get $now)))))
   (func $yard_pass (param $now i32)
     (local $i i32) (local $x i32) (local $y i32) (local $p i32) (local $s f32) (local $kitId i32)
-    (local $f f64)
+    (local $f f64) (local $fit i32) (local $distance f64)
     (local.set $kitId (i32.load (global.get $kit)))
+    (local.set $fit (select (global.get $draft) (i32.load (global.get $rig)) (i32.eq (global.get $scene) (i32.const 55))))
+    ;; Give the swept tips and the circular sail clearance at every bearing.
+    (local.set $distance (select (f64.const -181) (f64.const -158)
+      (i32.or (i32.and (local.get $fit) (i32.const 1)) (i32.eq (local.get $kitId) (i32.const 2)))))
     (loop $stars
       (local.set $x (i32.add (i32.const 36) (call $sky_noise (local.get $i))))
       (local.set $y (i32.add (i32.const 75) (i32.rem_u (call $sky_noise (i32.add (local.get $i) (i32.const 411))) (i32.const 174))))
@@ -163,18 +167,19 @@
     (memory.fill (i32.const 2097152) (i32.const 0) (i32.const 921600))
     (memory.copy (i32.const 2097152) (i32.const 20000) (i32.const 96))
     (call $fine_attitude
-      (i32.add (i32.const 46080) (i32.div_u (i32.mul (i32.rem_u (local.get $now) (i32.const 18000)) (i32.const 512)) (i32.const 25)))
+      (select (i32.shl (global.get $slip_angle) (i32.const 10))
+        (i32.add (i32.const 46080) (i32.div_u (i32.mul (i32.rem_u (local.get $now) (i32.const 18000)) (i32.const 512)) (i32.const 25)))
+        (i32.and (i32.eq (global.get $scene) (i32.const 55)) (global.get $slip_locked)))
       (i32.const 32768) (i32.const 0))
     (local.set $p (i32.const 20000))
     (loop $axes
       (local.set $f (f64.load (local.get $p)))
-      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (f64.const -158)))
+      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (local.get $distance)))
       (f64.store offset=24 (local.get $p) (f64.sub (f64.load offset=24 (local.get $p)) (f64.mul (f64.const 0.475) (local.get $f))))
       (br_if $axes (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 8))) (i32.const 20024))))
     (global.set $model_light (i32.const 256))
     (global.set $model_time (i32.const 0))
-    (call $model_ship (i32.const 4720) (f32.const 0) (f32.const 0) (f32.const 1) (i32.eq (local.get $kitId) (i32.const 1)))
-    (call $yard_trim (local.get $kitId))
+    (call $slip_mesh (local.get $kitId) (local.get $fit))
     (if (i32.eq (local.get $kitId) (i32.const 2))
       (then
         ;; The Kite carries a pearlescent annular sail. One revolved profile,
@@ -201,6 +206,7 @@
           (call $model_box (f32.const -23) (f32.mul (local.get $s) (f32.const 12)) (f32.const -10) (f32.const 36) (f32.mul (local.get $s) (f32.const 9)) (f32.const 1) (i32.const 0x459bf4))
           (call $model_box (f32.const -16) (f32.mul (local.get $s) (f32.const 14)) (f32.const -11) (f32.const 17) (f32.mul (local.get $s) (f32.const 5)) (f32.const 1) (i32.const 0x59453a))
           (br_if $truss (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 2))))))
+    (call $slip_lights (local.get $fit))
     (memory.copy (i32.const 20000) (i32.const 2097152) (i32.const 96)))
 
   (func $refit_button (param $y i32) (param $textId i32) (param $id i32)

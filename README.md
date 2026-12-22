@@ -161,6 +161,8 @@ node tests/update.mjs
 node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs
+node tests/landing.mjs --fixtures
+node tests/landing-browser.mjs
 node tests/public.mjs
 GAME_URL=https://sunwake.quest/ node tests/sharing.mjs
 GAME_URL=https://sunwake.quest/ node tests/mobile.mjs
@@ -243,6 +245,35 @@ display append `?display=classic` to the URL.
 Run `node tests/charter.mjs --fixture` before `node tests/frontier-browser.mjs`.
 This generates a pre-charter save and imports it through Chrome while offline.
 
+## Land and build an outpost
+
+After delivering the catalyst cells, open **Frontier (B) → Survey sites**.
+For materials choose **Coast → Open track → Extract**. That gives you
+12 ore. You can fly without ore and return later with supplies.
+
+1. Choose **Lander → Coast / Auto** or **Cape / Auto**. Each starts in
+   orbit. **Manual** starts with Coast selected and guidance off.
+2. Take control with WASD or the touch stick. Use R to lift and Q to
+   descend, or hold the matching touch controls. Press F for guidance.
+   Switch sites during approach or abort to orbit. Aim for a speed of
+   2 m/s or less within 16 m of the beacon. Pause to export a save.
+3. At touchdown open **Site Works**. Tap a plot or use the arrow keys,
+   select a tool and choose **Add to plan**. Tab and Enter operate the
+   buttons. Switch between **Floor plan** and **3D terrain** at any time.
+4. Start with a pad at D4. Add a corridor at E4, power at E5, a store at
+   F4 and a lab at E3. Use **Undo last** to revise an unpaid draft.
+   **Build draft** spends 10 ore for this layout. Give the crew ten
+   seconds on site to finish all five pieces.
+5. Choose **Back to ship → Lift off**. Once in orbit, choose **Survey
+   sites**. Visit the coast again to see the outpost from the air.
+
+![The lander approaching Coast from orbit](docs/coast.png)
+
+The two building sites keep separate plans. Starting a landing uses the
+v6 save extension. Keep a backup for older builds. Construction is playable.
+Operating the rooms and linking the rover to the landed ship are next.
+See the [layout and tests](docs/surface.md).
+
 ## On the ground and in the shipyard
 
 Claim Coast under **Survey sites**. Select **Deploy rover**. Follow the bearing
@@ -251,16 +282,10 @@ analysis. Tab selects a different action. Cutting a core pays more. Check
 the vent after a few years to see the cost. The ridge holds a layered ruin.
 The community under the ice has its own rules about drilling.
 
-These are local maps reached from a berth. You can claim a deposit and
-return to your survey work. You can also commission a lab in **Research**,
-convert bays at **Port Calls → Lumen Dock** or book a staffed observatory
-in **The Reach → Long Baseline**. You cannot yet place a base on the
-terrain, excavate your own rooms or assemble a station in orbit.
-See [the roadmap](PLAN.md) for construction and expedition plans.
-
-Developers can run `node scripts/build.mjs --surface` to compile and test
-the [descent and layout prototypes](docs/surface.md). These run separately
-from the public game and never open or write a pilot save.
+The rover currently leaves from a berth. You can also commission a lab
+in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
+staffed observatory in **The Reach → Long Baseline**. Underground rooms
+and orbital construction remain on the [roadmap](PLAN.md).
 
 In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
 has service at both stations. The lighter Kite needs an inspection after

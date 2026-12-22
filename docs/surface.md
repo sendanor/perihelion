@@ -1,29 +1,28 @@
 # From orbit to a coastal lab
 
-The [roadmap](../PLAN.md#next-playable-releases) tracks the playable work.
-The decisions below set the direction for the next flight. Only the two
-WATT experiments at the end run today.
+## Fly the Coast approach
 
-## What the pilot should see
+Follow the [pilot guide](../README.md#land-and-build-an-outpost) after the first
+delivery. From orbit, pick Coast or Cape. The lander tracks the beacon and
+the atmosphere thickens continuously. Try taking over on the way down and
+handing back to guidance before the flare. Lift off under guidance or use
+the rescue tug after a hard landing. Each beacon keeps a separate outpost.
 
-Choose a coastal site on the globe. Check the slope and approach.
-If the ground is unsuitable, see why and preview a nearby alternative
-before accepting. Track that location through the canopy. Watch the
-horizon brighten, the headland resolve into ridges and the landing
-marker settle over the same ground. Fly every metre yourself or give
-the autopilot the selected destination. Take over during the flare.
-The ship and the terrain stay in view when control changes hands.
+![Approach to the island in the orbital flight view](coast.png)
 
-On the ground, use the ship as a landmark. Preview a pad, place a
-corridor and connect a power unit. Switch to the overhead floor plan
-to sketch a branch toward storage and a laboratory. Look back in 3D
-before ordering materials. A hillside or blocked entrance must give
-the same warning in either view. Show cost and time for the whole plan.
-Keep the draft editable until confirmed.
+## Your first five pieces
 
-## One possible first layout
+This layout takes ten ore and ten seconds of construction time. Plan a pad
+at D4 and a corridor at E4. Put power on E5, a store on F4 and a lab on E3.
+Try starting in 3D, extending in plan view and returning to 3D before paying.
+Each room needs a shared edge with a corridor. Blue indicates a draft, gold
+shows current work. Construction advances only while landed at that site.
 
-The following arrangement uses the current placement rules. North is up.
+![Finished pad, corridor, power unit, store and lab in Site Works](outpost.png)
+
+## Another layout for testing
+
+The isolated footprint test uses steeper terrain. North is up.
 Each dot is an empty plot. The player chooses each corridor segment.
 
 ```text
@@ -44,13 +43,14 @@ Each dot is an empty plot. The player chooses each corridor segment.
 In this example, a steep plot at F5 forces a turn toward the south.
 Each room needs a corridor on a shared edge. A diagonal corner gives
 no access. The 8 × 8 grid and 16 m plots are trial dimensions.
-Construction costs, power flow and crew assignments remain open.
+The two in-game sites use different inclines and rock exclusions.
 
-## Reproduce the experiments
+## Reproduce the flight
 
 Use the [pinned WATT CLI](../README.md#build-and-play-locally).
-Run `node scripts/build.mjs --surface` or `npm test`. The two modules have
-separate memories and compile to `build/`. Neither is linked into `dist/`.
+Run `npm test` to test the isolated dynamics and layout rules, then the
+linked game. For a shorter loop use `node scripts/build.mjs --surface`
+to check those two modules alone.
 
 - [Descent](../src/descent.watt) starts on a circular orbit 2 km above a
   fictional, nonrotating 10 km radius sphere. Gravity varies with radius.
@@ -69,8 +69,21 @@ separate memories and compile to `build/`. Neither is linked into `dist/`.
   uses the actual touchdown on a flat test site to place a pad, connect
   a corridor from plan view and add a lab using a terrain point.
 
-The next integration step is to tie the survey globe, flight collision
-surface and local triangles to one coordinate system. The smooth sphere
-currently has no mountains or buildings to avoid. Camera rendering,
-touch controls, liftoff, editing, campaign persistence and paid
-construction still need implementation and browser playtesting.
+- [Ascent](../tests/ascent.mjs) checks liftoff at each beacon and four
+  abort points. Reload during ascent and compare every tick, including
+  fuel, until stable orbit. Coast unpowered for a full revolution.
+- [Campaign](../tests/landing.mjs) starts a new flight, reloads a v3 berth,
+  builds five pieces, checks staged work at ticks 599 and 600, visits the
+  second site and returns to the first. It also checks failed imports.
+- Run `node tests/landing.mjs --fixtures` followed by
+  `node tests/landing-browser.mjs` with the local server running. Chrome
+  imports actual flight saves offline, overrides guidance, builds two pieces
+  by touch, rotates and resumes ascent on a 320 px screen.
+
+## Still on the roadmap
+
+Flight contact uses a smooth sphere. The visible relief and structures do
+not obstruct the lander yet. The survey globe, local building terrain and
+rover map need shared coordinates. Manual ascent, route safety checks,
+staffing, operating the lab and cancelling paid work remain open. See
+[F01–F06](../PLAN.md#next-playable-releases).

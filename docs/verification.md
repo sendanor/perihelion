@@ -238,6 +238,15 @@ button bounds and text at 320 × 568 and 390 × 844 in both orientations,
 then repairs, reloads and checks that the paid action is gone.
 [Desktop](flare-watch.png) · [Touch](flare-touch.png)
 
+A clean `npm test` passed. Chrome 159.0.8154.112 completed the
+touch-only delivery with simultaneous input and rotation. The desktop
+offline flight preserved the save through a truncated import and accepted
+a complete export. [Local timing](../tests/timing.mjs) measured 1,801
+frame intervals over 30 seconds after warmup. The 95th percentile was
+16.7 ms and the maximum was 16.8 ms. Jump drawing took 10 ms at the
+95th percentile. Peak Wasm memory was 9,764,864 bytes. Physical phone
+and low-end device measurements remain open.
+
 ## Critical rules and measurement boundaries
 
 WATT measured controller 4/4, flight 17/17 and intercept 28/28. Each

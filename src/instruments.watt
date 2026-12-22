@@ -148,10 +148,15 @@
     (local.set $x (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
     (local.set $y (f64.neg (f64.load (global.get $sim_y))))
     (local.set $z (f64.neg (f64.load (global.get $sim_z))))
+    ;; At the port centre the displacement is zero. Aim along the
+    ;; docking axis, never pin the berth label to the opposite station.
+    (if (f64.lt (call $range) (f64.const 0.1))
+      (then
+        (local.set $x (select (f64.const 1) (f64.const -1) (i32.eq (call $course_port) (i32.const 1))))
+        (local.set $y (f64.const 0))
+        (local.set $z (f64.const 0))))
     (local.set $behind (f64.lt (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0)))
     (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
-    (if (f64.lt (call $range) (f64.const 0.1))
-      (then (local.set $px (f64.const 320)) (local.set $py (f64.const 158))))
     (if (local.get $behind)
       (then
         (local.set $px (select (f64.const 60) (f64.const 580)

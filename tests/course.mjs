@@ -1,6 +1,6 @@
 // Home corridor. Use the same keys and touch actions as the cockpit.
 // Keep the original leg in the freight, tow and patrol logs during turns.
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -103,6 +103,15 @@ function depart(){
   resume()
   assert.equal(g.course_idle(),1)
 }
+function aimLabels(){
+  g.hd.value=1
+  offered()
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return word(p+4)>40 && word(p+4)<260
+      ?Buffer.from(g.memory.buffer,p+16,v().getUint8(p+14)).toString().trim():''
+  }).filter(Boolean)
+}
 function freeTrip(port){
   const money=economy()
   depart()
@@ -110,7 +119,9 @@ function freeTrip(port){
   cycle(origin,true)
   cycle(origin^2)
   assert.equal(g.range(),0)
+  assert.ok(aimLabels().includes('PORT AFT'),aimLabels().join(' '))
   cycle(origin)
+  assert.ok(aimLabels().includes(port?'KESTREL MILL':'HAVEN STATION'))
   g.key(7)
   tick(800)
   assert.ok(g.speed()>0)
@@ -211,6 +222,14 @@ function budget(fuel,speed,x){
   v().setFloat64(64,x,true)
   resume()
 }
+budget(0,0,2800)
+if(process.argv.includes('--fixtures'))writeFileSync('build/course-dry.sav',save())
+const adrift=save()
+act(20)
+act(1123)
+assert.equal(g.scene.value,8)
+act(1)
+assert.deepEqual(save(),adrift)
 budget(0,2,5588)
 assert.equal(g.course_viable(3),0)
 assert.equal(g.course_next(),1)

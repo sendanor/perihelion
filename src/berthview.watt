@@ -1,0 +1,146 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Keep the radio labels above selected coverage probes and below terrain at 7300000.
+  (data (i32.const 7297400) "RADIO L  /  NO PERMIT\00")
+  (data (i32.const 7297430) "RADIO L  /  WAITING\00")
+  (data (i32.const 7297460) "RADIO L  /  CLEARED\00")
+  (data (i32.const 7297490) "RADIO L  /  EXPIRED\00")
+  (data (i32.const 7297520) "RADIO L  /  BOOKED\00")
+  (data (i32.const 7297550) "LAST BERTH FINE   1 CR PAID     CITATIONS\00")
+  (data (i32.const 7297600) "LAST BERTH FINE   WAIVED        CITATIONS\00")
+  (data (i32.const 7297650) "BERTH RADIO\00")
+  (data (i32.const 7297670) "FLIGHT PAUSED\00")
+  (data (i32.const 7297700) "FERRY 12 > HAVEN     LAST SHUTTLE OFF THE RING.\00")
+  (data (i32.const 7297760) "HAVEN > FERRY 12     COPY. KEEP THE TUG LANE CLEAR.\00")
+  (data (i32.const 7297820) "ORE 07 > KESTREL     HOT SLAG ON THE OUTBOUND RAIL.\00")
+  (data (i32.const 7297880) "KESTREL > ORE 07     COPY. DIVERT TO THE COLD SIDE.\00")
+  (data (i32.const 7297940) "DIRECT    /\00")
+  (data (i32.const 7297960) "REQUEST A BERTH BEFORE DOCKING. WE WILL HOLD YOU CLEAR.\00")
+  (data (i32.const 7298030) "REQUEST RECEIVED. RESUME FLIGHT TO AWAIT CLEARANCE.\00")
+  (data (i32.const 7298100) "BERTH TWO IS YOURS. FOLLOW THE AMBER LIGHTS.\00")
+  (data (i32.const 7298160) "BERTH FOUR IS YOURS. WELCOME TO HAVEN.\00")
+  (data (i32.const 7298220) "YOUR SLOT EXPIRED. REQUEST A NEW BERTH.\00")
+  (data (i32.const 7298280) "REPLY SENT   /   COPY, CONTROL.\00")
+  (data (i32.const 7298330) "LISTENING   /   REPLY OPTIONAL. REQUEST A BERTH SEPARATELY.\00")
+  (data (i32.const 7298400) "CAPTURE   /   READY\00")
+  (data (i32.const 7298430) "CAPTURE   /   ALIGN WITHIN 12 M AT 2 M/S OR LESS\00")
+  (data (i32.const 7298500) "PERMIT    /   NONE\00")
+  (data (i32.const 7298550) "PERMIT    /   PENDING\00")
+  (data (i32.const 7298600) "PERMIT    /   CLEARED\00")
+  (data (i32.const 7298650) "PERMIT    /   EXPIRED\00")
+  (data (i32.const 7298700) "PERMIT    /   PRE-BOOKED\00")
+  (data (i32.const 7298750) "S LEFT\00")
+  (data (i32.const 7298770) "NO PERMIT   /   FORCE DOCK FOR A CITATION AND 1 CR FINE IF AVAILABLE.\00")
+  (data (i32.const 7298850) "RETURN TO FLIGHT TO DOCK OR FLY ON.\00")
+  (data (i32.const 7298910) "AUTOPILOT WILL HOLD WITHOUT A PERMIT. YOU CAN TURN AWAY.\00")
+  (data (i32.const 7298980) "BACK TO FLIGHT\00")
+  (data (i32.const 7299000) "REPLY ONLY\00")
+  (data (i32.const 7299020) "REQUEST BERTH\00")
+  (data (i32.const 7299040) "CANCEL\00")
+  (data (i32.const 7299060) "NO PERMIT\00")
+  (data (i32.const 7299080) "FORCE DOCK\00")
+  (data (i32.const 7299100) "HOLD   /   RADIO L FOR PERMIT\00")
+
+  ;; Place Radio between the patrol and observation channels. Keep the
+  ;; target brackets clear and leave the storage failure banner on top.
+  (func $berth_band
+    (local $status i32)
+    (local.set $status (call $berth_status))
+    (if (i32.lt_s (local.get $status) (i32.const 0)) (then return))
+    (call $button (select (i32.const 32) (i32.const 286) (global.get $storageError)) (select (i32.const 243) (i32.const 51) (global.get $storageError))
+      (i32.const 166) (i32.add (i32.const 7297400) (i32.mul (local.get $status) (i32.const 30)))
+      (i32.const 1124) (i32.and (call $dock_ready) (i32.eqz (call $berth_permitted (local.get $status))))))
+
+  ;; Keep the earlier citation visible after reloading or docking again.
+  (func $berth_receipt
+    (if (i32.eqz (call $berth_strikes)) (then return))
+    (call $panel (i32.const 24) (i32.const 52) (i32.const 331) (i32.const 23))
+    (call $text (i32.const 34) (i32.const 60)
+      (select (i32.const 7297550) (i32.const 7297600) (i32.eq (call $berth_fine) (i32.const 1))) (global.get $gold))
+    (call $number (i32.const 286) (i32.const 60) (call $berth_strikes) (global.get $white)))
+
+  ;; @param status Active channel 0..4. Only granted and booked approaches may dock automatically.
+  (func $berth_permitted (param $status i32) (result i32)
+    (i32.or (i32.eq (local.get $status) (i32.const 2)) (i32.eq (local.get $status) (i32.const 4))))
+
+  ;; A display-clock trace of the received carrier. Reduced motion freezes it.
+  (func $berth_carrier
+    (local $i i32) (local $h i32) (local $phase i32)
+    (loop $bins
+      (local.set $phase (i32.add (i32.mul (local.get $i) (i32.const 463)) (global.get $clock)))
+      (local.set $h (i32.add (i32.const 1) (i32.trunc_f32_u (f32.abs (f32.mul (f32.const 13)
+        (f32.mul (call $model_sine (local.get $phase)) (call $model_sine (i32.mul (local.get $phase) (i32.const 5)))))))))
+      (call $box (i32.add (i32.const 435) (i32.mul (local.get $i) (i32.const 4)))
+        (i32.sub (i32.const 81) (local.get $h)) (i32.const 2) (i32.mul (local.get $h) (i32.const 2))
+        (call $glass_mix (global.get $edge) (global.get $cyan) (i32.mul (local.get $h) (i32.const 18))))
+      (br_if $bins (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 28)))))
+
+  ;; @param status Local permit state. Hailing the ship is independent of receiving its reply.
+  (func $berth_hail (param $status i32) (result i32)
+    (if (i32.eqz (local.get $status)) (then (return (i32.const 7297960))))
+    (if (i32.eq (local.get $status) (i32.const 1)) (then (return (i32.const 7298030))))
+    (if (i32.eq (local.get $status) (i32.const 3)) (then (return (i32.const 7298220))))
+    (select (i32.const 7298100) (i32.const 7298160) (i32.eq (call $course_port) (i32.const 1))))
+
+  ;; Present the ambient exchange first, then the addressed call and any acknowledgement.
+  (func $berth_exchange (param $status i32)
+    (local $mill i32)
+    (local.set $mill (i32.eq (call $course_port) (i32.const 1)))
+    (call $text (i32.const 94) (i32.const 69) (select (i32.const 7297820) (i32.const 7297700) (local.get $mill)) (global.get $ice))
+    (call $text (i32.const 94) (i32.const 85) (select (i32.const 7297880) (i32.const 7297760) (local.get $mill)) (global.get $ice))
+    (call $berth_carrier)
+    (call $box (i32.const 94) (i32.const 103) (i32.const 452) (i32.const 1) (global.get $edge))
+    (call $text (i32.const 94) (i32.const 116) (i32.const 7297940) (global.get $cyan))
+    (call $text (i32.const 176) (i32.const 116) (call $destination) (global.get $white))
+    (call $text (i32.const 264) (i32.const 116) (i32.const 18536) (global.get $cyan))
+    (call $text (i32.const 282) (i32.const 116) (call $ship_name) (global.get $white))
+    (call $text (i32.const 94) (i32.const 133) (call $berth_hail (local.get $status)) (global.get $white))
+    (call $text (i32.const 94) (i32.const 151)
+      (select (i32.const 7298280) (i32.const 7298330) (call $berth_replied)) (global.get $ice)))
+
+  ;; Physical alignment, permission and the cost of overriding it stay on separate lines.
+  (func $berth_terms (param $status i32) (param $ready i32)
+    (call $text (i32.const 94) (i32.const 170)
+      (select (i32.const 7298400) (i32.const 7298430) (local.get $ready))
+      (select (global.get $mint) (global.get $white) (local.get $ready)))
+    (call $text (i32.const 94) (i32.const 187)
+      (i32.add (i32.const 7298500) (i32.mul (local.get $status) (i32.const 50)))
+      (select (global.get $mint) (global.get $gold) (call $berth_permitted (local.get $status))))
+    (if (i32.eq (local.get $status) (i32.const 2)) (then
+      (call $number (i32.const 237) (i32.const 187) (call $berth_seconds) (global.get $white))
+      (call $text (i32.const 261) (i32.const 187) (i32.const 7298750) (global.get $ice))))
+    (call $text (i32.const 94) (i32.const 207)
+      (select (i32.const 7298770)
+        (select (i32.const 7298850) (i32.const 7298910) (call $berth_permitted (local.get $status))) (global.get $berth_warn))
+      (select (global.get $orange) (global.get $gold) (global.get $berth_warn))))
+
+  ;; Keep six fixed hit regions. A second press on No Permit cannot force entry.
+  ;; Back is always first so keyboard focus never defaults to a charge.
+  (func $berth_choices (param $status i32) (param $ready i32)
+    (call $button (i32.const 94) (i32.const 239) (i32.const 144) (i32.const 7298980) (i32.const 1129) (i32.const 0))
+    (if (i32.eqz (call $berth_replied)) (then
+      (call $button (i32.const 248) (i32.const 239) (i32.const 144) (i32.const 7299000) (i32.const 1125) (i32.const 0))))
+    (if (i32.or (i32.eqz (local.get $status)) (i32.eq (local.get $status) (i32.const 3))) (then
+      (call $button (i32.const 402) (i32.const 239) (i32.const 144) (i32.const 7299020) (i32.const 1126) (i32.const 0))))
+    (if (i32.or (local.get $status) (call $berth_replied)) (then
+      (call $button (i32.const 94) (i32.const 272) (i32.const 144) (i32.const 7299040) (i32.const 1127) (i32.const 0))))
+    (if (i32.and (local.get $ready) (i32.eqz (call $berth_permitted (local.get $status)))) (then
+      (if (global.get $berth_warn)
+        (then (call $button (i32.const 402) (i32.const 272) (i32.const 144) (i32.const 7299080) (i32.const 1130) (i32.const 0)))
+        (else (call $button (i32.const 248) (i32.const 272) (i32.const 144) (i32.const 7299060) (i32.const 1128) (i32.const 0)))))))
+
+  ;; Scene 64 uses the paused backdrop. The touch deck reads the report through row 212.
+  (func $berth_draw
+    (local $s i32) (local $ready i32)
+    (local.set $s (call $berth_status))
+    (local.set $ready (call $dock_ready))
+    (memory.copy (i32.const 65536) (i32.const 1048576) (i32.const 921600))
+    (call $panel (i32.const 70) (i32.const 16) (i32.const 500) (i32.const 300))
+    (call $type (i32.const 94) (i32.const 35) (i32.const 7297650) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $text (i32.const 465) (i32.const 35) (i32.const 7297670) (global.get $gold))
+    (call $berth_exchange (local.get $s))
+    (call $berth_terms (local.get $s) (local.get $ready))
+    (call $berth_choices (local.get $s) (local.get $ready)))
+)

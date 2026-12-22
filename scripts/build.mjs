@@ -63,21 +63,6 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
 const bodies = ['sim', 'cabin', 'cabinfile', 'lock', 'lockview', 'lockglass', 'follow', 'collision', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'alarms', 'cockpit', 'voyage', 'journal', 'records', 'course', 'citation', 'defence', 'defenceview', 'berth', 'berthcontrol', 'berthview', 'receiver', 'mayday', 'assistance', 'aidsave', 'aidchannel', 'aidview', 'frontier', 'globe', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'stormlens', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'pilot', 'airglass', 'inspect', 'traces', 'tower', 'towercontrol', 'towersave', 'towerview', 'overflight', 'groundtrack', 'passview', 'atmosphere', 'waypoint', 'wayview', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'].map(body).join('\n');
 const source = [...imports, bodies].join('\n');
-// Positioned strings are part of the linear memory ABI. Fail at build time
-// if a copy edit would overwrite the next label, glyph or data segment.
-const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
-  const start = Number(match[1]);
-  const parts = Array.from(match[2].matchAll(/"([^"]*)"/g), part => part[1]);
-  const payload = parts.join('').replace(/\\[a-fA-F0-9]{2}/g, '_');
-  return { start, end: start + Buffer.byteLength(payload) };
-});
-// HD photo and refit write 1,280 × 472 RGBA pixels here at runtime.
-blocks.push({start:7340032, end:7340032+1280*472*4})
-blocks.sort((a,b) => a.start-b.start)
-for (let i=1; i<blocks.length; i++) {
-  if (blocks[i-1].end > blocks[i].start)
-    throw Error('Overlapping WATT data blocks at ' + blocks[i-1].start + ' and ' + blocks[i].start);
-}
 function compile(name, code, target) {
   const sources = [];
   // Keep the larger surface renderer and coverage builds within compiler fuel.

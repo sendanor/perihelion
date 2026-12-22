@@ -54,6 +54,34 @@ for (const [code,error] of [
 assert.match(compact(';; call_indirect\n(data (i32.const 0) "with-object (;")'),/with-object/)
 console.log('PASS original and compact WATT agree on mixed locals, unsupported forms rejected explicitly')
 
+// Pin the two writable ranges independently of the compactor. Check real
+// bytes from the compiler at each boundary, including UTF-8 and hex escapes.
+for (const [first,after] of [[5636096,6240256],[7340032,9756672]]) {
+  const example = `(data (i32.const ${first}) "Q")`
+  const safe = `(memory (export "memory") 149)
+    ;; ${example}
+    (; ${example} ;)
+    (data;; the last three bytes before this buffer
+      (i32.const ${first-3}) "ä" (; one more byte ;) "\\7f")
+    (data (i32.const ${after}) "\\ff")`
+  // Empty fragments must not extend padding into the reserved bytes.
+  assert.equal(compact(safe + `(data (i32.const ${first+1}) "")`),compact(safe))
+  const {memory} = compile('boundary-'+first,compact(safe))
+  assert.deepEqual([...new Uint8Array(memory.buffer,first-3,4)], [195,164,127,0])
+  assert.deepEqual([...new Uint8Array(memory.buffer,after-1,2)], [0,255])
+  for (const bad of [
+    example,
+    `(data (i32.const  ${first}) "Q")`,
+    `(data (i32.const\n ${first}) "Q")`,
+    `(data (i32.const (; offset ;) ${after-1}) "Q")`,
+    `(data (i32.const ${first-1}) "Q" ;; second byte crosses the boundary
+      "\\00")`,
+    `(data (i32.const ${first-1}) "ä")`
+  ]) assert.throws(()=>compact(bad),/overlaps reserved/)
+}
+assert.throws(()=>compact('(data (i32.const 12) "AB") (data (i32.const 13) "C")'),/overlapping data/)
+console.log('PASS parsed WATT data respects the backup and HD film boundaries')
+
 // A test in unit 0 needs the full transitive implementation from unit 1.
 // Execute its own Wasm. A linked result alone could hide a stub here.
 for(const [kind,target] of [['named','$inner'],['numbered','2']]){

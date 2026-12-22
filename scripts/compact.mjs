@@ -1,10 +1,16 @@
+// Half-open byte ranges written by the renderer at runtime.
+const reserved = [
+  {start:5636096, end:5636096+640*236*4, name:'view backup'},
+  {start:7340032, end:7340032+1280*472*4, name:'HD photo and refit film'}
+]
+
 // WATT's compiler uses a fixed token arena. Folded instructions cost two
 // extra tokens apiece. Emit equivalent stack syntax for straight-line code
 // in the assembled entry, retaining the readable source files for editing.
 // Preserve all declarations, test expressions and structured control.
 export function compact(source, parts = 1) {
   const forms = [], stack = [forms]
-  for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|\$?"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g)) {
+  for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|\$?"(?:\\.|[^"\\])*"|[();]|[^\s();"]+/g)) {
     if (t.startsWith(';;')) continue
     if (t.startsWith('(;')) {
       if (t.includes('(;',2)) throw Error('Unsupported nested block comment')
@@ -79,9 +85,8 @@ export function compact(source, parts = 1) {
     const immediate = args.filter(a => !Array.isArray(a))
     return [...operands.map(expression),op,...immediate].join(' ')
   }
-  // A fresh module owns zeroed memory. Non-overlap is checked by build.mjs.
-  // Coalesce nearby strings without changing their byte addresses. Avoid
-  // bridging wide gaps or UTF-8/escape boundaries with unknown lengths.
+  // Check parsed segments before merging nearby strings. Fresh memory is
+  // zeroed, so padding short gaps preserves all original byte addresses.
   const data = forms.filter(v => v[0] === 'data').sort((a,b) => a[1][1]-b[1][1])
   const grouped = forms.filter(v => v[0] !== 'data')
   let end = -100, length = 0
@@ -91,6 +96,12 @@ export function compact(source, parts = 1) {
     const bytes = raw.replace(/\\[a-fA-F0-9]{2}/g,'_')
     if (addr[0] !== 'i32.const' || !Number.isInteger(start) || bytes.includes('\\') || start < end)
       throw Error('Unsupported or overlapping data at ' + start)
+    if (!bytes.length) continue // No padding into a reservation for an empty string.
+    const next = start + Buffer.byteLength(bytes)
+    for (const range of reserved) {
+      if (start < range.end && next > range.start)
+        throw Error(`WATT data [${start}, ${next}) overlaps reserved ${range.name} [${range.start}, ${range.end})`)
+    }
     const gap = start - end
     if (gap <= 9 && length + raw.length < 4096) {
       const prev = grouped.at(-1)
@@ -100,7 +111,7 @@ export function compact(source, parts = 1) {
       grouped.push(['data',addr,'"' + raw + '"'])
       length = raw.length
     }
-    end = start + Buffer.byteLength(bytes)
+    end = next
   }
   // Parentheses delimit list tokens.
   const emit = v => (v[0] === 'func'

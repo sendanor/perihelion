@@ -11,22 +11,34 @@
   (global $rain_hue (mut i32) (i32.const 0))
   (global $bolt (mut f32) (f32.const 0))
   (global $bearing_y (mut f32) (f32.const 0))
+  (global $rain_wind (mut f32) (f32.const 0))
   (global $rain_sign (mut f32) (f32.const 1))
 
   ;; @param alt Camera height in metres. Only the groundward view sees
   ;; the upper deck above 420 m. Park the clouds and suppress lightning
   ;; entirely when ambient motion is disabled.
-  (func $squall_prepare (param $alt f32)
-    (local $t i32) (local $p f32)
+  ;; @param inspect True for a construction lens, independent of the parked ship.
+  ;; @param x Surface camera easting in metres.
+  ;; @param y Surface camera northing in metres.
+  (func $squall_prepare (param $alt f32) (param $inspect i32) (param $x f64) (param $y f64)
+    (local $t i32) (local $p f32) (local $level i32)
     (global.set $bolt (f32.const 0))
     (global.set $cloud_drift (f32.const 0))
-    (global.set $squall (f32.mul (f32.const 0.001) (f32.convert_i32_u (call $wx_intensity))))
-    (if (f32.eq (global.get $squall) (f32.const 0)) (then return))
-    (global.set $rain_kind (call $wx_kind))
+    (local.set $level (call $wx_intensity))
+    (if (local.get $inspect) (then (local.set $level (call $wx_surface (local.get $x) (local.get $y)))))
+    (global.set $squall (f32.mul (f32.const 0.001) (f32.convert_i32_u (local.get $level))))
+    (if (i32.eqz (local.get $level)) (then return))
+    (if (local.get $inspect)
+      (then
+        (global.set $rain_kind (call $wx_phase (i32.const 1) (local.get $level) (local.get $y)))
+        (global.set $rain_wind (f32.demote_f64 (call $wx_east (local.get $level) (local.get $x) (local.get $y)))))
+      (else
+        (global.set $rain_kind (call $wx_kind))
+        (global.set $rain_wind (f32.demote_f64 (call $wx_wind)))))
     (global.set $rain_hue (select (i32.const 0xff6b9bce)
       (select (i32.const 0xff997058) (i32.const 0xffe6c6a9) (i32.ge_u (global.get $rain_kind) (i32.const 3)))
       (i32.eq (global.get $rain_kind) (i32.const 5))))
-    (global.set $rain_sign (f32.copysign (f32.const 1) (f32.demote_f64 (call $wx_wind))))
+    (global.set $rain_sign (f32.copysign (f32.const 1) (global.get $rain_wind)))
     (global.set $horizon_fog (f32.mul (global.get $squall)
       (f32.mul (f32.const 0.85) (call $sample_unit
         (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.const 0.006))))))
@@ -170,7 +182,7 @@
     (if (i32.or (f32.ge (local.get $eye) (f32.const 420))
       (i32.gt_u (i32.sub (global.get $rain_kind) (i32.const 2)) (i32.const 2))) (then return))
     (local.set $rain (i32.ge_u (global.get $rain_kind) (i32.const 3)))
-    (local.set $wind (select (f32.demote_f64 (call $wx_wind)) (f32.const 0) (global.get $motion)))
+    (local.set $wind (select (global.get $rain_wind) (f32.const 0) (global.get $motion)))
     ;; Reverse the prevailing fall axis for antipodal manual landings.
     (local.set $fall (f32.neg (f32.copysign
       (select (f32.const 14) (f32.const 3) (local.get $rain)) (local.get $nz))))

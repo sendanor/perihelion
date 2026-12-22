@@ -3,5 +3,5 @@
 export const gameImports = ['flight','controller','samples','ephemeris','transfer','traffic','jurisdiction','radiopath','impact','salvo','flyby','lifesupport','weather']
 export const experiments = ['gravity']
 export const measuredModules = [...gameImports, ...experiments]
-export const independentTests = ['ephemeris','transfer','traffic','jurisdiction','radiopath','impact','flyby',...experiments]
+export const independentTests = ['ephemeris','transfer','traffic','jurisdiction','radiopath','impact','flyby','climate',...experiments]
   .map(name=>'tests/'+name+'.mjs')

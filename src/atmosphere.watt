@@ -36,21 +36,47 @@
       (f64.mul (local.get $scale) (f64.load offset=8 (local.get $p)))
       (f64.mul (local.get $scale) (f64.load offset=16 (local.get $p)))))
 
-  ;; @returns {i32} Storm strength below the ship, independent of the selected pin.
+  ;; @returns {i32} Both the drive and rover map observe the rover.
+  ;; The parked lander remains the reference for flight dynamics only.
+  (func $wx_roving (result i32)
+    (i32.lt_u (i32.sub (call $landing) (i32.const 7)) (i32.const 2)))
+
+  ;; @returns {f64} Signed polar distance of a surface camera, in metres.
+  ;; Both built-in sites and their trails lie on the positive hemisphere.
+  (func $wx_polar (param $x f64) (param $y f64) (result f64)
+    (f64.sqrt (f64.sub (f64.sub (f64.const 100000000)
+      (f64.mul (local.get $x) (local.get $x))) (f64.mul (local.get $y) (local.get $y)))))
+
+  ;; @returns {i32} Local weather strength at a surface camera.
+  (func $wx_surface (param $x f64) (param $y f64) (result i32)
+    (call $wx_field (i32.const 1) (call $wx_time) (local.get $x) (local.get $y)
+      (call $wx_polar (local.get $x) (local.get $y))))
+
+  ;; @returns {i32} Storm strength below the active vehicle.
   (func $wx_intensity (export "wx_intensity") (result i32)
     (test $clear (args) (expect 0))
+    (if (call $wx_roving)
+      (then (return (call $wx_surface (f64.promote_f32 (call $bug_map_x)) (f64.promote_f32 (call $bug_map_y))))))
     (call $wx_under (global.get $position) (call $wx_time)))
 
   ;; @returns {i32} Precipitation at the ground below the craft.
   (func $wx_kind (export "wx_kind") (result i32)
     (test $still (args) (expect 0))
     (call $wx_phase (i32.const 1) (call $wx_intensity)
-      (f64.div (f64.mul (f64.const 10000) (f64.load offset=8 (global.get $position)))
-        (f64.max (f64.const 1) (call $length (global.get $position))))))
+      (select (f64.promote_f32 (call $bug_map_y)) (f64.div (f64.mul (f64.const 10000) (f64.load offset=8 (global.get $position)))
+        (f64.max (f64.const 1) (call $length (global.get $position)))) (call $wx_roving))))
+
+  ;; @returns {f64} Signed east component in m/s at a ground camera.
+  (func $wx_east (param $level i32) (param $x f64) (param $y f64) (result f64)
+    (f64.mul (call $wx_gust (call $wx_time) (local.get $level))
+      (f64.div (call $wx_polar (local.get $x) (local.get $y)) (f64.const 10000))))
 
   ;; @returns {f64} Signed ground wind along the map X axis in m/s.
   (func $wx_wind (export "wx_wind") (result f64)
     (test $sheltered (args) (expect 0))
+    (if (call $wx_roving)
+      (then (return (call $wx_east (call $wx_intensity)
+        (f64.promote_f32 (call $bug_map_x)) (f64.promote_f32 (call $bug_map_y))))))
     (f64.mul (call $wx_gust (call $wx_time) (call $wx_intensity))
       (f64.div (f64.load offset=16 (global.get $position))
         (f64.max (f64.const 1) (call $length (global.get $position))))))
@@ -66,9 +92,14 @@
       (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $z) (local.get $z))))
       (f64.max (local.get $radius) (f64.const 1)))))
 
-  ;; @returns {f64} Surface speed directly beneath the lander in m/s.
+  ;; @returns {f64} Surface speed at the active vehicle in m/s.
   (func $wx_ground (export "wx_ground") (result f64)
     (test $initial (args) (expect 0))
+    (if (call $wx_roving)
+      (then (return (call $wx_speed (call $wx_gust (call $wx_time) (call $wx_intensity))
+        (f64.promote_f32 (call $bug_map_x))
+        (call $wx_polar (f64.promote_f32 (call $bug_map_x)) (f64.promote_f32 (call $bug_map_y)))
+        (f64.const 10000)))))
     (call $wx_speed (call $wx_gust (call $wx_time) (call $wx_intensity))
       (f64.load (global.get $position)) (f64.load offset=16 (global.get $position))
       (call $length (global.get $position))))
@@ -123,16 +154,22 @@
     (call $orbit)
     (f64.store (global.get $reserve) (local.get $budget)))
 
+  (global $wx_budget (mut f64) (f64.const 0))
+  (global $sortie_budget f64 (f64.const 800))
+
+  ;; @param budget Remaining delta-v in m/s before approach planning.
   ;; @param east Preview pin. Cache one dry run per clock and site.
   ;; Only the first departure uses a fresh 800 m/s budget. Keep every
   ;; byte of the real flight untouched, including a rejected estimate.
-  (func $wx_estimate (param $east i32)
+  (func $wx_estimate (param $east i32) (param $budget f64)
     (local $key i32)
     (local.set $key (i32.add (i32.shl (call $wx_time) (i32.const 1)) (local.get $east)))
-    (if (i32.ne (global.get $wx_lookup) (local.get $key))
+    (if (i32.or (i32.ne (global.get $wx_lookup) (local.get $key))
+        (f64.ne (local.get $budget) (global.get $wx_budget)))
       (then
         (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
-        (call $wx_start (f64.const 800))
+        (call $wx_start (local.get $budget))
+        (global.set $wx_budget (local.get $budget))
         (global.set $wx_eta (call $land_permit (local.get $east)))
         (global.set $wx_cost (global.get $trial_cost))
         (global.set $wx_peak (global.get $trial_peak))

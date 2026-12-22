@@ -189,7 +189,7 @@
         (i32.store (i32.const 7102432) (i32.const 1))
         (drop (call $land_terrain (i32.const 7102560) (i32.const 0) (i32.const 1)))
         (drop (call $land_terrain (i32.const 7103072) (i32.const 1) (i32.const 1)))))
-    (call $land_attempt (local.get $id) (f64.const 800)))
+    (call $land_attempt (local.get $id) (global.get $sortie_budget)))
 
   ;; @param id Pilot command for the first descent only.
   ;; @param budget Remaining delta-v in m/s before approach planning.
@@ -495,7 +495,7 @@
     (call $box (i32.const 16) (i32.const 35) (i32.const 608) (i32.const 1) (global.get $edge))
     (call $button (i32.const 320) (i32.const 48) (i32.const 145) (i32.const 7122900) (i32.const 994) (i32.const 0))
     (call $button (i32.const 475) (i32.const 48) (i32.const 145) (i32.const 7123100) (i32.const 995) (i32.const 0))
-    (call $wx_estimate (local.get $east))
+    (call $wx_estimate (local.get $east) (global.get $sortie_budget))
     (call $text (i32.const 320) (i32.const 128) (i32.const 7123200) (global.get $white))
     (call $text (i32.const 320) (i32.const 149) (select (i32.const 7158100) (i32.const 7158000) (local.get $east)) (global.get $ice))
     (call $text (i32.const 320) (i32.const 167) (select (i32.const 7158300) (i32.const 7158200) (local.get $east)) (global.get $ice))

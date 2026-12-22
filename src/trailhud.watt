@@ -88,13 +88,21 @@
         (return (select (i32.const 7132720) (i32.const 7132780) (i32.eq (call $bug_core) (i32.const 3))))))
     (if (f32.le (call $bug_range) (f32.const 7)) (then (return (i32.const 7132840))))
     (select (i32.const 7133680) (i32.const 7132320) (global.get $touchUI)))
+  ;; @returns {f32} Rover easting in the same metres as the rendered ground.
+  (func $bug_map_x (result f32)
+    (f32.add (f32.demote_f64 (f64.load (global.get $target))) (call $bug_x)))
+
+  ;; @returns {f32} Rover northing in the same metres as the rendered ground.
+  (func $bug_map_y (result f32)
+    (f32.add (f32.demote_f64 (f64.load offset=8 (global.get $target))) (call $bug_y)))
+
   ;; Draw the terrain, steering cue, gauges and driving controls. Aim at the selected cell
   ;; centre during guidance and the physical crystal or ship during manual driving.
   (func $bug_draw
     (local $x f32) (local $y f32) (local $dir i32) (local $i i32) (local $p i32) (local $c i32)
     (local.set $x (f32.demote_f64 (f64.load (global.get $target))))
     (local.set $y (f32.demote_f64 (f64.load offset=8 (global.get $target))))
-    (call $trail_view (f32.add (local.get $x) (call $bug_x)) (f32.add (local.get $y) (call $bug_y))
+    (call $trail_view (call $bug_map_x) (call $bug_map_y)
       (call $bug_east) (call $bug_north) (f32.add (local.get $x) (f32.const 168)) (f32.add (local.get $y) (call $bug_lode)) (call $bug_core))
     (local.set $x (select (call $bug_home_x) (f32.const 168) (call $bug_core)))
     (local.set $y (select (call $bug_home_y) (call $bug_lode) (call $bug_core)))
@@ -116,6 +124,7 @@
       (br_if $mark (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6))))
     (call $panel (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 46))
     (call $panel (i32.const 0) (i32.const 297) (i32.const 640) (i32.const 63))
+    (call $wx_strip)
     (call $land_gauge (i32.const 16) (i32.const 7132180) (f64.promote_f32 (f32.abs (f32.load offset=12 (global.get $bug)))))
     (call $land_gauge (i32.const 130) (i32.const 7132200) (f64.promote_f32 (call $bug_range)))
     (call $land_gauge (i32.const 252) (i32.const 7132220) (f64.promote_f32 (call $bug_home)))

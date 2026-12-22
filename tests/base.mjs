@@ -140,6 +140,12 @@ function inspect(local){
   if(local)g.key(2)
   else act(949)
   assert.equal(g.scene.value,53)
+  // A local inspection spends 30 surface ticks. Archive views are paused.
+  if(local){
+    const view=new DataView(before.buffer),clock=before.length-4100+2484
+    view.setUint32(clock,(view.getUint32(clock,true)+30)%144000,true)
+    reseal(before)
+  }
   assert.deepEqual(save(),before,'inspection must preserve a completed base')
 }
 function start(iris=false, cape=false){

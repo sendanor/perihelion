@@ -1,4 +1,5 @@
 // Exercise a powerless ship, rescue, freight settlement and an expired survey.
+import {textRuns} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync('build/ledger.wasm'))
@@ -128,7 +129,7 @@ console.log('PASS rescue, freight, invalid saves, duplicate requests, expiry, re
 // trigger. Exercise production fallbacks without new in-game commands.
 const client = new WebAssembly.Module(readFileSync('build/game.wasm'))
 const publicExports = WebAssembly.Module.exports(client).map(e=>e.name)
-for (const name of ['deck_end','catalog_at','attempt','route_warning'])
+for (const name of ['deck_end','catalog_at','estimate','attempt','route_warning'])
   assert.ok(!publicExports.includes(name),name+' leaked into the public build')
 const probe = new WebAssembly.Instance(module).exports
 const mem = new Uint8Array(probe.memory.buffer)
@@ -154,6 +155,12 @@ for(const pin of [931,932]){
   assert.equal(flight.scene.value,48)
   assert.equal(flight.route_warning(),7148000)
   assert.equal(bytes[7102303],0x5a)
+  assert.deepEqual(bytes.slice(7102304,7102432),new Uint8Array(128))
+  assert.deepEqual(bytes.slice(7102432,7104096),before)
+  flight.hd.value=1
+  assert.equal(flight.estimate(pin-931,1),0)
+  assert.ok(textRuns(flight).includes('NO SAFE PATH / SELECT ANOTHER PAD'))
+  assert.equal(flight.estimate(pin-931,800),pin===931?3368:4157)
   assert.deepEqual(bytes.slice(7102304,7102432),new Uint8Array(128))
   assert.deepEqual(bytes.slice(7102432,7104096),before)
   flight.attempt(pin,800)

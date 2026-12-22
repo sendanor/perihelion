@@ -104,6 +104,8 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
     (func (export "deck_end") (param i32 i32 i32) (result i32)
       (call $echo_end (local.get 0) (local.get 1) (local.get 2)))
     (func (export "catalog_at") (param i32) (result i32) (call $relay_rank (local.get 0)))
+    (func (export "estimate") (param i32 f64) (result i32)
+      (call $wx_estimate (local.get 0) (local.get 1)) (global.get $wx_eta))
     (func (export "attempt") (param i32 f64) (call $land_attempt (local.get 0) (local.get 1)))
     (func (export "route_warning") (result i32) (global.get $warning))
     (func (export "balance") (result i32) (call $credits))

@@ -539,7 +539,8 @@
         (local.set $z (call $land_height (local.get $x) (local.get $y)))
         (local.set $r (f32.const 10000))))
     (local.set $alt (f32.sub (local.get $r) (f32.const 10000)))
-    (call $squall_prepare (local.get $alt))
+    (call $squall_prepare (local.get $alt) (i32.eq (local.get $drive) (i32.const 2))
+      (f64.promote_f32 (local.get $x)) (f64.promote_f32 (local.get $y)))
     (local.set $nx (f32.div (local.get $x) (local.get $r))) (local.set $ny (f32.div (local.get $y) (local.get $r)))
     (local.set $nz (f32.div (local.get $z) (local.get $r)))
     (local.set $k

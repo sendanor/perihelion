@@ -31,7 +31,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
   const surfaceMap=()=>screen()===50 || screen()===52;
-  const steering=()=>flying() || piloting() || driving();
+  const dueling=()=>screen()===56 && actions.has(1030);
+  const steering=()=>flying() || piloting() || driving() || dueling();
   let lateral=0;
   const labels=new Map();
   const textAt=p=>{
@@ -83,13 +84,13 @@ export function touchDeck(game, canvas, unlock, outputs) {
       if(!contacts.delete(e.pointerId)) return;
       mask=0;
       for(const c of contacts.values()) mask|=c.bits;
-      if(e.type==='pointercancel') pulse&=~bits;
+      if(e.type==='pointercancel' || (screen()===56 && e.type==='lostpointercapture')) pulse&=~bits;
       if(!(mask&bits)) b.classList.remove('held');
     };
     return b;
   }
   function steer(e) {
-    if(!active || (screen()!==1 && !surfaceHelm())) return false;
+    if(!active || (screen()!==1 && screen()!==56 && !surfaceHelm())) return false;
     if(!steering()) return true;
     if(e.type==='pointerdown' && !stick && e.button===0) {
       unlock();
@@ -277,6 +278,51 @@ export function touchDeck(game, canvas, unlock, outputs) {
     while(controls.childElementCount>i)controls.lastChild.remove();
     controls.style.setProperty('--count',String(Math.max(i,1)));
   }
+  function buildDuel(){
+    telemetry=node('div','duel-data');
+    for(let i=0;i<7;i++){
+      const field=node('div','');
+      field.append(node('span',''),node('b',''));
+      telemetry.append(field);
+    }
+    note=node('div','notice');
+    controls=node('div','switches');
+    deck.append(telemetry,note);
+    if(dueling()){
+      const helm=node('div','helm');
+      buildPad();
+      const engines=node('div','engines');
+      engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
+      helm.append(pad,engines);
+      // Thrust and sustained fire share a mask. Steering stays analog.
+      // WATT removes the trigger when unarmed or guiding. Changes to
+      // the action list release every contact before replacing the deck.
+      if(actions.has(1031)){
+        const fire=hold('Fire',256,'fire');
+        fire.dataset.action='1031';
+        helm.append(fire);
+      }
+      deck.append(helm);
+    }
+    for(const [id,title] of actions){
+      if(id===1031)continue;
+      const label=id===1039?'Back to shipyard':caption(title).replace(/ ?\/ F$/,'');
+      const b=command(id,label,id===1039?'primary':'');
+      if(id===1030)b.setAttribute('aria-pressed',String(label==='AIM ON'));
+      controls.append(b);
+    }
+    deck.append(controls);
+  }
+  function duelStatus(runs){
+    // WATT changes the sixth field from weapon readiness to radio progress.
+    for(let i=0;i<7;i++){
+      const x=12+90*i;
+      const field=telemetry.children[i];
+      setText(field.firstChild,runs.find(r=>r.x===x && r.y===9)?.t||'');
+      setText(field.lastChild,runs.find(r=>r.x===x && r.y===23)?.t||'');
+    }
+    setText(note,runs.find(r=>r.y===285)?.t||'');
+  }
   function buildFlight(){
     telemetry=node('div','readings');
     for(const label of ['Range m','Speed m/s','Margin m','Heading']){
@@ -329,7 +375,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(!active)return;
     const s=screen();
     mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
-      s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+      s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
@@ -343,12 +389,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===54?'Drag horizontally to orbit the module and vertically to zoom.':
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
       if(mode==='flight')buildFlight();
       else if(mode==='landing')buildLanding();
+      else if(mode==='duel')buildDuel();
       else buildPanel(s);
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
@@ -358,13 +406,14 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
+    else if(mode==='duel')duelStatus(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=flying()||s===5||s===11||s===27||s===47||surfaceHelm()?16:s===1||surfaceMap()?32:80;
+    const interval=flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;

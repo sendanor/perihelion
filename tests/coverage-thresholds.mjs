@@ -8,7 +8,7 @@ const watt=process.env.WATT || (existsSync(sibling)?sibling:'watt')
 const disk=process.argv[2]==='--wattle'?process.argv[3]:null
 if(process.argv.length>2)assert.ok(disk,'Usage: node tests/coverage-thresholds.mjs [--wattle DISK]')
 const env={...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}
-function check(path,status,failure){
+function check(path,status,failure,total=18){
   const stdio=['ignore','pipe','pipe']
   let args=['test',path,'--coverage']
   if(disk){
@@ -22,13 +22,13 @@ function check(path,status,failure){
   assert.equal(run.status,status,log)
   if(failure){
     assert.ok(log.includes('FAIL test_'+failure),log)
-    assert.ok(log.includes('PASS coverage 18/18 lines'),log)
+    assert.ok(log.includes('PASS coverage '+total+'/'+total+' lines'),log)
   }else assert.ok(!log.includes('FAIL test_'),log)
   return log
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:41,transfer:40,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:44,transfer:43,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk){
@@ -45,6 +45,14 @@ for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephe
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const orbit=readFileSync('src/ephemeris.watt','utf8')
+const stopped=orbit.replace('(f64.const 376.99111843077515)','(f64.const 0)')
+assert.notEqual(stopped,orbit)
+writeFileSync('build/orbit-stopped.watt',stopped)
+const stationary=check('build/orbit-stopped.watt',1,'state@eastbound',44)
+assert.match(stationary,/FAIL test_state@southbound/)
+console.log('PASS both nonzero velocity directions reject a stationary target')
 
 // Keep a scalar import ABI but reject swapping two same-width arguments
 // inside the typed interpolation kernel, before any pixels are produced.

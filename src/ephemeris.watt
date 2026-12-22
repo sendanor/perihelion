@@ -31,14 +31,25 @@
     (if (i32.eq (local.get $track) (i32.const 2)) (then (return (f64.const 15604.283815032491))))
     (select (f64.const 17621.031929796816) (f64.const 0) (i32.eq (local.get $track) (i32.const 3))))
 
+  ;; @param track Home orbit number.
+  ;; @returns {i32} Initial phase in eighths of a revolution, -1 if invalid.
+  (func $eighths (export "eighths") (param $track i32) (result i32)
+    (test $inner (args 1) (expect 0))
+    (test $outer (args 2) (expect 2))
+    (test $rock (args 3) (expect 6))
+    (test $invalid (args 0) (expect -1))
+    (if (i32.eq (local.get $track) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $track) (i32.const 2)) (then (return (i32.const 2))))
+    (select (i32.const 6) (i32.const -1) (i32.eq (local.get $track) (i32.const 3))))
+
   ;; @param track Valid orbit number.
   ;; @param tick Shared epoch. Reduce in integers before converting to f64.
   ;; @returns {$Turn} Clockwise phase from +Z, including initial offset.
   (func $phase (param $track i32) (param $tick $Epoch) (result $Turn)
     (local $p i64) (local $start f64)
     (local.set $p (i64.extend_i32_u (call $period (local.get $track))))
-    (local.set $start (select (f64.const 0.75) (f64.const 0.25) (i32.eq (local.get $track) (i32.const 3))))
-    (wrap $Turn (f64.add (select (f64.const 0) (local.get $start) (i32.eq (local.get $track) (i32.const 1)))
+    (local.set $start (f64.mul (f64.const 0.125) (f64.convert_i32_u (call $eighths (local.get $track)))))
+    (wrap $Turn (f64.add (local.get $start)
       (f64.div (f64.convert_i64_u (i64.rem_u (unwrap $Epoch (local.get $tick)) (local.get $p)))
         (f64.convert_i64_u (local.get $p))))))
 
@@ -69,7 +80,8 @@
     (test $origin (args 1 0 0) (expect 0))
     (test $second_slot (args 2 0 1) (expect 0))
     (test $quarter_velocity (args 1 12000 2) (expect 0))
-    ;; TODO: Check positive Vx at tick 0 and negative Vz at tick 12000 on track 1. Zero speed passes the current embedded tests.
+    (test $eastbound (args 1 0 2) (expect 105.61535102556613))
+    (test $southbound (args 1 12000 3) (expect -105.61535102556613))
     (test $bad_track (args 4 0 1) (expect 0))
     (test $bad_axis (args 3 0 4) (expect 0))
     (local $a f64) (local $r f64)

@@ -6,6 +6,8 @@
   (import-source "ephemeris.watt" "period" (func $target_period (param i32) (result i32)))
   (import-source "ephemeris.watt" "radius" (func $target_radius (param i32) (result f64)))
 
+  (import-source "ephemeris.watt" "eighths" (func $target_eighths (param i32) (result i32)))
+
   ;; Both routes start from the same 40464-tick home holding orbit,
   ;; 1/8 revolution west of the pole at tick zero. The initial radial
   ;; impulse on the powered route bends it inside the minimum-burn arc.
@@ -36,7 +38,7 @@
   ;; @param track Destination track.
   ;; @param fast 0 coast or 1 powered.
   ;; @param epoch Unsigned tick shared with ephemeris.
-  ;; @returns {i32} Ticks until the next injection, zero now, -1 if invalid.
+  ;; @returns {i32} Ticks until the next injection, zero now, -1 on invalid track or arrival overflow.
   ;; Solve the phase difference in 1/(P*Q) turns. Reduce before multiplying
   ;; by the relative rate P-Q so a distant epoch cannot overflow.
   (func $wait (export "wait") (param $track i32) (param $fast i32) (param $epoch i64) (result i32)
@@ -47,22 +49,26 @@
     (test $outer (args 2 0 0) (expect 36156))
     (test $rock (args 3 1 0) (expect 66870))
     (test $invalid (args 4 0 0) (expect -1))
+    (test $epoch_overflow (args 1 1 -1) (expect -1))
     (local $p i64) (local $cycle i64) (local $rate i64) (local $lead i64) (local $age i64)
-    (local $time i32) (local $offset i32)
+    (local $time i32) (local $offset i32) (local $delay i64)
     (local.set $time (call $span (local.get $track) (local.get $fast)))
     (if (i32.eqz (local.get $time)) (then (return (i32.const -1))))
     (local.set $p (i64.extend_i32_u (call $target_period (local.get $track))))
     (local.set $cycle (i64.mul (local.get $p) (i64.const 40464)))
     (local.set $rate (i64.sub (local.get $p) (i64.const 40464)))
     ;; Initial target phase + 1/8 turn to the tug - 1/2 turn of flight.
-    (local.set $offset (select (i32.const -1) (i32.const 3) (i32.eq (local.get $track) (i32.const 2))))
-    (if (i32.eq (local.get $track) (i32.const 1)) (then (local.set $offset (i32.const -3))))
+    (local.set $offset (i32.sub (call $target_eighths (local.get $track)) (i32.const 3)))
     (local.set $lead (i64.add (i64.mul (i64.extend_i32_s (local.get $offset)) (i64.div_u (local.get $cycle) (i64.const 8)))
       (i64.mul (i64.extend_i32_u (local.get $time)) (i64.const 40464))))
     (local.set $age (i64.rem_u (i64.mul (i64.rem_u (local.get $epoch) (local.get $cycle)) (local.get $rate)) (local.get $cycle)))
     (local.set $lead (i64.add (i64.sub (i64.add (local.get $cycle) (local.get $lead)) (local.get $age))
       (i64.div_u (local.get $rate) (i64.const 2))))
-    (i32.wrap_i64 (i64.div_u (i64.rem_u (local.get $lead) (local.get $cycle)) (local.get $rate))))
+    (local.set $delay (i64.div_u (i64.rem_u (local.get $lead) (local.get $cycle)) (local.get $rate)))
+    (if (i64.lt_u (i64.sub (i64.const -1) (local.get $epoch))
+          (i64.add (local.get $delay) (i64.extend_i32_u (local.get $time))))
+      (then (return (i32.const -1))))
+    (i32.wrap_i64 (local.get $delay)))
 
   ;; @param radius Destination radius in metres.
   ;; @returns {$Momentum} Specific angular momentum in m²/s for both arcs.

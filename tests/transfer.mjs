@@ -62,7 +62,21 @@ function intercept(id,fast,p,start,epoch){
 for(const [id,p,start] of [[1,48000,0],[2,60000,.25],[3,72000,.75]]){
   const trips=[]
   for(const fast of [0,1]){
-    assert.equal(g.span(id,fast),reference(p,fast))
+    const span=reference(p,fast)
+    assert.equal(g.span(id,fast),span)
+    // The epoch is unsigned. Reject a launch only if its arrival would
+    // wrap, even when the injection itself still fits in the clock.
+    const limit=(1n<<64n)-1n
+    const end=limit-BigInt(span)
+    const cycle=p*q/(p-q)
+    const ahead=(phase(limit,p,start)-phase(end,q,-.125))/tau-.5
+    const elapsed=Math.round((Math.ceil(ahead)-ahead)*cycle)
+    const open=end-BigInt(elapsed)
+    assert.ok(open+BigInt(span)<=limit)
+    assert.equal(g.wait(id,fast,open-1n),1)
+    assert.equal(g.wait(id,fast,open),0)
+    assert.equal(g.wait(id,fast,open+1n),-1)
+    assert.equal(g.wait(id,fast,limit),-1)
     for(const tick of [0n,4294967296n,9007199254740993n,18446744073709000000n]){
       const trip=intercept(id,fast,p,start,tick)
       if(!tick)trips.push(trip)

@@ -22,6 +22,7 @@
   (global $voy_broadcast i32 (i32.const 2668))
 
   (func $voy_reset (param $origin i32)
+    (memory.fill (i32.const 3200) (i32.const 0) (i32.const 640))
     (memory.fill (i32.const 2600) (i32.const 0) (i32.const 128))
     (memory.fill (i32.const 3000) (i32.const 0) (i32.const 96))
     (i32.store (global.get $voy_origin) (local.get $origin))
@@ -38,11 +39,19 @@
     (memory.copy (i32.add (local.get $at) (i32.const 4)) (i32.const 2600) (i32.const 128))
     (memory.copy (i32.add (local.get $at) (i32.const 132)) (i32.const 3000) (i32.const 96))
     (i32.store offset=228 (local.get $at) (call $sim_checksum (i32.add (local.get $base) (i32.const 228))))
+    ;; Never change a pre-frontier replay. Opening the charter once opts
+    ;; into v4. Mark the outer header so cutting off the tail fails closed.
+    (if (i32.load (i32.const 3200))
+      (then
+        (i32.store (i32.const 1052) (i32.const 4))
+        (memory.copy (i32.add (local.get $at) (i32.const 232)) (i32.const 3200) (i32.const 640))
+        (i32.store offset=872 (local.get $at) (call $sim_checksum (i32.add (local.get $base) (i32.const 872))))
+        (return (i32.add (local.get $base) (i32.const 876)))))
     (i32.add (local.get $base) (i32.const 232)))
 
   ;; Validate the entire candidate before either world becomes visible.
   (func $resume (export "resume") (param $length i32) (result i32)
-    (local $base i32) (local $at i32)
+    (local $base i32) (local $at i32) (local $extra i32)
     (if (i32.gt_u (call $sim_read (global.get $sim_count)) (i32.const 10)) (then (return (i32.const 0))))
     (local.set $base (i32.add (i32.const 180) (i32.mul (call $sim_read (global.get $sim_count)) (i32.const 36))))
     (if (i32.eq (local.get $length) (local.get $base))
@@ -50,8 +59,16 @@
         (if (i32.eqz (call $restore (local.get $base))) (then (return (i32.const 0))))
         (call $voy_reset (i32.const 0))
         (return (i32.const 1))))
-    (if (i32.ne (local.get $length) (i32.add (local.get $base) (i32.const 232))) (then (return (i32.const 0))))
     (local.set $at (i32.add (i32.const 1024) (local.get $base)))
+    (if (i32.eq (local.get $length) (i32.add (local.get $base) (i32.const 876)))
+      (then
+        (if (i32.ne (i32.load (i32.const 1052)) (i32.const 4)) (then (return (i32.const 0))))
+        (if (i32.ne (i32.load offset=872 (local.get $at)) (call $sim_checksum (i32.sub (local.get $length) (i32.const 4)))) (then (return (i32.const 0))))
+        (local.set $extra (i32.add (local.get $at) (i32.const 232)))
+        (if (i32.eqz (call $frontier_valid (local.get $extra))) (then (return (i32.const 0))))
+        (i32.store (i32.const 1052) (i32.const 3))
+        (local.set $length (i32.sub (local.get $length) (i32.const 644)))))
+    (if (i32.ne (local.get $length) (i32.add (local.get $base) (i32.const 232))) (then (return (i32.const 0))))
     (if (i32.ne (i32.load (local.get $at)) (i32.const 1398099459)) (then (return (i32.const 0))))
     (if (i32.ne (i32.load offset=228 (local.get $at)) (call $sim_checksum (i32.sub (local.get $length) (i32.const 4)))) (then (return (i32.const 0))))
     (if (i32.eqz (call $steer_valid (i32.add (local.get $at) (i32.const 132)))) (then (return (i32.const 0))))
@@ -61,6 +78,9 @@
     (if (i32.eqz (call $restore (local.get $base))) (then (return (i32.const 0))))
     (memory.copy (i32.const 2600) (i32.add (local.get $at) (i32.const 4)) (i32.const 128))
     (memory.copy (i32.const 3000) (i32.add (local.get $at) (i32.const 132)) (i32.const 96))
+    (if (local.get $extra)
+      (then (memory.copy (i32.const 3200) (local.get $extra) (i32.const 640)))
+      (else (memory.fill (i32.const 3200) (i32.const 0) (i32.const 640))))
     (i32.const 1))
 
   ;; Candidate checks run against the staging pointer only. A report needs
@@ -190,6 +210,7 @@
         (i32.store (global.get $voy_warpTime) (i32.add (i32.load (global.get $voy_warpTime)) (i32.const 1)))
         (if (i32.eqz (i32.rem_u (i32.load (global.get $voy_warpTime)) (i32.const 60))) (then (global.set $io (i32.const 1))))
         (return)))
+    (if (i32.load (i32.const 3200)) (then (call $advance (i32.const 12))))
     (i32.store (global.get $voy_years) (i32.add (i32.load (global.get $voy_years)) (i32.const 12)))
     (i32.store (global.get $voy_warpTime) (i32.const 0))
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))

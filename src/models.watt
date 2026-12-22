@@ -544,7 +544,7 @@
               (call $model_box (f32.const 53) (f32.mul (local.get $s) (f32.const 326)) (f32.const -94) (f32.const 171) (f32.mul (local.get $s) (f32.const 101)) (f32.const 188) (i32.const 0xe0d5d6))
               (call $model_box (f32.const 48) (f32.mul (local.get $s) (f32.const 311)) (f32.const -41) (f32.const 79) (f32.mul (local.get $s) (f32.const 134)) (f32.const 82) (local.get $trim))
               (call $model_box (f32.const 41) (f32.mul (local.get $s) (f32.const 319)) (f32.const -27) (f32.const 12) (f32.mul (local.get $s) (f32.const 116)) (f32.const 54) (local.get $dark))
-              (call $model_box (f32.const 39) (f32.mul (local.get $s) (f32.const 326)) (f32.const -19) (f32.const 5) (f32.mul (local.get $s) (f32.const 103)) (f32.const 33) (select (i32.const 0x336cdc) (i32.const 0x35241e) (i32.eq (i32.load (i32.const 40)) (i32.const 4))))
+              (call $model_box (f32.const 39) (f32.mul (local.get $s) (f32.const 326)) (f32.const -19) (f32.const 5) (f32.mul (local.get $s) (f32.const 103)) (f32.const 33) (select (i32.const 0x336cdc) (i32.const 0x35241e) (call $mill_report)))
               (call $model_box (f32.const 97) (f32.mul (local.get $s) (f32.const 355)) (f32.const -244) (f32.const 94) (f32.mul (local.get $s) (f32.const 37)) (f32.const 451) (i32.const 0xc0cbee))
               (call $model_box (f32.const 115) (f32.mul (local.get $s) (f32.const 447)) (f32.const -180) (f32.const 59) (f32.mul (local.get $s) (f32.const 35)) (f32.const 338) (i32.const 0x928074))
               (call $model_box (f32.const 118) (f32.mul (local.get $s) (f32.const 513)) (f32.const -66) (f32.const 29) (f32.mul (local.get $s) (f32.const 12)) (f32.const 132) (local.get $trim))
@@ -564,7 +564,7 @@
                 (if (i32.lt_u (local.get $j) (i32.const 12))
                   (then (call $model_box (f32.const 88) (f32.mul (local.get $s) (f32.const 434)) (f32.add (local.get $y) (f32.const 48)) (f32.const 83) (f32.mul (local.get $s) (f32.const 62)) (f32.const 9) (i32.const 0x98baf0))))
                 (br_if $coolers (i32.lt_u (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.const 16))))
-              (if (i32.eq (i32.load (i32.const 40)) (i32.const 4))
+              (if (call $mill_report)
                 (then
                   (call $model_glint (f32.const 32) (f32.mul (local.get $s) (f32.const 375)) (f32.const 0) (f32.const 87) (i32.const 0x1042e0))
                   (call $model_glint (f32.const 32) (f32.mul (local.get $s) (f32.const 346)) (f32.const 0) (f32.const 37) (i32.const 0x416bff))

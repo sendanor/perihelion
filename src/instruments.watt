@@ -114,5 +114,5 @@
     (if (i32.and (i32.and (i32.ne (i32.load (global.get $voy_sector)) (i32.const 2)) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
       (then
         (call $panel (i32.const 412) (i32.const 241) (i32.const 148) (i32.const 20))
-        (call $text (i32.const 428) (i32.const 248) (i32.const 20249) (; FURNACE / ONLINE ;) (global.get $mint)))))
+        (call $text (i32.const 428) (i32.const 248) (select (i32.const 20249) (i32.const 63920) (call $mill_report)) (select (global.get $mint) (global.get $gold) (call $mill_report))))))
 )

@@ -126,7 +126,7 @@ function outputs() {
 const bindings = {
   Enter: 1, Space: 1, Escape: 2, KeyP: 2, ArrowUp: 14, KeyW: 3, ArrowDown: 15, KeyS: 4,
   ArrowLeft: 5, KeyA: 5, ArrowRight: 6, KeyD: 6, KeyF: 7, KeyM: 8, KeyC: 9,
-  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17, KeyJ: 18
+  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17, KeyJ: 18, KeyB: 19
 };
 const held = new Set();
 let tapped = 0;
@@ -207,12 +207,14 @@ async function start() {
   game = instance.exports;
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
-  staging = new Uint8Array(game.memory.buffer, 1024, 1024);
+  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4.
+  staging = new Uint8Array(game.memory.buffer, 1024, 1416);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {
     const raw = localStorage.getItem(slot);
-    if (raw && raw.length <= 1368) valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
+    if (raw && raw.length <= Math.ceil(staging.length / 3) * 4)
+      valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
   if ('serviceWorker' in navigator) {

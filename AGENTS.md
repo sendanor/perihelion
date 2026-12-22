@@ -71,10 +71,13 @@ Follow specific recipes for work in each area.
    C no longer applies to this game. `perihelion-development-c-adventure`
    guides The Silent Orbit. Keep both origins directly selectable. Preserve
    discovery, consent, satellite programming and the independent career.
-   The finish line includes all three endings and a playable return home.
+   All three endings and a playable return home complete the first adventure.
 4. `perihelion-development-d-expansions` informs the lab, Lyra gate and
-   changes during a long absence. The other expansion experiments and the
-   hardware and novice studies remain separate in PLAN.md. Keep the original
+   changes during a long absence. On 2026-12-22 the creator asked to continue through the full
+   100-round design. Audit each round against working behavior in PLAN.md.
+   Build D1–D5 as playable choices. Include later systems and preserve open
+   alternatives explicitly. Do not equate any single story ending with
+   completion of the full game. Keep external studies separate. Preserve the original
    B revision for those studies. Public releases do not establish study results.
 
 ## Design and engineering invariants

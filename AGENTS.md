@@ -49,7 +49,7 @@ absolute paths, agent conversations or machine credentials.
   the MIT license on the second anniversary of its own availability. Keep
   the official license in the repository and distribute it as `license.txt`
   with the public build. Begin every WATT source file, including generated
-  modules, with these lines. The build checks the headers under `src/`.
+  modules, with these lines. The build checks the headers under `src/` and `tests/`.
 
   ```watt
   ;; Copyright Sendanor <info@sendanor.fi>
@@ -983,3 +983,34 @@ summarizes the G01 connected career checks.
   matched at 295,353 bytes, SHA-256
   `0fffa0be006eb216ffcff1d2f3461dc42659bd8bf2a16514f0dd8cb8d89cf58d`.
   Verified locally. Public verification still belongs to the release.
+
+## WATT build checks and Y07 trial
+
+- Preserve the generated ownership plan alongside the three units. Never
+  infer ownership from trap bytes. Source libraries precede entry functions,
+  and a real abort can be identical to a missing body. Only non-owners
+  should be checked for a stub. Compare bodies for shared definitions.
+- Count anonymous parameters and locals in the same index space as named
+  ones. Exercise original and transformed WATT with distinct nonzero
+  arguments. The game compactor rejects indirect calls, with-object,
+  nested comments, quoted identifiers, named data and non-hex escapes.
+  Extend the compactor and probes before using those features here.
+- Use `sizeof $FlightState` for reset and backup. Its 120 bytes are followed
+  by two separate lander words in the 128-byte excursion header. The surface
+  build probes offsets and live addresses. In a copy, widening automatic
+  from i32 to i64 failed both size and contact offset. The final game stayed
+  byte-identical with this record and the ownership changes.
+- Controller and flight passed 4/4 and 17/17 measured lines even after
+  individual changes to the channel check, charge threshold, timing window,
+  braking factor and stopped boundary. The 22 independent WATT cases in
+  tests/ caught all five mutations. Keep the tests with the build.
+- Y07 is still separate from gameplay. Run `node tests/shipyard.mjs --fixtures`
+  then `node tests/intercept.mjs`. Native and WATTLE results agreed. The
+  standalone probe differed in size (454 vs 486 bytes) because of section
+  and body length encoding and grouping of locals. Expanded locals and
+  instructions matched. The linked game itself matched byte for byte.
+  Police reached a straight flight after 836 ticks and Navy after 927.
+  The same lateral burn escaped police and entered Navy range. Pitching
+  away evaded both. The test owns elapsed patrol time through a reload.
+  Integrate a persistent dispatch clock, a visible ship and an accessible
+  alert before counting this as playable. Leave civilian flights alone.

@@ -94,7 +94,8 @@ in both orientations. Inspect the [narrow log](registry-phone.png). Physical
 device performance remains unmeasured. On this host the HD registry took
 4.05–4.61 ms at p95 across three snapshots, timing four simulation ticks and
 one Wasm frame per sample, 40 warmups and 120 samples. This excludes browser
-presentation. The nine offline files total 1,185,530 bytes at gzip level 9.
+presentation. Chrome 159 measured a 16.8 ms p95 frame interval over 1,795
+intervals in the desktop flight test. The nine offline files total 1,185,530 bytes at gzip level 9.
 
 ## Critical rules and measurement boundaries
 

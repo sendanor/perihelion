@@ -45,7 +45,7 @@ isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate
   pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk || ['salvo','journal-check','pass-check'].includes(name)){
@@ -72,6 +72,13 @@ assert.notEqual(wrongYear,journal)
 writeFileSync('build/journal-wrong.watt',wrongYear)
 check('build/journal-wrong.watt',1,'book_year_valid@before_build',5)
 console.log('PASS distinct hull and save years, pre-construction event rejected')
+
+const flyby=readFileSync('src/flyby.watt','utf8')
+const laneAsTarget=flyby.replace('(call $flyby_age (local.get $id)', '(call $flyby_age (wrap $Lane (i32.const 0))')
+assert.notEqual(laneAsTarget,flyby)
+writeFileSync('build/lane-as-target.watt',laneAsTarget)
+assert.match(check('build/lane-as-target.watt',2),/TYPE_MISMATCH/)
+console.log('PASS lane cannot replace the identity of a passing ship')
 
 const orbit=readFileSync('src/ephemeris.watt','utf8')
 const stopped=orbit.replace('(f64.const 376.99111843077515)','(f64.const 0)')

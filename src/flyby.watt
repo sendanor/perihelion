@@ -1,0 +1,128 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; Home corridor traffic. One passage per lane every 232 seconds.
+  ;; The render slot repeats. A target ID names exactly one passage.
+  (distinct $Lane i32)
+  (distinct $Passage i32)
+  (distinct $FlightTick i32)
+
+  ;; @param lane Valid home lane 0..5 in model draw order.
+  ;; @returns {i32} Elapsed ticks on the first passage at world time zero.
+  (func $lane_phase (param $lane $Lane) (result i32)
+    (local $i i32)
+    (local.set $i (unwrap $Lane (local.get $lane)))
+    (if (i32.eqz (local.get $i)) (then (return (i32.const 4980))))
+    (if (i32.eq (local.get $i) (i32.const 1)) (then (return (i32.const 5330))))
+    (if (i32.eq (local.get $i) (i32.const 2)) (then (return (i32.const 4450))))
+    (if (i32.eq (local.get $i) (i32.const 3)) (then (return (i32.const 6250))))
+    (select (i32.const 5910) (i32.const 6010) (i32.eq (local.get $i) (i32.const 4))))
+
+  ;; @param lane Home lane 0..5. Reserve the low three bits for the lane.
+  ;; @param tick Unsigned 60 Hz simulation tick, independent of ambient animation.
+  ;; @returns {i32} Tagged ID, zero on invalid lane. Split before adding phase
+  ;; so the last seconds before the u32 clock limit do not wrap early.
+  (func $flyby_id (export "flyby_id") (param $lane $Lane) (param $tick $FlightTick) (result i32)
+    (test $initial (args 0 0) (expect 1073741824))
+    (test $last_frame (args 0 8939) (expect 1073741824))
+    (test $new_contact (args 0 8940) (expect 1073741832))
+    (test $next_lap (args 5 13920) (expect 1073741837))
+    (test $clock_limit (args 0 -1) (expect 1076210192))
+    (test $unknown (args 6 0) (expect 0))
+    (local $t i32) (local $lap i32)
+    (if (i32.ge_u (unwrap $Lane (local.get $lane)) (i32.const 6)) (then (return (i32.const 0))))
+    (local.set $t (unwrap $FlightTick (local.get $tick)))
+    (local.set $lap (i32.add (i32.div_u (local.get $t) (i32.const 13920))
+      (i32.ge_u (i32.add (i32.rem_u (local.get $t) (i32.const 13920)) (call $lane_phase (local.get $lane))) (i32.const 13920))))
+    (i32.or (i32.const 0x40000000) (i32.or (i32.shl (local.get $lap) (i32.const 3)) (unwrap $Lane (local.get $lane)))))
+
+  ;; @param id Saved passage ID. Zero means no target.
+  ;; @param tick Unsigned simulation tick to query, including a future intercept.
+  ;; @returns {i32} Passage age 0..13919 or -1 if absent, expired or yet to arrive.
+  (func $flyby_age (export "flyby_age") (param $id $Passage) (param $tick $FlightTick) (result i32)
+    (test $last (args 1073741824 8939) (expect 13919))
+    (test $lost (args 1073741824 8940) (expect -1))
+    (test $early (args 1073741832 8939) (expect -1))
+    (test $first (args 1073741832 8940) (expect 0))
+    (test $unassigned (args 0 0) (expect -1))
+    (test $port_number (args 3 0) (expect -1))
+    (test $unused_lane (args 1073741831 0) (expect -1))
+    (test $end (args 1076210192 -1) (expect 11955))
+    (local $lane $Lane) (local $key i32)
+    (local.set $key (unwrap $Passage (local.get $id)))
+    (local.set $lane (wrap $Lane (i32.and (local.get $key) (i32.const 7))))
+    (if (i32.ne (local.get $key) (call $flyby_id (local.get $lane) (local.get $tick))) (then (return (i32.const -1))))
+    (i32.rem_u (i32.add (i32.rem_u (unwrap $FlightTick (local.get $tick)) (i32.const 13920))
+      (call $lane_phase (local.get $lane))) (i32.const 13920)))
+
+  ;; @param i Valid lane index.
+  ;; @param z Zero selects Y, one selects Z.
+  ;; @returns {i32} Constant transverse displacement in corridor metres.
+  (func $lane_offset (param $i i32) (param $z i32) (result i32)
+    (if (i32.eqz (local.get $i)) (then (return (select (i32.const -52) (i32.const 130) (local.get $z)))))
+    (if (i32.eq (local.get $i) (i32.const 1)) (then (return (select (i32.const -98) (i32.const 150) (local.get $z)))))
+    (if (i32.eq (local.get $i) (i32.const 2)) (then (return (select (i32.const 69) (i32.const -154) (local.get $z)))))
+    (if (i32.eq (local.get $i) (i32.const 3)) (then (return (select (i32.const 85) (i32.const -101) (local.get $z)))))
+    (if (i32.eq (local.get $i) (i32.const 4)) (then (return (select (i32.const -74) (i32.const 137) (local.get $z)))))
+    (select (i32.const -101) (i32.const 164) (local.get $z)))
+
+  ;; @param id Passage under consideration, never just a lane number.
+  ;; @param tick Same tick for all components of a pose.
+  ;; @param field XYZ metres 0..2, XYZ velocity in m/s 3..5, freighter flag 6.
+  ;; @returns {f64} Component, or zero for an absent ship or invalid field.
+  ;; Check age before tracking. Never sweep a segment across two passages.
+  (func $flyby_state (export "flyby_state") (param $id $Passage) (param $tick $FlightTick) (param $field i32) (result f64)
+    (test $first_x (args 1073741824 0 0) (expect 325))
+    (test $last_x (args 1073741824 8939 0) (expect 11498.75))
+    (test $expired (args 1073741824 8940 0) (expect 0))
+    (test $replacement (args 1073741832 8940 0) (expect -5900))
+    (test $inbound (args 1073741826 0 0) (expect 5937.5))
+    (test $first_y (args 1073741824 0 1) (expect 130))
+    (test $second_z (args 1073741825 0 2) (expect -98))
+    (test $third_y (args 1073741826 0 1) (expect -154))
+    (test $fourth_y (args 1073741827 0 1) (expect -101))
+    (test $fifth_z (args 1073741828 0 2) (expect -74))
+    (test $sixth_z (args 1073741829 0 2) (expect -101))
+    (test $toward_mill (args 1073741827 0 3) (expect 75))
+    (test $toward_haven (args 1073741828 0 3) (expect -75))
+    (test $no_drift (args 1073741829 0 4) (expect 0))
+    (test $freight (args 1073741828 0 6) (expect 1))
+    (test $escort (args 1073741829 0 6) (expect 0))
+    (local $age i32) (local $lane i32) (local $out i32) (local $metres f64)
+    (local.set $age (call $flyby_age (local.get $id) (local.get $tick)))
+    (if (i32.lt_s (local.get $age) (i32.const 0)) (then (return (f64.const 0))))
+    (local.set $lane (i32.and (unwrap $Passage (local.get $id)) (i32.const 7)))
+    ;; Bits 0,1,3 head out. Bits 0,3,4 carry freight.
+    (local.set $out (i32.and (i32.const 11) (i32.shl (i32.const 1) (local.get $lane))))
+    (if (i32.eqz (local.get $field))
+      (then
+        (local.set $metres (f64.mul (f64.const 1.25) (f64.convert_i32_u (local.get $age))))
+        (return (select (f64.sub (local.get $metres) (f64.const 5900))
+          (f64.sub (f64.const 11500) (local.get $metres)) (local.get $out)))))
+    (if (i32.le_u (local.get $field) (i32.const 2))
+      (then (return (f64.convert_i32_s (call $lane_offset (local.get $lane) (i32.eq (local.get $field) (i32.const 2)))))))
+    (if (i32.eq (local.get $field) (i32.const 3))
+      (then (return (select (f64.const 75) (f64.const -75) (local.get $out)))))
+    (if (i32.eq (local.get $field) (i32.const 6))
+      (then (return (f64.convert_i32_u (i32.and (i32.shr_u (i32.const 25) (local.get $lane)) (i32.const 1))))))
+    (f64.const 0))
+
+  ;; @param lane Raw home lane from a renderer without local distinct types.
+  ;; @param tick Unsigned simulation tick.
+  ;; @returns {i32} Passage ID, zero outside the six lanes.
+  (func $lane_contact (export "lane_contact") (param $lane i32) (param $tick i32) (result i32)
+    (test $new (args 1 8590) (expect 1073741833))
+    (test $invalid (args -1 0) (expect 0))
+    (call $flyby_id (wrap $Lane (local.get $lane)) (wrap $FlightTick (local.get $tick))))
+
+  ;; @param id Saved ID from lane_contact.
+  ;; @param tick Unsigned simulation tick used by all draw passes.
+  ;; @param field XYZ metres, XYZ m/s or freight flag as in flyby_state.
+  ;; @returns {f64} Component, zero if the passage expired.
+  (func $lane_component (export "lane_component") (param $id i32) (param $tick i32) (param $field i32) (result f64)
+    (test $new (args 1073741833 8590 0) (expect -5900))
+    (test $old (args 1073741825 8590 0) (expect 0))
+    (call $flyby_state (wrap $Passage (local.get $id)) (wrap $FlightTick (local.get $tick)) (local.get $field)))
+)

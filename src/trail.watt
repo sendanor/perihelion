@@ -273,7 +273,7 @@
     (if (i32.gt_u (local.get $core) (i32.const 3)) (then (return (i32.const 0))))
     (if (i32.and (i32.eq (local.get $core) (i32.const 3)) (i32.eqz (call $bug_lab (local.get $site)))) (then (return (i32.const 0))))
     (if (i32.load8_u offset=363 (local.get $site)) (then (return (i32.const 0))))
-    (if (i32.eqz (call $land_zero (i32.add (local.get $site) (i32.const 364)) (i32.add (local.get $site) (i32.const 512))))
+    (if (i32.eqz (call $land_zero (i32.add (local.get $site) (i32.const 388)) (i32.add (local.get $site) (i32.const 512))))
       (then (return (i32.const 0))))
     (if (i32.eqz (local.get $active)) (then (return (i32.ne (local.get $core) (i32.const 1)))))
     (local.set $p (i32.add (local.get $lander) (i32.const 132)))

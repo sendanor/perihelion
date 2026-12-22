@@ -114,6 +114,8 @@
     (call $tides_tick)
     (call $guild_tick)
     (call $watch_tick)
+    (call $base_tick (i32.const 7102560))
+    (call $base_tick (i32.const 7103072))
     (call $boundary_tick)
     (call $archive_tick)
     (call $signals_tick)

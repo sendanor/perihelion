@@ -1,0 +1,151 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Site extension. +364 founder and +368 registration year, both biased by one.
+  ;; +372 available and reserved ore, +376 local specialist, +380 project,
+  ;; +384 ticks. Recorder ownership and dispatch live in the shared watch.
+  ;; 0 idle, 1/2 test 240/250 ticks, 3 rejected, 4 validated,
+  ;; 5 fabricating, 6 in store, 7 aboard, 8 tested and paid.
+  (func $base_at (param $idx i32) (result i32)
+    (i32.add (i32.const 7102048) (i32.mul (local.get $idx) (i32.const 512))))
+  (func $base_index (result i32)
+    (select (i32.const 2) (i32.const 1) (i32.eq (global.get $foot_base) (i32.const 7103072))))
+  (func $base_claim (param $p i32)
+    (if (i32.load offset=364 (local.get $p)) (then return))
+    (i32.store offset=364 (local.get $p) (i32.add (i32.const 1) (i32.load (global.get $voy_origin))))
+    (i32.store offset=368 (local.get $p) (i32.add (i32.const 1) (call $year))))
+  (func $base_observed (param $idx i32)
+    (local $p i32)
+    (local.set $p (call $base_at (local.get $idx)))
+    (i32.store offset=372 (local.get $p) (i32.sub (i32.load offset=372 (local.get $p)) (i32.const 1))))
+  (func $base_held (param $idx i32) (result i32)
+    (i32.and (i32.eq (local.get $idx) (call $watch_owner)) (i32.eqz (call $watch_read (i32.const 8)))))
+
+  ;; Count delivered ore even after the photographic plate or sensor was made.
+  ;; Staged fields are range checked before they can enter this sum.
+  (func $base_material (param $p i32) (result i32)
+    (i32.add (i32.load offset=372 (local.get $p))
+      (i32.ge_u (i32.load offset=380 (local.get $p)) (i32.const 5))))
+  (func $base_valid (param $p i32) (param $idx i32) (param $w i32) (param $year i32) (param $founder i32) (result i32)
+    (local $s i32) (local $t i32) (local $mine i32) (local $stock i32)
+    (local.set $mine (i32.eq (i32.load offset=52 (local.get $w)) (local.get $idx)))
+    (if (i32.eqz (i32.load offset=364 (local.get $p)))
+      (then
+        ;; A v20 installation registers on first local visit.
+        (if (local.get $mine) (then (return (i32.const 0))))
+        (return (call $land_zero (i32.add (local.get $p) (i32.const 368)) (i32.add (local.get $p) (i32.const 388))))))
+    (if (i32.ne (i32.load offset=364 (local.get $p)) (i32.add (local.get $founder) (i32.const 1))) (then (return (i32.const 0))))
+    (if (i32.ge_u (i32.sub (i32.load8_u offset=295 (local.get $p)) (i32.const 1)) (i32.const 64)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (i32.load offset=368 (local.get $p)) (i32.const 1)) (local.get $year)) (then (return (i32.const 0))))
+    (local.set $stock (i32.load offset=372 (local.get $p)))
+    (if (i32.gt_u (local.get $stock) (i32.const 8)) (then (return (i32.const 0))))
+    (local.set $s (i32.load offset=380 (local.get $p)))
+    (local.set $t (i32.load offset=384 (local.get $p)))
+    (if (i32.gt_u (local.get $s) (i32.const 8)) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $stock) (i32.const 0)) (i32.eqz (call $bug_lab (local.get $p)))) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load offset=376 (local.get $p)))
+      (then (return (i32.eqz (i32.or (local.get $mine) (i32.or (local.get $s) (local.get $t)))))))
+    (if (i32.ne (i32.load offset=376 (local.get $p)) (local.get $idx)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $bug_lab (local.get $p))) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load offset=8 (local.get $w)))
+      (then
+        (if (i32.and (local.get $mine) (i32.eqz (local.get $stock))) (then (return (i32.const 0))))
+        (return (i32.eqz (i32.or (local.get $s) (local.get $t))))))
+    (if (i32.and (local.get $mine) (i32.lt_u (i32.load offset=8 (local.get $w)) (i32.load offset=368 (local.get $p)))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $s) (i32.const 5)) (then (return (i32.lt_u (local.get $t) (i32.const 300)))))
+    (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))
+      (then (return (i32.le_u (local.get $t) (call $base_forecast (local.get $s))))))
+    (i32.eqz (local.get $t)))
+
+  (func $base_forecast (param $s i32) (result i32)
+    (select (i32.const 240) (i32.const 250) (i32.eq (local.get $s) (i32.const 1))))
+  (func $base_finish (param $p i32) (param $state i32) (param $msg i32)
+    (i32.store offset=380 (local.get $p) (local.get $state))
+    (i32.store offset=384 (local.get $p) (i32.const 0))
+    (call $message (local.get $msg))
+    (global.set $io (i32.const 1))
+    (global.set $cue (i32.const 3)))
+  (func $base_tick (param $p i32)
+    (local $s i32) (local $t i32) (local $peak i32)
+    (local.set $s (i32.load offset=380 (local.get $p)))
+    (if (i32.eqz (local.get $s)) (then return))
+    (local.set $t (i32.load offset=384 (local.get $p)))
+    ;; Start at a fresh signal peak. Docking breaks the observation window,
+    ;; but a partially manufactured vane remains in the workshop.
+    (if (i32.eqz (call $flying))
+      (then (if (i32.le_u (local.get $s) (i32.const 2)) (then (i32.store offset=384 (local.get $p) (i32.const 0)))) return))
+    (local.set $peak (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 24))))
+    (if (i32.le_u (local.get $s) (i32.const 2))
+      (then
+        (if (i32.eqz (i32.or (local.get $t) (local.get $peak))) (then return))
+        (if (i32.eq (local.get $t) (call $base_forecast (local.get $s)))
+          (then (call $base_finish (local.get $p) (i32.add (i32.const 3) (local.get $peak))
+            (select (i32.const 7135100) (i32.const 7135200) (local.get $peak))))
+          (else (i32.store offset=384 (local.get $p) (i32.add (local.get $t) (i32.const 1))))) return))
+    (if (i32.eq (local.get $s) (i32.const 5))
+      (then
+        (if (i32.eq (local.get $t) (i32.const 299))
+          (then (call $base_finish (local.get $p) (i32.const 6) (i32.const 7135300)))
+          (else (i32.store offset=384 (local.get $p) (i32.add (local.get $t) (i32.const 1))))) return))
+    (if (i32.and (i32.eq (local.get $s) (i32.const 7)) (local.get $peak))
+      (then
+        (if (i32.or (call $system_id) (i32.load (global.get $voy_sector))) (then return))
+        (if (f64.ge (f64.abs (f64.sub (f64.load (global.get $sim_x)) (f64.const 2800))) (f64.const 120)) (then return))
+        (call $earn (i32.const 3))
+        (call $base_finish (local.get $p) (i32.const 8) (i32.const 7135400)))))
+
+  (func $base_act (param $id i32)
+    (local $p i32) (local $idx i32) (local $stock i32) (local $s i32) (local $local i32)
+    (local.set $p (global.get $foot_base))
+    (local.set $idx (call $base_index))
+    (local.set $local (i32.eq (call $landing) (i32.const 9)))
+    (if (i32.eq (local.get $id) (i32.const 949))
+      (then
+        (if (local.get $local) (then (call $land_stage_set (i32.const 3))))
+        (call $go (select (i32.const 49) (i32.const 48) (local.get $local))) return))
+    (if (i32.eqz (call $bug_lab (local.get $p))) (then return))
+    (local.set $stock (i32.load offset=372 (local.get $p)))
+    (local.set $s (i32.load offset=380 (local.get $p)))
+    (global.set $item (i32.const 0))
+    (global.set $io (i32.const 1))
+    (global.set $warning (i32.const 0))
+    (if (local.get $local)
+      (then
+        (if (i32.eq (local.get $id) (i32.const 981))
+          (then
+            (if (i32.and (i32.lt_u (local.get $stock) (i32.const 8)) (i32.ne (call $ore) (i32.const 0)))
+              (then (call $use_ore (i32.const 1)) (i32.store offset=372 (local.get $p) (i32.add (local.get $stock) (i32.const 1))))
+              (else (global.set $warning (i32.const 7135500)))) return))
+        (if (i32.eq (local.get $id) (i32.const 982))
+          (then
+            (if (i32.gt_u (local.get $stock) (call $base_held (local.get $idx)))
+              (then (i32.store (i32.const 3288) (i32.add (call $ore) (i32.const 1)))
+                (i32.store offset=372 (local.get $p) (i32.sub (local.get $stock) (i32.const 1))))
+              (else (global.set $warning (i32.const 7135600)))) return))
+        (if (i32.eqz (i32.load offset=376 (local.get $p)))
+          (then
+            (if (i32.eq (local.get $id) (i32.const 983))
+              (then (if (call $spend (i32.const 1))
+                (then (i32.store offset=376 (local.get $p) (local.get $idx)))
+                (else (global.set $warning (i32.const 7135700))))))
+            (if (i32.eq (local.get $id) (i32.const 984)) (then (global.set $warning (i32.const 7135800)))) return))
+        (if (i32.and (i32.eq (local.get $id) (i32.const 991)) (i32.eq (local.get $s) (i32.const 6)))
+          (then (i32.store offset=380 (local.get $p) (i32.const 7)) return))))
+    (if (i32.eqz (i32.load offset=376 (local.get $p))) (then return))
+    (if (i32.eqz (call $watch_read (i32.const 8)))
+      (then
+        (if (i32.and (i32.eq (local.get $id) (i32.const 986)) (call $base_held (local.get $idx)))
+          (then (call $watch_cancel) return))
+        (if (i32.eq (local.get $id) (i32.const 985))
+          (then (if (i32.eqz (local.get $stock)) (then (global.set $warning (i32.const 7135900)) return))
+            (if (i32.eqz (call $watch_claim (local.get $idx))) (then (global.set $warning (i32.const 7136000)))))) return))
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 987)) (i32.const 2))
+      (then
+        (if (i32.or (i32.eqz (local.get $s)) (i32.eq (local.get $s) (i32.const 3)))
+          (then (i32.store offset=380 (local.get $p) (i32.sub (local.get $id) (i32.const 986))))) return))
+    (if (i32.and (i32.eq (local.get $id) (i32.const 990)) (i32.eq (local.get $s) (i32.const 4)))
+      (then (if (local.get $stock)
+        (then (i32.store offset=372 (local.get $p) (i32.sub (local.get $stock) (i32.const 1)))
+          (i32.store offset=380 (local.get $p) (i32.const 5)))
+        (else (global.set $warning (i32.const 7135900))))))))

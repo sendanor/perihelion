@@ -6,7 +6,7 @@
   ;; +290 selected plot XOR 27, +291 plan view, +292 tool minus one.
   ;; +293 total placements, +294 paid prefix, +295 finished prefix.
   ;; +296 u16 ticks remaining on the first unfinished order.
-  ;; +298..361 ordered plot indices. The rover owns the remaining bytes.
+  ;; +298..361 ordered plot indices. Rover and Base Ops follow.
   ;; The pad anchors every path. Undo only removes the latest draft so it
   ;; can never orphan an earlier room. Refund every unfinished order together
   ;; to preserve all dependencies and leave the layout editable.
@@ -45,6 +45,11 @@
     (local.set $p (i32.add (local.get $p) (i32.const 512)))
     (local.set $held (i32.add (local.get $held)
       (call $works_total (local.get $p) (i32.const 0) (i32.load8_u offset=294 (local.get $p)))))
+    (local.set $held (i32.add (local.get $held)
+      (i32.add (call $base_material (local.get $p)) (call $base_material (i32.sub (local.get $p) (i32.const 512))))))
+    (if (i32.and (i32.ne (i32.load (i32.sub (local.get $lander) (i32.const 204))) (i32.const 0))
+                 (i32.ne (i32.load (i32.sub (local.get $lander) (i32.const 248))) (i32.const 0)))
+      (then (local.set $held (i32.add (local.get $held) (i32.const 1)))))
     (i32.and (i32.le_u (local.get $held) (local.get $taken))
       (i32.le_u (i32.load offset=24 (local.get $q)) (i32.sub (local.get $taken) (local.get $held)))))
 
@@ -120,6 +125,7 @@
       (then
         (local.set $done (i32.add (i32.load8_u offset=295 (local.get $p)) (i32.const 1)))
         (i32.store8 offset=295 (local.get $p) (local.get $done))
+        (call $base_claim (local.get $p))
         (call $works_start (local.get $p) (local.get $done))
         (global.set $io (i32.const 1)))))
 

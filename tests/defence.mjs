@@ -1,7 +1,7 @@
 // Home defences. Fly to each port and approach the inhabited world.
 // Control the trajectory for exact encounter boundaries, never the engagement.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {reseal} from './save-envelope.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 
@@ -29,6 +29,9 @@ function act(...ids){
     assert.ok(actionIds(g).includes(id),'missing control '+id+' in scene '+g.scene.value)
     g.touch_action(g.scene.value,id)
   }
+}
+function fixture(name){
+  if(process.argv.includes('--fixtures'))writeFileSync('build/wing-'+name+'.sav',snapshot(g))
 }
 function edit(bytes,offset,value){
   assert.equal(bytes[28],6)
@@ -111,7 +114,9 @@ for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,300
   assert.equal(g.tower_below(),zone)
   tick(1)
   wing(zone,1)
-  for(const [offset,value] of [[4044,0],[4044,4],[4048,0],[4048,241],[4048,0xffffffff]])reject(offset,value)
+  if(zone!==3)fixture(zone===1?'coast':'cape')
+  for(const district of [0,zone===1?2:1,4])reject(4044,district)
+  for(const age of [0,241,0xffffffff])reject(4048,age)
   cold()
   wing(zone,1)
   tick(178)
@@ -209,7 +214,12 @@ for(const [port,cost,damage] of [[0,3000,1],[2,6000,0]]){
   until(()=>g.dock_ready())
   tick(5400)
   hull(10000,0)
+  assert.ok(g.dock_ready())
+  assert.equal(g.berth_status(),0)
+  fixture(port===0?'haven':'kestrel')
   const hold=snapshot(g),wallet=g.funds()
+  assert.equal(importSave(g,edit(edit(hold,4044,1),4048,1)),0,'no planetary pursuit in orbit')
+  assert.deepEqual(snapshot(g),hold)
   g.key(24)
   act(1126)
   tick(90)

@@ -6,6 +6,7 @@
   ;; (0, -.6, .8). Roll the image 12 degrees.
   ;; Coordinates below are pixels from the optical centre, positive Y up.
   (func $ov_sq (param $v f32) (result f32) (f32.mul (local.get $v) (local.get $v)))
+  ;; @returns {f32} Squared length of a projected offset in logical pixels squared.
   (func $ov_norm (param $u f32) (param $v f32) (result f32)
     (f32.add (call $ov_sq (local.get $u)) (call $ov_sq (local.get $v))))
 
@@ -141,6 +142,8 @@
     (call $ov_blend (local.get $i) (local.get $j) (local.get $c) (f32.mul (local.get $b) (f32.sub (f32.const 1) (local.get $u))))
     (call $ov_blend (i32.add (local.get $i) (i32.const 1)) (local.get $j) (local.get $c) (f32.mul (local.get $b) (local.get $u))))
 
+  ;; @param id Body, pilot, transfer endpoint or sample in the nav_component table.
+  ;; @returns Planet-centred X and Z in metres for rendering only.
   (func $ov_pair (param $id i32) (result f32 f32)
     (f32.demote_f64 (call $nav_component (local.get $id) (i32.const 0)))
     (f32.demote_f64 (call $nav_component (local.get $id) (i32.const 1))))
@@ -213,6 +216,9 @@
     (f32.max (f32.sub (f32.const 1.5) (f32.min (local.get $a) (local.get $b)))
       (f32.sub (f32.abs (f32.sub (local.get $r) (local.get $tx))) (f32.const 0.9))))
 
+  ;; @param id Body 0..3, player 4, intercept 5 or injection 6.
+  ;; @param c Packed marker colour.
+  ;; @param pulse Cosmetic pulse for the reticle without changing orbital time.
   (func $ov_marker (param $id i32) (param $c i32) (param $pulse f32)
     (local $x f32) (local $z f32) (local $u f32) (local $v f32) (local $a f32) (local $b f32)
     (local $tx f32) (local $ty f32) (local $r f32) (local $d f32)

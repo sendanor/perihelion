@@ -1,0 +1,129 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Swept armour sections. Each end has a different chord and height.
+  ;; The same profile builds a pair of outriggers by reflecting the span.
+  (func $patrol_panel (param $s f32) (param $y f32) (param $z f32)
+    (param $span f32) (param $tip f32) (param $front f32) (param $back f32)
+    (param $paint i32)
+    (local $i i32) (local $outer i32) (local $lead i32)
+    (loop $corners
+      (local.set $outer (i32.and (local.get $i) (i32.const 2)))
+      (local.set $lead (i32.and (local.get $i) (i32.const 1)))
+      (call $model_vertex (local.get $i)
+        (select (select (local.get $front) (local.get $back) (local.get $lead))
+          (select (f32.const 21) (f32.const -27) (local.get $lead)) (local.get $outer))
+        (f32.mul (local.get $s) (select (local.get $span) (local.get $y) (local.get $outer)))
+        (f32.add (select (local.get $tip) (local.get $z) (local.get $outer))
+          (f32.mul (select (f32.const 1.5) (f32.const 6) (local.get $outer))
+            (select (f32.const 1) (f32.const -1) (i32.and (local.get $i) (i32.const 4))))))
+      (br_if $corners (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 8))))
+    (call $model_quad (i32.const 0x0132) (call $model_shade (local.get $paint) (i32.const 255)))
+    (call $model_quad (i32.const 0x4576) (call $model_shade (local.get $paint) (i32.const 118)))
+    (call $model_quad (i32.const 0x1375) (call $model_shade (local.get $paint) (i32.const 210)))
+    (call $model_quad (i32.const 0x0264) (call $model_shade (local.get $paint) (i32.const 96)))
+    (call $model_quad (i32.const 0x0154) (call $model_shade (local.get $paint) (i32.const 150)))
+    (call $model_quad (i32.const 0x2376) (call $model_shade (local.get $paint) (i32.const 177))))
+
+  ;; The port launches toward the centre of the lane. Keep the lights
+  ;; depth-tested against the entire hull and intervening traffic.
+  (func $dispatch_model
+    (local $naval i32) (local $stripe i32) (local $s f32) (local $i i32)
+    (local $bulb i32) (local $flash f32)
+    (if (i32.eqz (call $dispatch_level)) (then return))
+    (global.set $model_x (f32.demote_f64 (f64.sub (call $dispatch_axis (i32.const 0)) (f64.load (i32.const 20072)))))
+    (global.set $model_y (f32.demote_f64 (f64.sub (call $dispatch_axis (i32.const 1)) (f64.load (i32.const 20080)))))
+    (global.set $model_z (f32.demote_f64 (f64.sub (call $dispatch_axis (i32.const 2)) (f64.load (i32.const 20088)))))
+    (if (f32.lt (call $model_dot (i32.const 20000) (global.get $model_x) (global.get $model_y) (global.get $model_z)) (f32.const -100)) (then return))
+    (global.set $model_sign (select (f32.const 1) (f32.const -1) (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))))
+    (local.set $naval (i32.eq (call $dispatch_level) (i32.const 2)))
+    (local.set $stripe (select (i32.const 0x2689f5) (i32.const 0xcf602a) (local.get $naval)))
+    ;; Central pressure vessel, bridge visor and ranging array.
+    (call $model_box (f32.const -32) (f32.const -11) (f32.const -8) (f32.const 58) (f32.const 22) (f32.const 16) (i32.const 0xd7e9f8))
+    (call $model_box (f32.const 12) (f32.const -12) (f32.const -7) (f32.const 16) (f32.const 24) (f32.const 7) (i32.const 0x442d19))
+    (call $model_box (f32.const 25) (f32.const -8) (f32.const 2) (f32.const 5) (f32.const 16) (f32.const 6) (local.get $stripe))
+    (call $model_box (f32.const -23) (f32.const -4) (f32.const -13) (f32.const 32) (f32.const 8) (f32.const 6) (local.get $stripe))
+    ;; Three panes in the visor, lower shutters and lit keel.
+    (call $model_box (f32.const 28) (f32.const -6) (f32.const -6) (f32.const 0.6) (f32.const 12) (f32.const 2) (i32.const 0xc98e40))
+    (call $model_box (f32.const 28) (f32.const -6) (f32.const -2) (f32.const 0.6) (f32.const 12) (f32.const 1) (i32.const 0x87563a))
+    (call $model_box (f32.const 30) (f32.const -5) (f32.const 3) (f32.const 1) (f32.const 10) (f32.const 4) (i32.const 0x473326))
+    (call $model_box (f32.const 31) (f32.const -4) (f32.const 4) (f32.const 1) (f32.const 8) (f32.const 1) (i32.const 0x9a8f81))
+    (loop $outriggers
+      (local.set $s (select (f32.const -1) (f32.const 1) (local.get $i)))
+      (call $model_box (f32.const 27) (f32.mul (local.get $s) (f32.const 6)) (f32.const -7)
+        (f32.const 2) (local.get $s) (f32.const 7) (i32.const 0xafc2c9))
+      (call $model_box (f32.const 25) (f32.mul (local.get $s) (f32.const 9)) (f32.const 1)
+        (f32.const 3) (f32.mul (local.get $s) (f32.const 3)) (f32.const 6) (i32.const 0x726053))
+      (call $patrol_panel (local.get $s) (f32.const 9) (f32.const 0) (f32.const 40) (f32.const 12)
+        (f32.const 6) (f32.const -24) (i32.const 0xe7e6de))
+      (call $model_box (f32.const -37) (f32.mul (local.get $s) (f32.const 33)) (f32.const 5)
+        (f32.const 48) (f32.mul (local.get $s) (f32.const 10)) (f32.const 12) (i32.const 0x624b3c))
+      (call $model_box (f32.const -9) (f32.mul (local.get $s) (f32.const 32)) (f32.const 4)
+        (f32.const 14) (f32.mul (local.get $s) (f32.const 12)) (f32.const 14) (local.get $stripe))
+      (call $model_box (f32.const 8) (f32.mul (local.get $s) (f32.const 35)) (f32.const 8)
+        (f32.const 5) (f32.mul (local.get $s) (f32.const 6)) (f32.const 6) (i32.const 0xf6d8b2))
+      (if (local.get $naval)
+        (then
+          ;; Tall split fins and an armoured lower bow on the destroyer.
+          (call $patrol_panel (local.get $s) (f32.const 31) (f32.const 10) (f32.const 57)
+            (f32.const -37) (f32.const -9) (f32.const -31) (i32.const 0x917563))
+          (call $patrol_panel (local.get $s) (f32.const 6) (f32.const 6) (f32.const 20)
+            (f32.const 31) (f32.const 38) (f32.const -28) (i32.const 0x796350))
+          (call $model_box (f32.const -34) (f32.mul (local.get $s) (f32.const 53)) (f32.const -39)
+            (f32.const 33) (f32.mul (local.get $s) (f32.const 6)) (f32.const 8) (local.get $stripe)))
+        (else
+          ;; The police skiff has two low swept tips and a pale bridge.
+          (call $patrol_panel (local.get $s) (f32.const 8) (f32.const -1) (f32.const 33)
+            (f32.const -13) (f32.const -15) (f32.const -29) (local.get $stripe))))
+      (br_if $outriggers (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 2))))
+    (local.set $i (i32.const 0))
+    (loop $lamps
+      (local.set $s (select (f32.const -1) (f32.const 1) (local.get $i)))
+      (local.set $bulb (select (i32.const 0x197aff) (select (i32.const 0xff7621) (i32.const 0x3543ff) (local.get $i)) (local.get $naval)))
+      (local.set $flash (f32.const 6))
+      (if (global.get $motion)
+        (then (local.set $flash (f32.add (local.get $flash)
+          (f32.mul (f32.mul (local.get $s) (f32.const 4)) (call $model_sine (i32.mul (call $dispatch_age) (i32.const 120))))))))
+      (call $model_glint (f32.const 14) (f32.mul (local.get $s) (f32.const 38)) (f32.const 11) (local.get $flash) (local.get $bulb))
+      (call $model_glint (f32.const 29) (f32.mul (local.get $s) (f32.const 11)) (f32.const 5) (f32.const 3.5) (local.get $bulb))
+      (call $model_glint (f32.const 29) (f32.mul (local.get $s) (f32.const 8)) (f32.const -4) (f32.const 3) (i32.const 0xffd871))
+      (call $model_glint (f32.const -39) (f32.mul (local.get $s) (f32.const 38)) (f32.const 11) (f32.const 15) (i32.const 0xff8d1c))
+      (if (local.get $naval)
+        (then (call $model_glint (f32.const 1) (f32.mul (local.get $s) (f32.const 56)) (f32.const -35)
+          (f32.const 7) (i32.const 0x31c5ff))))
+      (br_if $lamps (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 2)))))
+
+  (data (i32.const 7048400) "POLICE  /  RANGE M\00")
+  (data (i32.const 7048440) "NAVY    /  RANGE M\00")
+  (data (i32.const 7048480) "TURN THEN THRUST   /   STAY BEYOND 160 M\00")
+  (data (i32.const 7048540) "TURN THEN THRUST   /   STAY BEYOND 240 M\00")
+  (data (i32.const 7048600) "AFT\00")
+
+  (func $dispatch_hud
+    (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
+    (local $u i32) (local $v i32) (local $r i32) (local $c i32) (local $span i32)
+    (local.set $x (f64.sub (call $dispatch_axis (i32.const 0)) (f64.load (global.get $sim_x))))
+    (local.set $y (f64.sub (call $dispatch_axis (i32.const 1)) (f64.load (global.get $sim_y))))
+    (local.set $z (f64.sub (call $dispatch_axis (i32.const 2)) (f64.load (global.get $sim_z))))
+    (local.set $r (i32.trunc_sat_f64_u (call $sim_length (local.get $x) (local.get $y) (local.get $z))))
+    (local.set $c (select (global.get $orange) (global.get $gold) (i32.lt_u (local.get $r) (i32.const 600))))
+    (call $panel (i32.const 66) (i32.const 51) (i32.const 207) (i32.const 21))
+    (call $box (i32.const 66) (i32.const 51) (i32.const 3) (i32.const 21) (local.get $c))
+    (call $text (i32.const 77) (i32.const 58)
+      (select (i32.const 7048440) (i32.const 7048400) (i32.eq (call $dispatch_level) (i32.const 2))) (local.get $c))
+    (call $number (i32.const 193) (i32.const 58) (call $clamp (local.get $r) (i32.const 0) (i32.const 99999)) (global.get $white))
+    (if (f64.le (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))
+      (then (call $text (i32.const 242) (i32.const 58) (i32.const 7048600) (local.get $c)) return))
+    (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
+    ;; Keep a lock through the crossing. Scale brackets to the actual
+    ;; wingspan and keep off-axis cues inside the clear part of the glass.
+    (local.set $span (call $clamp (i32.div_u
+      (select (i32.const 19200) (i32.const 14400) (i32.eq (call $dispatch_level) (i32.const 2)))
+      (i32.add (local.get $r) (i32.const 1))) (i32.const 10) (i32.const 88)))
+    (local.set $u (call $clamp (i32.trunc_sat_f64_s (local.get $px))
+      (i32.add (local.get $span) (i32.const 35)) (i32.sub (i32.const 605) (local.get $span))))
+    (local.set $v (call $clamp (i32.trunc_sat_f64_s (local.get $py)) (i32.const 97) (i32.const 225)))
+    (call $bracket (i32.sub (local.get $u) (local.get $span)) (local.get $v) (i32.const -1) (local.get $c))
+    (call $bracket (i32.add (local.get $u) (local.get $span)) (local.get $v) (i32.const 1) (local.get $c)))
+)

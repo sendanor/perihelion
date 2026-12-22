@@ -879,6 +879,7 @@
     (call $model_ship (i32.const 6250) (f32.const -101) (f32.const 85) (f32.const 1) (i32.const 1))
     (call $model_ship (i32.const 5910) (f32.const 137) (f32.const -74) (f32.const -1) (i32.const 1))
     (call $model_ship (i32.const 6010) (f32.const 164) (f32.const -101) (f32.const -1) (i32.const 0))
+    (call $dispatch_model)
     (call $model_relief))
 
   ;; Screen-space bevels. A drop in reciprocal depth away from a visible

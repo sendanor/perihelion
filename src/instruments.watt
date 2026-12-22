@@ -162,7 +162,9 @@
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $behind)))
     (call $bracket (i32.sub (local.get $u) (i32.const 21)) (local.get $v) (i32.const -1) (local.get $color))
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
-    (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))
+    ;; The destination label would cover a closing patrol. Keep the cyan brackets.
+    (if (i32.eqz (call $dispatch_level))
+      (then (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))))
     ;; White boresight, green flight path marker.
     (call $box (i32.const 310) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))
     (call $box (i32.const 325) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))

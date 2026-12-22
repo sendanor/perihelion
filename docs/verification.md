@@ -599,16 +599,23 @@ attempt must wait without clearance. A pilot can enter deliberately
 after a separate warning. On lost alignment even a confirmed attempt
 must hold. If a grant arrives during confirmation the arrival is legal.
 The clock and duration are design choices to evaluate during AT02.
-This isolated rule has no UI, inventory, save or fine side effects.
+At 9ec43cf a new instance checked each transition from a candidate word
+and two 64-bit ticks. Both reply orders, silence, incorrect addressees,
+duplicate requests, expiry, renewal and abort passed for all four pairs.
+The native and WATTLE modules matched byte for byte. Both reached 48/48
+lines and rejected a deliberate 48/49 miss. These are isolated rules.
+They do not yet read the game's save, control the cockpit or issue fines.
 
 ## WATT source checks
 
 `npm run lint:source` invokes strict source-only style checks before
 composition. The release compiler stays pinned. `npm run test:source`
-exercises eight real CLI cases, including a different name at the same
+exercises the real CLI, including a different name at the same
 count, a new rule on an old name, an anonymous export, a truncated
 report, an unsupported compiler, a line shift and removal of a resolved
-entry. A compiler probe first verifies both required diagnostics.
+entry. A compiler probe first verifies both required diagnostics. A separate
+check rejects a function documented only by TODO, @todo, FIXME or @fixme.
+A task may accompany a description of the current behavior.
 
 The 110-module baseline for this feature started at 907 missing
 contracts and 106 inline test findings. The first two passes retired
@@ -619,6 +626,8 @@ different rule on the same function. The [course](../tests/course.mjs),
 suites exercise stateful exports through real transitions. Keep their
 remaining inline findings visible for review. Adding the isolated traffic
 module brought the count to 111 modules, 21 clean, with no new findings.
+Documenting seven record functions at eec90f0 left 22 clean modules,
+676 documentation findings and 100 inline test findings.
 
 ## Sites v28
 
@@ -761,7 +770,7 @@ primary body.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 19/19 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and

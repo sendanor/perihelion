@@ -1328,6 +1328,9 @@ summarizes the G01 connected career checks.
   Bind the address at request time and cancel on a course or hull change.
   Never restore a pending override. Bind its action to the latest displayed
   address and recheck alignment and grant on the actual simulation tick.
+  Commit a traffic_action result and the request tick together. A result of
+  -1 preserves both. An accepted renewal may return the same word and
+  still needs a fresh stamp. A reply alone must preserve the old stamp.
   Clear contact on departure, abort or return, even if the same station
   comes up again. Test expired clearance, approach changes and late grants.
 - Keep guidance and warnings out of the economy. Charge only at one

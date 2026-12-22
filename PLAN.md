@@ -1,11 +1,17 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) reviewed here is `8e9e8edba49eb2ef`
+[public release](https://sunwake.quest/) reviewed here is `7896e6b40fcedcbb`
 on 2026-12-22. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
+
+**Can I play without weapons?** Yes. Open **Frontier → Shipyard → Build Ship / Contracts**
+after delivery. Guide a freighter to safety over the radio, work for the police or
+join the Navy. Its escorts encounter [drifting mines](README.md#flight-contracts).
+Armed freelancers can raid cargo and face a patrol on their next arrival.
+Contracts use a local 3D flight scene. Open-route encounters remain in [the plan](#shipbuilding-and-armament).
 
 **Can I fly down and build a surface base?** Yes. After the first delivery
 open **Frontier → Survey sites → Coast → Open track → Extract**. Choose
@@ -100,9 +106,14 @@ open under M01.
 
 ## Shipbuilding and armament
 
-- [ ] **S01 · In progress · Build a ship.** From a home shipyard preview two distinct hulls, select propulsion, utility, hardpoint and paint, compare mass, thrust, power and cost. Build from materials, reject incompatible or unaffordable fits without charging and keep the named ship and equipment through refit and offline reload. Compare actual acceleration under equal cargo.
-- [ ] **S02 · In progress · Arm and fly.** Make the equipment visible. Test two distinct fictional weapons, heat, energy, defenses and a peaceful exit. Aim with help and by hand in 3D, disable a drone, take damage and recover. Resume an encounter offline with no duplicated outcome or lost equipment. Verify keyboard and touch.
-- [ ] **S03 · Open · Ship history and trade.** Compare a second build with a refit, transfer an existing vessel and recover it with the original identity, equipment, maintenance record and significant voyages intact. Test both founders. See 006, 012 and 045.
+- [x] **Y01 · Done · Build a ship.** From a home shipyard preview two distinct hulls, select propulsion, utility, hardpoint and paint, compare mass, thrust, power and cost. Build from materials, reject incompatible or unaffordable fits without charging and keep the named ship and equipment through refit and offline reload. Compare actual acceleration under equal cargo. [Build test](tests/shipyard.mjs)
+- [x] **Y02 · Done · Arm and fly.** Make the equipment visible. Test two distinct fictional weapons, heat, energy, defenses and a peaceful exit. Aim with help and by hand in 3D, disable a drone, take damage and recover. Resume an encounter offline with no duplicated outcome or lost equipment. Verify [keyboard](tests/shipyard-keys.mjs) and [touch](tests/shipyard-browser.mjs).
+- [ ] **Y03 · Open · Ship history and trade.** Compare a second build with a refit, transfer an existing vessel and recover it with the original identity, equipment, maintenance record and significant voyages intact. Test both founders. See 006, 012 and 045.
+
+- [x] **Y04 · Done · Contracts and pursuit.** [Protect a trader or raid it](tests/shipyard.mjs). Verify that a radio rescue pays the same as disabling a drone. Enlist and resign. Reject raiding in uniform, track wanted status through a flight, escalate from police to Navy and test flight, surrender, restitution and disabling the pursuer. Pay only once per leg.
+- [x] **Y05 · Done · Drifting mine.** [Fly the Navy escort](tests/duel.mjs) with manual and assisted controls. Compare impact with a near miss, interrupt guidance and charge, resume after a hit, then complete a rescue without firing. Keep the warning visible on phones.
+- [ ] **Y06 · Open · Hidden bases.** Discover an unlisted facility through play. Identify its defense in the 3D view. Test a peaceful approach, retreat and hostile response. Retain the discovery and consequences across a return and offline reload. Avoid disclosing it in unexplored charts.
+- [ ] **Y07 · Open · Route security.** Carry jurisdiction and an incident from a planet into normal traffic. See police launch or request Navy help in flight. Vary hazards with the route, provide warning and allow evasive flight. Check a peaceful civilian journey with no required combat. Current pursuit starts on the next home docking.
 
 ## Decisions and deferred ideas
 
@@ -316,4 +327,4 @@ are open and optional.
 ## Completion goals
 
 - [x] **G01 · Connected adventure.** The [career checks](docs/verification.md) exercised both founders across multiple releases, including departure, return, offline transfer and choices that changed a later visit. This is the scope of the historical pass.
-- [ ] **G02 · Whole game.** Close every Partial round and F01–F06, S01–S03, M01–M02 with playable evidence or a documented scope decision that preserves explicit creator requirements. Resolve every Decision with a tested comparison, reason and revisit condition. Demonstrate two complete careers from clean starts, one independent and one operating surface, underground and orbital facilities. In each, export, resume offline, recover from a setback and return to a visible consequence. Verify both founders, all retained endings and an older save. Record a clean native and WATTLE build, passing module and Chrome checks, touch completion, measured release costs and a public Sites check. Report studies and optional hardware separately until actually tested. A passing fixture, a deferred proposal or a published build alone cannot close this goal.
+- [ ] **G02 · Whole game.** Close every Partial round and F01–F06, Y01–Y07, M01–M02 with playable evidence or a documented scope decision that preserves explicit creator requirements. Resolve every Decision with a tested comparison, reason and revisit condition. Demonstrate two complete careers from clean starts, one independent and one operating surface, underground and orbital facilities. In each, export, resume offline, recover from a setback and return to a visible consequence. Verify both founders, all retained endings and an older save. Record a clean native and WATTLE build, passing module and Chrome checks, touch completion, measured release costs and a public Sites check. Report studies and optional hardware separately until actually tested. A passing fixture, a deferred proposal or a published build alone cannot close this goal.

@@ -342,6 +342,40 @@ has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit
 keeps your ship's identity and history.
 
+### Flight contracts
+
+After delivering the catalyst, open **Frontier (B) → Shipyard → Build Ship / Contracts**.
+Drag the ship to turn it. Cycle a part to preview the new mass, thrust, power
+draw and price. Mine ore at **Survey sites → Coast → Open track → Extract**.
+A KV-17 Cutter can run a standard drive, shield and pulse on seven units.
+For boost with a shield and tether, fit a Manta. Tap **Build** to pay.
+**Contracts** uses the installed parts and discards any unbuilt changes.
+
+![Manta in the shipyard](docs/shipyard.png)
+
+- **Escort** earns 3 CR. Tap **Guide** and keep the radio running for ten
+  seconds. You can fly unarmed. Alternatively, disable the attacking drone.
+  The same rescue pays 4 CR in the police and 5 CR in the Navy.
+- **Navy escort** crosses a drifting mine. Watch the orange warning and
+  thrust early. A hit empties the capacitor and cuts the radio. Wait two
+  seconds and select **Guide** again. The encounter lasts up to 30 seconds.
+- **Raid** requires a weapon and independent status. Disable the escort
+  to sell the cargo for 6 CR. Pay the fine or meet police at your next
+  home docking. Raid again while wanted and the Navy takes over.
+  Surrender clears the warrant for up to 4 or 8 CR. Disabling the patrol
+  or escaping beyond 600 m (police) or 800 m (Navy) leaves you wanted.
+- Fly another leg for the next paid job. Damage halves acceleration
+  in an encounter at half hull or below. Afterwards the drive runs at
+  80% until a 1 CR repair or the next free docking service.
+
+Steer with the stick or **A/D** and **R/Q**. Use **W/S** to thrust or brake.
+**F** switches aim assistance. Hold **Fire** or **Space** in range.
+The pulse reaches 320 m and can overheat. The tether has a wider aim cone
+and reaches 390 m, but consumes more energy. To flee, switch off aim
+assistance, turn away from the pursuing ship and accelerate.
+
+![Freighter escort with the tether mounted](docs/escort.png)
+
 ## Crossing the Veil
 
 After the first delivery, open **B → The Veil** at Kestrel. This adds a v5

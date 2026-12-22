@@ -60,21 +60,23 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The surface release `8e9e8edba49eb2ef` reached 3,658/3,736 selected
-statement lines (97.9%) across 25 files. Branch coverage, the browser host, dedicated
+The shipyard release `7896e6b40fcedcbb` reached 3,987/4,077 selected
+statement lines (97.8%) across 27 files. Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
 | frontier | 98/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 83/85 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 84/86 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
 | calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
-| refit | 145/147 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| refit | 149/151 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| shipyard | 154/158 | Build, reject a fit, pay and restore, raid, escape patrol and surrender. |
+| duel | 170/178 | Linked encounter, guidance, heat, damage, drifting mine and staged restore. The standalone duel test is outside this count. |
 | records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
 | foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
 | passage | 148/150 | Signed and unclaimed offers, blocked refits and rail payments. |

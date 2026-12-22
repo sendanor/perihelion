@@ -864,7 +864,7 @@ summarizes the G01 connected career checks.
   and completed plots for inspection, rover and flight. Keep a legible
   schematic in the builder. Show occupancy and inventory in the geometry.
 - The creator also requested ship construction, weapons and customization.
-  See PLAN S01–S03, 012 and 045. Preserve the named keel and peaceful play.
+  See PLAN Y01–Y07, 012 and 045. Preserve the named keel and peaceful play.
   Compare fictional effects, resources and flight assists. Build and test a
   playable encounter. Keep geometry, handling and installed gear in sync.
 - Native npm test passed. Clean archive 8ac282f, native and WATTLE
@@ -889,3 +889,32 @@ summarizes the G01 connected career checks.
   densely. Keep the angular ridge profile out of the pixel loop. Distant
   mountains are silhouettes, surface contact still uses a spherical shell.
   Snap only rover camera XY to 1/4096 m, leaving the flight state exact.
+
+## Shipyard and contracts · 7896e6b40fcedcbb
+
+- Version 22 passed public checks on both domains, including the sitemap
+  and offline cache. Carry existing campaign saves and the unarmed first
+  delivery forward. Keep Y identifiers distinct from studies S01–S05.
+- The creator wants viable peaceful play, paid protection, piracy,
+  police and Navy careers, planetary responses, secret defended bases
+  and space mines. Keep alternatives available when adding hostile traffic.
+  A radio rescue earns full pay. Never require enlistment or a weapon to
+  visit ordinary destinations. Current patrols meet wanted pilots at the
+  next home docking. Track hidden bases and route patrols under Y06–Y07.
+- Use the installed rig for both normal cargo acceleration and the
+  encounter. Rotate a draft separately from the active ship. Settlement
+  consumes the job once, even on a delayed touch. Keep final positions
+  frozen until collection so an escape stays distinct from a surrender
+  after offline resume. Test a mine hit, a dodge and delayed guidance.
+- Native npm test passed. Clean archive 8cc4853 and WATTLE produced
+  285,953 identical Wasm bytes, SHA-256
+  `995fe44c8708fb4ab97fb9a3c9d7a53f7a08ebae3f0bd4161862b4ad28074c7f`.
+  All three WATTLE units passed tests. Guest passed veil, shipyard and
+  landing. All 32 v22 land, hand and base saves repacked byte for byte.
+  Run node tests/shipyard.mjs --fixtures before shipyard-keys.mjs
+  and shipyard-browser.mjs in Chrome. Both passed offline on desktop
+  and touch, including a 320 px radio rescue. No physical device claim.
+- Node 24, HD on, 40 warmups then 120 update/frame pairs gave local
+  p95 of 5.37 ms for Manta design and 16.21 ms for an active encounter.
+  Core gzip level 9 with the worker was 1,180,813 bytes. Keep browser
+  presentation and hardware studies separate from these diagnostics.

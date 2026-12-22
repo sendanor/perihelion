@@ -1,0 +1,133 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "jurisdiction.watt" "district" (func $surface_district (param i32 f64 f64 f64) (result i32)))
+  (import-source "jurisdiction.watt" "landing_breach" (func $surface_breach (param i32 i32 i32 i32 i32) (result i32)))
+
+  ;; v6 +4024. Low two bits request a district, bit 2 acknowledges the call.
+  ;; Bits 4..5 bind this approach to a beacon, bit 6 to the active hull.
+  ;; A zero word leaves old flight records byte-exact until the next live step.
+  (global $tower_log i32 (i32.const 7104024))
+  (global $tower_warn (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Intended field, Coast 1 or Cape 2.
+  (func $tower_target (export "tower_target") (result i32)
+    (test $initial_coast (args) (expect 1))
+    (i32.add (call $cape) (i32.const 1)))
+
+  ;; @param p A live or staged planet-centred position, three f64 metres.
+  ;; @returns {i32} Home is inhabited. The back face and remote land answer to planetary control.
+  (func $tower_zone (param $p i32) (result i32)
+    (call $surface_district (i32.const 1) (f64.load (local.get $p))
+      (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p))))
+
+  ;; @returns {i32} District directly below in the same polar projection as the field map.
+  (func $tower_below (export "tower_below") (result i32)
+    (test $no_local_tower_at_origin (args) (expect 3))
+    (call $tower_zone (global.get $position)))
+
+  ;; @returns {i32} Requested district, zero if released or not yet filed.
+  (func $tower_permit (export "tower_permit") (result i32)
+    (test $no_request (args) (expect 0))
+    (i32.and (i32.load (global.get $tower_log)) (i32.const 3)))
+
+  ;; @returns {i32} Remaining 60 Hz flight ticks before a requested grant is valid.
+  (func $tower_wait (export "tower_wait") (result i32)
+    (test $no_wait (args) (expect 0))
+    (i32.load offset=4 (global.get $tower_log)))
+
+  ;; @returns {i32} True only after a separate acknowledgement.
+  (func $tower_replied (export "tower_replied") (result i32)
+    (test $silent (args) (expect 0))
+    (i32.ne (i32.and (i32.load (global.get $tower_log)) (i32.const 4)) (i32.const 0)))
+
+  ;; @returns {i32} Lifetime surface violations, saturated at 65535.
+  (func $tower_strikes (export "tower_strikes") (result i32)
+    (test $clean_surface_record (args) (expect 0))
+    (i32.load offset=8 (global.get $tower_log)))
+
+  ;; @returns {i32} Last charge, 0 none, 1 paid, 2 waived to protect passage money.
+  (func $tower_fine (export "tower_fine") (result i32)
+    (test $no_fine (args) (expect 0))
+    (i32.load offset=12 (global.get $tower_log)))
+
+  ;; @returns {i32} District of a violation at the current parking spot, otherwise zero.
+  (func $tower_breach (export "tower_breach") (result i32)
+    (test $no_breach (args) (expect 0))
+    (i32.load offset=16 (global.get $tower_log)))
+
+  ;; @returns {i32} Zero while a request is pending.
+  (func $tower_grant (result i32)
+    (select (i32.const 0) (call $tower_permit) (call $tower_wait)))
+
+  ;; @returns {i32} Warn about the ground under the ship during the final 150 m.
+  (func $tower_caution (result i32)
+    (i32.and (f64.le (call $length (global.get $position)) (f64.const 10150))
+      (i32.ne (call $tower_below) (call $tower_grant))))
+
+  ;; @param field Selected beacon, independent of any alternate landing district.
+  ;; @param hull Registered ship ID from the same snapshot.
+  ;; @returns {i32} Address bits for one approach.
+  (func $tower_address (param $field i32) (param $hull i32) (result i32)
+    (i32.or (i32.shl (local.get $field) (i32.const 4)) (i32.shl (local.get $hull) (i32.const 6))))
+
+  ;; Invalidate held controls even on a rapid round trip to the same tower.
+  (func $tower_reset
+    (global.set $tower_warn (i32.const 0))
+    (call $berth_reset))
+
+  ;; End the channel, leaving citations independent of the current journey.
+  (func $tower_close
+    (i64.store (global.get $tower_log) (i64.const 0))
+    (call $tower_reset))
+
+  ;; @param district Requested destination or zero to fly manually without leave.
+  ;; @param reply Preserve acknowledgement only for an unchanged approach.
+  ;; Expedite a final call within the 16 m capture envelope of the requested pad.
+  (func $tower_file (param $district i32) (param $reply i32)
+    (local $delay i32)
+    (if (local.get $district)
+      (then (if (i32.or (i32.ne (local.get $district) (call $tower_target))
+          (f64.gt (call $land_range) (f64.const 16)))
+        (then (local.set $delay (i32.const 90))))))
+    (i32.store (global.get $tower_log)
+      (i32.or (call $tower_address (call $tower_target) (call $petrel))
+        (i32.or (local.get $district) (i32.shl (local.get $reply) (i32.const 2)))))
+    (i32.store offset=4 (global.get $tower_log) (local.get $delay))
+    (call $tower_reset)
+    (global.set $io (i32.const 1)))
+
+  ;; A successful new flight plan requests the chosen pad. Re-engaging
+  ;; guidance to the same field preserves a current request and its timer.
+  (func $tower_plan
+    (if (i32.or (i32.ne (call $tower_permit) (call $tower_target))
+        (i32.ne (i32.and (i32.load (global.get $tower_log)) (i32.const -8))
+          (call $tower_address (call $tower_target) (call $petrel))))
+      (then (call $tower_file (call $tower_target) (i32.const 0)))))
+
+  ;; Begin one live physics step. Restore pre-radio descents as filed flights.
+  (func $tower_tick
+    (if (i32.and (i32.eq (call $landing) (i32.const 1)) (i32.eqz (i32.load (global.get $tower_log))))
+      (then (call $tower_plan)))
+    (if (call $tower_wait)
+      (then
+        (i32.store offset=4 (global.get $tower_log) (i32.sub (call $tower_wait) (i32.const 1)))
+        (if (i32.eqz (call $tower_wait)) (then (global.set $io (i32.const 1)))))))
+
+  ;; @param prior Stage on entry to the physics step. Called only after final
+  ;; hazard and rescue resolution. No changes on preview or a return from a rover.
+  (func $tower_arrive (param $prior i32)
+    (local $place i32)
+    (local.set $place (call $surface_breach (local.get $prior) (call $landing)
+      (call $tower_below) (call $tower_grant) (i32.const 0)))
+    (call $tower_close)
+    (i32.store offset=16 (global.get $tower_log) (local.get $place))
+    (if (local.get $place)
+      (then
+        (if (i32.lt_u (call $tower_strikes) (i32.const 65535))
+          (then (i32.store offset=8 (global.get $tower_log) (i32.add (call $tower_strikes) (i32.const 1)))))
+        (i32.store offset=12 (global.get $tower_log)
+          (select (i32.const 1) (i32.const 2) (call $spend (i32.const 1))))
+        (call $rig_save))))
+)

@@ -1,0 +1,55 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @returns {i32} A live descent or climb. Locked landing gear is still parked.
+  (func $tower_airborne (result i32)
+    (i32.or (i32.eq (call $landing) (i32.const 1))
+      (i32.and (i32.eq (call $landing) (i32.const 2)) (i32.ne (call $pilot_mode) (i32.const 2)))))
+
+  ;; @param id Radio control to show or activate.
+  ;; @returns {i32} Valid on the current approach. Acknowledgement is always optional.
+  (func $tower_offer (param $id i32) (result i32)
+    (if (i32.eq (local.get $id) (i32.const 1131)) (then (return (call $tower_airborne))))
+    (if (i32.eq (local.get $id) (i32.const 1132)) (then (return (i32.const 1))))
+    (if (global.get $tower_warn) (then (return (i32.eq (local.get $id) (i32.const 1137)))))
+    (if (i32.eq (local.get $id) (i32.const 1133)) (then (return (i32.eqz (call $tower_replied)))))
+    (if (i32.eq (local.get $id) (i32.const 1134))
+      (then (return (i32.ne (call $tower_permit) (call $tower_target)))))
+    (if (i32.eq (local.get $id) (i32.const 1135))
+      (then (return (i32.and (i32.ne (call $tower_below) (call $tower_target))
+        (i32.ne (call $tower_permit) (call $tower_below))))))
+    (i32.and (i32.eq (local.get $id) (i32.const 1136)) (i32.ne (call $tower_permit) (i32.const 0))))
+
+  ;; Suspend physics and the grant countdown until the pilot returns.
+  (func $tower_open
+    (if (call $tower_airborne) (then (call $go (i32.const 65)))))
+
+  ;; @param id Visible action in scene 65. Releasing a filed approach
+  ;; requires a separately rendered warning and hands over manual control.
+  (func $tower_act (param $id i32)
+    (if (i32.eqz (call $tower_offer (local.get $id))) (then return))
+    (if (i32.eq (local.get $id) (i32.const 1132)) (then (call $go (i32.const 49)) return))
+    (if (i32.eq (local.get $id) (i32.const 1133))
+      (then
+        (i32.store (global.get $tower_log)
+          (i32.or (i32.or (i32.load (global.get $tower_log)) (i32.const 4))
+            (call $tower_address (call $tower_target) (call $petrel))))
+        (global.set $io (i32.const 1))
+        (call $tower_reset)
+        (global.set $item (i32.const -1)) return))
+    (if (i32.eq (local.get $id) (i32.const 1136))
+      (then
+        (call $tower_reset)
+        (global.set $tower_warn (i32.const 1))
+        (global.set $item (i32.const -1)) return))
+    (if (i32.eq (local.get $id) (i32.const 1134))
+      (then (call $tower_file (call $tower_target) (call $tower_replied)))
+      (else
+        (call $manual)
+        (if (i32.eq (call $landing) (i32.const 2))
+          (then (i32.store (global.get $launch_mode) (i32.const 1))))
+        (call $tower_file (select (call $tower_below) (i32.const 0)
+          (i32.eq (local.get $id) (i32.const 1135))) (i32.const 0))))
+    (call $go (i32.const 49)))
+)

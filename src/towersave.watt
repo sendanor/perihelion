@@ -1,0 +1,39 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param p Start of the candidate v6 extension, never the active campaign.
+  ;; @returns {i32} Reject stale radio addresses, orphan waits and mismatched receipts.
+  ;; The 20-byte channel and citation record starts at +4024.
+  (func $tower_valid (param $p i32) (result i32)
+    (local $flight i32) (local $stage i32) (local $word i32) (local $wait i32)
+    (local $n i32) (local $fine i32) (local $place i32) (local $target i32)
+    (local.set $flight (i32.add (local.get $p) (i32.const 2304)))
+    (local.set $stage (i32.load offset=120 (local.get $flight)))
+    (if (i32.and (i32.eq (local.get $stage) (i32.const 2)) (i32.eq (i32.load offset=132 (local.get $flight)) (i32.const 2)))
+      (then (local.set $stage (i32.const 3))))
+    (local.set $n (i32.load offset=4032 (local.get $p)))
+    (local.set $fine (i32.load offset=4036 (local.get $p)))
+    (if (i32.or (i32.gt_u (local.get $n) (i32.const 65535)) (i32.gt_u (local.get $fine) (i32.const 2)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.eqz (local.get $n)) (i32.eqz (local.get $fine))) (then (return (i32.const 0))))
+    (local.set $place (i32.load offset=4040 (local.get $p)))
+    (if (local.get $place)
+      (then
+        (if (i32.or (i32.eqz (local.get $n)) (i32.ne (local.get $place) (call $tower_zone (local.get $flight))))
+          (then (return (i32.const 0))))
+        (if (i32.and (i32.ne (local.get $stage) (i32.const 3)) (i32.lt_u (local.get $stage) (i32.const 6)))
+          (then (return (i32.const 0))))))
+    (local.set $word (i32.load offset=4024 (local.get $p)))
+    (local.set $wait (i32.load offset=4028 (local.get $p)))
+    (if (i32.eqz (local.get $word)) (then (return (i32.eqz (local.get $wait)))))
+    (if (i32.gt_u (i32.sub (local.get $stage) (i32.const 1)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.gt_u (local.get $wait) (i32.const 90)) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.and (local.get $word) (i32.const 3)))
+      (then (if (local.get $wait) (then (return (i32.const 0))))))
+    (local.set $target (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $flight)) (f64.const 1500))))
+    (if (i32.load offset=112 (local.get $flight))
+      (then (if (i32.ne (i32.and (local.get $word) (i32.const 3)) (local.get $target)) (then (return (i32.const 0))))))
+    (i32.eq (i32.and (local.get $word) (i32.const -8))
+      (call $tower_address (local.get $target) (i32.load offset=3780 (local.get $p)))))
+)

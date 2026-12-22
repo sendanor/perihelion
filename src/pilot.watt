@@ -79,6 +79,11 @@
     (call $manual)
     (if (i32.ne (local.get $mode) (i32.const 2))
       (then (if (i32.eqz (call $ascend)) (then (call $land_stage_set (i32.const 5)) return))))
+    ;; Cancelling armed gear keeps the original landing receipt. Only
+    ;; departure from the surface or an aborted descent closes the call.
+    (if (i32.and (i32.ne (local.get $mode) (i32.const 2))
+        (i32.or (i32.ne (call $landing) (i32.const 2)) (i32.eq (call $pilot_mode) (i32.const 2))))
+      (then (call $tower_close) (i32.store offset=16 (global.get $tower_log) (i32.const 0))))
     (call $land_stage_set (i32.const 2))
     (i32.store (global.get $launch_mode) (local.get $mode))
     (global.set $warning (i32.const 0)))

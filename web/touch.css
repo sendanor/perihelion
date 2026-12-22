@@ -76,6 +76,30 @@ body.phone {
 .phone #shell[data-mode=berth] .choices,.phone #shell[data-mode=photo] .choices {grid-template-columns:1fr 1fr}
 .phone #shell[data-mode=berth] .primary,.phone #shell[data-mode=photo] .primary {grid-column:1/-1}
 .phone #shell[data-mode=berth] .brief {line-height:1.6}
+/* Keep departure and destination controls visible even on a short screen.
+   Only the report scrolls. A new target can never jump under a held thumb. */
+.phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) {
+  display:flex;flex-direction:column;gap:6px;padding:8px
+}
+.phone #deck:has(:is([data-action="1120"],[data-action="1122"])) .brief {
+  min-height:0;overflow:auto;line-height:1.35;margin:0 auto;width:100%
+}
+.phone #deck .choices:has(:is([data-action="1120"],[data-action="1122"])) {
+  gap:5px;flex:none
+}
+.phone #deck .choices:has(:is([data-action="1120"],[data-action="1122"])) button {
+  min-height:44px;font-size:12px;padding:5px 6px
+}
+.phone [data-action="1120"] {color:var(--glow);border-color:#52a7ab}
+.phone #shell[data-mode=berth] .choices:has([data-action="1120"]) {
+  grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.phone #shell[data-mode=berth] .choices:has([data-action="1120"]) .primary {grid-column:auto}
+.phone #shell[data-mode=berth] .choices:has([data-action="1120"]) :last-child:nth-child(3n+1) {grid-column:1/-1}
+@media (max-width:365px), (orientation:landscape) and (max-width:700px) {
+  .phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) .brief {font-size:12px}
+  .phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) button {font-size:11px;padding:3px}
+}
 .phone #shell[data-mode=passage] #deck {display:none}
 .phone #shell[data-mode=passage] #view {height:100%}
 .phone #shell[data-mode=passage] canvas {max-height:100%}
@@ -113,7 +137,24 @@ body.phone {
   line-height:1.25;color:var(--ice);font-size:12px;font-variant-numeric:tabular-nums;
 }
 .phone .notice {grid-area:note;background:#112236;color:#ecf5ff;font-size:13px;border-block:1px solid #35516c}
-.phone .notice.alert {color:#ffe0b6;background:#462410;border-color:#ff904c;font-weight:700}
+.phone #shell[data-mode=flight] .notice {align-content:stretch}
+.phone #patrol {display:grid;align-content:center;align-self:stretch}
+.phone .notice:has(.alert) {color:#ffe0b6;background:#462410;border-color:#ff904c;font-weight:700}
+.phone #shell[data-mode=flight]:has(.target:not([hidden])) {
+  grid-template-rows:55px minmax(0,1fr) 48px 23px 20px min(25dvh,185px) auto
+}
+.phone .notice:has(.target:not([hidden])) {
+  grid-template-columns:clamp(94px,31%,145px) 1fr;gap:8px;
+  padding-inline:5px;align-items:center;font-size:12px
+}
+.phone button.target {
+  display:flex;align-items:center;justify-content:space-evenly;gap:4px;
+  min-height:44px;font-size:12px;padding:2px 6px;border-color:#52a7ab
+}
+.phone button.target:not(:active) {color:var(--glow)}
+.phone button.target[hidden] {display:none}
+.phone button.target::after {content:'›';font-size:23px;line-height:1}
+.phone .switches button:disabled {opacity:.55}
 .phone .gauges {grid-area:gauges;color:var(--glow)}
 .phone .angles {grid-area:angles}
 .phone .task {grid-area:view;align-self:start;justify-self:end;z-index:1;margin:7px;max-width:62%}
@@ -160,6 +201,9 @@ body.phone {
   .phone #shell[data-mode=flight] {
     grid-template-areas:"read read" "view view" "note gauges" "actions actions";
     grid-template-columns:1.1fr 1fr;grid-template-rows:50px minmax(0,1fr) 32px 54px;
+  }
+  .phone #shell[data-mode=flight]:has(.target:not([hidden])) {
+    grid-template-rows:50px minmax(0,1fr) 48px 54px
   }
   .phone #shell[data-mode=flight] #view {width:100%}
   .phone .readings {padding:0 12px}
@@ -581,6 +625,9 @@ body:not(.phone) #credits {
 .phone #shell.scenic[data-page="62"] .survey {display:none}
 @media (orientation:portrait) {
   .phone #shell.scenic[data-mode=flight] {grid-template-rows:48px minmax(0,1fr) 40px 20px 18px 0 auto}
+  .phone #shell.scenic[data-mode=flight]:has(.target:not([hidden])) {
+    grid-template-rows:48px minmax(0,1fr) 48px 20px 18px 0 auto
+  }
   .phone #shell.scenic[data-mode=landing] {grid-template-rows:44px minmax(0,1fr) 42px 0 auto}
   .phone #shell[data-page="62"] #view {max-height:112vw}
   .phone #shell.scenic[data-page="62"] #view {flex:1 1 0;max-height:117vw}

@@ -142,16 +142,21 @@
     (call $panel (i32.sub (local.get $u) (i32.const 45)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 90) (i32.const 14))
     (call $text (i32.sub (local.get $u) (local.get $half)) (i32.sub (local.get $v) (i32.const 30)) (local.get $ptr) (local.get $color)))
 
-  (func $guidance
+  (func $guide_port
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
     (local $u i32) (local $v i32) (local $behind i32) (local $color i32)
     (local.set $x (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
     (local.set $y (f64.neg (f64.load (global.get $sim_y))))
     (local.set $z (f64.neg (f64.load (global.get $sim_z))))
+    ;; At the port centre the displacement is zero. Aim along the
+    ;; docking axis, never pin the berth label to the opposite station.
+    (if (f64.lt (call $range) (f64.const 0.1))
+      (then
+        (local.set $x (select (f64.const 1) (f64.const -1) (i32.eq (call $course_port) (i32.const 1))))
+        (local.set $y (f64.const 0))
+        (local.set $z (f64.const 0))))
     (local.set $behind (f64.lt (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0)))
     (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
-    (if (f64.lt (call $range) (f64.const 0.1))
-      (then (local.set $px (f64.const 320)) (local.set $py (f64.const 158))))
     (if (local.get $behind)
       (then
         (local.set $px (select (f64.const 60) (f64.const 580)
@@ -164,7 +169,11 @@
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
     ;; The destination label would cover a closing patrol. Keep the cyan brackets.
     (if (i32.eqz (call $dispatch_level))
-      (then (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color))))
+      (then (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color)))))
+
+  (func $guidance
+    (local $px f64) (local $py f64) (local $u i32) (local $v i32)
+    (if (i32.eqz (call $course_idle)) (then (call $guide_port)))
     ;; White boresight, green flight path marker.
     (call $box (i32.const 310) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))
     (call $box (i32.const 325) (i32.const 158) (i32.const 6) (i32.const 1) (global.get $white))

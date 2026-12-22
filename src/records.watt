@@ -81,7 +81,7 @@
   ;; TODO: Deliver only the accepted service. Recheck supplies and preserve the job across reloads without repeating the transfer or fee.
   (func $rescue
     (if (i32.eqz (call $flying)) (then return))
-    (call $shore) (call $steer_clear)
+    (call $shore) (call $steer_clear) (call $course_release)
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
     (i32.store (global.get $sim_mode) (i32.const 0))

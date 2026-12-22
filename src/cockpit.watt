@@ -93,6 +93,7 @@
   (data (i32.const 19308) "WAITING FOR CATALYST\00")
   (data (i32.const 19329) "DOCKING HEADING\00")
   (data (i32.const 19345) "BACK TO COCKPIT\00")
+  ;; @param amount Gauge units from 0 to 10000. Draw a 64-pixel bar and truncate the percentage.
   (func $gauge (param $x i32) (param $label i32) (param $amount i32) (param $color i32)
     (call $text (local.get $x) (i32.const 311) (local.get $label) (global.get $ice))
     (call $readout (i32.add (local.get $x) (i32.const 36)) (i32.div_u (i32.mul (local.get $amount) (i32.const 64)) (i32.const 10000)) (local.get $color))
@@ -100,27 +101,75 @@
 
   (data (i32.const 19600) "SECURED\00")
   (data (i32.const 19620) "READY\00")
+  ;; Between the camera backup and coverage probes. [7291300,7291800).
+  (data (i32.const 7291300) "NO TARGET\00")
+  (data (i32.const 7291320) "JOURNAL   ENTER\00")
+  (data (i32.const 7291350) "FREE FLIGHT  U\00")
+  (data (i32.const 7291370) "UNDOCK   /   FREE FLIGHT\00")
+  (data (i32.const 7291400) "TARGET   TAB >\00")
+  (data (i32.const 7291420) "MAP N\00")
+  (data (i32.const 7291430) "--\00")
+  (data (i32.const 7291440) "FREE FLIGHT   /   TAB FOR TARGET   /   N FOR MAP\00")
+  (data (i32.const 7291500) "HAVEN / 180\00")
+  (data (i32.const 7291520) "KESTREL / 0\00")
+  (data (i32.const 7291540) "HAVEN / LOW FUEL\00")
+  (data (i32.const 7291560) "KESTREL / LOW FUEL\00")
+  (data (i32.const 7291580) "HOLD   /   DOCK MANUALLY\00")
+  (data (i32.const 7291610) "INSUFFICIENT FUEL   /   COURSE UNCHANGED\00")
+  (data (i32.const 7291660) "TAB NEXT   /   N MAP\00")
+
+  ;; @param port Approach ID. The angle is the required docking heading.
+  (func $course_label (param $port i32) (result i32)
+    (i32.add (select (i32.const 7291500) (i32.const 7291540) (call $course_viable (local.get $port)))
+      (select (i32.const 20) (i32.const 0) (i32.eq (local.get $port) (i32.const 1)))))
+
+  ;; Show docking heading separately from current yaw. While unassigned, teach the target controls.
+  (func $course_note
+    (if (call $course_idle)
+      (then (call $text (i32.const 158) (i32.const 280) (i32.const 7291440) (global.get $cyan)) return))
+    (call $text (i32.const 158) (i32.const 280) (call $course_label (call $course_port)) (global.get $mint))
+    (call $text (i32.const 294) (i32.const 280) (select (i32.const 7291580) (i32.const 7291660)
+      (call $course_hold)) (global.get $gold)))
+
+  ;; Populate the fixed cockpit bands and action table for pointer and phone controls.
   (func $hud
     (call $deck (i32.const 0) (i32.const 39))
     (call $box (i32.const 0) (i32.const 39) (i32.const 640) (i32.const 1) (global.get $edge))
     (call $text (i32.const 14) (i32.const 9) (call $destination) (global.get $gold))
-    (call $text (i32.const 14) (i32.const 23) (select (i32.const 17595) (; IN FLIGHT ;) (i32.const 17605) (; DOCKED ;) (call $flying)) (global.get $white))
+    (if (call $course_switchable)
+      (then
+        (call $text (i32.const 14) (i32.const 23) (i32.const 7291400) (global.get $cyan))
+        (call $touch_label (call $destination))
+        (call $hit (i32.const 6) (i32.const 3) (i32.const 104) (i32.const 33) (i32.const 1121)))
+      (else (call $text (i32.const 14) (i32.const 23) (select (i32.const 17595) (; IN FLIGHT ;) (i32.const 17605) (; DOCKED ;) (call $flying)) (global.get $white))))
     (call $text (i32.const 118) (i32.const 9) (i32.const 17612) (; RANGE M ;) (global.get $ice))
-    (call $number (i32.const 118) (i32.const 23) (i32.trunc_sat_f64_u (call $range)) (global.get $white))
+    (if (call $course_idle)
+      (then (call $text (i32.const 118) (i32.const 23) (i32.const 7291430) (global.get $ice)))
+      (else (call $number (i32.const 118) (i32.const 23) (i32.trunc_sat_f64_u (call $range)) (global.get $white))))
     (call $text (i32.const 194) (i32.const 9) (i32.const 17620) (; REL M/S ;) (global.get $ice))
     (call $number (i32.const 194) (i32.const 23) (i32.trunc_sat_f64_u (call $speed)) (global.get $white))
     (call $text (i32.const 262) (i32.const 9) (i32.const 17628) (; BRAKE MARGIN ;) (global.get $ice))
+    (if (call $course_idle)
+      (then (call $text (i32.const 262) (i32.const 23) (i32.const 7291430) (global.get $ice)))
+      (else (call $brake_status)))
+    (call $heading_strip))
+
+  ;; At a berth or within the capture envelope, replace stopping distance with physical status.
+  (func $brake_status
     (if (i32.or (i32.eqz (call $flying)) (call $dock_ready))
       (then (call $text (i32.const 262) (i32.const 23) (select (i32.const 19620) (i32.const 19600) (call $flying)) (global.get $mint)))
       (else (if (f64.lt (call $margin) (f64.const 0))
       (then (call $text (i32.const 262) (i32.const 23) (i32.const 17641) (; - ;) (global.get $orange))
         (call $number (i32.const 269) (i32.const 23) (i32.trunc_sat_f64_u (f64.neg (call $margin))) (global.get $orange)))
       (else (call $number (i32.const 262) (i32.const 23) (i32.trunc_sat_f64_u (call $margin)) (global.get $mint))))))
+  )
+  ;; Read flight attitude, cargo and resource counters and append cockpit shortcuts.
+  (func $heading_strip
     (call $text (i32.const 362) (i32.const 9) (i32.const 17643) (; HDG ;) (global.get $ice))
     (call $number (i32.const 362) (i32.const 23) (i32.load (global.get $sim_angle)) (global.get $white))
     (call $text (i32.const 410) (i32.const 9) (i32.const 17647) (; CARGO ;) (global.get $ice))
     (call $number (i32.const 410) (i32.const 23) (i32.add (i32.load (global.get $sim_cargo)) (i32.load (global.get $voy_flight))) (global.get $white))
-    (call $button (i32.const 461) (i32.const 8) (i32.const 69) (i32.const 17653) (; MAP TAB ;) (i32.const 20) (i32.const 0))
+    (call $button (i32.const 461) (i32.const 8) (i32.const 69) (select (i32.const 7291420) (i32.const 17653) (call $course_switchable)) (i32.const 20) (i32.const 0))
     (call $button (i32.const 536) (i32.const 8) (i32.const 92) (i32.const 17661) (; PAUSE ESC ;) (i32.const 14) (i32.const 0))
     (call $deck (i32.const 301) (i32.const 59))
     (call $box (i32.const 0) (i32.const 300) (i32.const 640) (i32.const 1) (global.get $edge))
@@ -143,6 +192,7 @@
       (then (call $button (i32.const 468) (i32.const 51) (i32.const 160) (select (select (i32.const 17721) (; SIGNAL / E ;) (i32.const 17732) (; REPEATING PULSE / E ;) (global.get $deferred))
         (i32.const 17752) (; OBSERVATION LOG / E ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1))) (i32.const 21) (i32.and (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1)) (i32.eqz (global.get $deferred)))))))
 
+  ;; Offer the next initial delivery action. The 180-tick furnace restart has no manual shortcut.
   (func $stationView
     (call $berth)
     (call $panel (i32.const 24) (i32.const 80) (i32.const 331) (i32.const 179))
@@ -179,13 +229,23 @@
     (call $button (i32.const 337) (i32.const 328) (i32.const 155) (i32.const 18507) (; MAIN MENU ;) (i32.const 7) (i32.const 0))
     (call $recordButton))
 
+  ;; Show local course advice only when the patrol channel and urgent notice slot are clear.
+  (func $pilot_note
+    (if (call $course_switchable) (then (call $course_note) return))
+    (call $text (i32.const 158) (i32.const 280)
+          (select (i32.const 18570) (; FUEL EMPTY. PAUSE TO RESTART. ;) (select
+            (select (i32.const 18600) (; AUTOPILOT ACTIVE. F OR STEER TO DISENGAGE. ;) (i32.const 18645) (; MATCHING PORT VELOCITY. M TO CANCEL. ;) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
+            (select (i32.const 18682) (; W THRUST / DRAG STEER / F AUTOPILOT ;) (i32.const 18720) (; LEVEL AND ALIGN. PRESS ENTER TO DOCK. ;) (f64.gt (call $range) (f64.const 12)))
+            (i32.load (global.get $sim_mode))) (i32.eqz (i32.load (global.get $sim_fuel)))) (global.get $white)))
+
+  ;; Draw guidance over the camera. Omit target-only controls during free drift.
   (func $flightView
     (call $canopy)
     (call $guidance)
     ;; TODO: Show station and ship radio traffic with sender and recipient. Let the pilot reply or stay silent without hiding warnings.
     (call $panel (i32.const 12) (i32.const 273) (i32.const 117) (i32.const 20))
     (call $text (i32.const 24) (i32.const 280) (select (i32.const 18538) (; AUTOPILOT ;) (select (i32.const 18548) (; MATCH VELOCITY ;) (i32.const 18563) (; MANUAL ;) (i32.load (global.get $sim_mode))) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))) (global.get $cyan))
-    (call $approach)
+    (if (i32.eqz (call $course_idle)) (then (call $approach)))
     (if (call $dispatch_level) (then (call $dispatch_hud))
       (else (if (call $watch_owner)
       (then
@@ -197,28 +257,25 @@
         (select (i32.const 7048540) (i32.const 7048480) (i32.eq (call $dispatch_level) (i32.const 2))) (global.get $gold)))
       (else (if (global.get $timeout)
       (then (call $text (i32.const 158) (i32.const 280) (global.get $notice) (global.get $gold)))
-      (else
-        (call $text (i32.const 158) (i32.const 280)
-          (select (i32.const 18570) (; FUEL EMPTY. PAUSE TO RESTART. ;) (select
-            (select (i32.const 18600) (; AUTOPILOT ACTIVE. F OR STEER TO DISENGAGE. ;) (i32.const 18645) (; MATCHING PORT VELOCITY. M TO CANCEL. ;) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
-            (select (i32.const 18682) (; W THRUST / DRAG STEER / F AUTOPILOT ;) (i32.const 18720) (; LEVEL AND ALIGN. PRESS ENTER TO DOCK. ;) (f64.gt (call $range) (f64.const 12)))
-            (i32.load (global.get $sim_mode))) (i32.eqz (i32.load (global.get $sim_fuel)))) (global.get $white))))))
+      (else (call $pilot_note)))))
     (call $hud)
     (call $button (i32.const 12) (i32.const 328) (i32.const 39) (i32.const 18759) (; < A ;) (i32.const 30) (i32.const 0))
     (call $button (i32.const 55) (i32.const 328) (i32.const 74) (i32.const 18763) (; THRUST W ;) (i32.const 32) (i32.const 0))
     (call $button (i32.const 133) (i32.const 328) (i32.const 39) (i32.const 18772) (; D > ;) (i32.const 31) (i32.const 0))
     (call $button (i32.const 176) (i32.const 328) (i32.const 62) (i32.const 18776) (; BRAKE S ;) (i32.const 33) (i32.const 0))
-    (call $button (i32.const 242) (i32.const 328) (i32.const 104) (i32.const 18784) (; AUTOPILOT F ;) (i32.const 16) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
+    (if (i32.eqz (call $course_idle)) (then (call $button (i32.const 242) (i32.const 328) (i32.const 104) (i32.const 18784) (; AUTOPILOT F ;) (i32.const 16) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))))
     (call $button (i32.const 350) (i32.const 328) (i32.const 69) (i32.const 18796) (; MATCH M ;) (i32.const 17) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1)))
     (call $button (i32.const 423) (i32.const 328) (i32.const 68) (i32.const 18804) (; COAST C ;) (i32.const 18) (i32.const 0))
     (call $button (i32.const 495) (i32.const 328) (i32.const 54) (select (i32.const 18812) (; X2 T ;) (i32.const 18817) (; X1 T ;) (i32.eq (global.get $warp) (i32.const 2))) (i32.const 19) (i32.eq (global.get $warp) (i32.const 2)))
-    (call $button (i32.const 553) (i32.const 328) (i32.const 76) (i32.const 18822) (; DOCK ;) (i32.const 15) (call $dock_ready)))
+    (if (i32.eqz (call $course_idle)) (then (call $button (i32.const 553) (i32.const 328) (i32.const 76) (i32.const 18822) (; DOCK ;) (i32.const 15) (call $dock_ready)))))
 
+  ;; Select the flight, delivery or berth panel from the authoritative leg and contract phase.
   (func $cockpit
     (if (call $flying)
       (then (call $flightView) (if (call $system_id) (then (call $survey_hud) (call $drift_hud)) (else (call $scienceHUD))))
       (else (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (then (call $chapter)) (else (call $stationView))))))
 
+  ;; Review the optional signal. Only an explicit action may record, share or dismiss the observation.
   (func $logView
     (call $dialog (i32.const 18827) (; SIGNAL LOG ;))
     (if (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1))
@@ -239,6 +296,7 @@
         (call $button (i32.const 157) (i32.const 223) (i32.const 326) (select (i32.const 19183) (; KEEP PRIVATE AND RETURN ;) (i32.const 19207) (; RETURN ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 3))) (i32.const 1) (i32.const 0))
         (if (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 3)) (then (call $button (i32.const 157) (i32.const 251) (i32.const 326) (i32.const 19214) (; SHARE WITH KESTREL ;) (i32.const 24) (i32.const 0)))))))
 
+  ;; Plot the ship on the 5600 m corridor. Back stays first in focus order so Enter cannot divert.
   (func $routeView
     (local $x i32)
     (call $dialog (i32.const 19233) (; ORBITAL ROUTE ;))
@@ -259,10 +317,15 @@
     (call $text (i32.const 157) (i32.const 210) (i32.const 17568) (; KESTREL MILL ;) (global.get $ice))
     (call $text (i32.const 260) (i32.const 210) (select (select (i32.const 64060) (i32.const 19289) (i32.load (global.get $charter))) (select (i32.const 64030) (i32.const 19308) (i32.load (global.get $charter))) (call $mill_report)) (global.get $gold))
       ))
+    (if (i32.eqz (call $course_switchable)) (then
     (call $text (i32.const 157) (i32.const 232) (i32.const 19329) (; DOCKING HEADING ;) (global.get $ice))
     (call $number (i32.const 263) (i32.const 232) (select (i32.const 180) (i32.const 0) (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))) (global.get $cyan))
+    ))
     (call $base_receipt (i32.const 157) (i32.const 250))
-    (call $button (i32.const 157) (i32.const 268) (i32.const 326) (i32.const 19345) (; BACK TO COCKPIT ;) (i32.const 1) (i32.const 0)))
+    (call $button (i32.const 157) (i32.const 268) (i32.const 326) (i32.const 19345) (; BACK TO COCKPIT ;) (i32.const 1) (i32.const 0))
+    (if (call $course_switchable) (then
+      (call $button (i32.const 157) (i32.const 222) (i32.const 159) (call $course_label (i32.const 3)) (i32.const 1122) (i32.const 0))
+      (call $button (i32.const 324) (i32.const 222) (i32.const 159) (call $course_label (i32.const 1)) (i32.const 1123) (i32.const 0)))))
 
   (data (i32.const 19700) "COAST MISS M\00")
   ;; Project onto the current velocity ray. Negative time means opening range.

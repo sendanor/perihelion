@@ -101,7 +101,6 @@ src/survey.watt NO_INLINE_TEST $survey_force $survey_valid
 src/tides.watt MISSING_DOC $rill $rill_bid $rill_next $rill_open $rill_orders $rill_set $rill_share $tides_act $tides_active $tides_bill $tides_cargo $tides_draw $tides_field $tides_power $tides_stock $tides_tick $tides_valid
 src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_stock $tides_valid
 src/traces.watt MISSING_DOC $trace_observe
-src/underground.watt MISSING_DOC $deep_act $deep_advice $deep_button $deep_cell $deep_draw $deep_label $deep_open $deep_pick $deep_price
 src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id
 src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_fly $voy_reset $voy_tick

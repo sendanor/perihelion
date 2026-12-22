@@ -82,6 +82,8 @@
   (data (i32.const 7056904) "BUILD BELOW A SHAFT OR CORRIDOR\00")
   (data (i32.const 7056968) "BUILD A SHAFT UNDER THE SURFACE PAD\00")
 
+  ;; Enter the active surface base at its pad with the upper shaft selected.
+  ;; Opening the cutaway changes no facilities or cargo.
   (func $deep_open
     (if (i32.ne (call $landing) (i32.const 9)) (then return))
     (call $go (i32.const 60))
@@ -91,6 +93,9 @@
     (global.set $deep_plan (i32.const 0))
     (global.set $deep_guest (i32.const 0))
     (global.set $deep_old (i32.const 0)))
+  ;; @param x Horizontal pointer coordinate in the 640 px canvas
+  ;; @param y Vertical coordinate in the 360 px canvas
+  ;; @returns {i32} One if the current projection selected a tile. A miss preserves selection.
   (func $deep_pick (param $x i32) (param $y i32) (result i32)
     (local $tile i32)
     (local.set $tile (call $cavern_pick (local.get $x) (local.get $y) (global.get $deep_plan)))
@@ -99,14 +104,20 @@
     (global.set $deep_tile (local.get $tile))
     (global.set $warning (i32.const 0))
     (i32.const 1))
+  ;; @returns {i32} Row-major cell 0..63 at -16 m or 64..127 at -32 m.
   (func $deep_cell (result i32)
     (i32.add (global.get $deep_tile) (i32.shl (global.get $deep_depth) (i32.const 6))))
+  ;; @returns {i32} Ore payable for this placement, crediting any earlier bore.
   (func $deep_price (result i32)
     (i32.sub (call $deep_cost (call $base_index) (call $deep_cell) (global.get $deep_tool))
       (call $ice_bored (global.get $foot_base) (call $deep_cell))))
+  ;; @param k Label slot in the 64-byte table. Zero means an empty cell.
+  ;; @returns {i32} Address of the null-terminated display string.
   (func $deep_label (param $k i32) (result i32)
     (select (i32.add (i32.const 7053000) (i32.shl (local.get $k) (i32.const 6))) (i32.const 7056328) (local.get $k)))
 
+  ;; @param p Current base record. Check structure before checking the ore hold.
+  ;; @returns {i32} Zero when the selected tool can build here, otherwise a message address.
   (func $deep_advice (param $p i32) (result i32)
     (local $reason i32)
     (local.set $reason (call $deep_check (local.get $p) (call $deep_cell) (global.get $deep_tool)))
@@ -118,6 +129,8 @@
     (if (i32.lt_u (call $ore) (call $deep_price)) (then (return (i32.const 7055304))))
     (i32.const 0))
 
+  ;; @param id Underground action 1061..1077. Lark can read survey snapshots.
+  ;; Only the owner can place a module and only a successful placement spends ore.
   (func $deep_act (param $id i32)
     (local $p i32) (local $n i32) (local $a i32) (local $x i32) (local $y i32)
     (if (i32.ne (call $landing) (i32.const 9)) (then return))
@@ -171,9 +184,15 @@
     (global.set $cue (i32.const 3))
     (call $panel_result (global.get $success) (i32.const 7055368)) (global.set $io (i32.const 1)))
 
+  ;; @param x Left edge of a 114 px control in the right column
+  ;; @param y Top edge in canvas pixels
+  ;; @param s Label address shared with the touch deck
+  ;; @param id Underground command to offer this frame
   (func $deep_button (param $x i32) (param $y i32) (param $s i32) (param $id i32)
     (call $button (local.get $x) (local.get $y) (i32.const 114) (local.get $s) (local.get $id) (i32.const 0)))
 
+  ;; Render the owner grid or the selected Lark survey without editing either.
+  ;; Only the live build controls consume the readiness flag.
   (func $deep_draw
     (local $p i32) (local $site i32) (local $d i32) (local $a i32) (local $k i32) (local $c i32)
     (local $note i32) (local $info i32) (local $hint i32)

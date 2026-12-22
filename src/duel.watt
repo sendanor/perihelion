@@ -41,6 +41,17 @@
   ;; The guide counter lives in the yard extension, 40 bytes before
   ;; this record. Value 1 means the radio has just been switched on.
   (func $duel_guide (result i32) (i32.load offset=24 (global.get $rig)))
+  ;; The refuge accepts a continuous, short-range identification signal.
+  ;; The pilot can arm the radio early and concentrate on the approach.
+  (func $at_hush (result i32) (i32.eq (i32.load offset=28 (global.get $rig)) (i32.const 5)))
+  (func $hailing (result i32) (i32.and (call $at_hush) (i32.ne (call $duel_guide) (i32.const 0))))
+  (func $hush_delta (param $axis i32) (result f64)
+    (f64.sub
+      (select (f64.const 460) (select (f64.const -126) (f64.const 10) (i32.eq (local.get $axis) (i32.const 8))) (i32.eqz (local.get $axis)))
+      (f64.load offset=56 (i32.add (global.get $duel) (local.get $axis)))))
+  (func $hush_range (result f64)
+    (call $sim_length (call $hush_delta (i32.const 0)) (call $hush_delta (i32.const 8)) (call $hush_delta (i32.const 16))))
+  (func $hush_close (result i32) (f64.le (call $hush_range) (f64.const 410)))
   ;; A dormant field mine drifts just off the escort's starting line.
   ;; The pilot can change course or accelerate past it under guidance.
   ;; On contact the radio drops and the capacitor drains for two seconds.
@@ -104,14 +115,18 @@
 
   ;; Both steering modes obey the same turn limit. An input on either
   ;; axis overrides that servo. Behind the ship, choose a side to turn.
+  (func $aim_projection (param $basis i32) (result f64)
+    (if (call $hailing) (then
+      (return (call $dot (local.get $basis) (call $hush_delta (i32.const 0)) (call $hush_delta (i32.const 8)) (call $hush_delta (i32.const 16))))))
+    (call $duel_projection (local.get $basis)))
   (func $duel_turn (param $input i32) (param $basis i32) (result i32)
     (local $err f64)
     (if (i32.or (local.get $input) (i32.eqz (call $duel_get (i32.const 8)))) (then (return (local.get $input))))
-    (local.set $err (call $duel_projection (local.get $basis)))
-    (if (i32.and (i32.eq (local.get $basis) (i32.const 20024)) (f64.lt (call $duel_projection (i32.const 20000)) (f64.const 0)))
+    (local.set $err (call $aim_projection (local.get $basis)))
+    (if (i32.and (i32.eq (local.get $basis) (i32.const 20024)) (f64.lt (call $aim_projection (i32.const 20000)) (f64.const 0)))
       (then (return (select (i32.const -1536) (i32.const 1536) (f64.lt (local.get $err) (f64.const 0))))))
     (call $clamp (i32.trunc_f64_s (f64.mul (f64.const 12000)
-        (f64.div (local.get $err) (f64.max (f64.const 1) (call $duel_range))))) (i32.const -1536) (i32.const 1536)))
+        (f64.div (local.get $err) (f64.max (f64.const 1) (select (call $hush_range) (call $duel_range) (call $hailing)))))) (i32.const -1536) (i32.const 1536)))
 
   (func $duel_fly (param $keys i32)
     (local $i i32) (local $p i32) (local $v f64) (local $next f64) (local $step f64) (local $brake f64)
@@ -188,6 +203,15 @@
     (call $duel_decay (i32.const 32) (i32.const 1))
     (call $duel_decay (i32.const 40) (i32.const 1))
     (if (call $minefield) (then (call $duel_pass_mine (local.get $tick))))
+    (if (call $hailing)
+      (then
+        (if (call $hush_close)
+          (then
+            ;; A recognized call holds fire even on a scheduled shot.
+            (if (i32.ge_u (local.get $tick) (i32.const 1800))
+              (then (call $duel_put (i32.const 0) (i32.const 3)) return))
+            (call $radio_tick) return))
+        (i32.store offset=24 (global.get $rig) (i32.const 1))))
     ;; Resolve incoming interference before the pilot's trigger on ties.
     (if (i32.and (i32.eqz (i32.rem_u (local.get $tick) (i32.const 300))) (f64.le (call $duel_range) (f64.const 410)))
       (then
@@ -196,11 +220,11 @@
     (if (i32.or (i32.eqz (call $duel_get (i32.const 20))) (i32.ge_u (local.get $tick) (i32.const 1800)))
       (then (call $duel_put (i32.const 0) (i32.const 3)) return))
     (if (call $duel_guide)
-      (then
-        (i32.store offset=24 (global.get $rig) (i32.add (call $duel_guide) (i32.const 1)))
-        (if (i32.eq (call $duel_guide) (i32.const 601)) (then (call $duel_put (i32.const 0) (i32.const 5))))
-        return))
+      (then (if (i32.eqz (call $at_hush)) (then (call $radio_tick))) return))
     (if (i32.and (local.get $keys) (i32.const 256)) (then (call $duel_fire))))
+  (func $radio_tick
+    (i32.store offset=24 (global.get $rig) (i32.add (call $duel_guide) (i32.const 1)))
+    (if (i32.eq (call $duel_guide) (i32.const 601)) (then (call $duel_put (i32.const 0) (i32.const 5)))))
   ;; Check only staged bytes and the staged configuration. Never touch
   ;; live attitude, resources or guide state when inspecting a save.
   (func $duel_valid (param $p i32) (param $config i32) (result i32)

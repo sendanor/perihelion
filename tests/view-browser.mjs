@@ -48,6 +48,21 @@ async function run(phone){
     assert.equal(await page.locator('#shell').getAttribute('data-page'),String(scene))
     console.log('callbacks',name,mode,...result.map(v=>+v.toFixed(2)))
   }
+  // Check real gate and plot coordinates. Repeatedly inspect the
+  // computed mask after scrolling so the test observes the displayed crop.
+  async function checkInset(selector,visible){
+    const sheet=page.locator(selector)
+    await page.waitForFunction(([selector,visible])=>{
+      const c=document.querySelector(selector)
+      return (getComputedStyle(c).maskImage==='none')===visible
+    },[selector,visible])
+    const [left,right]=await sheet.evaluate(c=>{
+      const view=c.parentElement.getBoundingClientRect(),box=c.getBoundingClientRect()
+      const scale=box.height/(c.classList.contains('still')?208:360)
+      return [box.x-view.x+17*scale,box.x-view.right+70*scale]
+    })
+    assert.equal(left>=0 && right<=0,visible)
+  }
   // Base Ops occupies x=0..315 and y=44..251 of the source frame.
   // Never expose the adjacent report or duplicate the shortcuts below it.
   async function checkBase(scenic){
@@ -57,6 +72,7 @@ async function run(phone){
     const top=(box.y-c.y)/pixel
     assert.ok(Math.abs(top-44)<.1 && Math.abs(top+box.height/pixel-252)<.1)
     assert.equal(await page.locator('.focus-view').textContent(),scenic?'Controls':'View')
+    await checkInset('#view canvas',!(scenic && page.viewportSize().width===390))
     if(scenic && page.viewportSize().width===390){
       assert.ok(Math.abs(c.width/pixel-316)<.1 && c.width>box.width)
       assert.ok(Math.abs(c.x+c.width/2-box.x-box.width/2)<1)
@@ -178,6 +194,16 @@ async function run(phone){
         if(width===390 && scene===53){
           // The enlarged model starts centred. Swipe to reveal the whole
           // 8×8 inset, including the pressure gate west of the first plot.
+          const show='.survey-toggle'
+          assert.equal(await page.locator(show).textContent(),'Show grid')
+          const button=await page.locator(show).boundingBox()
+          assert.ok(button.width>=44 && button.height>=44)
+          await tap(show)
+          await checkInset('#view canvas',true)
+          await snap('grid-button')
+          assert.equal(await page.locator(show).textContent(),'Centre')
+          await tap(show)
+          await checkBase(true)
           const finger=await contact('#view',1)
           await touch('touchStart',finger)
           for(const dx of [36,72,108,144])await touch('touchMove',{...finger,x:finger.x+dx})
@@ -188,7 +214,13 @@ async function run(phone){
           assert.ok(inset.x+70*inset.width/316<=after.x+after.width)
           assert.ok(inset.y+51*inset.height/360>=after.y)
           assert.ok(inset.y+98*inset.height/360<=after.y+after.height)
+          await checkInset('#view canvas',true)
           await snap('survey-390')
+          await tap('.inspect-view')
+          await checkInset('.panorama canvas',false)
+          await page.locator('.panorama .strip').evaluate(el=>{el.scrollLeft=0})
+          await checkInset('.panorama canvas',true)
+          await tap('.resume-view')
         }
         assert.equal(await page.locator('.focus-view').textContent(),'Controls')
         for(const sel of scene===1?['.brake','.readings button:not(.sos)','.sos','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){

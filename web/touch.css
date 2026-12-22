@@ -968,3 +968,17 @@ dialog.panorama {
   .phone [data-mode=contacts] p {font-size:12px}
   .phone .lane-tools button {min-height:44px;padding:5px}
 }
+
+/* Hide only a cropped survey grid. The world view spans source rows
+   0..359. Look uses a still beginning at row 44, with 208 rows. */
+.phone #shell.scenic[data-page="53"] #view.crop-survey,
+.panorama[data-scene="53"] .strip.crop-survey {background:linear-gradient(#091426,#11243b 29%)}
+.phone .viewtools .survey-toggle {min-width:76px;color:var(--glow)}
+.phone #shell.scenic[data-page="53"] #view.crop-survey canvas {
+  mask-image:linear-gradient(to right,transparent 22.5%,black 24%),
+    linear-gradient(transparent 27.5%,black 29%)
+}
+.panorama[data-scene="53"] .strip.crop-survey canvas {
+  mask-image:linear-gradient(to right,transparent 22.5%,black 24%),
+    linear-gradient(transparent 26.5%,black 29%)
+}

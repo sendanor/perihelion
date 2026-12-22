@@ -504,6 +504,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     still.height=h*scale;
     still.getContext('2d').drawImage(canvas,x*scale,y*scale,still.width,still.height,0,0,still.width,still.height);
     strip.append(still);
+    if(s===53)strip.addEventListener('scroll',syncSurvey);
     const resume=button('Resume',()=>modal.close(),'resume-view');
     modal.append(strip,resume);
     modal.onclose=()=>modal.remove();
@@ -512,10 +513,30 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     modal.showModal();
     centreView();
   }
+  // Base Ops paints the west pressure gate and all 64 plots together at
+  // x=17..69 in the 316 px model column. Keep their original hit-free
+  // canvas position. Reveal the inset only when the whole grid fits.
+  function showSurvey(view){
+    const scale=view.firstElementChild.getBoundingClientRect().width/316;
+    const clipped=view.scrollLeft>16*scale || view.scrollLeft+view.clientWidth<71*scale;
+    view.classList.toggle('crop-survey',clipped);
+    if(view===canvas.parentElement){
+      const grid=tools.querySelector('.survey-toggle');
+      if(grid){
+        grid.hidden=getComputedStyle(view).overflowX!=='auto' || (view.scrollWidth-view.clientWidth)/2<=16*scale;
+        setText(grid,clipped?'Show grid':'Centre');
+      }
+    }
+  }
+  function syncSurvey(event){showSurvey(event.currentTarget)}
+  canvas.parentElement.addEventListener('scroll',event=>{
+    if(screen()===53)syncSurvey(event);
+  });
   function centreView(){
     if(!panorama?.open)return;
     const strip=panorama.firstChild;
     strip.scrollLeft=(strip.scrollWidth-strip.clientWidth)/2;
+    if(panorama.dataset.scene==='53')showSurvey(strip);
   }
   window.addEventListener('resize',centreView);
   document.addEventListener('visibilitychange',()=>{
@@ -534,6 +555,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
         // layouts also contain the report to its right, outside the crop.
         view.scrollLeft=getComputedStyle(view).overflowX==='auto'
           ?(view.scrollWidth-view.clientWidth)/2:0;
+        showSurvey(view);
       }
       focus.textContent=scenic?'Controls':'View';
       look.hidden=!scenic;
@@ -555,6 +577,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       sync();
     },'lens');
     const look=button('Look',()=>inspect(s),'inspect-view');
+    if(s===53)tools.append(button('Show grid',()=>{
+      const view=canvas.parentElement;
+      view.scrollLeft=view.classList.contains('crop-survey')?0:(view.scrollWidth-view.clientWidth)/2;
+      showSurvey(view);
+    },'survey-toggle'));
     tools.append(focus,look);
     if(mode==='flight' || mode==='landing')tools.append(wide);
     if(s===49 && piloting()){

@@ -140,11 +140,20 @@
           (then (return (i32.const 7148200))))))
     (i32.const 0))
 
+  ;; @param east Coast 0 or Cape 1.
+  ;; @returns {f64} Beacon X in metres, including locks below the horizon.
+  (func $pin_x (param $east i32) (result f64)
+    (select (f64.const 1500) (f64.const 56) (local.get $east)))
+
+  ;; @param east Coast 0 or Cape 1.
+  ;; @returns {f64} Beacon Y in metres, north positive.
+  (func $pin_y (param $east i32) (result f64)
+    (select (f64.const -1200) (f64.const 56) (local.get $east)))
+
   ;; @param east Survey pin, Coast 0 or Cape 1.
   ;; @returns {i32} Whether the flight computer accepted these coordinates in metres.
   (func $aim_pin (param $east i32) (result i32)
-    (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
-               (select (f64.const -1200) (f64.const 56) (local.get $east))))
+    (call $aim (call $pin_x (local.get $east)) (call $pin_y (local.get $east))))
 
   ;; Use the real flight law to reject a low, hot or poorly fuelled route.
   ;; The bounded trial never advances a campaign clock or leaves the pilot

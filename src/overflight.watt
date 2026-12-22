@@ -1,0 +1,129 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; FlightState +172 in the v6 extension. Zero in older saves and outside
+  ;; a scheduled coast. This is flight time, independent of display speed.
+  (global $pass_clock i32 (i32.const 7102476))
+  ;; Preview only. The real craft stays parked in its post-ascent orbit.
+  (global $pass_coast (mut i32) (i32.const -1))
+  (global $pass_cape (mut i32) (i32.const -1))
+  (global $pass_ready (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Remaining coast ticks, or zero with no scheduled ignition.
+  (func $pass_left (result i32) (i32.load (global.get $pass_clock)))
+
+  ;; @param p Candidate lander record, independent of the live camera and pilot.
+  ;; @returns {i32} A scheduled burn can only follow a stable, unpowered orbit.
+  (func $pass_valid (param $p i32) (result i32)
+    (if (i32.eqz (i32.load offset=172 (local.get $p))) (then (return (i32.const 1))))
+    (i32.and (i32.and (i32.eq (i32.load offset=120 (local.get $p)) (i32.const 1))
+      (i32.le_u (i32.load offset=172 (local.get $p)) (i32.const 60000)))
+      (i32.and (i32.eqz (i32.load offset=112 (local.get $p))) (call $pilot_orbit (local.get $p)))))
+
+  ;; @param east Coast 0 or Cape 1.
+  ;; @returns {i32} Planned delay in ticks, negative when no safe trial landed.
+  (func $pass_delay (param $east i32) (result i32)
+    (select (global.get $pass_cape) (global.get $pass_coast) (local.get $east)))
+
+  ;; Keep the live 120 bytes separate from land_permit's nested trial.
+  ;; Sample coasting every ten seconds up to 1000 seconds. Both the
+  ;; intervening path and every attempted descent use real 60 Hz ticks.
+  ;; No flight clocks, service calls, inventory or weather advance here.
+  (func $pass_predict
+    (local $t i32)
+    (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
+    (global.set $pass_coast (i32.const -1))
+    (global.set $pass_cape (i32.const -1))
+    (call $manual)
+    (block $end (loop $sample
+      (if (i32.lt_s (global.get $pass_coast) (i32.const 0))
+        (then (if (call $land_permit (i32.const 0)) (then (global.set $pass_coast (local.get $t))))))
+      (if (i32.lt_s (global.get $pass_cape) (i32.const 0))
+        (then (if (call $land_permit (i32.const 1)) (then (global.set $pass_cape (local.get $t))))))
+      (br_if $end (i32.ge_s (i32.or (global.get $pass_coast) (global.get $pass_cape)) (i32.const 0)))
+      (br_if $end (i32.ge_u (local.get $t) (i32.const 60000)))
+      (loop $coast
+        (br_if $end (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
+        (br_if $end (f64.gt (call $length (global.get $position)) (f64.const 22000)))
+        (local.set $t (i32.add (local.get $t) (i32.const 1)))
+        (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
+      (br $sample)))
+    (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
+    (global.set $pass_ready (i32.const 1)))
+
+  ;; @param east Selected beacon. A manual lock may be below the horizon.
+  ;; This sets only the destination vector. The real approach still needs
+  ;; a clear line of sight, a safe trial and a separate radio request.
+  (func $pass_mark (param $east i32)
+    (call $xyz (global.get $target) (call $pin_x (local.get $east)) (call $pin_y (local.get $east))
+      (f64.sqrt (select (f64.const 96310000) (f64.const 99993728) (local.get $east))))
+    (call $land_focus))
+
+  ;; @param id Manual or guided descent on the current orbit. A forecast is
+  ;; not a command. An unavailable route leaves the selection and ship intact.
+  (func $pass_start (param $id i32)
+    (local $east i32) (local $wait i32)
+    (if (i32.ge_u (local.get $id) (i32.const 933))
+      (then
+        (call $manual)
+        (call $pass_mark (global.get $beacon_choice))
+        (if (i32.eq (local.get $id) (i32.const 1138))
+          (then (call $tower_file (i32.const 0) (i32.const 0)))
+          (else (call $tower_plan))))
+      (else
+        (local.set $east (i32.eq (local.get $id) (i32.const 932)))
+        (local.set $wait (call $pass_delay (local.get $east)))
+        (if (i32.lt_s (local.get $wait) (i32.const 0)) (then (return)))
+        (if (local.get $wait)
+          (then
+            (call $manual)
+            (call $pass_mark (local.get $east))
+            (call $tower_plan)
+            (i32.store (global.get $pass_clock) (local.get $wait)))
+          (else (drop (call $land_file (local.get $east)))))))
+    (call $land_stage_set (i32.const 1))
+    (call $go (i32.const 49)))
+
+  ;; @param id Map command while the pilot still owns the same orbital state.
+  (func $pass_select (param $id i32)
+    (call $beacon_select (local.get $id))
+    (if (i32.eq (local.get $id) (i32.const 940)) (then (call $go (i32.const 49)) return))
+    (if (i32.eq (local.get $id) (i32.const 930)) (then (call $pass_predict) return))
+    (if (i32.or (i32.lt_u (i32.sub (local.get $id) (i32.const 931)) (i32.const 3))
+                (i32.eq (local.get $id) (i32.const 1138)))
+      (then (call $pass_start (local.get $id)))))
+
+  ;; Clear the scheduled ignition on any manual intervention or order change.
+  (func $pass_cancel
+    (i32.store (global.get $pass_clock) (i32.const 0)))
+
+  ;; Called after the physical tick. Rerun the whole trial at the burn point,
+  ;; including obstructions and available delta-v, before enabling guidance.
+  (func $pass_tick
+    (local $left i32)
+    (local.set $left (i32.sub (call $pass_left) (i32.const 1)))
+    (i32.store (global.get $pass_clock) (local.get $left))
+    (if (local.get $left) (then return))
+    (call $land_realtime)
+    (if (i32.eqz (call $land_file (call $cape))) (then (global.set $warning (i32.const 7148000))))
+    (global.set $io (i32.const 1)))
+
+  ;; @param id Abort returns to orbit without replaying ascent events.
+  ;; Takeover retains the pin. Switching uses the other beacon's next pass.
+  (func $pass_control (param $id i32)
+    (call $pass_cancel)
+    (if (i32.eq (local.get $id) (i32.const 936))
+      (then
+        (call $tower_close)
+        (i32.store (global.get $land_stage) (i32.const 4))
+        (call $go (i32.const 49)))
+      (else (if (i32.eq (local.get $id) (i32.const 935))
+        (then
+          (call $pass_predict)
+          (local.set $id (select (i32.const 931) (i32.const 932) (call $cape)))
+          (call $pass_start (local.get $id))
+          (if (i32.eqz (i32.or (call $pass_left) (i32.load (global.get $automatic))))
+            (then (global.set $warning (i32.const 7148000))))))))
+    (global.set $io (i32.const 1)))
+)

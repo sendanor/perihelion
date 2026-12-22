@@ -46,6 +46,7 @@
     (if (i32.eq (local.get $id) (i32.const 1134))
       (then (call $tower_file (call $tower_target) (i32.and (call $tower_replied) (i32.eqz (call $tower_permit)))))
       (else
+        (call $pass_cancel)
         (call $manual)
         (if (i32.eq (call $landing) (i32.const 2))
           (then (i32.store (global.get $launch_mode) (i32.const 1))))

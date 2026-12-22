@@ -45,10 +45,10 @@ isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate
   pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:17,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['salvo','journal-check','pass-check'].includes(name)){
+  if(disk || ['salvo','lifesupport','journal-check','pass-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -146,3 +146,15 @@ assert.notEqual(exchange,salvo)
 writeFileSync('build/wrong-salvo.watt',exchange)
 assert.match(check('build/wrong-salvo.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping station weapon and shield rejected before execution')
+
+const life=readFileSync('src/lifesupport.watt','utf8')
+const swappedCrew=life.replace('(wrap $Battery (local.get $cell)) (wrap $Occupants (local.get $people))',
+  '(wrap $Occupants (local.get $people)) (wrap $Battery (local.get $cell))')
+assert.notEqual(swappedCrew,life)
+writeFileSync('build/life-units.watt',swappedCrew)
+assert.match(check('build/life-units.watt',2),/TYPE_MISMATCH/)
+const wrongAir=life.replace('$crew (args 0 3) (expect 60)','$crew (args 0 3) (expect 61)')
+assert.notEqual(wrongAir,life)
+writeFileSync('build/life-time.watt',wrongAir)
+check('build/life-time.watt',1,'endurance@crew',17)
+console.log('PASS distinct battery and crew units, wrong emergency duration rejected')

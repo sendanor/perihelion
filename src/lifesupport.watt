@@ -1,0 +1,94 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  (distinct $Battery i32)
+  (distinct $Occupants i32)
+  (distinct $AirUsed i32)
+
+  ;; @param cell Bus charge in ten-thousandths before this 60 Hz tick.
+  ;; @param people Humans breathing cabin air, one pilot or a team of three.
+  ;; @returns {i32} Four units generated minus two for the loop and one
+  ;; more for the auxiliary scrubber when the science berths are occupied.
+  (func $bus (param $cell $Battery) (param $people $Occupants) (result i32)
+    (local $n i32)
+    (local.set $n (i32.add (unwrap $Battery (local.get $cell))
+      (select (i32.const 1) (i32.const 2) (i32.gt_u (unwrap $Occupants (local.get $people)) (i32.const 1)))))
+    (select (local.get $n) (i32.const 10000) (i32.lt_u (local.get $n) (i32.const 10000))))
+
+  ;; @param cell Charge before onboard loads and thrust.
+  ;; @param people Total breathing crew including the pilot.
+  ;; @returns {i32} Charge available to the drive, capped at 10000.
+  (func $charge (export "charge") (param $cell i32) (param $people i32) (result i32)
+    (test $solo (args 0 1) (expect 2))
+    (test $crew (args 0 3) (expect 1))
+    (test $full (args 9999 1) (expect 10000))
+    (test $almost (args 9998 3) (expect 9999))
+    (call $bus (wrap $Battery (local.get $cell)) (wrap $Occupants (local.get $people))))
+
+  ;; @param used Person-ticks already drawn from the 180 person-second bottle.
+  ;; @param people Each occupant consumes one person-tick per simulation tick.
+  ;; @param fault Nonzero if the loop has lost power or pressure.
+  ;; @returns {i32} New usage, saturated at empty. A working loop recovers
+  ;; one person-tick of oxygen per tick, independent of propellant.
+  (func $bottle (param $used $AirUsed) (param $people $Occupants) (param $fault i32) (result i32)
+    (local $n i32)
+    (local.set $n (unwrap $AirUsed (local.get $used)))
+    (if (i32.eqz (local.get $fault)) (then
+      (return (i32.sub (local.get $n) (i32.ne (local.get $n) (i32.const 0))))))
+    (local.set $n (i32.add (local.get $n) (unwrap $Occupants (local.get $people))))
+    (select (local.get $n) (i32.const 10800) (i32.lt_u (local.get $n) (i32.const 10800))))
+
+  ;; @param used Air debt from 0 to 10800 person-ticks.
+  ;; @param people One or three occupants.
+  ;; @param fault Nonzero on any air loop failure.
+  ;; @returns {i32} Air debt after one ship tick.
+  (func $draw (export "draw") (param $used i32) (param $people i32) (param $fault i32) (result i32)
+    (test $full (args 0 3 0) (expect 0))
+    (test $recover (args 1 1 0) (expect 0))
+    (test $recover_team (args 10800 3 0) (expect 10799))
+    (test $leak (args 0 1 2) (expect 1))
+    (test $blackout (args 0 3 1) (expect 3))
+    (test $last_breath (args 10797 3 3) (expect 10800))
+    (test $partial (args 10798 3 2) (expect 10800))
+    (test $empty (args 10800 1 4) (expect 10800))
+    (call $bottle (wrap $AirUsed (local.get $used)) (wrap $Occupants (local.get $people)) (local.get $fault)))
+
+  ;; @param used Person-ticks missing from the bottle.
+  ;; @param people Current breathing crew, always positive.
+  ;; @returns {i32} Whole seconds until automatic suit isolation, rounded up.
+  (func $endurance (export "endurance") (param $used i32) (param $people i32) (result i32)
+    (test $solo (args 0 1) (expect 180))
+    (test $crew (args 0 3) (expect 60))
+    (test $second (args 10620 3) (expect 1))
+    (test $plus_one (args 10619 3) (expect 2))
+    (test $almost_empty (args 10799 3) (expect 1))
+    (test $suit (args 10800 1) (expect 0))
+    (i32.div_u (i32.sub (i32.add (i32.const 10799) (i32.mul (local.get $people) (i32.const 60))) (local.get $used))
+      (i32.mul (local.get $people) (i32.const 60))))
+
+  ;; @param heat Gauge before radiative cooling, 0 to 10000.
+  ;; @returns {i32} Heat remaining before this tick's impulse.
+  (func $cool (export "cool") (param $heat i32) (result i32)
+    (test $cold (args 2) (expect 0))
+    (test $last (args 3) (expect 0))
+    (test $hot (args 10000) (expect 9997))
+    (select (i32.sub (local.get $heat) (i32.const 3)) (i32.const 0) (i32.ge_u (local.get $heat) (i32.const 3))))
+
+  ;; @param request Requested velocity change in metres per second.
+  ;; @param acceleration Maximum drive acceleration in metres per second squared.
+  ;; @param heat Heat after cooling.
+  ;; @param cell Charge after life support.
+  ;; @returns {f64} Fraction delivered in one tick if fuel is available.
+  (func $pulse (export "pulse") (param $request f64) (param $acceleration f64) (param $heat i32) (param $cell i32) (result f64)
+    (test $hold (args 0 6 0 4) (expect 0))
+    (test $no_charge (args 1 6 0 3) (expect 0))
+    (test $overheat (args 1 6 9996 4) (expect 0))
+    (test $boundary (args 1 6 9995 4) (expect 0.1))
+    (test $small (args 0.05 6 9995 4) (expect 1))
+    (if (i32.or (f64.le (local.get $request) (f64.const 0))
+      (i32.or (i32.gt_u (local.get $heat) (i32.const 9995)) (i32.lt_u (local.get $cell) (i32.const 4))))
+      (then (return (f64.const 0))))
+    (f64.min (f64.const 1) (f64.div (local.get $acceleration) (f64.mul (local.get $request) (f64.const 60)))))
+)

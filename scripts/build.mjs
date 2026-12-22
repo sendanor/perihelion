@@ -39,6 +39,13 @@ writeFileSync('build/game.watt', '(module\n' + entry + ')\n');
 watt('build', 'build/game.watt', '-o', 'dist/game.wasm');
 if (process.argv.includes('--test')) {
   watt('build', 'src/flight.watt', '-o', 'build/flight.wasm');
+  // Expose internal ledger queries and commands only in the test build.
+  writeFileSync('build/ledger.watt', '(module\n' + entry + `
+    (func (export "balance") (result i32) (call $credits))
+    (func (export "act") (param $action i32) (call $voy_act (local.get $action)))
+    (func (export "trigger") (result i32) (call $expose))
+  )`);
+  watt('build', 'build/ledger.watt', '-o', 'build/ledger.wasm');
   for (const file of ['src/flight.watt', 'src/controller.watt', 'build/game.watt']) {
     watt('test', file);
     watt('lint', file, '--strict');

@@ -1,7 +1,7 @@
 // Exercise a powerless ship, rescue, freight settlement and an expired survey.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync('build/ledger.wasm'))
 const g = new WebAssembly.Instance(module).exports
 const view = new DataView(g.memory.buffer)
 const word = p=>view.getUint32(p,true)
@@ -9,6 +9,16 @@ const key = k=>{g.frame(1000);g.key(k)}
 const enter = (index=0)=>{while(index-->0) key(4); key(1)}
 const tick = n=>{while(n-->0) g.update(0)}
 const load = ()=>assert.equal(g.resume(g.snapshot()),1)
+const saved = ()=>new Uint8Array(g.memory.buffer,1024,g.snapshot()).slice()
+function rejectField(offset,value) {
+  const before = saved()
+  const original = word(offset)
+  view.setUint32(offset,value,true)
+  const length = g.snapshot() // Correct checksum, impossible transaction.
+  view.setUint32(offset,original,true)
+  assert.equal(g.resume(length),0)
+  assert.deepEqual(saved(),before)
+}
 const fly = port=>{
   key(7)
   for(let i=0;i<8000 && word(44)!==port;i++) tick(1)
@@ -35,12 +45,16 @@ load()
 fly(2)
 enter()
 tick(180)
+assert.equal(g.balance(),12)
+for(const [field,value] of [[2612,0],[2616,4],[2636,1],[2648,3],[2660,101],[2668,1]])
+  rejectField(field,value)
 for(let i=1;i<=2;i++) {
   enter()
   enter(1)
   load()
   fly(0)
   assert.equal(word(2700),i)
+  assert.equal(g.balance(),12+3*i)
   load()
   tick(120)
   assert.equal(word(2700),i)
@@ -61,6 +75,10 @@ assert.equal(word(2608),3)
 enter()
 enter(2)
 assert.equal(word(2620),1)
+const active = saved()
+assert.equal(g.trigger(),0)
+g.act(61) // Another launch during a manual survey.
+assert.deepEqual(saved(),active)
 key(11)
 assert.equal(word(2628),0,'manual exposure outside the window rejected')
 tick(5400)
@@ -76,8 +94,27 @@ enter()
 enter()
 fly(2)
 assert.equal(word(2620),3)
+const received = saved()
+assert.equal(g.trigger(),0)
+assert.deepEqual(saved(),received)
 assert.equal(word(2612),3)
 key(18)
 assert.equal(g.scene.value,14)
 load()
-console.log('PASS rescue, refueling, freight ledger, manual rejection, expiry and retry')
+// Both lab options leave enough for a round trip even without extra freight.
+const atMill = saved()
+for (const lab of [1,2]) {
+  new Uint8Array(g.memory.buffer,1024,atMill.length).set(atMill)
+  assert.equal(g.resume(atMill.length),1)
+  view.setUint32(2700,0,true)
+  g.act(64+lab)
+  g.act(67-lab) // A second purchase would otherwise switch labs.
+  assert.equal(g.balance(),12-4*lab)
+  assert.equal(word(2636),lab)
+  g.act(67)
+  load()
+  assert.equal(g.balance(),10-4*lab)
+  tick(420)
+  assert.equal(g.balance(),10-4*lab)
+}
+console.log('PASS rescue, freight, invalid saves, duplicate requests, expiry, retry and fares')

@@ -19,8 +19,6 @@ function click(x, y) {
   pointer(x,y,1)
   pointer(x,y,2)
 }
-// TODO: Restore a saved flight, open the guide, export from the restart
-// dialog and cancel. Check that a failed import keeps the same flight.
 game.boot(0)
 scene(0)
 assert.equal(pixel(50,170), 0xff398bff)
@@ -118,3 +116,53 @@ assert.ok(rim(0,2800)[0] < bright[0])
 assert.deepEqual(rim(0,0),bright)
 assert.ok(red(52,311)>red(52,313) && red(52,313)>red(52,317))
 console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')
+
+// Preserve a real in-flight save across the title, export and failed import.
+// Generate it here so this suite runs independently of the patrol fixtures.
+const file=5440000
+const snapshot=g=>new Uint8Array(g.memory.buffer,file,g.pack()).slice()
+const flight=snapshot(game)
+for (const touch of [0,1]) {
+  const pilot=fresh()
+  new Uint8Array(pilot.memory.buffer,file,flight.length).set(flight)
+  assert.equal(pilot.unpack(flight.length),1)
+  pilot.boot(1)
+  pilot.touchUI.value=touch
+  const screen=s=>{
+    assert.equal(pilot.scene.value,s)
+    for(const now of [10,11]){
+      pilot.frame(now)
+      assert.deepEqual(snapshot(pilot),flight,'menu changed save in scene '+s)
+    }
+  }
+  const action=(id,s)=>{
+    pilot.touch_action(pilot.scene.value,id)
+    screen(s)
+  }
+  pilot.storage(0)
+  screen(0)
+  pilot.storage(1)
+  screen(0)
+  action(3,3)
+  action(6,0)
+  action(2,6)
+  action(8,6)
+  assert.equal(pilot.request(),2)
+  assert.equal(pilot.request(),0)
+  action(6,0)
+  action(4,4)
+  action(9,4)
+  assert.equal(pilot.request(),3)
+  assert.equal(pilot.request(),0)
+  pilot.imported(0)
+  screen(4)
+  pilot.warp.value=8
+  pilot.imported(1)
+  screen(1)
+  assert.equal(pilot.warp.value,1)
+  pilot.key(13)
+  screen(3)
+  pilot.key(2)
+  screen(1)
+}
+console.log('PASS saved flight, warning, help, cancelled restart, export and both import outcomes')

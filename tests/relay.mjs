@@ -128,6 +128,15 @@ for(const origin of [0,1]) {
   pilot(origin)
   const cash=g.funds()
   const unpaid=save()
+  // Isolate catalog dispatch from the validator. A full-range sample ID
+  // is a component input, not a claim that the campaign can reach that tick.
+  for(const sample of [0,1,2,3,4,0xfffffffb,0xfffffffc,0xfffffffd,0xfffffffe,0xffffffff]){
+    put(2628,sample)
+    g.relay_act(551)
+    assert.equal(word(4292),codes[sample%5])
+    assert.equal(g.funds(),cash-1)
+    reload(unpaid)
+  }
   assert.ok(panel().includes(551))
   put(3208,word(3208)-cash)
   assert.equal(g.funds(),0)

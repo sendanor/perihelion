@@ -2,6 +2,7 @@
 // decision point. Only an actual landing can affect the pilot's wallet.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
+import {reseal} from './save-envelope.mjs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -431,3 +432,45 @@ shortFinal(56,2.5,2,-3,89)
 shortFinal(56,8,5,-9,90)
 shortFinal(55,1.75,0,-2,91)
 console.log('PASS short assisted finals at two ticks and both sides of the radio deadline')
+
+// v31 had 20 reserved bytes at +4024. Acknowledge the tower before
+// the very first live tick, while a legacy save is still byte-exact.
+// Previously this produced a file the game rejected on the next boot.
+for(const [site,manual] of [[1,false],[2,true]]){
+  cold(mill)
+  launch(site,manual)
+  tick(manual?1:2100)
+  const legacy=snapshot(g)
+  assert.equal(legacy[28],6)
+  const start=legacy.length-4100+4024
+  legacy.fill(0,start,start+20)
+  reseal(legacy)
+  cold(legacy)
+  channel(site,0)
+  radio()
+  const buttons=choices()
+  assert.ok(buttons.includes(1136))
+  assert.ok(!buttons.includes(1134))
+  act(1132)
+  assert.deepEqual(snapshot(g),legacy,'listen without rewriting the legacy record')
+  radio()
+  act(1133)
+  assert.equal(g.tower_replied(),1)
+  act(1132)
+  channel(site,0)
+  cold()
+  channel(site,0)
+  assert.equal(g.tower_replied(),1)
+  assert.equal(guided(),Number(!manual))
+  if(manual)g.key(7)
+  assert.equal(guided(),1)
+  until(()=>stage()===3)
+  assert.equal(g.tower_strikes(),0)
+  assert.equal(g.funds(),2)
+  cold(legacy)
+  tick(1)
+  channel(site,0)
+  assert.equal(g.tower_replied(),0)
+  cold()
+}
+console.log('PASS legacy Coast and Cape requests, including a reply before the first tick')

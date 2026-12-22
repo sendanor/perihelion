@@ -93,3 +93,26 @@ assert.equal(game.sound(),2)
 assert.equal(game.sound(),0)
 assert.equal(memory.buffer.byteLength, 82 * 65536)
 console.log('PASS menu, eclipse, controls, burn lamps, pause, signal, docking and restart')
+
+// A yaw reversal moves the sun to the opposite seal. The return angle
+// and eclipse must reconstruct the same material independently of history.
+const seat = fresh()
+seat.init(1)
+seat.command(1)
+seat.command(1)
+seat.scene.value = 1
+const view = new DataView(seat.memory.buffer)
+const red = (x,y) => view.getUint8(65536+4*(640*y+x))
+function rim(yaw,x) {
+  view.setInt32(96,yaw,true)
+  view.setFloat64(64,x,true)
+  seat.frame(1000)
+  return [red(6,111),red(633,111)]
+}
+const bright = rim(0,0)
+assert.ok(bright[0]>bright[1])
+assert.deepEqual(rim(180,0),[bright[1],bright[0]])
+assert.ok(rim(0,2800)[0] < bright[0])
+assert.deepEqual(rim(0,0),bright)
+assert.ok(red(52,311)>red(52,313) && red(52,313)>red(52,317))
+console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')

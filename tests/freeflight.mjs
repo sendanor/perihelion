@@ -2,6 +2,7 @@
 // velocity and target, with no samples of a guided flight or control laws
 // from the game. Compare unbroken keyboard runs with reloaded stick runs.
 import {snapshot as save,actionIds,importSave} from './game-io.mjs'
+import {inventory} from '../scripts/assets.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
@@ -55,8 +56,7 @@ function select(g,id,touch,previous) {
   }
 }
 
-function start(cape,touch) {
-  const g = fresh()
+function start(cape,touch,g=fresh()) {
   g.touchUI.value = Number(touch)
   g.boot(0)
   select(g,2,touch)
@@ -243,8 +243,8 @@ for(const cape of [false,true]) {
 
 // Fly the far side by steering only. Leave the selected pin in the
 // lander's memory unchanged even when steering to the same X,Y there.
-function farSide(cape,offset){
-  let g=start(cape,false)
+function farSide(cape,offset,prior){
+  let g=start(cape,false,prior && new WebAssembly.Instance(prior).exports)
   const wait=cape?18800:20232
   for(let i=0;i<wait;i++)g.update(0)
   const x=(cape?1500:56)+offset,y=cape?-1200:56
@@ -259,9 +259,9 @@ function farSide(cape,offset){
   for(let n=0;stage(g)===1&&n<7500;n++){
     const a=sample(g,aim)
     if(!air&&a.h<=60){
-      picture('air')
+      if(!prior)picture('air')
       air=true
-      g=resume(g)
+      if(!prior)g=resume(g)
       g.touchUI.value=0
     }
     if(n%(a.h>20?18:6)===0)mask=descent(a)
@@ -269,8 +269,22 @@ function farSide(cape,offset){
   }
   assert.ok(air)
   assert.ok(sample(g).p[2]<0)
-  assert.equal(g.tower_below(),3)
   assert.ok(Math.hypot(...sample(g).p.map((v,i)=>v-aim[i]))<3)
+  if(prior){
+    // v31 admitted four landings on ground that the corrected water
+    // test rejects. Let a parked pilot lift off without a new citation.
+    if(!cape&&offset===-512)return assert.equal(stage(g),5)
+    assert.equal(stage(g),3)
+    const next=resume(g)
+    select(next,998,true)
+    for(let i=0;i<60;i++)next.update(128)
+    assert.equal(stage(next),2)
+    assert.equal(next.tower_strikes(),0)
+    assert.ok(sample(next).h>1)
+    console.log('PASS v31 departure',cape?'Cape':'Coast',offset)
+    return
+  }
+  assert.equal(g.tower_below(),3)
   // Only the western Cape control lies on dry land. Its actual
   // district is Planetary. The five water rescues incur no citation.
   const dry=cape&&offset===-512
@@ -283,3 +297,9 @@ function farSide(cape,offset){
   assert.equal(stage(after),stage(g))
 }
 for(const cape of [false,true])for(const offset of [0,-54,-512])farSide(cape,offset)
+
+const old=process.env.V31_DIST
+if(old){
+  const prior=new WebAssembly.Module(readFileSync(old+'/'+inventory(old)['game.wasm']))
+  for(const cape of [false,true])for(const offset of [0,-54,-512])farSide(cape,offset,prior)
+}

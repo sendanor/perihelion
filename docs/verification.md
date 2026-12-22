@@ -757,6 +757,12 @@ four matching pixels in each far crop, compared with 2,555 and 3,856
 in the real Coast and Cape finals at 20 m. Twelve near-side checkpoints
 rendered identically before and after the change.
 
+With v31 in `build/v31`, run
+`V31_DIST=build/v31 node tests/freeflight.mjs` to recreate the old
+landings in the previous Wasm. All five parked ships, including the four
+now over water, resumed in the new build and lifted off under manual
+control without a retrospective citation.
+
 With the same saves, 12 warmups and 96 interleaved Wasm draws per build,
 p95 draw times in ms changed from 18.76 to 19.41 at Coast and 16.47 to
 19.91 at Cape. On the far side the two low passes went from 18.42 to

@@ -123,10 +123,10 @@
       (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))
     (if (i32.ne (local.get $place) (i32.load (global.get $sim_port)))
       (then (global.set $cue (i32.const 4)) (global.set $tilt (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $timeout (i32.const 0))))
+    (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))
     ;; Settlement services the incoming hull. Apply new fire damage afterwards.
     (if (i32.and (i32.ne (local.get $gun) (i32.const 0)) (i32.eqz (call $flying)))
       (then (call $battery_fire (local.get $gun))))
-    (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))
     (global.set $io (i32.const 1)))
 
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.

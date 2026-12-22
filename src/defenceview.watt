@@ -85,6 +85,14 @@
     (local.set $d (f32.add (f32.const 259) (f32.mul (f32.const 0.036) (f32.mul (local.get $d) (local.get $d)))))
     (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side) (i32.add (i32.const 93) (i32.div_u (local.get $t) (i32.const 4))))))
     (local.set $v (i32.add (select (i32.const 88) (i32.const 75) (i32.eq (local.get $side) (i32.const 1))) (i32.div_u (local.get $t) (i32.const 5))))
+    ;; Portrait touch crops to the central 190 scene pixels. Fly a
+    ;; higher, tighter formation clear of the view switches and reticle.
+    (if (global.get $touchUI) (then
+      (local.set $d (f32.add (local.get $d) (f32.const 455)))
+      (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side)
+        (i32.add (i32.const 36) (i32.div_u (local.get $t) (i32.const 16))))))
+      (local.set $v (i32.add (select (i32.const 118) (i32.const 108) (i32.eq (local.get $side) (i32.const 1)))
+        (i32.div_u (local.get $t) (i32.const 14))))))
     (global.set $sample_x (f32.convert_i32_s (local.get $u))) (global.set $sample_y (f32.convert_i32_s (local.get $v)))
     ;; Steering takes 1/1024 degree increments to bank continuously.
     (call $fine_attitude
@@ -99,7 +107,7 @@
         (local.set $scale (f32.div (f32.const 320) (f32.load (i32.const 32000))))
         (local.set $u (i32.add (local.get $u) (i32.trunc_f32_s (f32.mul (local.get $scale) (f32.load (i32.const 32004))))))
         (local.set $v (i32.add (local.get $v) (i32.trunc_f32_s (f32.mul (local.get $scale) (f32.load (i32.const 32008))))))
-        (call $defence_ray (local.get $u) (local.get $v) (i32.mul (local.get $side) (i32.const -31)) (i32.const 84)
+        (call $defence_ray (local.get $u) (local.get $v) (i32.mul (local.get $side) (select (i32.const 20) (i32.const -31) (global.get $touchUI))) (i32.const 84)
           (select (i32.mul (i32.sub (local.get $age) (i32.const 180)) (i32.const 3)) (i32.const 56) (global.get $motion)) (i32.const 0x124bff)))))
 
   ;; Render after the terrain, before flight glass. Borrow the landscape's

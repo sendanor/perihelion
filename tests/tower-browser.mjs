@@ -1,7 +1,9 @@
 // AT03. Generate landing.mjs --fixtures and tower.mjs --fixtures first.
+// AT06. With --defence generate defence.mjs --fixtures instead.
 // Exercise the installed game through actual controls and imported saves.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 
 const {chromium}=createRequire(import.meta.url)('playwright')
@@ -35,10 +37,11 @@ async function pilot(phone){
       permit:address&3,replied:!!(address&4),wait:word(4028),strikes:word(4032),
       fine:word(4036),breach:word(4040)}
   }
-  const waitForGrant=()=>page.waitForFunction(()=>{
+  const waitForClearance=district=>page.waitForFunction(expected=>{
     const raw=atob(localStorage.getItem('sunwake.flight')||'')
-    return (raw.charCodeAt(raw.length-4100+4024)&3)===1 && raw.charCodeAt(raw.length-4100+4028)===0
-  })
+    return (raw.charCodeAt(raw.length-4100+4024)&3)===expected && raw.charCodeAt(raw.length-4100+4028)===0
+  },district)
+  const waitForGrant=()=>waitForClearance(1)
   async function ready(){
     await page.waitForSelector('#status',{state:'hidden'})
     if(phone)await scene(0)
@@ -97,6 +100,67 @@ async function pilot(phone){
     await ready()
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await page.context().setOffline(true)
+    if(process.argv.includes('--defence')){
+      const defence=async()=>{
+        const bytes=Buffer.from(await saved(),'base64')
+        const word=n=>bytes.readUInt32LE(bytes.length-4100+n)
+        return {charge:bytes.readUInt32LE(108),damage:word(3592),hits:word(4032)}
+      }
+      const initial=field=>readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+field+'.sav')).readUInt32LE(108)
+      const shots=async()=>{
+        await page.waitForFunction(()=>{
+          const raw=atob(localStorage.getItem('sunwake.flight')||'')
+          return raw.charCodeAt(raw.length-4100+3592)===1
+        })
+      }
+      if(!phone){
+        await open('wing-cape')
+        await page.waitForTimeout(1400)
+        await snap('wing-keyboard')
+        await key('l')
+        const paused=await saved()
+        await page.waitForTimeout(3100)
+        assert.equal(await saved(),paused)
+        await key('Escape')
+        await shots()
+        assert.deepEqual(await defence(),{charge:Math.max(0,initial('cape')-6000),damage:1,hits:0})
+        await snap('wing-keyboard-hit')
+        console.log('PASS keyboard radio freezes pursuit and resumes into one hit offline')
+        return
+      }
+      for(const [width,height] of sizes){
+        await page.setViewportSize({width,height})
+        const pair=height>width
+        const field=pair?'cape':'coast'
+        const notice=page.locator('.notice')
+        await open('wing-'+field)
+        await notice.filter({hasText:pair?/2 JETS/:/1 JET/}).waitFor()
+        await layout('wing-'+width)
+        await button(1131).tap()
+        await scene(65)
+        await button(1134).tap()
+        await waitForClearance(pair?2:1)
+        assert.deepEqual(await defence(),{charge:initial(field),damage:0,hits:0})
+        await open('wing-'+field)
+        await notice.filter({hasText:/FIRE IN/}).waitFor()
+        await shots()
+        await notice.filter({hasText:/HULL DAMAGED/}).waitFor()
+        await layout('wing-hit-'+width)
+        assert.deepEqual(await defence(),{charge:Math.max(0,initial(field)-(pair?6000:3000)),damage:1,hits:0})
+        await open(pair?'wing-haven':'wing-kestrel',1)
+        await button(1124).tap()
+        await button(1128).tap()
+        await button(1130).waitFor()
+        assert.match(await page.locator('.line-207').innerText(),pair?/CANNON FIRE/:/ION FIRE/)
+        await layout('battery-'+width)
+        await button(1130).tap()
+        await page.locator('.brief').filter({hasText:pair?/CANNON HIT/:/ION HIT/}).waitFor()
+        await snap('battery-hit-'+width)
+        assert.deepEqual(await defence(),{charge:pair?7000:4000,damage:pair?1:0,hits:0})
+      }
+      console.log('PASS two patrols, clearance, four phone layouts and both port weapons offline')
+      return
+    }
     await open('land-orbit')
     await waitForGrant()
     assert.deepEqual(await state(),{stage:1,automatic:1,target:1,permit:1,replied:false,

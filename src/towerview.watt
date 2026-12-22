@@ -13,7 +13,9 @@
   (data (i32.const 7333340) "S\00")
   (data (i32.const 7333360) "/ JET HIT / HULL DAMAGED\00")
   (data (i32.const 7333400) "/ JET HIT / SHIELD HELD\00")
-  (data (i32.const 7333440) "/ HOLD FOR CLEARANCE\00")
+  (data (i32.const 7333440) "/ ASK BEFORE LANDING\00")
+  (data (i32.const 7333480) "/ HULL DAMAGED\00")
+  (data (i32.const 7333520) "/ WAIT FOR CLEARANCE\00")
   (data (i32.const 7331540) "WRONG ZONE\00")
   (data (i32.const 7331580) "CITATION / 1 CR PAID\00")
   (data (i32.const 7331620) "CITATION / FINE WAIVED\00")
@@ -63,7 +65,8 @@
   ;; Remaining flight seconds round up. The pilot can still call the local tower.
   (func $wing_warning
     (if (i32.eqz (call $wing_zone))
-      (then (call $text (i32.const 80) (i32.const 56) (i32.const 7333440) (global.get $gold)) return))
+      (then (call $text (i32.const 80) (i32.const 56)
+        (select (i32.const 7333520) (i32.const 7333440) (i32.eq (call $tower_permit) (call $tower_below))) (global.get $gold)) return))
     (if (i32.ge_u (call $wing_age) (i32.const 180))
       (then (call $text (i32.const 80) (i32.const 56)
         (select (i32.const 7333400) (i32.const 7333360) (call $screened)) (global.get $orange)) return))
@@ -96,10 +99,12 @@
   (func $tower_receipt
     (if (i32.eqz (call $tower_breach)) (then return))
     (if (i32.eqz (global.get $touchUI)) (then
-      (call $panel (i32.const 8) (i32.const 49) (i32.const 290) (i32.const 21))))
+      (call $panel (i32.const 8) (i32.const 49) (i32.const 307) (i32.const 21))))
     (call $text (i32.const 16) (i32.const 56) (call $tower_name (call $tower_breach)) (global.get $white))
     (call $text (i32.const 82) (i32.const 56)
       (select (i32.const 7331580) (i32.const 7331620) (i32.eq (call $tower_fine) (i32.const 1))) (global.get $gold))
+    (if (call $rig_get (i32.const 8)) (then
+      (call $text (i32.const 220) (i32.const 56) (i32.const 7333480) (global.get $orange)) return))
     (call $text (i32.const 224) (i32.const 56) (i32.const 7331660) (global.get $ice))
     (call $number (i32.const 260) (i32.const 56) (call $tower_strikes) (global.get $white)))
 

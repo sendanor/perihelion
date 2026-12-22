@@ -50,6 +50,9 @@ const shield=bytes=>edit(edit(bytes,3584,16),3588,1)
 function wing(zone,age){
   const before=snapshot(g)
   g.hd.value=1
+  g.touchUI.value=1
+  g.frame(age)
+  g.touchUI.value=0
   g.frame(age)
   assert.deepEqual(snapshot(g),before,'rendering the pursuit changed the save')
   assert.deepEqual([g.wing_zone(),g.wing_age()],[zone,age],'interceptors in district '+zone)
@@ -272,6 +275,15 @@ for(const [port,cost,damage] of [[0,3000,1],[2,6000,0]]){
     g.frame(16)
     g.touch_action(64,1130)
     assert.deepEqual(snapshot(g),receipt,'duplicate force dock')
+    assert.equal(g.sound(),6,'weapon sound survives arrival')
+    tick(89)
+    g.frame(18)
+    tick(1)
+    g.frame(19)
+    // The full 90-tick flash costs no further energy. Docked cells recharge two per tick.
+    hull(10000+90*2-(protectedHull?cost/2:cost),protectedHull?0:damage)
+    assert.equal(g.berth_strikes(),1)
+    assert.equal(g.funds(),wallet-1)
     cold()
   }
   cold(legal)

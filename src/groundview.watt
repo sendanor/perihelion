@@ -73,15 +73,22 @@
     (call $gv_face (i32.const 0x1233) (local.get $c) (i32.const 256))
     (global.set $gv_z (local.get $top)))
 
+  ;; Render both ends of a proposed link without writing into the draft.
+  ;; The cutaway also uses gv_build, so clear the preview after this pass.
+  (global $gv_preview (mut i32) (i32.const -1))
+  (func $gv_room (param $tile i32) (result i32)
+    (if (i32.eq (global.get $gv_preview) (local.get $tile)) (then (return (call $works_kind))))
+    (i32.load8_u (i32.add (global.get $foot_base) (local.get $tile))))
+
   (func $gv_neighbor (param $tile i32) (param $dx i32) (param $dy i32) (result i32)
     (local $t i32) (local $k i32)
     (local.set $t (call $foot_plan
       (i32.add (i32.and (local.get $tile) (i32.const 7)) (local.get $dx))
       (i32.add (i32.shr_u (local.get $tile) (i32.const 3)) (local.get $dy))))
     (if (i32.lt_s (local.get $t) (i32.const 0)) (then (return (i32.const 0))))
-    (local.set $k (i32.load8_u (i32.add (global.get $foot_base) (local.get $t))))
+    (local.set $k (call $gv_room (local.get $t)))
     (i32.or (i32.eq (local.get $k) (i32.const 2))
-      (i32.and (i32.eq (i32.load8_u (i32.add (global.get $foot_base) (local.get $tile))) (i32.const 2))
+      (i32.and (i32.eq (call $gv_room (local.get $tile)) (i32.const 2))
         (i32.ne (local.get $k) (i32.const 0)))))
   (func $gv_build (param $t i32) (param $k i32)
     ;; Ground shadow displaced east under western light.
@@ -164,7 +171,7 @@
     (local.set $border (select (i32.const 0x715031) (i32.const 0x312542) (global.get $gv_plan)))
     (if (i32.eq (local.get $cursor) (local.get $t))
       (then
-        (local.set $border (select (global.get $white) (select (i32.const 0x5555ff) (global.get $mint) (call $foot_check (local.get $t) (local.get $kind))) (local.get $k)))
+        (local.set $border (select (global.get $white) (select (i32.const 0x5555ff) (global.get $mint) (i32.ne (global.get $gv_preview) (local.get $t))) (local.get $k)))
         (local.set $color (call $glass_mix (local.get $color) (local.get $border) (i32.const 106)))))
     (global.set $gv_z (f32.const 0))
     (if (i32.eqz (global.get $gv_plan)) (then
@@ -228,9 +235,11 @@
     (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
     (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
     (call $box (i32.const 0) (i32.const 38) (i32.const 402) (i32.const 278) (global.get $ink))
+    (global.set $gv_preview (select (i32.const -1) (local.get $tile) (call $foot_check (local.get $tile) (local.get $kind))))
     (loop $plots
       (call $gv_tile (local.get $t) (local.get $tile) (local.get $kind))
       (br_if $plots (i32.lt_u (local.tee $t (i32.add (local.get $t) (i32.const 1))) (i32.const 64))))
+    (global.set $gv_preview (i32.const -1))
     (global.set $sample_x (local.get $a))
     (global.set $sample_y (local.get $b))
     (global.set $model_light (local.get $light))

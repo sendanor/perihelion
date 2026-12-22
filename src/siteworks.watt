@@ -252,6 +252,33 @@
   (data (i32.const 7131450) "RETURN UNFINISHED WORK TO DRAFT.\00")
   (data (i32.const 7131500) "PARTIAL PROGRESS WILL RESET.\00")
 
+  (data (i32.const 7134000) "RISE\00")
+  (data (i32.const 7134010) "/\00")
+  (data (i32.const 7134020) "CM\00")
+  (data (i32.const 7134030) "CLEAR\00")
+  (data (i32.const 7134040) "BLOCKED\00")
+
+  ;; Compare the four corners to the selected tool's tolerance. A clear
+  ;; footprint can still lack a corridor. Show that rule on its own line.
+  (func $works_preview (param $tile i32) (param $kind i32) (param $reason i32)
+    (local $rise i32) (local $max i32) (local $c i32) (local $blocked i32)
+    (local.set $rise (i32.mul (i32.const 10) (i32.trunc_f64_u (call $foot_relief (local.get $tile)))))
+    (local.set $max (i32.mul (i32.const 10) (i32.trunc_f64_u (call $foot_limit (local.get $kind)))))
+    (local.set $c (select (global.get $gold) (global.get $mint) (i32.gt_u (local.get $rise) (local.get $max))))
+    (call $text (i32.const 408) (i32.const 16) (i32.const 7134000) (global.get $ice))
+    (call $number (i32.const 440) (i32.const 16) (local.get $rise) (local.get $c))
+    (call $text (i32.const 465) (i32.const 16) (i32.const 7134010) (global.get $ice))
+    (call $number (i32.const 478) (i32.const 16) (local.get $max) (global.get $white))
+    (call $text (i32.const 504) (i32.const 16) (i32.const 7134020) (global.get $ice))
+    (call $box (i32.const 408) (i32.const 28) (i32.const 108) (i32.const 2) (global.get $edge))
+    (call $box (i32.const 408) (i32.const 28)
+      (call $clamp (i32.div_u (i32.mul (local.get $rise) (i32.const 108)) (local.get $max)) (i32.const 0) (i32.const 108))
+      (i32.const 2) (local.get $c))
+    (local.set $blocked (i32.lt_u (i32.sub (local.get $reason) (i32.const 2)) (i32.const 3)))
+    (call $text (i32.const 581) (i32.const 242)
+      (select (i32.const 7134040) (i32.const 7134030) (local.get $blocked))
+      (select (global.get $gold) (global.get $mint) (local.get $blocked))))
+
   (func $works_draw
     (local $p i32) (local $tile i32) (local $kind i32) (local $plan i32)
     (local $n i32) (local $paid i32) (local $done i32) (local $eta i32)
@@ -313,6 +340,7 @@
     (call $number (i32.const 529) (i32.const 242) (call $works_cost (local.get $kind)) (global.get $gold))
     (call $text (i32.const 548) (i32.const 242) (i32.const 7130040) (global.get $ice))
     (local.set $reason (call $foot_check (local.get $tile) (local.get $kind)))
+    (call $works_preview (local.get $tile) (local.get $kind) (local.get $reason))
     (local.set $msg (i32.add (i32.const 7130360) (i32.mul (local.get $reason) (i32.const 40))))
     (if (i32.eq (local.get $reason) (i32.const 6))
       (then

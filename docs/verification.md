@@ -479,7 +479,7 @@ desktop recovery route.
 
 ## Content-based filenames
 
-The release candidate `70ee029c6261510b` from 0ae13ab applies the
+Build `70ee029c6261510b` from 0ae13ab applies the
 [webpack content hash pattern](https://webpack.js.org/guides/caching/)
 in the existing Node build. It preserves the
 [worker waiting phase](https://web.dev/articles/service-worker-lifecycle)
@@ -502,6 +502,30 @@ the six v26 paths and passed the same upgrade. [Fault tests](../tests/update.mjs
 rejected missing files (404 and 503), incorrect HTTP 200 responses and
 stale HTML. Repair accepted the unchanged v26 Wasm. The full measurement
 remained 13,943 of 13,947 selected statements in 97 files.
+
+## Sites v27
+
+Published on 2026-12-22 from 0ae13ab. A clean archive passed npm test
+and reproduced the 19 files of `70ee029c6261510b` with v26 as its previous
+package. Sites reported success. On the first probe the original address
+returned 4,730 bytes for the new CSS, the size of the old HTML. The next
+probe matched all 18 non-HTML files on [sunwake.quest](https://sunwake.quest/)
+and the [original Site](https://sunwake.jheusala.chatgpt.site/). The served HTML included
+the provider script and the expected marker and references.
+
+Chrome 159 passed the public and sharing tests at each origin. A profile
+with an earlier delivery retained v26 on the first offline attempt at the
+custom domain after a short online visit. After reconnecting and allowing
+installation to finish, both origins restarted offline with one v27 cache
+each. All eight URLs were present. The seven static digests matched.
+Both restored five cells, the original save version, phase, port and spent
+cells, and opened View in flight. Check the actual cache version before
+calling an upgrade successful. A working old flight can mask a pending update.
+
+The local phone sweep covered both orientations at 320 and 390 CSS pixels
+in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
+phone the enlarged operations model starts centred. A rightward swipe
+brought the western gate and the entire 8 × 8 survey inset into view.
 
 ## F05a Orbital predictions
 

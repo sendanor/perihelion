@@ -1224,8 +1224,12 @@ summarizes the G01 connected career checks.
   to add real 200 responses for its HTML, Wasm and host script. Test both
   a cold offline restart and a later successful install with two old tabs.
 
-### Content-based release names · 70ee029c6261510b
+### Sites v27 · Content-based release names · 70ee029c6261510b
 
+- Verified the public upgrade from v26 on both origins. Expect a short
+  period of mixed edge responses, even at a new URL. Check actual files
+  and a prior save. A successful offline start alone may still be v26.
+  Use the worker lifecycle and final cache key instead of a fixed delay.
 - WATT builds the three parts before link.mjs produces build/game.wasm.
   Hash after linking, then after substituting every dependent path.
   Keep a single graph for HTML, CSS, JS and the worker's integrity set.

@@ -186,7 +186,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
     if(s===17 || s===23)runs=runs.filter(r=>r.x>=305 || r.y<36 || r.y>=304)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
-    if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
+    if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
@@ -314,7 +314,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const [id,title] of actions){
       const label=id===1120?'Free flight':id===20?'Map':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===63){
@@ -375,7 +375,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
           if(!actions.has(id))controls.insertBefore(node('span','behind'),controls.children[id-110]);
         }
       }
-      controls.append(shortcut(17,'Centre','centre-globe'));
+      if(s===48)controls.append(shortcut(17,'Centre','centre-globe'));
     }
     if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
@@ -392,8 +392,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(s>=16 && s<=46 && s!==27){
       // Long reports remain available at phone text size without displacing actions.
       const detail=node('details','report');
-      detail.append(node('summary','','Read full report'),note);
-      deck.prepend(detail);
+      detail.append(node('summary','',globe(s)?'Drag globe · Report':'Read full report'),note);
+      if(globe(s)){
+        const bar=node('div','globe-bar');
+        bar.append(detail,shortcut(17,'Centre','centre-globe'));
+        deck.prepend(bar);
+      }else deck.prepend(detail);
     }
   }
   function buildPad(){

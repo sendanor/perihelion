@@ -103,6 +103,69 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
   turn(26,3)
   open()
   assert(front.equals(image()),'restore returns to default camera')
+  // Read only labels actually drawn. Every centre must resolve to its own
+  // preview, even when two projected sites nearly coincide at the limb.
+  function labels(){
+    const boxes=[]
+    if(scene===17){
+      for(const [i,id] of actionIds(g).entries()){
+        if(id<110||id>113)continue
+        const p=10000+20*i
+        boxes.push([word(p),word(p+4),word(p+8),word(p+12),id])
+      }
+    }else{
+      for(let i=0;i<g.runsDrawn.value;i++){
+        const p=5308416+128*i
+        const label=bytes(p+16,new Uint8Array(mem)[p+14]).toString()
+        if(word(p)<305 && word(p+4)<294 && ['CAPE','COAST'].includes(label))
+          boxes.push([word(p)-13,word(p+4)-6,56,19,label==='CAPE'?995:994])
+      }
+    }
+    for(const [i,[x,y,w,h,id]] of boxes.entries()){
+      for(const [u,v,a,b] of boxes.slice(0,i)){
+        assert(x+w<=u||u+a<=x||y+h<=v||v+b<=y,'overlapping labels '+JSON.stringify(boxes))
+      }
+      // The centre of every rendered pin must stay clear of all the labels.
+      for(let j=0;j<boxes.length;j++){
+        const p=7339144+j*20
+        const mx=word(p+4),my=word(p+8)
+        const r=scene===17?11:16
+        assert(mx+r<x||mx-r>=x+w||my+r<y||my-r>=y+h,'covered pin '+word(p))
+        if(scene===17)assert(my-r>=42&&my+r<=303,'survey cross inside map')
+        assert(x>=0&&x+w<=305&&y>=40&&y+h<=294,'clipped label '+id)
+      }
+      const cx=x+(w>>1),cy=y+(h>>1)
+      point(cx,cy,1)
+      point(cx,cy,2)
+      if(scene===17)assert.equal(g.site(),id-110,'label '+id+' at '+cx+','+cy)
+      else{
+        frame()
+        assert.match(text(),id===994?/MANUAL.*COAST/:/MANUAL.*CAPE/)
+      }
+    }
+    return boxes.length
+  }
+  if(scene!==23){
+    g.key(17);g.key(27);g.key(29);g.key(29);frame()
+    labels()
+    const pose=(dx,dy)=>{
+      g.key(17)
+      point(155,160,1)
+      point(155+dx,160+dy,0)
+      point(155+dx,160+dy,2)
+      frame()
+      return labels()
+    }
+    pose(70,90)
+    pose(15,9)
+    pose(-12,7)
+    if(process.argv.includes('--sweep')){
+      let clicks=0
+      for(let dx=-90;dx<=90;dx+=10)for(let dy=-90;dy<=90;dy+=10)clicks+=pose(dx,dy)
+      console.log('PASS 361 chart orientations',scene,'touch',touch,clicks,'label centres')
+    }
+    open()
+  }
   if(scene===17){
     // Coast is (0,45,sqrt(116²-45²)) relative to the centre.
     turn(27)
@@ -122,6 +185,13 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
     tap(191,63)
     assert.equal(word(3264),2,'chart switch invalidates shared texture and picks')
   }else if(scene===48){
+    // The lower edge must not hit a partly overlapping path or silent launch.
+    point(touch?210:154,touch?295:285,1)
+    point(122,156,0)
+    point(122,156,2)
+    frame()
+    unchanged()
+    turn(17)
     // At -15° around screen down both sites are still in the visible cap.
     point(154,170,1)
     point(139,170,0)

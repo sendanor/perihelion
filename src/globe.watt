@@ -138,7 +138,86 @@
     (i32.store offset=7339160 (local.get $p) (local.get $ly))
     (global.set $globe_marks (i32.add (global.get $globe_marks) (i32.const 1))))
 
-  ;; Prefer the nearest marker within 18 px, then an attached label.
+  ;; @param p Current marker record. Reject overlaps with every projected
+  ;; pin, including later ones, and all labels that are already placed.
+  ;; @returns {i32} A clear label origin, allowing a two pixel gutter.
+  (func $globe_clear (param $p i32) (param $x i32) (param $y i32) (result i32)
+    (local $q i32) (local $r i32)
+    (local.set $r (select (i32.const 17) (i32.const 11) (i32.eq (global.get $scene) (i32.const 48))))
+    (local.set $q (i32.const 7339144))
+    (loop $scan
+      (if (i32.and
+        (i32.lt_u (i32.add (local.get $r) (i32.sub (i32.load offset=4 (local.get $q)) (local.get $x)))
+          (i32.add (i32.const 61) (i32.mul (i32.const 2) (local.get $r))))
+        (i32.lt_u (i32.add (local.get $r) (i32.sub (i32.load offset=8 (local.get $q)) (local.get $y)))
+          (i32.add (i32.const 22) (i32.mul (i32.const 2) (local.get $r)))))
+        (then (return (i32.const 0))))
+      (if (i32.and (i32.lt_u (local.get $q) (local.get $p))
+        (i32.and (i32.lt_u (i32.add (i32.const 62) (i32.sub (i32.load offset=12 (local.get $q)) (local.get $x))) (i32.const 125))
+          (i32.lt_u (i32.add (i32.const 23) (i32.sub (i32.load offset=16 (local.get $q)) (local.get $y))) (i32.const 47))))
+        (then (return (i32.const 0))))
+      (br_if $scan (i32.lt_u (local.tee $q (i32.add (local.get $q) (i32.const 20)))
+        (i32.add (i32.const 7339144) (i32.mul (global.get $globe_marks) (i32.const 20))))))
+    (i32.const 1))
+
+  ;; @param p Projected marker record. Preserve familiar offsets when
+  ;; possible. On conflict choose the nearest free origin on a 6 px grid.
+  (func $globe_place (param $p i32)
+    (local $x i32) (local $y i32) (local $u i32) (local $v i32)
+    (local $a i32) (local $b i32) (local $score i32) (local $best i32)
+    (local.set $u (i32.load offset=12 (local.get $p)))
+    (local.set $v (i32.load offset=16 (local.get $p)))
+    (if (call $globe_clear (local.get $p) (local.get $u) (local.get $v)) (then return))
+    (local.set $best (i32.const 200000))
+    (local.set $y (i32.const 56))
+    (loop $row
+      (local.set $b (i32.sub (local.get $y) (local.get $v)))
+      (local.set $x (i32.const 8))
+      (loop $col
+        (local.set $a (i32.sub (local.get $x) (local.get $u)))
+        (local.set $score (i32.add (i32.mul (local.get $a) (local.get $a)) (i32.mul (local.get $b) (local.get $b))))
+        (if (i32.lt_u (local.get $score) (local.get $best))
+          (then (if (call $globe_clear (local.get $p) (local.get $x) (local.get $y))
+            (then
+              (local.set $best (local.get $score))
+              (i32.store offset=12 (local.get $p) (local.get $x))
+              (i32.store offset=16 (local.get $p) (local.get $y))))))
+        (br_if $col (i32.le_u (local.tee $x (i32.add (local.get $x) (i32.const 6))) (i32.const 241))))
+      (br_if $row (i32.le_u (local.tee $y (i32.add (local.get $y) (i32.const 6))) (i32.const 272)))))
+
+  ;; Place every label before drawing markers or their connecting lines.
+  ;; Both maps read the resulting rectangles again on release.
+  (func $globe_labels
+    (local $i i32) (local $p i32)
+    (if (i32.eqz (global.get $globe_marks)) (then return))
+    (loop $place
+      (local.set $p (i32.add (i32.const 7339144) (i32.mul (local.get $i) (i32.const 20))))
+      (call $globe_place (local.get $p))
+      (call $globe_link (local.get $p))
+      (br_if $place (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (global.get $globe_marks))))
+    (local.set $i (i32.const 0))
+    (loop $paint
+      (local.set $p (i32.add (i32.const 7339144) (i32.mul (local.get $i) (i32.const 20))))
+      (if (i32.eq (global.get $scene) (i32.const 48))
+        (then (call $beacon_label (local.get $p)))
+        (else (call $quarry_label (local.get $p))))
+      (br_if $paint (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (global.get $globe_marks)))))
+
+  ;; @param p Draw a leader to the nearest label edge before painting the face.
+  (func $globe_link (param $p i32)
+    (local $x i32) (local $y i32) (local $u i32) (local $v i32) (local $i i32)
+    (local.set $x (i32.load offset=4 (local.get $p)))
+    (local.set $y (i32.load offset=8 (local.get $p)))
+    (local.set $u (i32.load offset=12 (local.get $p)))
+    (local.set $v (i32.load offset=16 (local.get $p)))
+    (local.set $u (i32.sub (call $clamp (local.get $x) (local.get $u) (i32.add (local.get $u) (i32.const 55))) (local.get $x)))
+    (local.set $v (i32.sub (call $clamp (local.get $y) (local.get $v) (i32.add (local.get $v) (i32.const 18))) (local.get $y)))
+    (loop $along
+      (call $pixel (i32.add (local.get $x) (i32.div_s (i32.mul (local.get $u) (local.get $i)) (i32.const 96)))
+        (i32.add (local.get $y) (i32.div_s (i32.mul (local.get $v) (local.get $i)) (i32.const 96))) (global.get $ice))
+      (br_if $along (i32.le_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 96)))))
+
+  ;; A visible label has priority over a nearby marker’s 18 px hit radius.
   (func $globe_pick (param $x i32) (param $y i32)
     (local $i i32) (local $p i32) (local $sq i32) (local $best i32) (local $hit i32)
     (local $u i32) (local $v i32)
@@ -151,10 +230,12 @@
       (local.set $sq (i32.add (i32.mul (local.get $u) (local.get $u)) (i32.mul (local.get $v) (local.get $v))))
       (if (i32.lt_u (local.get $sq) (local.get $best))
         (then (local.set $best (local.get $sq)) (local.set $hit (i32.load offset=7339144 (local.get $p)))))
-      (if (i32.and (i32.eq (local.get $best) (i32.const 325))
-          (i32.and (i32.lt_u (i32.sub (local.get $x) (i32.load offset=7339156 (local.get $p))) (i32.const 61))
-            (i32.lt_u (i32.sub (local.get $y) (i32.load offset=7339160 (local.get $p))) (i32.const 22))))
-        (then (local.set $hit (i32.load offset=7339144 (local.get $p)))))
+      (if (i32.and
+          (i32.lt_u (i32.sub (local.get $x) (i32.load offset=7339156 (local.get $p)))
+            (select (i32.const 56) (i32.const 61) (i32.eq (global.get $scene) (i32.const 48))))
+          (i32.lt_u (i32.sub (local.get $y) (i32.load offset=7339160 (local.get $p)))
+            (select (i32.const 19) (i32.const 22) (i32.eq (global.get $scene) (i32.const 48)))))
+        (then (local.set $hit (i32.load offset=7339144 (local.get $p))) (br $done)))
       (local.set $i (i32.add (local.get $i) (i32.const 1)))
       (br $next)))
     (if (local.get $hit) (then (call $act (local.get $hit)))))
@@ -168,7 +249,7 @@
       (then
         (if (i32.or (i32.ge_u (local.get $x) (i32.const 305))
             (i32.ge_u (i32.sub (local.get $y) (i32.const 40))
-              (select (i32.const 234) (select (i32.const 245) (i32.const 264) (i32.eq (global.get $scene) (i32.const 48)))
+              (select (i32.const 234) (select (select (i32.const 270) (i32.const 254) (global.get $touchUI)) (i32.const 264) (i32.eq (global.get $scene) (i32.const 48)))
                 (i32.eq (global.get $scene) (i32.const 23)))))
           (then (return (i32.const 0))))
         (global.set $globe_hold (i32.const 1))
@@ -193,7 +274,7 @@
     (i32.const 1))
 
   ;; The touch deck provides its own readable hint and a native reset button.
-  (func $globe_hint (param $y i32)
+  (func $globe_hint (param $x i32) (param $y i32)
     (if (i32.eqz (global.get $touchUI))
-      (then (call $text (i32.const 24) (local.get $y) (i32.const 7339080) (global.get $cyan)))))
+      (then (call $text (local.get $x) (local.get $y) (i32.const 7339080) (global.get $cyan)))))
 )

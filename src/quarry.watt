@@ -143,7 +143,7 @@
   ;; power per load and earnings per load. Site IDs survive cache eviction.
   (data (i32.const 45000) "\26\79\0c\56\28\02\01\02")
   (data (i32.const 45008) "\a4\d9\60\e6\1e\01\02\02")
-  (data (i32.const 45016) "\b3\52\bd\3b\14\03\03\04")
+  (data (i32.const 45016) "\b3\52\bf\3b\14\03\03\04")
   (data (i32.const 45024) "\e0\8e\ea\9a\0a\04\04\06")
   (func $quarry_row (param $s i32) (result i32)
     (i32.add (i32.const 45000) (i32.mul (local.get $s) (i32.const 8))))
@@ -235,7 +235,6 @@
   (data (i32.const 45864) "OPEN TRACK   /   1 CR\00")
   (data (i32.const 45928) "BUILD DRILL   /   3 CR\00")
   (data (i32.const 45992) "BUILD LIFT   /   4 CR\00")
-  (data (i32.const 46100) "SELECT A SITE ON THE GLOBE\00")
   (data (i32.const 46140) "SITE ONLINE\00")
   (data (i32.const 46170) "CHARGE GRID   /   1 CR\00")
   (data (i32.const 46200) "EXTRACT\00")
@@ -308,13 +307,21 @@
     (local.set $ly (i32.sub (i32.load8_u offset=3 (local.get $row)) (local.get $y)))
     (local.set $x (i32.add (i32.const 164) (i32.trunc_sat_f64_s (f64.nearest (local.get $u)))))
     (local.set $y (i32.add (i32.const 172) (i32.trunc_sat_f64_s (f64.nearest (local.get $v)))))
+    ;; Keep the orbital relay's 23 px cross inside the chart at the top
+    ;; and bottom of its orbit. Its centre stays beyond the 116 px limb.
+    (local.set $y (call $clamp (local.get $y) (i32.const 53) (i32.const 291)))
     (local.set $lx (call $clamp (i32.add (local.get $x) (local.get $lx)) (i32.const 8) (i32.const 241)))
     (local.set $ly (call $clamp (i32.add (local.get $y) (local.get $ly)) (i32.const 56) (i32.const 272)))
-    (call $quarry_target (local.get $x) (local.get $y)
+    (call $globe_mark (i32.add (i32.const 110) (local.get $i)) (local.get $x) (local.get $y) (local.get $lx) (local.get $ly)))
+
+  ;; @param p Placed label record. Use the same coordinates for focus and taps.
+  (func $quarry_label (param $p i32)
+    (local $i i32)
+    (local.set $i (i32.sub (i32.load (local.get $p)) (i32.const 110)))
+    (call $quarry_target (i32.load offset=4 (local.get $p)) (i32.load offset=8 (local.get $p))
       (select (global.get $gold) (select (global.get $mint) (global.get $ice) (call $quarry_access (local.get $i))) (i32.eq (local.get $i) (call $site))))
-    (call $globe_mark (i32.add (i32.const 110) (local.get $i)) (local.get $x) (local.get $y) (local.get $lx) (local.get $ly))
-    (call $button (local.get $lx) (local.get $ly) (i32.const 61)
-      (i32.add (i32.const 45100) (i32.mul (local.get $i) (i32.const 16))) (i32.add (i32.const 110) (local.get $i)) (i32.const 0)))
+    (call $button (i32.load offset=12 (local.get $p)) (i32.load offset=16 (local.get $p)) (i32.const 61)
+      (i32.add (i32.const 45100) (i32.mul (local.get $i) (i32.const 16))) (i32.load (local.get $p)) (i32.const 0)))
 
   ;; Draw the visible sites and leave the detailed grid anchored to the selection.
   (func $quarry_draw (param $now i32)
@@ -322,12 +329,12 @@
     (local $caption i32) (local $n i32)
     (call $box (i32.const 8) (i32.const 42) (i32.const 305) (i32.const 262) (i32.const 0xff160904))
     (call $quarry_disc)
-    (call $text (i32.const 17) (i32.const 47) (i32.const 46100) (global.get $ice))
-    (call $globe_hint (i32.const 296))
+    (call $globe_hint (i32.const 326) (i32.const 299))
     (global.set $globe_marks (i32.const 0))
     (loop $markers
       (call $quarry_marker (local.get $i))
       (br_if $markers (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4))))
+    (call $globe_labels)
     (local.set $row (call $quarry_row (call $site)))
     (local.set $off (i32.mul (call $site) (i32.const 64)))
     (local.set $grid (i32.load (i32.const 3292)))

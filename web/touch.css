@@ -877,10 +877,9 @@ dialog.panorama {
 .phone #shell:is([data-page="17"],[data-page="23"]) button {font-size:12px;padding:4px;min-height:44px}
 .phone #shell[data-page="17"] .behind {min-height:44px;border:1px dashed #283f58;border-radius:10px}
 .phone #shell .centre-globe {color:var(--glow);border-color:#52a7ab}
-.phone #shell:is([data-page="17"],[data-page="23"],[data-page="48"]) #view::after {
-  content:"Drag to spin";position:absolute;bottom:3px;left:3px;pointer-events:none;
-  font-size:12px;color:var(--glow);background:#061322e8;border-radius:8px;padding:3px 6px
-}
+.phone .globe-bar {position:relative}
+.phone .globe-bar summary {margin-right:78px;font-size:12px;padding:8px;line-height:26px}
+.phone .globe-bar .centre-globe {position:absolute;top:0;right:0;width:72px}
 @media (orientation:landscape) {
   .phone #shell:is([data-page="17"],[data-page="23"]) #view {width:min(48%,110dvh)}
 }

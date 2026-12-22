@@ -273,7 +273,7 @@
         (i32.add (i32.const 45) (i32.rem_u (call $sky_noise (i32.add (local.get $n) (i32.const 1234))) (i32.const 218)))
         (select (global.get $ice) (global.get $edge) (i32.eqz (i32.and (local.get $n) (i32.const 7)))))
       (br_if $dust (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 150))))
-    (call $globe_hint (i32.const 265))
+    (call $globe_hint (i32.const 24) (i32.const 265))
     (call $world_disc (local.get $key) (i32.const 151) (i32.const 157) (i32.const 95) (local.get $now))
     (call $text (i32.const 20) (i32.const 48) (call $veil_name (local.get $key)) (global.get $white))
     (call $number (i32.const 210) (i32.const 48) (local.get $key) (global.get $cyan))

@@ -691,6 +691,9 @@ a lift, select **Build lift** separately.
    **Added to draft** records an unpaid piece. **Draft paid** starts work.
    **In use** describes the selected plot. If you change the draft while
    holding Build, release and review the new price before pressing again.
+   For [surface and underground work](docs/verification.md#development-build-5bf8a50c26a8948f),
+   wait until the updated ore cost appears before clicking Build or pressing
+   F underground. You can move through plots without waiting.
 5. From the ship, open **Base Ops → Inspect 3D**. Drag to orbit a building,
    spread two fingers to zoom in or use WASD. Step between completed plots. You can
    also inspect the same base remotely from **Coast Link** or **Cape Link**.

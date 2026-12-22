@@ -1734,6 +1734,13 @@ summarizes the G01 connected career checks.
   a new click arrives after an edit and before its price appears. Retire
   old hit rectangles immediately and check the same rule with Enter.
   Rotation of an unchanged preview must leave its quote available.
+- Direct shortcuts such as Underground F can bypass a cleared hit table.
+  Route purchases through the same revision check as taps and clicks.
+  Exercise movement followed immediately by Build without drawing, then
+  redraw and verify one debit. Keep ordinary movement responsive.
+- Before a tap can scroll anything into view, measure the entire 44 px
+  control and hit-test its centre. Check 16 m and 32 m on Coast and Cape
+  with the longer research guidance at 568×320.
 - Repeat real clicks from the link into the registry through commission,
   boarding, transfer and repurchase. Include raw taps 4 px inside the top
   corners after scrolling. Chrome may target a nearby control even when

@@ -527,9 +527,55 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 5bf8a50c26a8948f
+
+Construction changes f839dca and phone layout 05b1e47. WATT 6604aca and
+WATTLE produced the same five parts and linked 389,787-byte game, SHA-256
+`77c005cbc7050ce8a9b1b5b59d5723624264b44541e85bfaaa3c0733663d4a39`.
+The guest passed 408 inline tests plus surface preview, cancellation,
+Icefall and underground checks. The full diagnostic ran 79 programs and
+hit 16,924/16,924 selected statements in 133 modules. This measures
+executed lines, not every possible combination of inputs.
+
+Test two distinct input races. A press can outlive a change of offer.
+A fresh press can also arrive between an edit and the next frame.
+
+- [Underground](../tests/underground.mjs) places a shaft on 27 and a
+  corridor on 35. With 18 ore left, move from 26 to 34 and press F,
+  click Build or use the touch command before drawing. The old quote
+  was one ore. The balance stays at 18 until the two-ore quote appears
+  and a fresh purchase leaves 16. Repeat after changing decks, tools
+  and returning to the same tile.
+- [Site Works](../tests/sitepreview.mjs) adds a corridor to a two-ore
+  pad. An immediate Build leaves 12 ore and two unpaid pieces. A fresh
+  confirmation of the displayed three-ore price leaves nine. Undo and
+  add the same piece again to check that the old quote stays invalid.
+
+[Chrome 159](../tests/underground-browser.mjs) ran both sites at 16 m
+and 32 m in four emulated phone layouts offline. On the [lower deck](underground-32.png)
+at 568×320 the last row now ends at y=316.31 instead of y=324.31.
+All controls fit before tapping or scrolling. Each is at least 44 px
+in both directions. The desktop and touch lab and flare journeys passed.
+
+Local two-tab transitions from both 5ace6d7aaf24a406 and the public v34
+files preserved the final save offline. The v34-compatible package has
+17 files. The active offline set and worker take 1,250,000 gzip bytes.
+These checks ran against local servers. The public site remains on v34.
+
+A separate [Cape comparison](../tests/defence-render.mjs) checked the
+silhouettes of both interceptors and all 14 lander values for 240 ticks
+against a v32 flight. Both craft stayed inside the narrow touch crop and
+clear of the desktop warning. Local frame calls after 30 warmup frames
+took 16.18 ms median and 32.93 ms p95 with touch layout and 15.63 ms
+median and 21.96 ms p95 on desktop. These are Node measurements on a
+shared host, not device refresh rates. Offline Chrome exercised both
+weapons, the two patrols and 24 phone receipt cases.
+
 ## Development build 5ace6d7aaf24a406
 
-Local build from 3fdfca0. WATT 6604aca produced a 389,749-byte game.
+Local build from 3fdfca0. A clean npm test reproduced all 17 files.
+The two diagnostics covered 16,921/16,921 and 5,150/5,150 selected
+statements. WATT 6604aca produced a 389,749-byte game.
 SHA-256 `19c05c4ce8c31323e28004aecc0414d2e13d5b61c5c019abe3209740991fc0a6`.
 The five WATTLE parts and the linked module matched the native build
 byte for byte. WATTLE passed 408 inline cases. The last part ran in

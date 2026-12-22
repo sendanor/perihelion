@@ -251,7 +251,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   // Keep the tower conversation separate from overheard traffic.
   // Read only the paused frame. WATT controls permissions and timing.
   function radioReport(runs){
-    const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(' ').replace(/\s+/g,' ');
+    const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(y===35?' · ':' ').replace(/\s+/g,' ');
     const rows=[35,69,85,116,133,151,170,187,207];
     const parts=rows.map(row);
     const key=parts.join('|');
@@ -579,12 +579,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
-    radio.hidden=!actions.has(1124);
+    const permit=game.berth_status();
+    const hideRadio=!actions.has(1124);
+    if(radio.hidden!==hideRadio)radio.hidden=hideRadio;
     if(!radio.hidden){
-      const permit=game.berth_status();
       const label=['No permit','Waiting','Clear','Expired','Booked'][permit];
       setText(radio,'Radio\n'+label);
-      radio.dataset.permit=String(permit);
+      if(radio.dataset.permit!==String(permit))radio.dataset.permit=String(permit);
     }
     const hidden=!actions.has(1121);
     if(destination.hidden!==hidden)destination.hidden=hidden;
@@ -618,8 +619,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const tip=extra?msg:idle && status?.startsWith('TUG RELEASED')?'Tug released · Tap target arrow':
       idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
       game.course_hold() && /^(HAVEN|KESTREL) /.test(msg)?msg+' · '+(ready?'Tap Dock':'Dock manually'):msg;
-    const need=ready && !radio.hidden && [0,3].includes(game.berth_status());
-    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:need?'Aligned · Request berth on Radio':tip);
+    const approach=ready && !radio.hidden && !extra;
+    const hint=approach && permit===1?'Aligned · Awaiting clearance':
+      approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
+    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:hint);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();

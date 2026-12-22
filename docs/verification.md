@@ -527,6 +527,29 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 05645fe9e7124300
+
+The Base Ops phone update at `929637b` keeps the same 379,090-byte
+game as [the home traffic build](#development-build-c60adf7f98c265a1).
+The touch module, styles and their dependent asset references changed.
+Packaging against c60adf7f98c265a1 produced 16 identical files in two
+directories. The active offline assets and worker total 1,241,565 gzip
+bytes under the asset check.
+
+On a 390 × 844 phone, the 316 × 208 source area fills 390 × 390 in View.
+At the centre the old rendering showed the rightmost columns of the
+survey, making the result look like a much smaller plot. The browser
+now masks an incomplete grid. Show grid exposes the full 8 × 8 survey
+and west pressure gate. Centre brings the buildings back to the middle.
+
+[Offline Chrome](../tests/view-browser.mjs) checked the visible source
+bounds, both button presses, an actual swipe, the separate Look crop,
+rotation and return. The four sizes were 320 × 568, 568 × 320, 390 × 844
+and 844 × 390. Normal and reduced controls passed in five views. A
+two-tab test preserved the last save offline. The update test reused
+unchanged game bytes, rejected stale scripts and HTML, and recovered
+after a failed installation.
+
 ## Development build c60adf7f98c265a1
 
 The clean `npm test` run at `b568ce0` passed. Its 17 packaged files matched

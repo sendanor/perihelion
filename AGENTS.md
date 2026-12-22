@@ -1529,6 +1529,11 @@ summarizes the G01 connected career checks.
   zero in the station frame. Test all three after cold loading and at
   passage replacement. A passage arriving at the end of a sweep must still
   trigger its warning. Compare sweep fractions before rounding display time.
+- At Base Ops keep all 64 plots and the pressure gate together. The
+  316-pixel model column begins at source x=0. The regular viewport
+  uses the 360-row sheet. The Look still starts at row 44 with height
+  208. Recheck both masks when changing the survey bounds. Preserve
+  swiping, Show grid, Centre and the current zoom after rotation.
 - Give cropped views a direction derived from the same camera as the real
   target. Never move a hit area to the edge of the screen with a label.
   Check the first and last rendered states on both phone orientations.

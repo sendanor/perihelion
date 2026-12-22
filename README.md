@@ -28,7 +28,7 @@ feedback, rotating maps, accelerated descent and the orbital view are in
 [build 2ab4ea4e6ba69383](docs/verification.md#development-build-2ab4ea4e6ba69383).
 [Return passes](docs/verification.md#development-build-1f0e9e47314cd8b9)
 let you plan a second landing from the orbit you actually reached.
-In the [current local build](docs/verification.md#development-build-c60adf7f98c265a1),
+In the [home traffic build](docs/verification.md#development-build-c60adf7f98c265a1),
 you can [track and follow passing ships](#ship-contacts). Traffic keeps
 moving even when Ambient Motion is off.
 
@@ -185,7 +185,10 @@ by dragging the scene. In the rover, drag up or down to drive or reverse.
 **Controls** restores the full panel, including reports and the cave map.
 Use **Look** in the expanded view to pause and swipe across the scene.
 **Resume** returns to the controls. On tall screens the enlarged Base Ops
-model also scrolls sideways. Swipe to its left edge to see the plot inset.
+model also scrolls sideways. In the [latest local build](docs/verification.md#development-build-05645fe9e7124300),
+tap **Show grid** or swipe right to see all 64 plots and the western gate.
+**Centre** brings the buildings back into view. The grid disappears when
+a crop would cut through it.
 
 Choose **Fullscreen** on the title screen, in Settings or Pause, or use
 the expand icon during touch flight when supported. Tap it again to exit

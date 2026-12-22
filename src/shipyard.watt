@@ -266,6 +266,9 @@
     (local $shift i32) (local $next i32)
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1011)) (i32.const 5))
       (then
+        ;; Retire canvas hit rectangles and keyboard focus targets together.
+        ;; Only the next rendered quote can authorise building the new draft.
+        (global.set $count (i32.const 0))
         (local.set $shift (i32.mul (i32.sub (local.get $id) (i32.const 1011)) (i32.const 2)))
         (local.set $next (i32.rem_u (i32.add (call $rig_part (global.get $draft) (local.get $shift)) (i32.const 1))
           (select (i32.const 3) (i32.const 2) (local.get $shift))))

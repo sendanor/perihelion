@@ -5,7 +5,6 @@ src/ascent.watt NO_INLINE_TEST $ascend $climb
 src/beacon.watt MISSING_DOC $beacon_act $beacon_draw $beacon_tick $beacon_time $beacon_valid $linnet_arrival $linnet_chart $linnet_choice $linnet_commit $linnet_day $linnet_endurance $linnet_job $linnet_line $linnet_mission $linnet_note $linnet_payout $linnet_price $linnet_read $linnet_route $linnet_share $linnet_tow
 src/beacon.watt NO_INLINE_TEST $beacon_valid
 src/beyond.watt MISSING_DOC $far_draw $far_title
-src/bookview.watt MISSING_DOC $berth_fit $book_controls $book_date $book_note $book_port_name $book_value $register_draw $turntable $view_berth
 src/boundary.watt MISSING_DOC $boundary_act $boundary_draw $boundary_tick $boundary_time $boundary_valid $seam_delay $seam_energy $seam_key $seam_law $seam_line $seam_offer $seam_ready
 src/boundary.watt NO_INLINE_TEST $boundary_valid $seam_law $seam_observe $seam_predict $seam_ready
 src/bulletin.watt MISSING_DOC $bulletin_act $bulletin_draw $bulletin_tick $bulletin_time $bulletin_valid $press_archive $press_arrived $press_choice $press_edition $press_issue_ok $press_note $press_offer $press_paid $press_port $press_ready $press_sample

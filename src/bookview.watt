@@ -54,10 +54,14 @@
   (data (i32.const 6997500) "BUILT IN YEAR\00")
   (data (i32.const 6997600) "SELECT BOARD TO FLY. THE OTHER SHIP STAYS HERE.\00")
   (data (i32.const 6997700) "GUILD STORAGE. BUY BACK WITH FIT AND LOG INTACT.\00")
+  ;; Return one when a drag rotates the workshop or registry ship.
   (func $turntable (result i32)
     (i32.or (i32.eq (global.get $scene) (i32.const 55)) (i32.eq (global.get $scene) (i32.const 58))))
+  ;; Return one while inspecting the moored or proposed second hull.
   (func $view_berth (result i32)
     (i32.and (i32.eq (global.get $scene) (i32.const 58)) (global.get $stored)))
+  ;; Use the moored loadout, or the proposed Manta configuration (513)
+  ;; before the second hull exists. This preview consumes no ore.
   (func $berth_fit (result i32)
     (select (i32.load offset=44 (global.get $book)) (i32.const 513) (call $title_other)))
   ;; Reserve separate columns for payment, transfer and sale. Boarding
@@ -80,13 +84,17 @@
       (else
         (call $button (select (i32.const 365) (i32.const 309) (call $petrel)) (i32.const 325) (i32.const 50) (i32.const 6995900) (i32.const 1042) (i32.const 0))
         (call $button (i32.const 439) (i32.const 325) (i32.const 105) (i32.const 6996000) (i32.const 1043) (i32.const 0)))))
+  ;; Draw a journal date at logical row y. Stamps use year plus one.
+  ;; Zero means no event and leaves the row blank.
   (func $book_date (param $y i32) (param $label i32) (param $stamp i32)
     (if (local.get $stamp) (then
       (call $text (i32.const 485) (local.get $y) (local.get $label) (global.get $ice))
       (call $number (i32.const 589) (local.get $y) (i32.sub (local.get $stamp) (i32.const 1)) (global.get $white)))))
+  ;; Print a label address and an unsigned ledger value in the left column.
   (func $book_value (param $y i32) (param $label i32) (param $n i32)
     (call $text (i32.const 335) (local.get $y) (local.get $label) (global.get $ice))
     (call $number (i32.const 435) (local.get $y) (local.get $n) (global.get $white)))
+  ;; Select the current sale, location or ownership hint without trading.
   (func $book_note (result i32)
     (if (global.get $offer) (then (return (i32.const 6995100))))
     (if (i32.eqz (global.get $stored)) (then (return (i32.const 6997100))))
@@ -99,6 +107,8 @@
   (data (i32.const 6998300) "COMMISSION A SECOND SHIP HERE.\00")
   (data (i32.const 6998400) "OUTFIT EACH KEEL INDEPENDENTLY.\00")
   (data (i32.const 6998500) "ONLY THE SHIP AT HELM WILL FLY.\00")
+  ;; Decode the stored port stamp to a text pointer. The home ports
+  ;; use stamps 1 and 3. Veil destinations begin at 11.
   (func $book_port_name (param $v i32) (result i32)
     (if (i32.ge_u (local.get $v) (i32.const 11))
       (then (return (call $veil_name (i32.shr_u (i32.sub (local.get $v) (i32.const 11)) (i32.const 1))))))
@@ -106,6 +116,8 @@
     (if (i32.eq (local.get $v) (i32.const 7)) (then (return (i32.const 38225))))
     (if (i32.eq (local.get $v) (i32.const 5)) (then (return (i32.const 38214))))
     (select (i32.const 6993500) (i32.const 6993400) (i32.eq (local.get $v) (i32.const 3))))
+  ;; Project one hull and its equipment, journal and available controls.
+  ;; Reading the proposed ship must leave both hull records unchanged.
   (func $register_draw
     (local $other i32) (local $next i32) (local $id i32) (local $kitp i32) (local $rigp i32)
     (local $log i32) (local $fit i32) (local $status i32) (local $port i32)

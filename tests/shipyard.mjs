@@ -166,6 +166,23 @@ fixture('fresh')
 const coast=save()
 // The gesture authorises the displayed hull and quote, even if an input
 // changes the hull twice before release. Spinning the model costs nothing.
+for(const input of ['Enter','canvas','Tab']){
+  reload(coast)
+  design()
+  act(1014)
+  offered()
+  const click=(x,y)=>{g.pointer(x,y,1);g.pointer(x,y,2)}
+  if(input==='Enter')g.key(1)
+  else click(396,63)
+  if(input==='Tab'){
+    for(let i=0;i<5;i++)g.key(12)
+    g.key(1)
+  }else click(52,336)
+  assert.deepEqual(save(),coast,input+' acted on an unseen quote')
+  offered()
+  click(52,336)
+  assert.deepEqual([rig(0),rig(4),g.funds(),g.ore()],[65,1,0,8])
+}
 for(const changes of [1,2]){
   reload(coast)
   design()

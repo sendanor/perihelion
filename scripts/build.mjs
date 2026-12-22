@@ -70,7 +70,10 @@ const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[
   const parts = Array.from(match[2].matchAll(/"([^"]*)"/g), part => part[1]);
   const payload = parts.join('').replace(/\\[a-fA-F0-9]{2}/g, '_');
   return { start, end: start + Buffer.byteLength(payload) };
-}).sort((a,b) => a.start-b.start);
+});
+// HD photo and refit write 1,280 × 472 RGBA pixels here at runtime.
+blocks.push({start:7340032, end:7340032+1280*472*4})
+blocks.sort((a,b) => a.start-b.start)
 for (let i=1; i<blocks.length; i++) {
   if (blocks[i-1].end > blocks[i].start)
     throw Error('Overlapping WATT data blocks at ' + blocks[i-1].start + ' and ' + blocks[i].start);

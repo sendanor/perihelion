@@ -37,6 +37,20 @@ function stable(){
   assert.equal(g.wx_time(),time)
   assert.deepEqual(snapshot(g),save)
 }
+// An HD photo writes the whole film buffer. A later flight plan must
+// still have its immutable weather captions in the very same instance.
+load(berth)
+const beforePhoto=snapshot(g)
+g.key(20)
+g.frame(100)
+assert.equal(g.film_width.value,1280)
+g.key(2)
+assert.deepEqual(snapshot(g),beforePhoto)
+g.key(19)
+for(const id of [101,930,995,1182,1182])act(id)
+g.frame(100)
+assert.match(textRuns(g).join(' '),/AT PAD LIGHTNING 19 M\/S/)
+
 function plan(east,slot){
   load(berth)
   g.key(19)

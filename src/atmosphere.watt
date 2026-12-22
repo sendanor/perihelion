@@ -123,28 +123,28 @@
   (func $wx_cycle
     (global.set $wx_delay (i32.rem_u (i32.add (global.get $wx_delay) (i32.const 36000)) (i32.const 144000))))
 
-  (data (i32.const 7340000) "DEPART NOW T\00")
-  (data (i32.const 7340030) "DEPART +10 MIN T\00")
-  (data (i32.const 7340060) "DEPART +20 MIN T\00")
-  (data (i32.const 7340090) "DEPART +30 MIN T\00")
-  (data (i32.const 7340120) "CLEAR\00")
-  (data (i32.const 7340140) "MIST\00")
-  (data (i32.const 7340160) "SNOW\00")
-  (data (i32.const 7340180) "RAIN\00")
-  (data (i32.const 7340200) "LIGHTNING\00")
-  (data (i32.const 7340220) "DUST\00")
-  (data (i32.const 7340240) "M/S\00")
-  (data (i32.const 7340260) "AT PAD\00")
+  (data (i32.const 7337500) "DEPART NOW T\00")
+  (data (i32.const 7337530) "DEPART +10 MIN T\00")
+  (data (i32.const 7337560) "DEPART +20 MIN T\00")
+  (data (i32.const 7337590) "DEPART +30 MIN T\00")
+  (data (i32.const 7337620) "CLEAR\00")
+  (data (i32.const 7337640) "MIST\00")
+  (data (i32.const 7337660) "SNOW\00")
+  (data (i32.const 7337680) "RAIN\00")
+  (data (i32.const 7337700) "LIGHTNING\00")
+  (data (i32.const 7337720) "DUST\00")
+  (data (i32.const 7337740) "M/S\00")
+  (data (i32.const 7337760) "AT PAD\00")
 
   ;; @param kind Precipitation index 0..5.
   ;; @returns {i32} Address of a zero-terminated weather label.
   (func $wx_label (param $kind i32) (result i32)
-    (i32.add (i32.const 7340120) (i32.mul (local.get $kind) (i32.const 20))))
+    (i32.add (i32.const 7337620) (i32.mul (local.get $kind) (i32.const 20))))
 
   (global $wx_lookup (mut i32) (i32.const -1))
   (global $wx_eta (mut i32) (i32.const 0))
-  (data (i32.const 7340280) "DV\00")
-  (data (i32.const 7340300) "NO SAFE PATH / SELECT ANOTHER PAD\00")
+  (data (i32.const 7337780) "DV\00")
+  (data (i32.const 7337800) "NO SAFE PATH / SELECT ANOTHER PAD\00")
 
   (global $wx_cost (mut f64) (f64.const 0))
   (global $wx_peak (mut f64) (f64.const 0))
@@ -178,9 +178,9 @@
     (call $type (i32.const 320) (i32.const 85) (select (i32.const 7125200) (i32.const 7125100) (local.get $east))
       (i32.const 2) (i32.const 12) (global.get $gold))
     (if (i32.eqz (global.get $wx_eta)) (then
-      (call $text (i32.const 320) (i32.const 110) (i32.const 7340300) (global.get $orange)) return))
+      (call $text (i32.const 320) (i32.const 110) (i32.const 7337800) (global.get $orange)) return))
     (call $number (i32.const 417) (i32.const 89) (i32.trunc_sat_f64_u (f64.ceil (global.get $wx_cost))) (global.get $gold))
-    (call $text (i32.const 443) (i32.const 89) (i32.const 7340280) (global.get $gold))
+    (call $text (i32.const 443) (i32.const 89) (i32.const 7337780) (global.get $gold))
     (call $text (i32.const 320) (i32.const 110) (i32.const 7158600) (global.get $white))
     (call $number (i32.const 430) (i32.const 110) (i32.div_u (i32.add (global.get $wx_eta) (i32.const 30)) (i32.const 60)) (global.get $white))
     (call $text (i32.const 451) (i32.const 110) (i32.const 7158700) (global.get $white))
@@ -196,15 +196,15 @@
       (call $pin_x (local.get $east)) (call $pin_y (local.get $east))
       (local.get $z)))
     (local.set $kind (call $wx_phase (i32.const 1) (local.get $level) (call $pin_y (local.get $east))))
-    (call $text (i32.const 466) (i32.const 185) (i32.const 7340260) (global.get $ice))
+    (call $text (i32.const 466) (i32.const 185) (i32.const 7337760) (global.get $ice))
     (call $text (i32.const 511) (i32.const 185) (call $wx_label (local.get $kind))
       (select (global.get $gold) (global.get $mint) (local.get $kind)))
     (call $number (i32.const 578) (i32.const 185)
       (i32.trunc_sat_f64_u (f64.nearest (call $wx_speed (call $wx_gust (local.get $t) (local.get $level))
         (call $pin_x (local.get $east)) (local.get $z) (f64.const 10000)))) (global.get $white))
-    (call $text (i32.const 599) (i32.const 185) (i32.const 7340240) (global.get $ice))
+    (call $text (i32.const 599) (i32.const 185) (i32.const 7337740) (global.get $ice))
     (call $button (i32.const 503) (i32.const 80) (i32.const 117)
-      (i32.add (i32.const 7340000) (i32.mul (call $wx_minutes) (i32.const 3))) (i32.const 1182) (i32.const 0)))
+      (i32.add (i32.const 7337500) (i32.mul (call $wx_minutes) (i32.const 3))) (i32.const 1182) (i32.const 0)))
 
   ;; A surface reading, distinct from the velocity of the lander.
   (func $wx_strip
@@ -213,7 +213,7 @@
     (call $panel (i32.const 504) (i32.const 49) (i32.const 128) (i32.const 21))
     (call $text (i32.const 510) (i32.const 56) (call $wx_label (local.get $kind)) (global.get $gold))
     (call $number (i32.const 576) (i32.const 56) (i32.trunc_sat_f64_u (f64.nearest (call $wx_ground))) (global.get $white))
-    (call $text (i32.const 597) (i32.const 56) (i32.const 7340240) (global.get $ice)))
+    (call $text (i32.const 597) (i32.const 56) (i32.const 7337740) (global.get $ice)))
 
   ;; Clear the scratch wind so standalone orbit simulations start in still air.
   (func $wx_clear

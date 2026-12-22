@@ -232,7 +232,24 @@ function trade(origin) {
   if(!origin)fixture('yard')
   const original=activeGear()
   assert.deepEqual(original,[2,1,1,1,0,0,1,64,1,1])
-  inspect()
+  design()
+  // The workshop link shares a row with the registry. A second click
+  // anywhere on that link must never commission the proposed ship.
+  const link=10000+20*offered().indexOf(1040)
+  const left=word(link),right=left+word(link+8)
+  const before=save()
+  for(const x of [left+1,(left+right)>>1,right-1]){
+    assert.ok(offered().includes(1040))
+    g.pointer(x,336,1)
+    g.pointer(x,336,2)
+    offered()
+    scene(58)
+    g.pointer(x,336,1)
+    g.pointer(x,336,2)
+    assert.deepEqual(save(),before,'registry link also bought the new hull')
+    act(1047)
+  }
+  ledger()
   unchanged([1046,1046])
   assert.ok(repeatRegisterPoint(1041).includes(1043))
   scene(58)

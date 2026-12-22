@@ -5,7 +5,59 @@ import {resolve} from 'node:path'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL || 'http://127.0.0.1:4173/'
+
+async function desktop(){
+  const p=await browser.newPage({viewport:{width:1280,height:720}})
+  await p.goto(url)
+  await p.waitForSelector('#status',{state:'hidden'})
+  await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await p.context().setOffline(true)
+  await p.waitForTimeout(600)
+  const canvas=p.locator('#view canvas')
+  const box=await canvas.boundingBox()
+  async function click(x,y=336,count=1){
+    for(let i=0;i<count;i++){
+      await p.mouse.click(box.x+x*box.width/640,box.y+y*box.height/360)
+      await p.waitForTimeout(99)
+    }
+    await p.waitForTimeout(350)
+  }
+  async function ownership(title,helm=0){
+    const registers=await p.evaluate(()=>{
+      const raw=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+      const reg=new DataView(raw.buffer,raw.length-4100+3780)
+      return [reg.getUint32(4,true),reg.getUint32(0,true)]
+    })
+    assert.deepEqual(registers,[title,helm])
+  }
+  const menu=(x,y)=>canvas.click({position:{x:box.width*x/640,y:box.height*y/360}})
+  await menu(105,276)
+  await p.waitForTimeout(420)
+  const [picker]=await Promise.all([p.waitForEvent('filechooser'),menu(285,204)])
+  await picker.setFiles(resolve('build/register-yard.sav'))
+  await p.waitForTimeout(550)
+  await p.keyboard.press('KeyB')
+  await p.waitForTimeout(300)
+  await click(354,333)
+  await click(314,332)
+  await click(243,336,3)
+  await ownership(0)
+  await click(96,336,3)
+  await ownership(1)
+  await click(492,336,3)
+  await ownership(1)
+  await canvas.screenshot({path:'build/registry-desktop-confirm.png'})
+  await click(368,336,3)
+  await ownership(2)
+  await click(96,336,3)
+  await ownership(1)
+  await click(334,336,3)
+  await ownership(1,1)
+  await p.close()
+  console.log('PASS offline mouse triple clicks, commission, offer, confirmation, buyback and boarding')
+}
 try {
+  if(process.argv.includes('--mouse'))await desktop()
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const errors=[]
   page.setDefaultTimeout(18000)

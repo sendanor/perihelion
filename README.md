@@ -21,6 +21,11 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
+The [public game](https://sunwake.quest/) is on [v34](docs/verification.md#sites-v34).
+The following guide describes the develop branch. Mayday and the revised
+flight controls are in the v35 candidate. Station collisions, transaction
+feedback and the orbital view are in the next development build.
+
 ## Free flight
 
 Manual steering follows the cockpit. Pull up even when inverted and the
@@ -63,6 +68,17 @@ Check the [local defenses](#local-defenses) before confirming.
 This works in the home corridor. The first delivery and journeys through
 the gate have fixed destinations. The fuel warning checks whether you
 can brake at your current speed. Keep fuel for accelerating and turning.
+
+## Station approaches
+
+An open berth has a back wall. On a manual collision course the cockpit
+replaces the brake margin with **Impact**, the bearing, station and seconds
+to contact. Brake or turn and thrust clear. The first alert interrupts fast
+time. A second sounds at three seconds. You can fly with sound muted.
+A hard hit costs power and creates heat. After your first delivery, a hard
+unshielded hit can also leave hull damage. A rejected docking request by
+itself causes no collision. The station core and rings are solid. Moving
+ships, struts and tow paths still need collision handling.
 
 ## Mayday
 
@@ -109,6 +125,12 @@ time and fuel. Missing an early window can make the cheaper route quicker.
 4. Choose **Plan Home**. You can leave a platform without docking.
    The rock needs no permit. Fly the return, arrange entry at Home
    and choose **Close**. Survey dates and violations survive reload.
+
+Before committing to a burn, select **Back** or press **B**. On a
+return plan this leaves you at the body you visited. After ignition,
+choose **Flight View** to look along your orbit and **Navigation** to
+return to the chart. **V** switches views. Both use the same flight
+clock. The countdown shows simulated time until burn or arrival.
 
 On a keyboard, use arrows and Enter. After a new radio message, the
 first Enter focuses the choices. Esc pauses. Returning from a save
@@ -413,6 +435,9 @@ TRAFFIC_WASM="$disk/files/traffic.wasm" node tests/traffic.mjs
 "$WATT" disk put "$disk" radiopath.watt src/radiopath.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build radiopath.watt radiopath.wasm
 RADIOPATH_WASM="$disk/files/radiopath.wasm" node tests/radiopath.mjs
+"$WATT" disk put "$disk" impact.watt src/impact.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build impact.watt impact.wasm
+IMPACT_WASM="$disk/files/impact.wasm" node tests/impact.mjs
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
   part=${unit%.wasm}

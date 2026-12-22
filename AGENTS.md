@@ -1471,7 +1471,7 @@ summarizes the G01 connected career checks.
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
   Use four retail, five selected and eight full-coverage parts for this build.
-  Copy radiopath.watt into WATTLE alongside the other game imports.
+  Copy radiopath.watt and impact.watt into WATTLE alongside the other game imports.
 
 ### Planetary weather
 

@@ -138,7 +138,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(let i=0;i<game.runsDrawn.value;i++){
       const p=5308416+i*128;
       const t=decode.decode(bytes.subarray(p+16,p+16+bytes[p+14])).trim();
-      if(t)runs.push({x:word(p),y:word(p+4),size:bytes[p+12],t});
+      if(t)runs.push({x:word(p),y:word(p+4),size:bytes[p+12],color:word(p+8),t});
     }
     return runs;
   }
@@ -208,6 +208,29 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       else rows.push({...r});
     }
     return rows.map(r=>r.t).join('\n').replace(/ WITH E AT /g,' IN FLIGHT AT ').replace('WITH E AS','IN FLIGHT AS');
+  }
+  // Keep the plotted course in the canvas. Reflow the WATT header and
+  // coloured readings in place, excluding the desktop buttons at y=284.
+  function orbitStatus(runs){
+    let i=0, row;
+    for(const r of runs){
+      if(r.y<36)r.y=0;
+    }
+    for(const {x,y,t,color} of runs.sort((a,b)=>a.y-b.y||a.x-b.x)){
+      if(y>=284 || (y && x<324))continue;
+      let part=note.children[i++];
+      if(!part){
+        part=node('span','');
+        note.append(part);
+      }
+      if(part.dataset.color!==String(color)){
+        part.style.color='rgb('+(color&255)+','+((color>>8)&255)+','+((color>>16)&255)+')';
+        part.dataset.color=String(color);
+      }
+      setText(part,(i===1?'':row===y?' ':'\n')+t.replace(/\s+/g,' '));
+      row=y;
+    }
+    while(note.childElementCount>i)note.lastChild.remove();
   }
   // Pair the two WATT log columns at phone width.
   function registerReport(runs) {
@@ -283,6 +306,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     if(s===61)deck.prepend(controls);
     if(s===48){
+      const paths=controls.querySelector('[data-action="1100"]');
+      if(paths){
+        controls.querySelector('[data-action="995"]').after(paths);
+        // Keep launch modes together. The optional links share the Back row.
+        for(const id of [992,993,940]){
+          const action=controls.querySelector('[data-action="'+id+'"]');
+          if(action)controls.append(action);
+        }
+      }
       for(const id of [994,995])controls.querySelector('[data-action="'+id+'"]')?.setAttribute('aria-pressed',String(actions.get(933).includes(id===994?'COAST':'CAPE')));
     }
     if(s===9)controls.append(shortcut(2,'Back','back'));
@@ -546,6 +578,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':
         s===62?'Icefall gallery. Orange marks your position, white the exit and mint a store.':
         s===61?'Flare detector, local shielding and Rook orbital observations.':
         s===60?'Tap the cutaway or plan to select a cell. Choose a tool and check the ore cost before building.':
@@ -565,12 +598,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       last=key;
     }
     if(!changed && now<readAt)return;
-    readAt=now+80;
+    readAt=now+(s===63?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
     else if(mode==='duel')duelStatus(lines());
+    else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
   }
@@ -578,7 +612,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
+    const interval=s===63||s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;

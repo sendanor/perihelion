@@ -2,7 +2,7 @@ import {checkLines} from './check-lines.mjs'
 import {measuredModules} from './modules.mjs'
 // Diagnostic build only. Count distinct source lines beginning executable
 // statements in function and control bodies, before stack-syntax lowering.
-// Exclude declarations, operands, inline tests and standalone stack tokens.
+// Exclude declarations, operands and inline tests. Include bare stack instructions.
 import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -39,8 +39,8 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(meter.count)
-for(const name of ['sim','migration','steering','photo','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','weather','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','orbits','course','berth','tower','tower-save','defence','mayday','life','collision','movinghit','lock','follow','braking','ascent','descent','footprint']){
-  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'build/game.wasm',DESCENT_WASM:'build/game.wasm',FOOTPRINT_WASM:'build/game.wasm',LINE_COUNT:String(meter.count)}})
+for(const name of ['sim','migration','steering','photo','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','globes','weather','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','orbits','course','berth','tower','tower-save','defence','mayday','life','collision','movinghit','lock','follow','braking','ascent','descent','footprint']){
+  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(['landing','shipyard'].includes(name)?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'build/game.wasm',DESCENT_WASM:'build/game.wasm',FOOTPRINT_WASM:'build/game.wasm',LINE_COUNT:String(meter.count)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,meter.count)
   flags.forEach((v,i)=>{hit[i]|=v})

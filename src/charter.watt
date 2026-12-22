@@ -170,6 +170,7 @@
         (then (call $button (i32.const 220) (i32.const 323) (i32.const 230) (i32.const 5580000) (i32.const 218) (i32.const 0))))))
     (if (i32.eq (local.get $s) (i32.const 21)) (then (call $rover_draw (global.get $clock))))
     (if (i32.eq (local.get $s) (i32.const 22)) (then (call $refit_draw (global.get $clock))
+      (call $button (i32.const 337) (i32.const 262) (i32.const 284) (i32.const 7041500) (i32.const 1050) (i32.const 0))
       (call $button (i32.const 199) (i32.const 323) (i32.const 251) (i32.const 6977100) (i32.const 1010) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 16))
       (then (call $button (i32.const 175) (i32.const 323) (i32.const 120) (i32.const 5374000) (i32.const 108) (i32.const 0))

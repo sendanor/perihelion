@@ -37,7 +37,7 @@
     (if (call $at_mill) (then (return (select (i32.const 0) (i32.const 1051) (local.get $n)))))
     (if (i32.eqz (local.get $n)) (then (return (i32.const 0))))
     (if (i32.lt_u (local.get $n) (i32.const 3)) (then (return (i32.add (i32.const 1051) (local.get $n)))))
-    (if (i32.eqz (i32.load (global.get $fit_patches))) (then (return (i32.const 1054))))
+    (if (i32.eqz (i32.load (global.get $fit_patches))) (then (return (select (i32.const 1054) (i32.const 0) (i32.lt_u (i32.load (global.get $fit_made)) (i32.const 96))))))
     (select (i32.const 1055) (i32.const 0) (call $fit_ready)))
   (func $fit_act (param $id i32)
     (local $cost i32)

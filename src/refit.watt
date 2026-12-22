@@ -2,7 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; KV-17 remains the player's keel. Outer fairings, thrusters and
+  ;; The registered keel at helm carries its own fairings, thrusters and
   ;; inspection terms travel together. Dry mass never includes cargo.
   (global $kit i32 (i32.const 3460))
   (global $derated i32 (i32.const 3464))
@@ -24,14 +24,15 @@
   (func $refit_arrive
     (if (i32.eqz (i32.load (global.get $charter))) (then return))
     (call $refit_inc (global.get $refit_legs))
-    (call $rig_put (i32.const 8) (i32.const 0))
+    (call $book_arrive)
     (if (i32.eqz (i32.load (global.get $kit))) (then return))
     (call $refit_inc (global.get $refit_age))
     ;; Only Kestrel's dry dock has a Kite fitter on retainer. Elsewhere
     ;; the uninspected membrane imposes a known, survivable thrust limit.
     (if (i32.and (i32.eq (i32.load (global.get $kit)) (i32.const 2)) (i32.eqz (call $at_mill)))
       (then (i32.store (global.get $derated) (i32.const 1))
-        (call $message (i32.const 14300) (; KITE AT 70%. SERVICE AT SHIPYARD. ;)))
+        (call $fit_arrive)
+        (if (i32.load (global.get $derated)) (then (call $message (i32.const 14300)))))
       (else (i32.store (global.get $derated) (i32.const 0))
         (call $refit_inc (global.get $refit_visits)))))
 
@@ -94,14 +95,14 @@
   (data (i32.const 13680) "DRY KG\00")
   (data (i32.const 13700) "THRUST N\00")
   (data (i32.const 13720) "CHARTER LEGS\00")
-  (data (i32.const 13740) "HAVEN  /  STANDARD CUTTER\00")
+  (data (i32.const 13740) "HAVEN  /  STANDARD FAIRING\00")
   (data (i32.const 13780) "ROOK  /  HUMAN TRUSS\00")
   (data (i32.const 13820) "KITE  /  AURI MEMBRANE\00")
   (data (i32.const 13860) "FIT ROOK     /     900 KG     /     2 CR\00")
   (data (i32.const 13910) "FIT KITE     /     780 KG     /     4 CR\00")
   (data (i32.const 13960) "ROOK GETS FREE SERVICE AT EVERY PORT.\00")
-  (data (i32.const 14010) "KITE LOSES 30% THRUST UNTIL SERVICED.\00")
-  (data (i32.const 14060) "FREE AT KESTREL. HAVEN CHARGES 1 CR.\00")
+  (data (i32.const 14010) "KITE NEEDS SERVICE TO KEEP FULL THRUST.\00")
+  (data (i32.const 14060) "KESTREL FREE. HAVEN 1 CR OR LOCAL PATCH.\00")
   (data (i32.const 14110) "SELL ROOK AND RESTORE CUTTER    /    +1 CR\00")
   (data (i32.const 14160) "SELL KITE AND RESTORE CUTTER    /    +2 CR\00")
   (data (i32.const 14210) "INSPECT KITE    /    1 CR\00")
@@ -157,8 +158,8 @@
   (func $yard_pass (param $now i32)
     (local $i i32) (local $x i32) (local $y i32) (local $p i32) (local $s f32) (local $kitId i32)
     (local $f f64) (local $fit i32) (local $distance f64)
-    (local.set $kitId (i32.load (global.get $kit)))
-    (local.set $fit (select (global.get $draft) (i32.load (global.get $rig)) (i32.eq (global.get $scene) (i32.const 55))))
+    (local.set $kitId (select (i32.load offset=16 (global.get $book)) (i32.load (global.get $kit)) (call $view_berth)))
+    (local.set $fit (select (call $berth_fit) (select (global.get $draft) (i32.load (global.get $rig)) (i32.eq (global.get $scene) (i32.const 55))) (call $view_berth)))
     ;; Give the swept tips and the circular sail clearance at every bearing.
     (local.set $distance (select (f64.const -181) (f64.const -158)
       (i32.or (i32.and (local.get $fit) (i32.const 1)) (i32.eq (local.get $kitId) (i32.const 2)))))
@@ -172,7 +173,7 @@
     (call $fine_attitude
       (select (i32.shl (global.get $slip_angle) (i32.const 10))
         (i32.add (i32.const 46080) (i32.div_u (i32.mul (i32.rem_u (local.get $now) (i32.const 18000)) (i32.const 512)) (i32.const 25)))
-        (i32.and (i32.eq (global.get $scene) (i32.const 55)) (global.get $slip_locked)))
+        (i32.and (call $turntable) (global.get $slip_locked)))
       (i32.const 32768) (i32.const 0))
     (local.set $p (i32.const 20000))
     (loop $axes
@@ -219,14 +220,14 @@
     (local.set $mode (i32.load (global.get $kit)))
     (call $panel (i32.const 18) (i32.const 46) (i32.const 300) (i32.const 250))
     (call $refit_model (local.get $now))
-    (call $text (i32.const 29) (i32.const 57) (i32.const 13640) (global.get $cyan))
+    (call $text (i32.const 29) (i32.const 57) (select (i32.const 6992500) (i32.const 13640) (call $petrel)) (global.get $cyan))
     (call $text (i32.const 29) (i32.const 263) (i32.const 13680) (global.get $ice))
     (call $number (i32.const 29) (i32.const 279) (call $refit_mass) (global.get $white))
     (call $text (i32.const 108) (i32.const 263) (i32.const 13700) (global.get $ice))
     (call $number (i32.const 108) (i32.const 279) (i32.trunc_f64_u (call $refit_thrust)) (select (global.get $gold) (global.get $white) (i32.load (global.get $derated))))
     (call $text (i32.const 204) (i32.const 263) (i32.const 13720) (global.get $ice))
     (call $number (i32.const 204) (i32.const 279) (i32.load (global.get $refit_legs)) (global.get $white))
-    (call $type (i32.const 337) (i32.const 54) (i32.const 13620) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $type (i32.const 337) (i32.const 54) (call $ship_name) (i32.const 2) (i32.const 12) (global.get $white))
     (call $text (i32.const 337) (i32.const 82) (i32.add (i32.const 13740) (i32.mul (local.get $mode) (i32.const 40))) (global.get $gold))
     (call $text (i32.const 337) (i32.const 106) (i32.const 13960) (global.get $ice))
     (call $text (i32.const 337) (i32.const 122) (i32.const 14010) (global.get $ice))
@@ -250,6 +251,6 @@
     (call $text (i32.const 547) (i32.const 248) (i32.const 14570) (global.get $ice))
     (call $number (i32.const 585) (i32.const 248) (i32.load (global.get $refit_remote)) (global.get $white))
     (if (global.get $warning)
-      (then (call $text (i32.const 337) (i32.const 281) (global.get $warning) (global.get $gold)))
-      (else (if (i32.load (global.get $derated)) (then (call $text (i32.const 337) (i32.const 281) (i32.const 14450) (global.get $gold)))))))
+      (then (call $text (i32.const 337) (i32.const 292) (global.get $warning) (global.get $gold)))
+      (else (if (i32.load (global.get $derated)) (then (call $text (i32.const 337) (i32.const 292) (i32.const 14450) (global.get $gold)))))))
 )

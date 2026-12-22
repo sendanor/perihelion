@@ -21,6 +21,33 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
+## Orbital flight
+
+After the first delivery, open **Frontier → Survey Sites → Lander → Orbital Paths**.
+Choose **Next Target** to visit Nacre, Vesper or the uncrewed rock Thorn.
+**Swap Route** compares a coast with a powered flight. Check the arrival
+time and fuel. Missing an early window can make the cheaper route quicker.
+
+![Cutter plotting a transfer to Nacre](docs/orbit.png)
+
+1. Select **Plot** and **Fast Time**. At the window, **Burn** or
+   **Pass Window**. A missed window uses no fuel. Choose **Replot**.
+2. Speed up again. At the edge of shadow, choose **Proceed**.
+   At arrival, **Match** spends the second burn to match the target.
+3. Listen to the tug traffic. **Reply Only** acknowledges a call.
+   **Request** asks for a berth. After clearance choose **Dock**.
+   **No Permit** previews the consequence. Confirming **Force Dock**
+   records a violation and costs one available credit. A protected
+   mission reserve stays intact. Cancelling incurs no penalty.
+4. Choose **Plan Home**. You can leave a platform without docking.
+   The rock needs no permit. Fly the return, arrange entry at Home
+   and choose **Close**. Survey dates and violations survive reload.
+
+On a keyboard, use arrows and Enter. After a new radio message, the
+first Enter focuses the choices. Esc pauses. Returning from a save
+starts at normal speed. The orbital chart uses a single central body.
+Player-built orbital stations and full multi-body flight are in development.
+
 ## Play by touch
 
 Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
@@ -175,11 +202,13 @@ unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
 
-The [orbital prediction experiment](src/ephemeris.watt) runs separately
+The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and
 shadows across three circular orbits. Run `node tests/transfer.mjs` to
-compare two launch windows per orbit. Flying to these tracks and
-building an orbital station still require gameplay integration.
+compare two launch windows per orbit. Run `node tests/orbits.mjs` for
+twelve game flights. After `node tests/landing.mjs --fixtures`, run
+`node tests/orbits-browser.mjs` against the local server. The separate
+`node tests/gravity.mjs` experiment measures six moving-moon passes.
 
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
 With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`

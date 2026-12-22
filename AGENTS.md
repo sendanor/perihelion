@@ -53,8 +53,11 @@ absolute paths, agent conversations or machine credentials.
   readiness independent, allow a deliberate breach and apply its visible
   consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
   Preserve rescue and peaceful routes. Follow AT00–AT05 in PLAN.md.
-  Offer undocking without a destination. A Mayday should lead to a real
-  rendezvous and tow over in-world radio, even with no internet connection.
+  Offer undocking without a destination. Mayday is a call for help only.
+  Simulate in-world radio even offline. Neither contact nor rendezvous
+  authorizes service. Require specific player approval after showing
+  cost, effect and ETA for towing, local repair or compatible fuel.
+  Recheck responder equipment and stock at delivery.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.
@@ -1264,12 +1267,21 @@ summarizes the G01 connected career checks.
   epoch for both station slots and the rock. Never derive it from a
   browser frame time, a local countdown or a frame-dependent clock.
 - The standalone ephemeris module has a 45/45 floor and an independent
-  180,000-tick reference in tests/ephemeris.mjs. Keep it separate from
-  campaign coverage until it is linked. Test a genuine restored flight
-  and charges against the plotted burns before accepting F05a.
-- Transfer has an 86/86 floor. The paired trajectories use the same
+  180,000-tick reference in tests/ephemeris.mjs. Imported WATT library
+  coverage stays separate from campaign statement probes. Reopen real
+  transfers and compare quoted burns with fuel debits in tests/orbits.mjs.
+- Transfer has a 123/123 floor. The paired trajectories use the same
   starting ship and destination. Compare wait plus travel time. A powered
   arc can arrive later after a missed window. Pin the tick just before,
   exactly on and just after departure. Keep the two impulses separate
   in both the quote and the eventual fuel ledger. Recompute the six
   spans with tests/transfer.mjs when changing the system geometry.
+- Scene 63 reads the campaign tick. Use v6 bytes +3956..3999 for its
+  active transfer, latest three survey stamps, radio state and strike count.
+  Never restore a pending confirmation or accelerated time. A repeating tap
+  can outlive a repaint. Reserve fixed action rectangles across state changes.
+  Read these rectangles in the touch layout and reset keyboard focus on contact.
+- Keep the 68/68 gravity module and its independent RK4 test separate
+  until the field is shared by the actual pilot, controls and preview.
+  A selected moon is insufficient. Supply every physical body in stable
+  order at both ends of a step and preserve the inertial coordinate frame.

@@ -550,9 +550,9 @@ revolution per body. Maximum disagreement was below 3×10⁻¹¹ m and
 3×10⁻¹³ m/s. Native and WATTLE modules were byte-identical.
 Both rejected an extra uncovered line and a zero velocity multiplier. The test reopens the eight-byte
 epoch in a new instance, including the maximum unsigned 64-bit value.
-It does not exercise a campaign save. This experiment is outside the
-playable release. Validate the real clock, select a transfer, fly both
-burns and verify actual fuel and event stops before closing F05a.
+The game now imports this code. The campaign uses a shorter clock,
+bounded by its existing 32-bit job records. The separate flight checks
+below use actual pilot saves.
 
 ### Comparing six transfer arcs
 
@@ -572,7 +572,7 @@ impulses and integrates the trajectory at 60 Hz with velocity Verlet.
 | Outer | 61,112 | 53,925 | 13.700 | 21.699 |
 | Rock | 97,979 | 91,986 | 19.362 | 25.382 |
 
-Across four epochs, all 24 arrivals cleared the atmosphere, passed
+Across four epochs, all 48 arrivals cleared the atmosphere, passed
 within 1.6 m of the target and matched velocity within 0.02 m/s.
 The two charges rounded up by less than 2 mm/s in total. Starting
 at tick 10,906 misses the inner powered departure by one tick. The
@@ -588,20 +588,72 @@ The WATT arc sampler solves Kepler's equation from the injection state
 and elapsed ticks. This gives random access to position and velocity
 without replaying every tick. Use the exact initial state at age zero
 because the trigonometric series rounds one unit below one at the peak.
-Against the independent integrator, 15,516 samples including midflight
+Against the independent integrator, 31,032 samples including midflight
 cold starts disagreed by at most 0.413 mm and 0.00286 mm/s. WATTLE
 and native bytes matched. These are isolated trajectories.
 
+### Campaign flights and orbital radio
+
+Build `57208cf5afb5b611` from a81fe07 includes the same 332,423-byte
+game from the native compiler and WATTLE. SHA-256
+`36edf9752a4c86e83f47667ddb0b2994b57a55a92d8397523fe4a29bd92784f2`.
+The release retains the four changed dependencies of v27. The existing
+v3 Cutter checkpoint opens this chart without a new career.
+
+| Destination | Coast arrival / return tick | Powered arrival / return tick | Fuel per leg, coast / powered |
+| --- | ---: | ---: | ---: |
+| Nacre | 44,045 / 300,210 | 30,936 / 53,528 | 63 / 186 |
+| Vesper | 61,112 / 181,326 | 53,925 / 186,173 | 138 / 218 |
+| Thorn | 97,979 / 183,816 | 91,986 / 187,184 | 195 / 255 |
+
+[Campaign tests](../tests/orbits.mjs) cover both directions with identical
+outbound and return route choices per row. The clock stops at a decision.
+The Nacre coast leaves at 21,956 and stops at shadow ingress on 32,143.
+It costs 32 to inject and 31 to match, reversed coming home. The 125-unit
+tank cannot plot that round trip. A tank with 126 can. Equal spans at
+normal and accelerated time gave identical saves. Reopening on the other
+side of a burn retained the debit. Forged epochs, duplicate flight modes
+and permits for the rock failed without replacing the active save.
+The [independent timing sweep](../tests/transfer.mjs) covers 2,548 relative
+phase classes. Maximum residuals were 1.340 m and 0.01209 m/s.
+
+[Chrome 159](../tests/orbits-browser.mjs) played offline, passed a window,
+resumed in flight, stopped at the shadow and docked at Nacre and Home.
+Sixteen touch layouts cover sites, plot, shadow and hail in both orientations
+with 320 and 390 px short sides. Repeated taps across repaints could
+previously turn an override prompt into payment. Fixed slots separate
+these actions. Pointer, keyboard and touch now preserve the decision.
+The pilot can leave without answering, request a berth or explicitly
+accept a recorded violation. A paid violation leaves the original Coast
+warrant intact. The call here is a text exchange. AT02 and AT03 cover
+other flight modes. The two platforms are fixed facilities.
+
+### Gravity experiment
+
+The separate [gravity integrator](../src/gravity.watt) sums sources in
+an inertial frame at both ends of a 60 Hz step. Its 892 bytes match
+under WATT and WATTLE. The [oracle](../tests/gravity.mjs) uses RK4 and
+compares six unpowered passes plus controls with the moon's field
+disabled. Each pair starts at the same energy. At 30 m/s initial radial
+speed, passing behind the moving moon changed final speed relative to
+the parent by +4.14830 m/s and passing ahead by −3.05409 m/s. Clearances
+were 214.262 and 156.035 m. The 40 and 60 m/s passes preserved the sign.
+Position agreed to within 1 mm and velocity within 0.00001 m/s.
+Reloading the test state at closest approach with 256-tick batches
+reproduced the final state exactly. Campaign transfer, preview, collision
+and save integration are pending. The playable chart still assumes one
+primary body.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 86/86 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the ten units.
+WATTLE rejected one extra unexecuted statement in each of the eleven units.
 They also rejected a sample used as a blend weight with TYPE_MISMATCH.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes
@@ -619,13 +671,13 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,862/4,865 selected statement lines across
-  39 files in build `4bbc5e28607d9fcc`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,869/4,872 selected statement lines across
+  39 files in build `57208cf5afb5b611`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 97 files, 64 programs reached 13,943/13,947 selected statement
+  Across 103 files, 65 programs reached 14,454/14,458 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.

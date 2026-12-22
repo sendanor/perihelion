@@ -69,7 +69,7 @@ function expedition(cape,module=code){
   view('construction')
   act(949,936)
   tick(4200)
-  act(937,930,cape?932:931)
+  act(1181,930,cape?932:931)
   const position=new Float64Array(mem.buffer,7102304,3)
   for(let n=0;n<4500 && Math.hypot(...position)>10270;n++)g.update(0)
   assert.equal(word(7102304+120),1)

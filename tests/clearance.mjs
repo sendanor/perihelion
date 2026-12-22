@@ -128,7 +128,7 @@ for (const [east,north,rock] of [[56,56,13],[1500,-1200,8]]){
     act(949)
     act(936)
     tick(4200)
-    act(937)
+    act(1181)
     act(930)
     act(east===56?931:932)
     const flight=save()

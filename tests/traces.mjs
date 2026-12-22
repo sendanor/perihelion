@@ -61,7 +61,7 @@ function orbit(...expected){
   tick(4200)
   assert.equal(stage(),4)
   assert.equal(word(ship+164),prior,'no reading until orbital handoff')
-  act(937)
+  act(1181)
   assert.equal(g.scene.value,17)
   assert.deepEqual(bytes().slice(coast,cape+512),layouts,'observer cannot change either site')
   report(...expected)
@@ -100,7 +100,7 @@ act(935)
 tick(6000,64)
 assert.equal(stage(),5)
 act(937)
-report(1,0,0,0) // rescue uses the same button but has no orbital pass
+report(1,0,0,0) // tug recovery has no orbital pass
 resume(beforePass)
 orbit(2,1,0,0)
 reject(164,0)

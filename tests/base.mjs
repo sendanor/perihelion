@@ -79,7 +79,7 @@ function orbit(){
   act(949)
   act(936)
   tick(4200)
-  act(937)
+  act(1181)
   g.key(2)
   g.key(2)
   assert.equal(g.scene.value,1)

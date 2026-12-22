@@ -134,7 +134,7 @@ async function expedition(mobile){
       await page.reload()
       await ready()
       await use(1)
-      for(const id of [937,930,931])await use(id)
+      for(const id of [1181,930,931])await use(id)
       await state(120,3)
       await snap('landed')
       for(const id of [970,974,1090,975])await use(id)

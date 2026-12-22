@@ -1,5 +1,5 @@
-// Simulate a failed release followed by a repair on a private origin, using the
-// unmodified shipping game and changing only the candidate worker release ID.
+// Test rollout against the built release on a private origin. Keep the
+// candidate worker unchanged between failed installation and repair.
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
@@ -8,21 +8,40 @@ import assert from 'node:assert/strict'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
-let broken = false, missed = false, repair = false
+const previous=process.env.PRIOR_DIST
+const worker=readFileSync('dist/sw.js','utf8')
+const original=worker.match(/const release = prefix \+ '([0-9a-f]+)'/)[1]
+let candidate=false, fault='', missed=false
 const types = new Map([['license.txt','text/plain'],['index.html','text/html'],['sw.js','text/javascript'],
   ['host.js','text/javascript'],['touch.js','text/javascript'],['touch.css','text/css'],['title.png','image/png'],['portraits.png','image/png'],['game.wasm','application/wasm']])
 const server = createServer((request,response) => {
   if (request.url === '/index.html') return response.writeHead(307,{Location:'/'}).end()
   const name = request.url.slice(1) || 'index.html'
   if (!types.has(name)) return response.writeHead(404).end()
-  if (broken && name === 'game.wasm') {
+  if (fault==='503' && name === 'game.wasm') {
     missed = true
     return response.writeHead(503).end()
   }
   response.writeHead(200,{'Content-Type':types.get(name),'Cache-Control':'no-store'})
-  response.end((broken || repair) && name === 'sw.js'
-    ? readFileSync('web/sw.js','utf8').replace('__VERSION__',broken?'fault-test':'repaired')
-    : readFileSync('dist/'+name))
+  let data=readFileSync('dist/'+name)
+  if (candidate && name==='sw.js')data=worker.replaceAll(original,'repaired')
+  if (candidate && name==='index.html') {
+    // A provider-added script must not prevent a matching page from installing.
+    data=data.toString().replace('</body>','<script>/* provider */</script></body>')
+    if(fault!==name)data=data.replaceAll(original,'repaired')
+  }
+  if(fault==='previous-'+name){
+    data=readFileSync(previous+'/'+name)
+    missed=true
+  }
+  if (name===fault) {
+    missed=true
+    // A valid Wasm with a harmless empty custom section, or an older
+    // same-size script. HTTP success and byte counts cannot detect both.
+    if(name==='game.wasm')data=Buffer.concat([data,Buffer.from([0,1,0])])
+    if(name==='host.js')data=data.toString().replace('const tick = 1000','const tick = 2000')
+  }
+  response.end(data)
 })
 try {
   server.listen(0,'127.0.0.1')
@@ -33,7 +52,8 @@ try {
   await page.goto(url)
   await page.waitForSelector('#status',{state:'hidden',timeout:5000})
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  broken = true
+  candidate=true
+  fault='503'
   const updateWorker = () => page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready
     const active = registration.active
@@ -71,12 +91,26 @@ try {
   await second.waitForSelector('#status',{state:'hidden',timeout:5000})
   assert.ok(await second.evaluate(()=>!!navigator.serviceWorker.controller))
   const prefix='sunwake:'+url+':'
-  const original=readFileSync('dist/sw.js','utf8').match(/const release = prefix \+ '([0-9a-f]+)'/)[1]
   assert.ok(await second.evaluate(key=>caches.has(key),prefix+original))
   await second.evaluate(()=>caches.open('unrelated').then(()=>true))
-  broken=false
-  repair=true
   await context.setOffline(false)
+  const mixed=['game.wasm','host.js','index.html']
+  if(previous)mixed.push(...mixed.map(name=>'previous-'+name))
+  for(const name of mixed){
+    fault=name
+    missed=false
+    assert.deepEqual(await updateWorker(),['redundant',true],name)
+    assert.equal(missed,true)
+    assert.ok(!await page.evaluate(key=>caches.has(key),prefix+'repaired'))
+    assert.ok(await page.evaluate(key=>caches.has(key),prefix+original))
+    await context.setOffline(true)
+    await second.reload()
+    await second.waitForSelector('#status',{state:'hidden',timeout:5000})
+    assert.equal(await second.evaluate(()=>typeof document.querySelector('#fullscreen')?.onclick),'function')
+    await context.setOffline(false)
+    console.log('PASS HTTP 200 from another release refused',name)
+  }
+  fault=''
   assert.deepEqual(await updateWorker(),['installed',true])
   await page.close()
   assert.ok(await second.evaluate(async()=>!!(await navigator.serviceWorker.ready).waiting))
@@ -93,6 +127,7 @@ try {
     const names=await caches.keys()
     return names.length===2 && names.includes(key) && names.includes('unrelated')
   },prefix+'repaired',{timeout:6000})
+  assert.equal(await restored.evaluate(()=>typeof document.querySelector('#fullscreen')?.onclick),'function')
   const after=await restored.evaluate(()=>localStorage.getItem('sunwake.flight'))
   assert.ok(after===save,'offline restart changed the archived flight')
   const files=await restored.evaluate(async key=>{

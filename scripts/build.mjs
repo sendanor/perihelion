@@ -136,7 +136,14 @@ for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touc
 }
 copyFileSync('LICENSE', 'dist/license.txt');
 version.update(readFileSync('dist/license.txt'));
-const worker = readFileSync('web/sw.js', 'utf8');
+// The host may add a script to HTML. Stamp its template separately
+// and require an exact match for each immutable offline response.
+const hashes = {};
+for (const name of ['license.txt','host.js','touch.js','touch.css','game.wasm','title.png','portraits.png']) {
+  hashes[name] = 'sha256-' + createHash('sha256').update(readFileSync('dist/' + name)).digest('base64');
+}
+const worker = readFileSync('web/sw.js', 'utf8').replace('__ASSET_DIGESTS__',JSON.stringify(hashes));
 const id = version.update(worker).digest('hex').slice(0, 16);
+writeFileSync('dist/index.html', readFileSync('dist/index.html','utf8').replaceAll('__VERSION__', id));
 writeFileSync('dist/sw.js', worker.replaceAll('__VERSION__', id));
 console.log('Sunwake ' + id + ' built in dist/');

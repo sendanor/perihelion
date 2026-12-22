@@ -4,13 +4,30 @@ const prefix = 'sunwake:' + base + ':';
 const release = prefix + '__VERSION__';
 // Sites redirects /index.html to /. A redirected Response cannot satisfy a
 // navigation request in manual redirect mode. Fetch the canonical URL directly.
-const files = ['', 'license.txt', 'host.js', 'touch.js', 'touch.css', 'game.wasm', 'title.png', 'portraits.png'];
+const integrity = __ASSET_DIGESTS__;
+const files = ['', ...Object.keys(integrity)];
 const urls = files.map(file => new URL(file, base).href);
 
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(release).then(cache =>
-    cache.addAll(urls.map(url => new Request(url, { cache: 'reload' })))));
-});
+// During rollout an edge can still serve last week's Wasm with HTTP 200.
+// Ask Fetch to verify each static body. Sites adds its own script to HTML,
+// so check the build marker instead of hashing the rewritten document.
+async function installRelease() {
+  const responses = await Promise.all(files.map(async (file,i) => {
+    const response = await fetch(urls[i], { cache:'reload', integrity:integrity[file] || '' });
+    if (!response.ok || response.redirected) throw Error('Unavailable offline file: ' + file);
+    if (!file && !(await response.clone().text()).includes('data-sunwake-release="__VERSION__"'))
+      throw Error('Offline page belongs to another release');
+    return response;
+  }));
+  const cache = await caches.open(release);
+  try {
+    await Promise.all(responses.map((response,i) => cache.put(urls[i],response)));
+  } catch (error) {
+    await caches.delete(release);
+    throw error;
+  }
+}
+self.addEventListener('install', event => event.waitUntil(installRelease()));
 
 // Let old tabs finish under their original worker before retiring a release.
 self.addEventListener('activate', event => {

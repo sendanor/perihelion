@@ -4,7 +4,17 @@ import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function survey(mobile,flare=false) {
+const sizes=[[320,568],[568,320],[844,390],[390,844]]
+const buttons=page=>page.locator('#deck button').evaluateAll(nodes=>nodes.map(b=>{
+  const {x,y,width,height}=b.getBoundingClientRect()
+  return [b.dataset.action,x,y,width,height,document.elementFromPoint(x+width/2,y+height/2)===b]
+}))
+function visible(rows,width,height){
+  assert.ok(rows.some(([id])=>id==='1070'))
+  for(const [id,x,y,w,h,top] of rows)
+    assert.ok(top && w>=44 && h>=44 && x>=0 && y>=0 && x+w<=width && y+h<=height,[width,id,x,y,w,h,top].join())
+}
+async function survey(mobile,flare=false,site='pad') {
   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile})
   const errors=[]
   page.setDefaultTimeout(12000)
@@ -42,15 +52,16 @@ async function survey(mobile,flare=false) {
     await page.context().setOffline(true)
     await use(4,105,276)
     const [chooser]=await Promise.all([page.waitForEvent('filechooser'),use(9,285,204)])
-    await chooser.setFiles(resolve(flare?'build/deep-flare-1.sav':'build/deep-pad.sav'))
-    await state(295,1)
+    await chooser.setFiles(resolve(flare?'build/deep-flare-1.sav':'build/deep-'+site+'.sav'))
+    if(site==='pad')await state(295,1)
+    else await action(1060).waitFor()
     await pause()
     if(flare){
       await use(1080,225,265)
       await use(1082,502,22)
       await snap('watch')
       if(mobile){
-        for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+        for(const [width,height] of sizes){
           await page.setViewportSize({width,height})
           await page.waitForTimeout(500)
           await snap('watch-'+width)
@@ -84,6 +95,25 @@ async function survey(mobile,flare=false) {
       await state(465,3)
       assert.deepEqual(errors,[])
       console.log('PASS offline flare recovery, Rook report and reload',mobile?'touch':'desktop')
+      return
+    }
+    if(site!=='pad'){
+      await use(1060)
+      for(const [width,height] of sizes){
+        await page.setViewportSize({width,height})
+        await page.waitForTimeout(500)
+        for(const depth of [16,32]){
+          await snap(site+'-'+depth+'-'+width)
+          const brief=await page.locator('#deck .brief').innerText()
+          assert.match(brief,new RegExp('-'+depth+' M'))
+          assert.match(brief,depth===32?/RESEARCH NEEDS/i:/LAB ONLINE/i)
+          visible(await buttons(page),width,height)
+          assert.ok(await page.locator('#deck').evaluate(el=>!el.scrollTop && el.scrollHeight<=el.clientHeight))
+          await use(1067)
+        }
+      }
+      assert.deepEqual(errors,[])
+      console.log('PASS 16 and 32 m underground decks before scrolling in all four phone layouts',site)
       return
     }
     await snap('entry')
@@ -131,7 +161,7 @@ async function survey(mobile,flare=false) {
     await use(1066,448,22)
     await snap('lab')
     if(mobile){
-      for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+      for(const [width,height] of sizes){
         await page.setViewportSize({width,height})
         await page.waitForTimeout(500)
         await hit(190,150)
@@ -139,20 +169,15 @@ async function survey(mobile,flare=false) {
         assert.match(await page.locator('#deck').innerText(),/TILE\s+27\s+SHAFT/i)
         assert.equal(await action(1068).evaluate(b=>b.classList.contains('primary')),false)
         assert.match(await action(1068).innerText(),/^Build$/i)
-        const buttons=()=>page.locator('#deck button').evaluateAll(nodes=>nodes.map(b=>{
-          const {x,y,width,height}=b.getBoundingClientRect()
-          return [b.dataset.action,x,y,width,height,document.elementFromPoint(x+width/2,y+height/2)===b]
-        }))
-        const before=await buttons()
+        const before=await buttons(page)
         const save=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
         const prior=await save()
         await use(1068)
         await snap('invalid-'+width)
         assert.match(await page.locator('#deck .feedback[data-kind=Blocked]').innerText(),/ALREADY BUILT/i)
         assert.equal(await save(),prior)
-        assert.deepEqual(await buttons(),before)
-        for(const [id,x,y,w,h,top] of before)
-          assert.ok(top && w>=44 && h>=44 && x>=0 && y>=0 && x+w<=width && y+h<=height,[width,id,x,y,w,h,top].join())
+        assert.deepEqual(await buttons(page),before)
+        visible(before,width,height)
         assert.ok(await page.locator('#deck button').evaluateAll(nodes=>nodes.every(el=>
           el.clientHeight>=el.scrollHeight && el.clientWidth>=el.scrollWidth)))
       }
@@ -184,7 +209,9 @@ async function survey(mobile,flare=false) {
   finally{await page.close()}
 }
 try {
-  for(const flare of process.argv.includes('--flare')?[true]:[false,true]){
+  if(!process.argv.includes('--desktop')&&!process.argv.includes('--flare'))
+    for(const site of ['lab','cape'])await survey(true,false,site)
+  if(!process.argv.includes('--depths'))for(const flare of process.argv.includes('--flare')?[true]:[false,true]){
     if(!process.argv.includes('--mobile'))await survey(false,flare)
     if(!process.argv.includes('--desktop'))await survey(true,flare)
   }

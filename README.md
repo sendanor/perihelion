@@ -140,6 +140,11 @@ service worker take over.
 
 ## Verification
 
+`npm test` includes six WATT coverage minimums and checks that adding an
+unexecuted statement fails each one. Run `npm run coverage:full` to check
+the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
+lists the four statements still unreachable in the current game.
+
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
 With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
 to compare the original trace in Node, Chrome and Firefox. Set `FIREFOX_PATH`
@@ -215,6 +220,9 @@ for part in game-0 game-1 game-2; do
 done
 node scripts/link.mjs build/guest.wasm build/game.link.json "$disk/files/game-0.wasm" "$disk/files/game-1.wasm" "$disk/files/game-2.wasm"
 cmp dist/game.wasm build/guest.wasm
+node tests/coverage-thresholds.mjs --wattle "$disk"
+GAME_WASM=build/guest.wasm node tests/underground.mjs
+STRATA_WASM=build/guest.wasm node tests/strata.mjs
 ```
 
 The build splits the generated WATT into three units with matching signatures
@@ -238,6 +246,9 @@ There is no runtime AI or external asset service.
 - [Camera](src/camera.watt), [planet](src/planet.watt), [galaxy](src/galaxy.watt),
   [solar transit](src/sky.watt), [local stars and comet](src/starlight.watt)
   and [meshes](src/models.watt) share a perspective.
+- [Excavation](src/strata.watt), [charts](src/echo.watt) and the
+  [cutaway](src/cavern.watt) share the same two-level site records with the
+  [underground editor](src/underground.watt).
 - [Game](src/game.watt), [cockpit](src/cockpit.watt), [instruments](src/instruments.watt),
   [pixels](src/pixels.watt) and [music](src/music.watt) run in that same module.
 - The [host](web/host.js) connects canvas, input, storage, audio and timing.

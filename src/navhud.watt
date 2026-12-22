@@ -42,11 +42,11 @@
   (data (i32.const 7146296) "HOMEBOUND\00")
   (data (i32.const 7146328) "CLOCK / TICKS\00")
   (data (i32.const 7146360) "FUEL\00")
-  (data (i32.const 7146392) "DEPART IN\00")
+  (data (i32.const 7146392) "SIM TO BURN\00")
   (data (i32.const 7146424) "ARRIVAL / DAYLIGHT\00")
   (data (i32.const 7146456) "ARRIVAL / SHADOW\00")
   (data (i32.const 7146488) "RANGE M\00")
-  (data (i32.const 7146520) "TICKS LEFT\00")
+  (data (i32.const 7146520) "SIM TO MATCH\00")
   (data (i32.const 7146552) "TIME SCALE\00")
   (data (i32.const 7146584) "WAIT OR USE FAST TIME\00")
   (data (i32.const 7146616) "WINDOW OPEN / BURN TO LEAVE\00")
@@ -96,6 +96,37 @@
   (func $nav_read (param $y i32) (param $label i32) (param $value i32)
     (call $nav_line (local.get $y) (local.get $label) (global.get $ice))
     (call $number (i32.const 430) (local.get $y) (local.get $value) (global.get $white)))
+  ;; @param ticks Remaining simulation steps at 60 Hz. A partial second
+  ;; remains visible until the decision, independent of the display speed.
+  ;; @returns {i32} Seconds rounded up, including a zero at the actual event.
+  (func $nav_seconds (export "nav_seconds") (param $ticks i32) (result i32)
+    (test $at_burn (args 0) (expect 0))
+    (test $last_tick (args 1) (expect 1))
+    (test $full_second (args 60) (expect 1))
+    (test $partial_second (args 61) (expect 2))
+    (test $nacre_coast (args 22089) (expect 369))
+    (test $unsigned_limit (args 4294967295) (expect 71582789))
+    (i32.add (i32.div_u (local.get $ticks) (i32.const 60))
+      (i32.ne (i32.rem_u (local.get $ticks) (i32.const 60)) (i32.const 0))))
+
+  ;; @param ptr Two bytes in the decimal text scratch area below 9600.
+  ;; @param n Number 0..99. The longest wait is under 72 minutes.
+  (func $nav_digits (param $ptr i32) (param $n i32)
+    (i32.store8 (local.get $ptr) (i32.add (i32.const 48) (i32.div_u (local.get $n) (i32.const 10))))
+    (i32.store8 offset=1 (local.get $ptr) (i32.add (i32.const 48) (i32.rem_u (local.get $n) (i32.const 10)))))
+
+  ;; Display the remaining simulated minutes and seconds until the next
+  ;; impulse. Leave absolute survey dates and the transfer ledger in ticks.
+  (func $nav_countdown (param $ticks i32) (param $burn i32)
+    (local $seconds i32)
+    (local.set $seconds (call $nav_seconds (local.get $ticks)))
+    (call $nav_line (i32.const 144) (select (i32.const 7146392) (i32.const 7146520) (local.get $burn)) (global.get $ice))
+    (call $nav_digits (i32.const 9593) (i32.div_u (local.get $seconds) (i32.const 60)))
+    (i32.store16 (i32.const 9595) (i32.const 0x204d))
+    (call $nav_digits (i32.const 9597) (i32.rem_u (local.get $seconds) (i32.const 60)))
+    (i32.store8 (i32.const 9599) (i32.const 83))
+    (call $text (i32.const 430) (i32.const 144) (i32.const 9593) (global.get $mint)))
+
   ;; Stable columns, even after a redraw. IDs 1101..1119 each own
   ;; a slot in the 3 x 2 deck. Changes of permission never place a
   ;; docking action beneath a request, reply or override warning.
@@ -134,7 +165,7 @@
     (local $last i32)
     (call $nav_quote (i32.const 100) (i32.const 0))
     (call $nav_quote (i32.const 122) (i32.const 1))
-    (call $nav_read (i32.const 144) (i32.const 7146392) (call $nav_delay (call $nav_fast)))
+    (call $nav_countdown (call $nav_delay (call $nav_fast)) (i32.const 1))
     (call $nav_read (i32.const 166) (i32.const 7147512) (call $nav_price (call $nav_fast) (i32.const 0)))
     (call $nav_read (i32.const 188) (i32.const 7147544) (call $nav_price (call $nav_fast) (i32.const 1)))
     (call $nav_read (i32.const 210) (i32.const 7146872) (select (i32.const 0) (call $nav_total (i32.const 0)) (call $nav_inbound)))
@@ -203,7 +234,7 @@
     (call $nav_read (i32.const 122) (i32.const 7147576) (call $nav_end))
     (local.set $left (select (call $nav_start) (call $nav_end) (i32.lt_u (local.get $s) (i32.const 4))))
     (if (i32.ne (local.get $s) (i32.const 3))
-      (then (call $nav_read (i32.const 144) (i32.const 7146520) (i32.sub (local.get $left) (call $nav_now)))))
+      (then (call $nav_countdown (i32.sub (local.get $left) (call $nav_now)) (i32.lt_u (local.get $s) (i32.const 4)))))
     (call $nav_read (i32.const 166) (i32.const 7146552) (global.get $nav_speed))
     (call $nav_read (i32.const 188) (i32.const 7147608) (i32.sub (i32.load offset=20 (global.get $nav)) (call $nav_fuel)))
     (call $nav_read (i32.const 210) (select (i32.const 7147512) (i32.const 7147544) (i32.lt_u (local.get $s) (i32.const 4)))

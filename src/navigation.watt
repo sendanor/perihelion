@@ -103,7 +103,8 @@
     (i32.or (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_now) (i32.const 0xfffb6b20))))
   ;; The last possible miss still has its guaranteed coast home.
   (func $nav_replot_ok (param $s i32) (result i32)
-    (i32.and (i32.le_u (local.get $s) (i32.const 3)) (call $nav_room (call $nav_now) (i32.eqz (call $nav_inbound)))))
+    (i32.and (i32.le_u (local.get $s) (i32.const 3))
+      (i32.or (i32.eqz (call $nav_inbound)) (call $nav_room (call $nav_now) (i32.const 0)))))
   ;; Advance ship, voyage and district clocks by one 60 Hz tick without control input.
   (func $nav_clock
     (call $step (i32.const 0))

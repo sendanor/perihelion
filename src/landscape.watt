@@ -563,6 +563,12 @@
       (else (local.set $ex (f32.const 1))))
     (local.set $hx (f32.mul (f32.neg (local.get $ez)) (local.get $ny)))
     (local.set $hy (f32.neg (local.get $k))) (local.set $hz (f32.mul (local.get $ex) (local.get $ny)))
+    (if (call $grid_active)
+      (then
+        (call $grid_forward)
+        f32.demote_f64 local.set $ez
+        f32.demote_f64 local.set $ey
+        f32.demote_f64 local.set $ex))
     ;; Rover yaw is measured in world XY. Lift the forward ray to the
     ;; tangent plane before normalizing, then form right = forward × up.
     (if (local.get $drive)
@@ -572,7 +578,9 @@
         (local.set $k (f32.div (f32.const 1) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $ez) (local.get $ez))))))
         (local.set $ex (f32.mul (local.get $co) (local.get $k)))
         (local.set $ey (f32.mul (local.get $si) (local.get $k)))
-        (local.set $ez (f32.mul (local.get $ez) (local.get $k)))
+        (local.set $ez (f32.mul (local.get $ez) (local.get $k)))))
+    (if (i32.or (local.get $drive) (call $grid_active))
+      (then
         (local.set $hx (f32.sub (f32.mul (local.get $ey) (local.get $nz)) (f32.mul (local.get $ez) (local.get $ny))))
         (local.set $hy (f32.sub (f32.mul (local.get $ez) (local.get $nx)) (f32.mul (local.get $ex) (local.get $nz))))
         (local.set $hz (f32.sub (f32.mul (local.get $ex) (local.get $ny)) (f32.mul (local.get $ey) (local.get $nx))))))

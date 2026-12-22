@@ -93,9 +93,13 @@
         (call $box (i32.sub (local.get $u) (i32.const 3)) (i32.sub (local.get $v) (i32.const 3)) (i32.const 7) (i32.const 7) (global.get $mint))
         (call $box (i32.sub (local.get $u) (i32.const 2)) (i32.sub (local.get $v) (i32.const 2)) (i32.const 5) (i32.const 5) (global.get $ink)))))
 
-  ;; Positive east is stick forward. The camera right axis is south.
+  ;; Stick forward follows the transported compass through a polar crossing.
   (func $air_east (param $p i32) (result f64)
-    (local $x f64) (local $z f64)
+    (local $x f64) (local $y f64) (local $z f64)
+    (if (call $grid_active)
+      (then
+        (call $grid_forward) local.set $z local.set $y local.set $x
+        (return (call $dot (local.get $p) (local.get $x) (local.get $y) (local.get $z)))))
     (local.set $x (f64.load (global.get $position)))
     (local.set $z (f64.load offset=16 (global.get $position)))
     (f64.div (f64.sub (f64.mul (local.get $z) (f64.load (local.get $p))) (f64.mul (local.get $x) (f64.load offset=16 (local.get $p))))

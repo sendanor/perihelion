@@ -47,9 +47,11 @@
     (if (i32.and (local.get $keys) (i32.or (local.get $plus) (local.get $minus)))
       (then (return (call $land_input (local.get $keys) (local.get $plus) (local.get $minus)))))
     (f64.div (f64.convert_i32_s (local.get $stick)) (f64.const -192)))
+  ;; @param keys Held controls. Use the same grid as the camera when
+  ;; geographic east is unstable. Up remains the actual radial direction.
   (func $pilot_tick (param $keys i32) (result i32)
     (local $x f64) (local $y f64) (local $z f64) (local $r f64) (local $k f64)
-    (local $ex f64) (local $ez f64) (local $east f64) (local $north f64) (local $up f64)
+    (local $ex f64) (local $ey f64) (local $ez f64) (local $east f64) (local $north f64) (local $up f64)
     (local.set $r (call $length (global.get $position)))
     (local.set $x (f64.div (f64.load (global.get $position)) (local.get $r)))
     (local.set $y (f64.div (f64.load offset=8 (global.get $position)) (local.get $r)))
@@ -63,6 +65,16 @@
     (local.set $east (call $pilot_axis (local.get $keys) (i32.const 20) (i32.const 40) (global.get $steer_y)))
     (local.set $north (call $pilot_axis (local.get $keys) (i32.const 1) (i32.const 2) (global.get $steer_x)))
     (local.set $up (call $land_input (local.get $keys) (i32.const 128) (i32.const 64)))
+    (if (call $grid_active)
+      (then
+        (call $grid_forward) local.set $ez local.set $ey local.set $ex
+        (return (call $tick
+          (call $grid_thrust (local.get $up) (local.get $east) (local.get $north)
+            (local.get $x) (local.get $y) (local.get $z) (local.get $ex) (local.get $ey) (local.get $ez))
+          (call $grid_thrust (local.get $up) (local.get $east) (local.get $north)
+            (local.get $y) (local.get $z) (local.get $x) (local.get $ey) (local.get $ez) (local.get $ex))
+          (call $grid_thrust (local.get $up) (local.get $east) (local.get $north)
+            (local.get $z) (local.get $x) (local.get $y) (local.get $ez) (local.get $ex) (local.get $ey))))))
     (call $tick
       (f64.add (f64.mul (local.get $x) (local.get $up))
         (f64.add (f64.mul (local.get $ex) (local.get $east))

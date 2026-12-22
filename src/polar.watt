@@ -1,0 +1,91 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; +192/+200 store unit XZ components of the level heading at the pole.
+  ;; Both zero means ordinary geographic east, including older flight saves.
+  (func $grid_active (result i32)
+    (i32.or (f64.ne (f64.load offset=192 (global.get $position)) (f64.const 0))
+            (f64.ne (f64.load offset=200 (global.get $position)) (f64.const 0))))
+
+  ;; @param p Staged lander record. A heading belongs to a moving or landed
+  ;; sortie, never a stowed lander. Refuse non-finite or non-unit directions.
+  (func $grid_valid (param $p i32) (result i32)
+    (if (call $land_zero (i32.add (local.get $p) (i32.const 192)) (i32.add (local.get $p) (i32.const 208)))
+      (then (return (i32.const 1))))
+    ;; The fastest valid ship moves under 19 m per tick. Turning by
+    ;; pi takes 101 ticks after exit. Reject remote forged compasses.
+    (if (f64.gt (f64.add (call $sq (f64.load (local.get $p)))
+      (call $sq (f64.load offset=16 (local.get $p)))) (f64.const 16000000))
+      (then (return (i32.const 0))))
+    (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 5))
+      (f64.le (f64.abs (f64.sub (f64.add (call $sq (f64.load offset=192 (local.get $p)))
+        (call $sq (f64.load offset=200 (local.get $p)))) (f64.const 1))) (f64.const 1e-9))))
+
+  ;; Release the local compass without changing the physical flight record.
+  (func $grid_clear
+    (memory.fill (i32.add (global.get $position) (i32.const 192)) (i32.const 0) (i32.const 16)))
+
+  ;; @param x Horizontal reference X component.
+  ;; @param z Horizontal reference Z component. At exact initial coincidence
+  ;; use +X, as on a manual polar launch with no prior bearing.
+  (func $grid_store (param $x f64) (param $z f64)
+    (local $d f64)
+    (local.set $d (f64.sqrt (f64.add (call $sq (local.get $x)) (call $sq (local.get $z)))))
+    (if (f64.eq (local.get $d) (f64.const 0))
+      (then (local.set $x (f64.const 1)) (local.set $d (f64.const 1))))
+    (f64.store offset=192 (global.get $position) (f64.div (local.get $x) (local.get $d)))
+    (f64.store offset=200 (global.get $position) (f64.div (local.get $z) (local.get $d))))
+
+  ;; Capture once in a 200 m cylinder around either pole. On exit, turn
+  ;; toward true east by at most 1.8 degrees per 60 Hz simulation tick.
+  ;; Only actual flight advances this reference, never a draw or trial.
+  (func $grid_step
+    (local $x f64) (local $z f64) (local $a f64) (local $b f64) (local $s f64) (local $dot f64)
+    (local.set $x (f64.load offset=16 (global.get $position)))
+    (local.set $z (f64.neg (f64.load (global.get $position))))
+    (if (f64.lt (f64.add (call $sq (local.get $x)) (call $sq (local.get $z))) (f64.const 40000))
+      (then
+        (if (i32.eqz (call $grid_active)) (then (call $grid_store (local.get $x) (local.get $z))))
+        return))
+    (if (i32.eqz (call $grid_active)) (then return))
+    ;; A valid but staged reference can already be at the import limit.
+    (if (f64.ge (f64.add (call $sq (local.get $x)) (call $sq (local.get $z))) (f64.const 15210000))
+      (then (call $grid_clear) return))
+    (local.set $a (f64.load offset=192 (global.get $position)))
+    (local.set $b (f64.load offset=200 (global.get $position)))
+    (local.set $dot (f64.add (f64.mul (local.get $a) (local.get $x)) (f64.mul (local.get $b) (local.get $z))))
+    (local.set $s (f64.sub (f64.mul (local.get $a) (local.get $z)) (f64.mul (local.get $b) (local.get $x))))
+    (if (f64.ge (f64.mul (local.get $dot) (f64.const 0.03125)) (f64.abs (local.get $s)))
+      (then (call $grid_clear) return))
+    (local.set $s (f64.copysign (f64.const 0.03125) (local.get $s)))
+    (call $grid_store (f64.sub (local.get $a) (f64.mul (local.get $s) (local.get $b)))
+                      (f64.add (local.get $b) (f64.mul (local.get $s) (local.get $a)))))
+
+  ;; Unit forward tangent. Rotate the saved polar XZ heading by
+  ;; the shortest rotation from the nearest pole to the local vertical.
+  ;; Right is forward cross up. Independent of velocity and control mode.
+  (func $grid_forward (result f64 f64 f64)
+    (local $r f64) (local $x f64) (local $y f64) (local $z f64)
+    (local $a f64) (local $b f64) (local $h f64) (local $d f64)
+    (local.set $r (call $length (global.get $position)))
+    (local.set $x (f64.div (f64.load (global.get $position)) (local.get $r)))
+    (local.set $y (f64.div (f64.load offset=8 (global.get $position)) (local.get $r)))
+    (local.set $z (f64.div (f64.load offset=16 (global.get $position)) (local.get $r)))
+    (local.set $a (f64.load offset=192 (global.get $position)))
+    (local.set $b (f64.load offset=200 (global.get $position)))
+    (local.set $h (f64.add (f64.mul (local.get $a) (local.get $x)) (f64.mul (local.get $b) (local.get $z))))
+    (local.set $d (f64.div (local.get $h) (f64.add (f64.const 1) (f64.abs (local.get $y)))))
+    (f64.sub (local.get $a) (f64.mul (local.get $x) (local.get $d)))
+    (f64.mul (local.get $h) (f64.copysign (f64.const 1) (f64.neg (local.get $y))))
+    (f64.sub (local.get $b) (f64.mul (local.get $z) (local.get $d))))
+
+  ;; One component of up U + forward F + left (U cross F). Rotate both
+  ;; triples cyclically for the next component. Commands are unitless.
+  (func $grid_thrust (param $up f64) (param $forward f64) (param $left f64)
+      (param $x f64) (param $y f64) (param $z f64) (param $a f64) (param $b f64) (param $c f64) (result f64)
+    (f64.add (f64.mul (local.get $up) (local.get $x))
+      (f64.add (f64.mul (local.get $forward) (local.get $a))
+        (f64.mul (local.get $left)
+          (f64.sub (f64.mul (local.get $y) (local.get $c)) (f64.mul (local.get $z) (local.get $b)))))))
+)

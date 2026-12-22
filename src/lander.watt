@@ -106,7 +106,9 @@
     (if (i32.or (i32.load offset=176 (local.get $p)) (i32.ge_u (i32.load offset=180 (local.get $p)) (i32.const 144000)))
       (then (return (i32.const 0))))
     (if (i32.eqz (call $way_valid (local.get $p))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 188)) (i32.add (local.get $p) (i32.const 256))))
+    (if (i32.eqz (call $grid_valid (local.get $p))) (then (return (i32.const 0))))
+    (if (i32.or (i32.load offset=188 (local.get $p))
+                (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 208)) (i32.add (local.get $p) (i32.const 256)))))
       (then (return (i32.const 0))))
     (local.set $s (i32.add (local.get $p) (i32.const 256)))
     (local.set $east (f64.eq (f64.load offset=48 (local.get $p)) (f64.const 1500)))
@@ -347,6 +349,7 @@
         (if (i32.and (i32.eqz (call $way_active)) (i32.eq (local.get $s) (i32.const 4)))
           (then (call $trace_observe (call $base_index) (call $trace_spectrum (global.get $foot_base)))))
         (i32.store offset=184 (global.get $position) (i32.const 0))
+        (call $grid_clear)
         (call $wx_add (i32.load (global.get $land_clock)))
         (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
         (call $go (i32.const 17))))
@@ -393,6 +396,9 @@
     (if (i32.gt_u (i32.sub (local.get $stage) (i32.const 1)) (i32.const 1)) (then return))
     (if (i32.eq (local.get $stage) (i32.const 2))
       (then (if (i32.eqz (call $pilot_steer (local.get $keys))) (then return))))
+    ;; Read the incoming meridian before the first movement of an older
+    ;; save. Recording it on the far side would reverse held controls.
+    (call $grid_step)
     (call $tower_tick)
     (call $wx_apply (call $wx_time))
     (call $land_departure)

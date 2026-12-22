@@ -188,6 +188,47 @@ function polarLens(){
     }
   }
   assert.deepEqual(snapshot(g),before)
+  return rows[1].map(n=>n/0.875)
+}
+
+function agreement(a,b){
+  const cosine=a.reduce((sum,v,i)=>sum+v*b[i],0)/(Math.hypot(...a)*Math.hypot(...b))
+  assert(cosine>0.999,'tangent reversal at '+tick(g)+' cosine '+cosine)
+}
+function checkCrossing(){
+  advance(11329)
+  let right=polarLens()
+  for(let t=11330;t<=11332;t++){
+    g.update(0)
+    assert.equal(tick(g),t)
+    const next=polarLens()
+    agreement(right,next)
+    right=next
+    const saved=snapshot(g)
+    load(saved)
+    assert.deepEqual(polarLens(),right)
+    if(t===11330){
+      reject(192,Infinity,true)
+      reject(200,2,true)
+      const legacy=saved.slice()
+      legacy.fill(0,legacy.length-4100+2304+192,legacy.length-4100+2304+208)
+      reseal(legacy)
+      for(const start of [saved,legacy])for(const mask of [1,2,4,8,16,32]){
+        load(start)
+        const impulses=[]
+        for(let i=0;i<2;i++){
+          const [,,,vx,,vz]=flight(g)
+          g.update(mask)
+          assert.equal(automatic(g),0)
+          const state=flight(g)
+          impulses.push([state[3]-vx,state[5]-vz])
+          if(!i)load(snapshot(g))
+        }
+        agreement(...impulses)
+      }
+      load(saved)
+    }
+  }
 }
 
 // The two poles are separate locations. One has open water.
@@ -201,18 +242,52 @@ for(const key of [28,29]){
   assert(Math.abs(flight(g)[7]-(dry?-10000:10000))<0.00001)
   assert.equal(g.tower_target(),3)
   if(dry){
+    checkCrossing()
     for(let i=0;i<15000&&stage(g)===1;i++)g.update(0)
+    assert.equal(tick(g),11498)
     assert.equal(stage(g),3)
     assert(Math.abs(flight(g)[1]+10000)<0.01)
     polarLens()
     load(snapshot(g))
     polarLens()
+    const parked=snapshot(g)
+    act(936)
+    let previous=polarLens()
+    for(let i=1;i<=3100&&stage(g)===2;i++){
+      g.update(0)
+      if(i===1||i>=858&&i<=913){
+        const next=polarLens()
+        if(i!==858)agreement(previous,next)
+        if(i===879){
+          load(snapshot(g))
+          assert.deepEqual(polarLens(),next)
+        }
+        previous=next
+      }
+    }
+    assert.equal(stage(g),4)
+    load(snapshot(g))
+    load(parked)
     // Exact poles and sub-millimetre offsets at a safe altitude. Use
     // renderer-only inputs here, never import a fabricated touchdown.
     for(const sign of [-1,1])for(const x of [0,0.00005,0.0002,0.03]){
       new Float64Array(g.memory.buffer,7102304,3).set([x,sign*10060,0])
       polarLens()
     }
+  }else{
+    // At the exact pole with no previous compass the first real tick
+    // captures +X. A staged trajectory near the import limit sheds it.
+    const pos=new Float64Array(g.memory.buffer,7102304,6)
+    const grid=new Float64Array(g.memory.buffer,7102304+192,2)
+    pos.set([0,12000,0,0,0,0])
+    advance(1)
+    assert.equal(grid[0],1)
+    polarLens()
+    pos.set([4000,11300,0,0,0,0])
+    reject(0,4000.00001,true)
+    assert.equal(importSave(fresh(),snapshot(g)),1)
+    advance(1)
+    assert.deepEqual([...grid],[0,0])
   }
 }
 console.log('PASS drag, cancel, stale launch, manual radio, beacon diversion, wet and dry poles')

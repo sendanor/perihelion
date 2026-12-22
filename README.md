@@ -567,7 +567,8 @@ before landing. A pending request can still leave you with a citation.
 
 ![Cape interceptors firing above the landing pad on a phone](docs/interceptors.png)
 
-A **Field Shield** prevents hull damage and halves the drain. An
+In [v34](docs/verification.md#sites-v34), Haven’s warning reflects your
+installed **Field Shield**. It prevents hull damage and halves the drain. An
 unshielded hull hit reduces thrust by 20% until repair or the next docking
 service. Battery charge recovers over time in the home corridor. A
 volley never spends return fuel.

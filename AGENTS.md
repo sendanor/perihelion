@@ -1504,3 +1504,9 @@ summarizes the G01 connected career checks.
   as predecessor for the framing correction. The active runtime retained
   both old and new games and hosts in the deployment. Each settled
   service worker cache must still have only eight entries.
+
+### Sites v34 · 8b2edc9096e5594d
+
+- Use the verified v34 package as the next predecessor. Both public
+  origins [passed](docs/verification.md#sites-v34). The shielded ion
+  assertion after db002f8 did not change any package bytes.

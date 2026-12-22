@@ -527,6 +527,37 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v34
+
+The public release `8b2edc9096e5594d` corrects shield warnings and
+the interceptor framing and depth issues in [local defense trials](#local-defense-trials).
+A clean archive of db002f8 passed `npm test`. All 15 distribution
+files matched the package built with v33 as predecessor. WATTLE
+passed all 247 embedded tests and produced the identical 347,157-byte
+game. The active host is `host.42c9c19cb87d870c.js`. Wasm SHA-256 is
+`de9834884f531aba1aaa04d97172ed9c1883b6693d29f62a185541b33d105136`.
+The page, worker and active dependencies total 1,475,976 bytes or
+1,219,955 bytes using gzip level 9 on non-PNG files, up 27 compressed
+bytes from v33 before headers and hosting additions.
+
+Chrome 159 exercised View, Controls and both port weapons offline.
+The v33 to v34 two-tab update retained the delivery and rejected stale
+assets, including wrong HTTP 200 responses. All 21 v32 fixtures also
+continued on both input layouts.
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) passed
+the live file comparison, flight, install, sharing and offline restart.
+The first check of the new host path returned
+different bytes. All paths matched after a 12-second retry and again
+during the browser checks. The provider challenge script could not
+connect while offline. The game continued normally. Both port weapons,
+a radio stand-down and the compact pursuit ran on the public domain.
+The persistent v33 test profile retained the cargo and only the active
+eight cache entries on each origin. The additional inline shielded
+ion test in e1367d0 passed in isolation, against the linked game and
+in WATTLE. All 15 package files stayed identical.
+
 ## Sites v33
 
 On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the

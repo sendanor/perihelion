@@ -1,0 +1,104 @@
+// Run tests/weather.mjs --fixtures, then serve dist/ on GAME_URL.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+const sizes=[[320,568],[568,320],[390,844],[844,390]]
+async function play(width,height){
+  const mobile=width<1000
+  const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
+  const errors=[]
+  page.setDefaultTimeout(8000)
+  page.on('pageerror',err=>errors.push(err.message))
+  const wait=()=>page.waitForTimeout(170)
+  const ready=async()=>{await page.waitForSelector('#status',{state:'hidden'});await wait()}
+  const shot=async label=>page.screenshot({path:'build/weather-'+width+'-'+label+'.png'})
+  const control=id=>page.locator(typeof id==='string'?id:'#deck [data-action="'+id+'"]')
+  const show=async id=>{
+    const loc=control(id)
+    await loc.waitFor()
+    const good=await loc.evaluate(b=>{
+      const r=b.getBoundingClientRect()
+      return r.width>=44&&r.height>=44&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth&&
+        b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+    })
+    assert(good,'Unavailable touch control '+id+' at '+width+' '+JSON.stringify(await loc.boundingBox()))
+  }
+  const tap=async id=>{await show(id);await control(id).tap();await wait()}
+  const key=async code=>{await page.keyboard.press(code);await wait()}
+  const start=async name=>{
+    await page.reload()
+    await ready()
+    await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),readFileSync('build/weather-'+name+'.sav','base64'))
+    await page.reload()
+    await ready()
+    if(mobile)await tap(1)
+    else await key('Enter')
+  }
+  async function check(name){
+    await shot(name)
+    const badge=control('.ground-wind')
+    assert.match(await badge.innerText(),/Lightning · \d+ m\/s/)
+    await show(1131)
+    const rect=await badge.boundingBox()
+    assert(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width&&rect.y+rect.height<=height)
+    for(const selector of ['.pad-range','.viewtools button','.switches button','.engines button','.pad','.notice']){
+      for(const other of await page.locator(selector+':visible').all()){
+        const b=await other.boundingBox()
+        if(b)assert(rect.x+rect.width<=b.x||b.x+b.width<=rect.x||rect.y+rect.height<=b.y||b.y+b.height<=rect.y,
+          'weather vs '+selector+' at '+width)
+      }
+    }
+  }
+  await page.goto(url)
+  await ready()
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.context().setOffline(true)
+  await start('berth')
+  if(mobile){
+    for(const id of [99,101,930,995,1182,1182])await tap(id)
+    await shot('forecast')
+    assert.equal(await control(1182).innerText(),'DEPART +20 MIN')
+    for(const id of [931,932,933,1138,940,'.centre-globe'])await show(id)
+    assert(await page.locator('#deck .brief').evaluate(el=>{
+      const node=el.firstChild,match=/AT PAD\s+LIGHTNING\s+(?:1[1-9]|2[0-4])\s+M\/S/.exec(node.textContent)
+      if(!match)return false
+      const range=document.createRange()
+      range.setStart(node,match.index)
+      range.setEnd(node,match.index+match[0].length)
+      const r=range.getBoundingClientRect(),b=el.getBoundingClientRect()
+      return r.top>=b.top-1&&r.bottom<=b.bottom+1
+    }),'Forecast clipped at '+width)
+    await tap(932)
+    await show(1131)
+    await start('cape-2850')
+    await check('controls')
+    await tap('.focus-view')
+    await check('view')
+    await tap('.focus-view')
+    if(width<height){await tap('.lens');await check('wide')}
+    else assert.equal(await control('.lens').isVisible(),false)
+  }else{
+    await key('b')
+    for(const [x,y] of [[420,161],[215,333],[540,58]]){
+      const b=await page.locator('#view canvas').boundingBox()
+      await page.mouse.click(b.x+x*b.width/640,b.y+y*b.height/360)
+      await wait()
+    }
+    await key('t')
+    await key('t')
+    await shot('forecast')
+    for(const name of ['cape-2850','cape-3200','coast-3200','cape-rover','coast-rover']){
+      await start(name)
+      await shot(name)
+    }
+  }
+  assert.deepEqual(errors,[])
+  console.log('PASS offline weather',width)
+  await page.close()
+}
+try{
+  for(const [w,h] of [...sizes,[1280,720]])await play(w,h)
+}finally{await browser.close()}

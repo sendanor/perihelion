@@ -380,6 +380,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     if(s===61)deck.prepend(controls);
     if(s===48){
+      if(actions.has(930)){
+        for(const id of [931,932,933,1138,940]){
+          const entry=controls.querySelector('[data-action="'+id+'"]');
+          if(entry)controls.append(entry);
+        }
+      }
       const paths=controls.querySelector('[data-action="1100"]');
       if(paths){
         controls.querySelector('[data-action="995"]').after(paths);
@@ -544,8 +550,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const tip=piloting() && runs.find(r=>r.y===285);
     const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' ');
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
-    const cue=tip && !/UNSAFE|HOLD LIFT/.test(status);
-    const guidance=cue?[runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · '):status;
+    const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
+    const guidance=game.pass_left() ?
+      [runs.find(r=>r.x===16&&r.y===304)?.t,'Ignition in '+Math.ceil(game.pass_left()/60)+' s'].join(' · ') :
+      cue?[runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · '):status;
     const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
     note.classList.toggle('tower-alert',!!warning);
     setText(note,warning?guidance+'\n'+warning:guidance);

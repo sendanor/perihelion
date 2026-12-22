@@ -60,5 +60,12 @@
     (call $text (i32.const 320) (i32.const 256) (select (i32.const 7159430) (i32.const 7159380) (global.get $touchUI)) (global.get $cyan))
     (call $button (i32.const 334) (i32.const 321) (i32.const 142) (select (i32.const 7158500) (i32.const 7158400) (local.get $east)) (i32.const 933) (i32.const 0))
     (call $button (i32.const 484) (i32.const 321) (i32.const 140) (i32.const 7124900) (i32.const 940) (i32.const 0))
-    (call $button (i32.const 175) (i32.const 294) (i32.const 133) (i32.const 7331000) (i32.const 1138) (i32.const 0)))
+    (call $pass_silent))
+
+  ;; Keep the silent launch on the phone deck, outside the cropped map.
+  (func $pass_silent
+    (if (global.get $touchUI)
+      (then (call $touch_label (i32.const 7331000))
+        (call $hit (i32.const 175) (i32.const 285) (i32.const 133) (i32.const 22) (i32.const 1138)))
+      (else (call $button (i32.const 175) (i32.const 294) (i32.const 133) (i32.const 7331000) (i32.const 1138) (i32.const 0)))))
 )

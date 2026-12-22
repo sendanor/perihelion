@@ -1,0 +1,123 @@
+// Compare an actual ascent and scheduled return to a separate manual pilot.
+// Use only the game controls for successful journeys. Synthetic states below
+// isolate unavailable passes and rejection of forged countdowns.
+import assert from 'node:assert/strict'
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {automatic,flight,stage,tick} from './lander-state.mjs'
+import {reseal} from './save-envelope.mjs'
+
+export function overflight(fresh,climb,cape,reference){
+  let g
+  function load(bytes){
+    g=fresh()
+    continueSave(g,bytes)
+    g.touchUI.value=+cape
+    assert.deepEqual(snapshot(g),bytes)
+  }
+  function advance(n){for(let i=0;i<n;i++)g.update(0)}
+  function pose(){
+    const a=flight(g)
+    return [tick(g),...a.slice(0,6),a[12],a[13]]
+  }
+  function act(id){
+    const before=pose()
+    g.frame(200)
+    assert(actionIds(g).includes(id),'Missing '+id+' among '+actionIds(g))
+    g.touch_action(g.scene.value,id)
+    assert.deepEqual(pose(),before,'command moved the craft '+id)
+  }
+  const time=()=>cape?act(1180):g.key(10)
+  const plan=()=>{act(937);act(930)}
+  function unchanged(bytes){
+    advance(15)
+    g.frame(201)
+    assert.deepEqual(snapshot(g),bytes)
+  }
+  load(climb)
+  advance(2350)
+  const hold=snapshot(g)
+  load(hold)
+  assert.equal(stage(g),4)
+  act(937)
+  assert.equal(g.scene.value,48)
+  unchanged(hold)
+  assert(!actionIds(g).some(i=>[1100,931,932,1181].includes(i)))
+  act(995)
+  act(930)
+  unchanged(hold)
+  act(940)
+  unchanged(hold)
+  plan()
+  act(cape?932:931)
+  const delay=cape?36000:34800
+  assert.equal(g.pass_left(),delay)
+  assert.equal(automatic(g),0)
+  assert.equal(g.tower_permit(),cape?2:1)
+  const order=snapshot(g)
+  const begin=tick(g)
+  const stock=flight(g)[12]
+  load(order)
+  time();time();time()
+  advance(3)
+  assert.equal(tick(g)-begin,90,'32x must stop on the exact reply')
+  assert.equal(g.tower_wait(),0)
+  advance(1)
+  assert.equal(tick(g)-begin,91)
+  time();time();time()
+  advance(500)
+  assert.equal(tick(g)-begin,16091)
+  assert.equal(g.pass_left(),delay-16091)
+  load(snapshot(g))
+  advance(1)
+  assert.equal(tick(g)-begin,16092,'restore at 1x')
+  time();time();time()
+  while(g.pass_left()&&tick(g)<begin+delay)g.update(0)
+  assert.equal(tick(g),begin+delay)
+  assert.equal(flight(g)[12],stock)
+  assert.equal(automatic(g),1)
+  assert.equal(g.pass_left(),0)
+  advance(1)
+  assert.equal(tick(g),begin+delay+1,'1x at ignition')
+  advance(1499)
+  load(snapshot(g))
+  advance((cape?4695:4847)-1500)
+  assert.equal(stage(g),3)
+  assert.deepEqual(snapshot(g),reference,'same touchdown as manually timed burn')
+  load(order)
+  for(const [offset,value] of [[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){
+    const edited=order.slice()
+    new DataView(edited.buffer).setUint32(edited.length-4100+offset,value,true)
+    reseal(edited)
+    assert.equal(importSave(g,edited),0,'invalid schedule at '+offset)
+    assert.deepEqual(snapshot(g),order)
+  }
+  act(935)
+  assert.equal(g.pass_left(),cape?34800:36000)
+  assert.equal(g.tower_permit(),cape?1:2)
+  advance(360)
+  act(936)
+  assert.equal(stage(g),4)
+  assert.equal(g.pass_left(),0)
+  assert.equal(g.tower_permit(),0)
+  const aborted=snapshot(g)
+  load(aborted)
+  unchanged(aborted)
+  plan()
+  act(cape?932:931)
+  assert(g.pass_left()>0)
+  g.key(7)
+  assert.equal(g.pass_left(),0)
+  assert.equal(automatic(g),0)
+  load(order)
+  g.update(128)
+  assert.equal(g.pass_left(),0)
+  assert.equal(automatic(g),0)
+  assert(flight(g)[12]<stock)
+  load(hold)
+  act(937);act(995);act(cape?933:1138)
+  assert.equal(automatic(g),0)
+  assert.equal(g.tower_permit(),cape?2:0)
+  assert.equal(flight(g)[6],1500)
+  load(snapshot(g))
+  console.log('PASS '+(cape?'Cape':'Coast')+' live orbit, coast '+delay+', ×32, abort, cold restores and manual comparison')
+}

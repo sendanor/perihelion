@@ -1,5 +1,6 @@
 // A reference journey for Survey Sites. Begin on a real ascent, never
 // synthesise an orbit or copy a guidance target into the flight state.
+import {overflight} from './overflight.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {automatic,flight,stage,tick} from './lander-state.mjs'
@@ -85,6 +86,10 @@ export function reentry(fresh,climb){
     assert.equal(Math.round(flight(g)[12]*1000),cape?112231:109961)
     return snapshot(g)
   }
-  for(const cape of [false,true])assert.deepEqual(fly(cape,true),fly(cape,false))
+  for(const cape of [false,true]){
+    const reference=fly(cape,false)
+    assert.deepEqual(fly(cape,true),reference)
+    overflight(fresh,climb,cape,reference)
+  }
   console.log('PASS continuous re-entry, immediate and delayed time controls after rejection, Coast and Cape windows and cold restores')
 }

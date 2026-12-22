@@ -527,7 +527,7 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Home surface preview 2a5b88bb2b25ea71
+## Home surface preview fa4e308f29235ccc
 
 [Flight](../tests/waypoint.mjs) and [Chrome](../tests/waypoint-browser.mjs)
 use the home lander, four keyboard turns or a 180-pixel touch drag and
@@ -552,11 +552,29 @@ controls. Selecting water left manual flight available. In a separate
 fullscreen control obscured a duplicate port name hid that label, with
 eight other views retaining it.
 
-WATT 6604aca and WATTLE matched on five parts and 392,671 linked bytes,
-SHA-256 `9c3667e189d257ca9f5bc04135ab927327b2cfce87feac3cf5c7de9b4827858c`.
-All 408 WATTLE cases passed. The 548,407-byte first full measurement
-part exhausted the pinned compiler's extraction budget. Twelve parts
-reduced that first input to 499,713 bytes without changing the release.
+The Cape pin 1.923 mm outside the 256 m district had landed 7.664 mm
+inside. Both this and the reverse crossing now give **Border / Move the pin**.
+Four neighbouring launches and two returns after ascent land legally,
+including a cold load one tick before ignition. Two final descents flown by
+hand after releasing clearance still draw one salvo each. Both survive a
+reload on either side of tick 180 and incur one citation at contact.
+
+The [polar comparison](../tests/polar-profile.mjs) replays the same flight
+on the previous game and this build. Pass the previous game.wasm as the
+only argument after generating the landing fixtures. Compared with
+f1e7e8f the right axis at ticks 11,330–11,331 went from a half-turn to
+less than 0.001° of rotation. The physical state matched for all 11,498
+steps. Both the old and new save at the crossing retain all six held
+directions. The independent manual check compares successive impulses.
+An interleaved local Node sample of 100 frames per build measured CPU
+p95 of 23.65 and 24.69 ms. Browser presentation and hardware performance
+need separate measurement.
+
+For 596b9df, WATT 6604aca and WATTLE matched on five parts and 393,777
+linked bytes. SHA-256 `66fb1f7986ed58548cc8125e0cd57c0b12f8fbf4b4dd81bc7b6d9be9debd5ad7`.
+All 408 WATTLE cases passed. In an earlier preview a 548,407-byte first
+measurement part exhausted the compiler budget. Twelve instrumented parts
+brought that input down to 499,713 bytes. Release builds still use five.
 The [photo regression](../tests/weather.mjs) reads the forecast after
 an HD exposure. The parser now reserves both camera buffers before linking.
 

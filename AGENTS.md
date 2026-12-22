@@ -1794,6 +1794,18 @@ summarizes the G01 connected career checks.
   nearby free pin. A future remote facility needs its own world, site and
   pad identity and a local frame through the poles. Keep both 512-byte
   legacy site records intact and test a diverted flight and cold restore.
+- Compare the dry run's actual contact district to the requested district
+  before restoring the outer orbit snapshot. A mismatch blocks automatic
+  entry. Keep manual entry and judge pursuit and citations at the real ship.
+- Across either pole use one compass for pilot input, camera and director.
+  Flight record +192 and +200 hold the unit XZ heading, or two zero words
+  of 64 bits each for geographic east. Capture the meridian before movement
+  when loading a legacy crossing. Keep +188 and +208 through +255 reserved.
+  Advance the compass once per physical flight tick. A preview, pause or
+  redraw cannot turn it. Test consecutive axes and impulses at the crossing,
+  reload on both sides and check gradual release during ascent.
+- Check both helm overlays with `node tests/helm-browser.mjs --pole` and
+  `--piper`. Include the changing task button in hit and occlusion checks.
 - Run `node tests/waypoint.mjs` after the landing fixtures, then
   `node tests/waypoint-browser.mjs --fly` for two real offline descents.
   The latter includes a one-finger half-turn, a wet refusal and a restart.

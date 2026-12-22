@@ -664,7 +664,7 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ## Free pin
 
-In the [local preview](docs/verification.md#home-surface-preview-2a5b88bb2b25ea71),
+In the [local preview](docs/verification.md#home-surface-preview-fa4e308f29235ccc),
 open **Frontier → Survey sites → Lander → Free pin**. After a flight back
 to orbit, open **Survey sites** from the lander to plan another descent
 with the remaining fuel. Drag to turn the globe and tap to mark the ground.
@@ -672,11 +672,19 @@ On a keyboard, use the arrows to turn, **M** to mark the centre, then
 **Tab** and **Enter** to choose an action. **Beacons** or **Esc** returns
 to the named sites.
 
+![Free pin on the far hemisphere with wait, weather and clearance in the mobile chart](docs/free-pin.png)
+
 The green pin stays on the surface as the globe turns. The amber mark
 shows where guidance begins. Check the wait, descent time, weather and
 delta-v cost. **Auto land** and **Manual** request clearance from the
 listed authority. **Silent** leaves the call to you. Water or a failed
-trial rules out automatic descent. Manual flight remains available.
+trial rules out automatic descent. **Border / Move the pin** means the
+predicted touchdown falls under a different authority. Move the pin
+and recheck the route, or fly manually. A landing without the local
+permit can draw fire. The actual touchdown point determines any fine.
+
+The compass holds its approach direction across either pole, then turns
+gradually back to geographic east. It also works after a mid-flight reload.
 Use **Time** or **T** for up to 32× during an orbital wait and 4× on
 a safe guided approach. Taking control cancels the planned burn.
 

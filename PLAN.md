@@ -1,9 +1,15 @@
 # Sunwake · Full game roadmap
 
-The first adventure is playable. The complete Perihelion design remains in
-development. A pilot should be able to make a living, follow uncertain evidence,
-build and use technology, work with independent crews and return to a changed
-world. Each system must give the pilot a reason to fly. Running an institution
+The [public game](https://sunwake.jheusala.chatgpt.site) meets the playable
+release goal G01 at `ef780415d28bb45f`. All 100 design rounds and 136
+Perihelion recipes have been reviewed. The [verification ledger](docs/verification.md)
+covers the 98 numbered gameplay and design checks. Rounds 081 and 095
+depend on [external studies](docs/studies.md) and stay open. This count
+describes the checklist, not a percentage of game quality.
+
+A pilot can make a living, follow uncertain evidence, build and use
+technology, work with independent crews and return to a changed world.
+Each system must give the pilot a reason to fly. Running an institution
 remains a choice.
 
 This is one checklist. Each line gives its definition of done. Check it only when
@@ -88,7 +94,8 @@ uses the 100-credit example and cannot spend the pilot’s travel reserve. Prese
 system changes. D04–D08 and the numbered checks can exercise the same system.
 
 - [x] **V01 · Modern presentation.** Compare first launch, cruise, approach and totality on desktop and a landscape phone. Resolve text cleanly at display resolution, give the giant a sunlit atmospheric limb and the station moving highlights, preserve depth when turning. Check muted and reduced motion modes. Measure the actual browser display cost.
-- [ ] **G01 · Whole game.** Exercise all playable systems in connected careers with both origins. Export, import offline and demonstrate that a later encounter and a return visit reflect actual prior choices. Audit every numbered check, record exclusions with rationale and preserve optional independent flight. Require clean native and guest builds, regression checks, public deployment and a verified public start before closing the goal.
+- [x] **V02 · Still camera.** Pause at a berth and in flight. Pan, roll and recenter without moving the ship or advancing a clock. Export a clean 1280 × 472 PNG from Chrome and compare the resumed cockpit with the original. Check the classic path and high-resolution hull silhouettes. See tests/photo.mjs and tests/far-browser.mjs.
+- [x] **G01 · Whole game.** Exercise all playable systems in connected careers with both origins. Export, import offline and demonstrate that a later encounter and a return visit reflect actual prior choices. Audit every numbered check, record exclusions with rationale and preserve optional independent flight. Require clean native and guest builds, regression checks, public deployment and a verified public start before closing the goal.
 - [x] **001** Fly a self-chosen 3D circuit between settlements. A local shortage, disputed report and discovery must each change a destination or cargo decision. `perihelion-game-design` `perihelion-universe-lore`
 - [x] **002** Compare two viable ship upgrades, an inertial transfer and a costly shortcut. Let another courier take a job first and change the offer. `perihelion-gameplay-progression` `perihelion-demo-roadmap` `perihelion-flight-physics` `perihelion-speculative-travel` `perihelion-economy-agents`
 - [x] **003** Compare conflicting dated accounts against a beacon reading. Test whether a station responds differently to disclosure and silence. Log the resulting design change and keep the rejected alternative. `perihelion-iterative-creative-process` `perihelion-knowledge-and-history`

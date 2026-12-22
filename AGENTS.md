@@ -546,3 +546,46 @@ docs/verification.md for the 16-file coverage measurement.
   there. Test both a prior file and a damaged file with a valid checksum.
   Avoid assuming a new save format is needed for every expansion.
 
+
+## Still camera · ef780415d28bb45f
+
+At 164cf93 the six release files matched a clean native build. A fresh
+WATTLE disk containing only the pinned tools and four generated inputs
+built the same 203,773-byte linked Wasm. Its SHA-256 is
+`bc382158654cbeee63147c30b25c50b86adcfefe63591d0df612e5f60dd0e37b`.
+Run npm test, node tests/studies.mjs, npm run coverage and the browser
+commands in README. The current [verification ledger](docs/verification.md)
+summarizes the whole-game acceptance checks.
+
+- G01. Both founders kept the five Reach records on a round trip through
+  Tern and Pell, surveyed the coast, restarted the mill, visited Lume and
+  came back. Rerun tests/veil.mjs against the guest binary with GAME_WASM.
+  Verify both lending outcomes and both vent outputs after the last reload.
+  Tests use multiple careers to compare incompatible choices.
+- V02. Use V in flight or the pause menu. Reset the camera from the actual
+  attitude, including fractional degrees. Keep the four foreground samples
+  in display order. A glint that passed one depth test and failed another
+  drew stripes on the hull. Share one visibility decision per lamp across
+  all four samples. The active depth buffer remains at 2,097,152. Film starts
+  at 7,340,032. Reserve 149 fixed pages including the display layer. Flight
+  retains the cheaper two-sample approach and single-sample cruise.
+- R03. Chrome 159 on this x86-64 host measured 1,801 intervals at p95
+  16.7 ms, jump draw 12.5 ms, peak 9,764,864 Wasm bytes. HD assisted
+  flight recorded 1,746 callbacks at p95 16.8 ms, maximum 33.4 ms.
+  Public orbital chart and hull p95 were 16.7 and 16.8 ms over 120
+  callbacks each. Six static files totaled 1,125,510 gzip bytes at level 9.
+  These are callback measurements. S01 needs presented intervals on the Pi.
+- R04. 2,559/2,618 selected statement lines across 16 modules, plus 17/17
+  and 4/4 in the two pure WATT libraries. tests/replay.mjs --browser --firefox
+  reproduced the 120,000-tick fixture in Node 24, Chrome 159 and Firefox
+  157. tests/campaign.mjs --browser reproduced all four journeys in Chrome.
+- R06. The first public comparison after publication saw an older or
+  different module. Recheck in a new anonymous profile after propagation.
+  tests/public.mjs now verifies the Wasm, worker, host and art. All matched.
+  A provider challenge script failed offline. Game requests and offline
+  resume succeeded. Both far-browser and reach-browser passed against
+  the public address, including PNG download and disconnected save transfer.
+- Keep the 100-round design audit in PLAN.md. Studies S01–S04 remain open
+  separately, including the two participant and hardware decisions 081
+  and 095. Never use the synthetic scoring cases as observations. The
+  original two-station trial stays pinned at f915ca1.

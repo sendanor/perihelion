@@ -60,7 +60,7 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The Reach at 881fa5c reached 2,530/2,589 selected statement lines (97.7%). This is a scoped line measure,
+The photo release at 164cf93 reached 2,559/2,618 selected statement lines (97.7%). This is a scoped line measure,
 not branch coverage. No line percentage is inferred for rendering, audio,
 the browser host or the other WATT files.
 
@@ -74,7 +74,7 @@ the browser host or the other WATT files.
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
 | calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
-| refit | 116/118 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| refit | 145/147 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
 | records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
 | foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
 | passage | 148/150 | Signed and unclaimed offers, blocked refits and rail payments. |
@@ -89,3 +89,31 @@ rejected states in beacon (tow, claims, overdue confirmation), habitat
 bulletin (license withdrawal), relic (power and repair), drift (packet
 budget and duplicate delivery), garden (sealed routes), boundary (abort
 reserve), signals (spending limits) and archive (insufficient capacity).
+
+## Whole-game acceptance
+
+Use revision `164cf93` for the six shipped files, release `ef780415d28bb45f`.
+Later tests exercise the same binary. Use `npm test` for the module cases
+and the browser commands in [README](../README.md) for cross-system checks.
+The [study procedures](studies.md) cover the work requiring outside observers,
+new participants or reference hardware.
+
+| Check | Exercise | Evidence |
+| --- | --- | --- |
+| First delivery and independent career | replay, campaign, recovery, expedition | The five cells are consumed once. Both founders can end the mystery or follow it. Independent work stays available. |
+| Home district | charter, convoy, foundry, rover, refit | Leave stock in transit, observe a shortage, make a replacement and revisit the district after 110 years. Service diverges with resupply. |
+| Distant ports | veil, contact, survey, crew, habitat, beacon, relic, bulletin | Take reports through interrupted jumps and restore the issued editions, loan receipt and Tern repair in a new instance. |
+| Long returns | sight, relay, drift, return-browser | Different first observations and later permissions survive. Wisp intercept windows have different physical costs. |
+| Far Side | archive, boundary, signals, garden, far-browser | Reject an oversized channel, wait for the receipt, spend it on a survey and fly to Lume. Compare the two nursery routes. |
+| Same career across expansions | veil, reach-browser | With both founders, combine five records, deliver freight, visit Tern and Pell, sample or core the vent, restart the mill, travel to Lume and return. The lending rate stays 32 or 20, the vent supplies 20 or 8, the archive holds 60 MB and the trader balance is 70. |
+| Save transfer | upgrade, expedition, reach-browser | Original v2 cargo and event prefix restored. Separate offline profiles transfer the Echo journey and a five-record v6 flight. |
+| Rendering | photo, models, far-browser, display | No clock movement while the camera pans. Recenter restores the image. Chrome exports the field of view without controls. |
+| Reproducibility | replay --browser --firefox, link, public | Both V8 and SpiderMonkey reproduce both pinned digests after 120,000 ticks. Anonymous Chrome checks the Wasm, JavaScript and art before an offline start. |
+
+The tests use separate careers for mutually exclusive choices. No single
+save can preserve every ending, a lost and a retained key, a tow and a
+sealed dome, or both a disputed and a settled deed. Reproduce the alternatives
+from a common starting point. The game uses local authored histories with
+seeded variation. Keep speculative physics as experiments, conflict as
+voluntary negotiation, and the original first flight accessible separately.
+The external review of the pulse (081) and reference hardware (095) stays open.

@@ -338,7 +338,7 @@ function bind() {
     outputs();
   };
   canvas.addEventListener('lostpointercapture', event => {
-    if (event.isPrimary && chartOpen()) game.pointer(0, 0, 3);
+    if (event.isPrimary && (chartOpen() || game.scene.value === 1)) game.pointer(0, 0, 3);
   });
   document.onvisibilitychange = () => {
     previous = undefined;

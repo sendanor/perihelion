@@ -7,7 +7,7 @@
   ;; The original sim_port remains the departure leg for the freight
   ;; manifest, pursuit trajectory and rescue tug, even after a diversion.
   (global $course i32 (i32.const 7104000))
-  ;; @returns {i32} A free departure with no selected port suppresses aiming and capture.
+  ;; @returns {i32} No port guidance or capture during free drift or a traffic lock.
   (func $course_idle (export "course_idle") (result i32)
     (i32.or (i32.ne (call $lock_id) (i32.const 0)) (i32.eq (i32.load (global.get $course)) (i32.const 1))))
   ;; @returns {i32} A guided diversion needs a fresh manual capture command.

@@ -106,12 +106,14 @@
   ;; @param lane Home slot, 0..5.
   ;; @returns {f64} Current line-of-sight distance in metres.
   (func $lane_range (export "lane_range") (param $lane i32) (result f64)
+    (test $ibis_from_origin (args 0) (expect 353.8770973092212))
     (call $sim_length (call $lane_delta (local.get $lane) (i32.const 0))
       (call $lane_delta (local.get $lane) (i32.const 1)) (call $lane_delta (local.get $lane) (i32.const 2))))
 
   ;; @param lane Home slot, 0..5. These vessels move along X only.
   ;; @returns {f64} Range rate in metres per second. Positive means opening.
   (func $lane_rate (export "lane_rate") (param $lane i32) (result f64)
+    (test $receding_from_origin (args 0) (expect 68.87984609724798))
     (f64.div
       (f64.sub (f64.mul (call $lane_delta (local.get $lane) (i32.const 0))
           (f64.sub (call $passage_state (call $lane_id (local.get $lane)) (i32.load (i32.const 0)) (i32.const 3))
@@ -123,6 +125,7 @@
   ;; @param lane Home slot, 0..5.
   ;; @returns {i32} Horizontal bearing in degrees clockwise from +X.
   (func $lane_bearing (export "lane_bearing") (param $lane i32) (result i32)
+    (test $ibis_east_of_origin (args 0) (expect 22))
     (local $x f64) (local $y f64)
     (local.set $x (call $lane_delta (local.get $lane) (i32.const 0)))
     (local.set $y (call $lane_delta (local.get $lane) (i32.const 1)))

@@ -8,7 +8,7 @@
   ;; 48 landing chart, 49 lander, 50 site works, 51 rover, 52 trail map,
   ;; 53 base ops, 54 inspection, 55 shipyard, 56 duel, 57 boarding,
   ;; 58 service register, 59 fitting room, 60 underground, 61 flare watch, 62 Coast ice gallery,
-  ;; 63 orbital flight, 64 home station radio, 65 surface radio, 66 Mayday.
+  ;; 63 orbital flight, 64 home station radio, 65 surface radio, 66 Mayday, 69 home traffic.
   (global $scene (export "scene") (mut i32) (i32.const 0))
   (global $previous (mut i32) (i32.const 0))
   (global $item (mut i32) (i32.const 0))
@@ -338,7 +338,8 @@
       (then (call $go (i32.const 49)) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.eq (local.get $id) (i32.const 24)))
       (then (call $tower_open) return))
-    (if (i32.and (i32.eq (global.get $scene) (i32.const 64)) (i32.eq (local.get $id) (i32.const 2)))
+    (if (i32.and (i32.or (i32.eq (global.get $scene) (i32.const 64)) (i32.eq (global.get $scene) (i32.const 69)))
+        (i32.eq (local.get $id) (i32.const 2)))
       (then (call $go (i32.const 1)) return))
     (if (i32.eq (global.get $scene) (i32.const 63)) (then
       (if (i32.eq (local.get $id) (i32.const 2)) (then (call $pause) return))

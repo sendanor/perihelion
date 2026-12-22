@@ -49,7 +49,7 @@ novice arms, voluntary continuation and an independent player explanation of
 the second stoppage have no recorded observations. No design decision in
 this ledger relies on a claimed outcome from those studies.
 
-## X01 · Encounter controls
+## X01 Encounter controls
 
 In `0142af0fc11277e9`, run `node tests/shipyard.mjs`. Compare the first
 3 CR independent escort from the same save four ways. A test-only abstract

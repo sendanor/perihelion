@@ -951,3 +951,13 @@ summarizes the G01 connected career checks.
 - The combined native run was interrupted by SIGTERM after all 178
   unit assertions. Repeated strict lint on all three units and ran all
   56 remaining Node test commands separately. Both steps passed.
+- Sites v24 succeeded. On the first anonymous request the custom domain
+  still returned v23's sw.js beside the v24 Wasm. A fresh profile then
+  confirmed exact v24 files, offline resume, sharing and sitemap on both
+  origins. Chrome 159 passed the live desktop and touch journeys including
+  Hush clearance. Keep checking both the worker and the module on release.
+- [X01](docs/verification.md#x01-encounter-controls) compared the same
+  escort from two equipped ships. The assisted and scripted manual
+  outcomes matched across native, WATTLE and restored runs. Track the
+  control burden separately from a human trial. Ship and weapon choices
+  changed repair costs. Preserve the radio route.

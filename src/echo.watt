@@ -30,11 +30,12 @@
   ;; A packet is a prefix of the immutable construction log ending on
   ;; this deck. This avoids revealing activity on the other deck.
   (func $echo_end (param $p i32) (param $d i32) (param $n i32) (result i32)
-    (loop $next
-      (if (i32.eqz (local.get $n)) (then (return (i32.const 0))))
-      (if (i32.eq (i32.shr_u (i32.load8_u offset=390 (call $deep_pair (local.get $p) (local.get $n))) (i32.const 6)) (local.get $d))
-        (then (return (local.get $n))))
-      (local.set $n (i32.sub (local.get $n) (i32.const 1))) (br $next))
+    (block $empty
+      (loop $next
+        (br_if $empty (i32.eqz (local.get $n)))
+        (if (i32.eq (i32.shr_u (i32.load8_u offset=390 (call $deep_pair (local.get $p) (local.get $n))) (i32.const 6)) (local.get $d))
+          (then (return (local.get $n))))
+        (local.set $n (i32.sub (local.get $n) (i32.const 1))) (br $next)))
     (i32.const 0))
   ;; +456/+457 transmitted, +458/+459 received, +460/+461 prior chart.
   (func $echo_valid (param $p i32) (result i32)

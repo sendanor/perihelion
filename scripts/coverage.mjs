@@ -1,3 +1,4 @@
+import {checkLines} from './check-lines.mjs'
 import {measuredModules} from './modules.mjs'
 // Diagnostic build only. Count distinct source lines beginning executable
 // statements in function and control bodies, before stack-syntax lowering.
@@ -47,3 +48,4 @@ for(const name of ['sim','migration','steering','photo','replay','ui','campaign'
 const report=meter.report(id=>hit[id])
 for(const [name,row] of Object.entries(report)) console.log(name,row.covered+'/'+row.total)
 writeFileSync(root+'/coverage.json',JSON.stringify(report,null,2))
+checkLines(report)

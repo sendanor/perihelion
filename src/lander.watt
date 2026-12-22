@@ -178,8 +178,6 @@
   ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
   (func $land_launch (param $id i32)
-    (local $hand i32)
-    (local.set $hand (i32.ge_u (local.get $id) (i32.const 933)))
     (if (i32.eqz (i32.load (global.get $selection))) (then (call $select_world (i32.const 1))))
     (i32.store (i32.const 7104092) (i32.const 1))
     (if (i32.eqz (i32.load (i32.const 7102432)))
@@ -187,8 +185,16 @@
         (i32.store (i32.const 7102432) (i32.const 1))
         (drop (call $land_terrain (i32.const 7102560) (i32.const 0) (i32.const 1)))
         (drop (call $land_terrain (i32.const 7103072) (i32.const 1) (i32.const 1)))))
+    (call $land_attempt (local.get $id) (f64.const 800)))
+
+  ;; @param id Pilot command for the first descent only.
+  ;; @param budget Remaining delta-v in m/s before approach planning.
+  ;; Reject an unsafe route without activating flight or changing either site.
+  (func $land_attempt (param $id i32) (param $budget f64)
+    (local $hand i32)
+    (local.set $hand (i32.ge_u (local.get $id) (i32.const 933)))
     (call $orbit)
-    (f64.store (global.get $reserve) (f64.const 800))
+    (f64.store (global.get $reserve) (local.get $budget))
     (if (i32.eqz (call $land_aim (select (global.get $beacon_choice)
       (i32.eq (local.get $id) (i32.const 932)) (local.get $hand))))
       (then

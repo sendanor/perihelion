@@ -234,7 +234,9 @@ only existing function and rule pairs. After resolving findings run
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
-fuel refusal and offline return on the local server.
+fuel refusal and offline return on the local server. Add `--timing` to
+sample browser callback intervals on departure, after targeting Haven
+and while waiting at the docking tunnel.
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and

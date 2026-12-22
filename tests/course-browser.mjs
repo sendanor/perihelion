@@ -59,12 +59,31 @@ async function journey(mobile,dry=false){
     }).map(b=>[b.textContent,b.scrollWidth,b.clientWidth,b.scrollHeight,b.clientHeight,b.getBoundingClientRect().toJSON()]))
     assert.deepEqual(blocked,[])
   }
+  // Optional diagnostic. These intervals include the HUD and browser host.
+  // Viewport emulation measures layout cost here, not physical phone speed.
+  const timing=async label=>{
+    if(!process.argv.includes('--timing'))return
+    const report=await page.evaluate(async()=>{
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+      const gaps=[]
+      let then=await frame()
+      for(let i=0;i<130;i++){
+        const now=await frame()
+        if(i>=10)gaps.push(now-then)
+        then=now
+      }
+      gaps.sort((a,b)=>a-b)
+      return [innerWidth,innerHeight,gaps.length,...[59,113,119].map(i=>+gaps[i].toFixed(1))]
+    })
+    console.log('Callback sample',label,'width height count median p95 max (ms)',...report)
+  }
   const rotate=async(name)=>{
     for(const [width,height] of phones){
       await page.setViewportSize({width,height})
       await page.waitForTimeout(280)
       await checkDeck()
       await snap(name+'-'+width)
+      if(name==='idle'||name==='haven')await timing(name)
     }
   }
   const reload=async()=>{
@@ -135,7 +154,10 @@ async function journey(mobile,dry=false){
       assert.equal(await control(15).isDisabled(),true)
       assert.equal(await control(16).isDisabled(),true)
       assert.deepEqual(await page.locator('.readings b').allTextContents().then(t=>t.slice(0,3)),['—','0','—'])
-    }else await key('u')
+    }else{
+      await key('u')
+      await timing('idle')
+    }
     const idle=await state(1)
     assert.deepEqual(idle.vector,[5600,0,0,0,0,0])
     assert.equal(idle.pilot,0)
@@ -152,6 +174,7 @@ async function journey(mobile,dry=false){
       await page.keyboard.down('Tab')
       await page.keyboard.up('Tab')
       await snap('haven')
+      await timing('haven')
     }
     assert.deepEqual(await state(0),idle)
     if(mobile){
@@ -202,11 +225,13 @@ async function journey(mobile,dry=false){
       await page.locator('#patrol').filter({hasText:'Tap Dock'}).waitFor()
       assert.equal(await page.locator('.readings b').nth(2).textContent(),'Ready')
       await snap('waiting')
+      await timing('waiting')
       await control(15).tap()
       await control(1120).waitFor()
     }else{
       await page.waitForTimeout(4500)
       await snap('waiting')
+      await timing('waiting')
       await key('Enter')
     }
     const closed=await state(0,2)

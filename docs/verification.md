@@ -565,6 +565,13 @@ with autopilot recorded 1,567 intervals, p95 33.4 ms and max 83.2 ms
 during concurrent test work. These are browser callbacks on the
 development host. Device performance and frame presentation remain unverified.
 
+`node tests/course-browser.mjs --timing` took 120 intervals after ten
+warmup callbacks at each stop. With no target and with Haven selected,
+p95 was 16.7–16.8 ms across four emulated phone layouts and 1280 × 720.
+At the Kestrel tunnel, waiting for manual capture, p95 rose to 33.4 ms
+at 844 × 390 and 33.3 ms at 1280 × 720. The longest interval was 50 ms.
+Retest the animated tunnel when adding arrival radio to this scene.
+
 ## Corridor radio rules
 
 The [traffic tests](../tests/traffic.mjs) verify all four station and

@@ -211,6 +211,7 @@
         (then (call $track_draw (call $pass_delay (global.get $beacon_choice)))))))
     (call $globe_hint (i32.const 326) (i32.const 310))
     (global.set $globe_marks (i32.const 0))
+    (if (global.get $way_preview) (then (call $way_marker) return))
     (call $beacon_pin (i32.const 0))
     (call $beacon_pin (i32.const 1))
     (call $globe_labels)))

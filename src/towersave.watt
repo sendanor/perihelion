@@ -32,7 +32,7 @@
     (if (i32.gt_u (local.get $wait) (i32.const 90)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.and (local.get $word) (i32.const 3)))
       (then (if (local.get $wait) (then (return (i32.const 0))))))
-    (local.set $target (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $flight)) (f64.const 1500))))
+    (local.set $target (call $target_district (local.get $flight)))
     (if (i32.or (i32.load offset=112 (local.get $flight)) (i32.load offset=172 (local.get $flight)))
       (then (if (i32.ne (i32.and (local.get $word) (i32.const 3)) (local.get $target)) (then (return (i32.const 0))))))
     (i32.eq (i32.and (local.get $word) (i32.const -8))

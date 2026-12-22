@@ -177,7 +177,7 @@
     (call $tower_option (i32.const 1132) (i32.const 7298980))
     (call $tower_option (i32.const 1133) (i32.const 7299000))
     (call $tower_option (i32.const 1134)
-      (select (i32.const 7332660) (i32.const 7332680) (i32.eq (call $tower_target) (i32.const 1))))
+      (select (i32.const 7338304) (select (i32.const 7332660) (i32.const 7332680) (i32.eq (call $tower_target) (i32.const 1))) (i32.eq (call $tower_target) (i32.const 3))))
     (call $tower_option (i32.const 1135) (i32.const 7332700))
     (call $tower_option (i32.const 1136) (i32.const 7332740))
     (call $tower_option (i32.const 1137) (i32.const 7332780)))

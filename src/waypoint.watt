@@ -1,0 +1,130 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The chart owns one temporary vector. Only a deliberate departure copies
+  ;; it into FlightState. Record +184 identifies a free pin on the home world.
+  (global $way_pin i32 (i32.const 7338960))
+  (global $way_preview (mut i32) (i32.const 0))
+  (global $way_wait (mut i32) (i32.const 0))
+  (global $way_eta (mut i32) (i32.const 0))
+
+  ;; @returns {i32} A free target has no entitlement to a named site's records.
+  (func $way_active (result i32)
+    (i32.ne (i32.load offset=184 (global.get $position)) (i32.const 0)))
+
+  ;; @returns {i32} Legacy pin index or 2 to retain the current XYZ vector.
+  (func $current_pin (result i32)
+    (select (i32.const 2) (call $cape) (call $way_active)))
+
+  ;; @returns {i32} Access to the selected named base after actual touchdown.
+  (func $land_local (result i32)
+    (i32.and (i32.eqz (call $way_active)) (f64.le (call $land_range) (f64.const 16))))
+
+  ;; @param p Live or staged flight record. Never consult the live pin on import.
+  ;; @returns {i32} District of the destination, independent of flight position.
+  (func $target_district (param $p i32) (result i32)
+    (if (i32.load offset=184 (local.get $p))
+      (then (return (call $tower_zone (i32.add (local.get $p) (i32.const 48))))))
+    (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $p)) (f64.const 1500))))
+
+  ;; @param p Staged lander. Only home sorties outside facility scenes may
+  ;; carry this marker. Non-finite vectors fail the positive radius test.
+  ;; @returns {i32} Valid extension including the zero-filled legacy form.
+  (func $way_valid (param $p i32) (result i32)
+    (if (i32.eqz (i32.load offset=184 (local.get $p))) (then (return (i32.const 1))))
+    (i32.and (i32.eq (i32.load offset=184 (local.get $p)) (i32.const 65537))
+      (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 5))
+        (f64.le (f64.abs (f64.sub (call $length (i32.add (local.get $p) (i32.const 48))) (f64.const 10000)))
+          (f64.const 0.000001)))))
+
+  ;; @returns {i32} Arm the real guide for a checked body vector. The trial
+  ;; still has to land safely. Never start by flying through the far side.
+  (func $way_arm (result i32)
+    (if (i32.or (i32.load (global.get $contact))
+      (f64.lt (call $descent_dot (global.get $position) (global.get $target)) (f64.const -0.001)))
+      (then (return (i32.const 0))))
+    (i32.store (global.get $automatic) (i32.const 1))
+    (i32.const 1))
+
+  ;; Advance only the scratch flight to an inbound pass. A high-latitude
+  ;; target can lie outside the orbital plane. Use the maximum attainable
+  ;; radial projection there instead of waiting for an impossible overflight.
+  (func $way_predict
+    (local $t i32) (local $start i32) (local $along f64) (local $across f64) (local $limit f64)
+    (local.set $start (call $wx_time))
+    (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
+    (if (i32.eqz (call $landing)) (then (call $wx_start (global.get $sortie_budget))))
+    (call $manual)
+    (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
+    (local.set $along (f64.div (call $descent_dot (global.get $position) (global.get $target)) (call $length (global.get $position))))
+    (local.set $across (f64.div (call $descent_dot (global.get $velocity) (global.get $target)) (call $length (global.get $velocity))))
+    (local.set $limit (f64.min (f64.const 9400) (f64.mul (f64.const 0.98)
+      (f64.sqrt (f64.add (call $sq (local.get $along)) (call $sq (local.get $across)))))))
+    (block $stop (loop $sample
+      (call $track_sample (local.get $t))
+      (br_if $stop (f64.ge (call $descent_dot (global.get $position) (global.get $target))
+        (f64.mul (call $length (global.get $position)) (local.get $limit))))
+      (br_if $stop (i32.ge_u (local.get $t) (i32.const 60000)))
+      (loop $coast
+        (call $wx_apply (i32.add (local.get $start) (local.get $t)))
+        (drop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
+        (local.set $t (i32.add (local.get $t) (i32.const 1)))
+        (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
+      (br $sample)))
+    (global.set $way_wait (local.get $t))
+    (global.set $way_eta (call $land_trial (i32.const 2) (i32.add (local.get $start) (local.get $t))))
+    (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
+    (global.set $pass_ready (i32.const 0)))
+
+  ;; @param x Chart pixel from the left.
+  ;; @param y Chart pixel from the top. Invert the globe camera before
+  ;; converting its down axis to north. Normalise the f32 sample in f64.
+  (func $way_pick (param $x i32) (param $y i32)
+    (local $u f32) (local $v f32) (local $d f32) (local $t f32)
+    (local $a f32) (local $b f32) (local $c f32) (local $k f64)
+    (local.set $u (f32.convert_i32_s (i32.sub (local.get $x) (i32.const 154))))
+    (local.set $v (f32.convert_i32_s (i32.sub (local.get $y) (i32.const 170))))
+    (local.set $d (f32.sub (f32.const 13456)
+      (f32.add (f32.mul (local.get $u) (local.get $u)) (f32.mul (local.get $v) (local.get $v)))))
+    (if (f32.lt (local.get $d) (f32.const 0)) (then return))
+    (local.set $t (f32.div (f32.const 7500) (f32.add (f32.const 145) (f32.sqrt (local.get $d)))))
+    (call $globe_body (f32.mul (local.get $u) (local.get $t)) (f32.mul (local.get $v) (local.get $t))
+      (f32.sub (f32.const 12500) (f32.mul (f32.const 87) (local.get $t))))
+    local.set $c local.set $b local.set $a
+    (local.set $k (f64.div (f64.const 10000) (f64.sqrt (f64.add (call $sq (f64.promote_f32 (local.get $a)))
+      (f64.add (call $sq (f64.promote_f32 (local.get $b))) (call $sq (f64.promote_f32 (local.get $c))))))))
+    (call $xyz (global.get $way_pin) (f64.mul (local.get $k) (f64.promote_f32 (local.get $a)))
+      (f64.mul (f64.neg (local.get $k)) (f64.promote_f32 (local.get $b)))
+      (f64.mul (local.get $k) (f64.promote_f32 (local.get $c))))
+    (call $way_predict)
+    (global.set $way_preview (i32.const 1))
+    (call $site_changed)
+    (global.set $item (i32.const 0))
+    (global.set $count (i32.const 0)))
+
+  ;; @param id Chart action. Flight and tower clocks start only on a fresh
+  ;; confirmation. A manual launch leaves the pilot to choose the burn.
+  (func $way_action (param $id i32)
+    (local $auto i32)
+    (if (i32.eq (local.get $id) (i32.const 1200))
+      (then (call $way_pick (i32.const 154) (i32.const 170)) return))
+    (if (i32.eq (local.get $id) (i32.const 1204))
+      (then (global.set $way_preview (i32.const 0)) (global.set $count (i32.const 0)) (global.set $item (i32.const 0)) return))
+    (local.set $auto (i32.eq (local.get $id) (i32.const 1201)))
+    (if (i32.eqz (call $landing))
+      (then (call $land_init) (call $wx_start (global.get $sortie_budget))
+        (call $wx_add (global.get $wx_delay)) (global.set $wx_delay (i32.const 0))))
+    (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
+    (i32.store offset=184 (global.get $position) (i32.const 65537))
+    (call $manual)
+    (if (local.get $auto)
+      (then (if (global.get $way_wait)
+        (then (i32.store (global.get $pass_clock) (global.get $way_wait)))
+        (else (drop (call $way_arm))))))
+    (if (i32.eq (local.get $id) (i32.const 1203))
+      (then (call $tower_file (i32.const 0) (i32.const 0)))
+      (else (call $tower_plan)))
+    (call $land_stage_set (i32.const 1))
+    (call $go (i32.const 49))))
+

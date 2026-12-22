@@ -1,0 +1,100 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (data (i32.const 7338304) "REQUEST PLANETARY\00")
+  (data (i32.const 7338330) "FREE PIN\00")
+  (data (i32.const 7338360) "WILDERNESS / LIFT TO RETURN\00")
+  (data (i32.const 7338400) "FREE PIN M\00")
+  (data (i32.const 7338420) "MARK CENTRE\00")
+  (data (i32.const 7338440) "BEACONS\00")
+  (data (i32.const 7338460) "AUTO LAND\00")
+  (data (i32.const 7338480) "MANUAL\00")
+  (data (i32.const 7338500) "DRAG TO ROTATE / TAP THE SURFACE TO MARK\00")
+  (data (i32.const 7338550) "CONTROL\00")
+  (data (i32.const 7338570) "COAST SEC\00")
+  (data (i32.const 7338590) "DESCENT SEC\00")
+  (data (i32.const 7338610) "WATER / PICK DRY GROUND\00")
+  (data (i32.const 7338640) "NO SAFE PATH / TRY ANOTHER PIN\00")
+  (data (i32.const 7338680) "AUTO AND MANUAL REQUEST CLEARANCE\00")
+  (data (i32.const 7338720) "SILENT / NO REQUEST\00")
+  (data (i32.const 7338750) "ARROWS ROTATE / M MARKS CENTRE / ESC BACK\00")
+  (data (i32.const 7338800) "AT CONTACT\00")
+  (data (i32.const 7338820) "BODY XYZ M\00")
+  (data (i32.const 7338840) "-\00")
+  (data (i32.const 7338880) "DIVERT TO CAPE\00")
+  (data (i32.const 7338900) "LOW RETURN DV / TUG MAY BE NEEDED\00")
+  (data (i32.const 7338850) "NO SERVICES AT FREE PINS\00")
+
+  ;; The same strip is used at the berth and during a held orbit.
+  (func $way_tabs
+    (call $button (i32.const 320) (i32.const 48) (i32.const 98) (i32.const 7122900) (i32.const 994) (i32.const 0))
+    (call $button (i32.const 423) (i32.const 48) (i32.const 98) (i32.const 7123100) (i32.const 995) (i32.const 0))
+    (call $button (i32.const 526) (i32.const 48) (i32.const 94)
+      (select (i32.const 7338330) (i32.const 7338400) (global.get $touchUI)) (i32.const 1200) (i32.const 0)))
+
+  ;; Reproject the saved body point at every angle, hidden beyond the limb.
+  (func $way_marker
+    (local $x f64) (local $y f64) (local $z f64) (local $d f64) (local $u i32) (local $v i32)
+    (if (global.get $way_eta) (then (call $track_draw (global.get $way_wait))))
+    (local.set $x (f64.load (global.get $way_pin)))
+    (local.set $y (f64.neg (f64.load offset=8 (global.get $way_pin))))
+    (local.set $z (f64.load offset=16 (global.get $way_pin)))
+    (local.set $d (call $globe_dot (i32.const 7339048) (local.get $x) (local.get $y) (local.get $z)))
+    (if (f64.lt (local.get $d) (f64.const 8000)) (then return))
+    (local.set $u (i32.add (i32.const 154) (call $pin_project
+      (call $globe_dot (i32.const 7339000) (local.get $x) (local.get $y) (local.get $z)) (local.get $d))))
+    (local.set $v (i32.add (i32.const 170) (call $pin_project
+      (call $globe_dot (i32.const 7339024) (local.get $x) (local.get $y) (local.get $z)) (local.get $d))))
+    (call $lamp_glow (local.get $u) (local.get $v) (i32.const 14) (global.get $mint))
+    (call $quarry_target (local.get $u) (local.get $v) (global.get $mint)))
+
+  ;; @param x Chart column in pixels.
+  ;; @param v Signed coordinate in metres. Round before choosing the sign.
+  (func $way_coord (param $x i32) (param $v f64)
+    (local.set $v (f64.nearest (local.get $v)))
+    (if (f64.lt (local.get $v) (f64.const 0))
+      (then (call $text (i32.sub (local.get $x) (i32.const 6)) (i32.const 111) (i32.const 7338840) (global.get $white))))
+    (call $number (local.get $x) (i32.const 111) (i32.trunc_sat_f64_u (f64.abs (local.get $v))) (global.get $white)))
+
+  ;; Flight cost and weather refer to the end of the trial, including coast.
+  (func $way_report
+    (local $t i32) (local $kind i32)
+    (local.set $t (i32.add (call $wx_time) (i32.add (global.get $way_wait) (global.get $way_eta))))
+    (local.set $kind (call $wx_phase (i32.const 1) (call $wx_under (global.get $way_pin) (local.get $t))
+      (f64.load offset=8 (global.get $way_pin))))
+    (call $text (i32.const 320) (i32.const 155) (i32.const 7338570) (global.get $ice))
+    (call $number (i32.const 390) (i32.const 155) (call $nav_seconds (global.get $way_wait)) (global.get $gold))
+    (call $text (i32.const 452) (i32.const 155) (i32.const 7338590) (global.get $ice))
+    (call $number (i32.const 536) (i32.const 155) (call $nav_seconds (global.get $way_eta)) (global.get $gold))
+    (call $text (i32.const 320) (i32.const 177) (i32.const 7338800) (global.get $ice))
+    (call $text (i32.const 390) (i32.const 177) (call $wx_label (local.get $kind)) (global.get $mint))
+    (call $text (i32.const 510) (i32.const 177) (i32.const 7337780) (global.get $ice))
+    (call $number (i32.const 536) (i32.const 177) (i32.trunc_sat_f64_u (f64.ceil (global.get $trial_cost))) (global.get $white))
+    (if (f64.lt (f64.sub (select (f64.load (global.get $reserve)) (global.get $sortie_budget) (call $landing))
+        (global.get $trial_cost)) (f64.const 260))
+      (then (call $text (i32.const 320) (i32.const 194) (i32.const 7338900) (global.get $gold))))
+    (call $button (i32.const 320) (i32.const 277) (i32.const 145) (i32.const 7338460) (i32.const 1201) (i32.const 0)))
+
+  ;; Keep manual and silent flight at fixed positions even when guidance fails.
+  (func $way_brief
+    (call $text (i32.const 320) (i32.const 15) (i32.const 7338330) (global.get $mint))
+    (call $button (i32.const 320) (i32.const 48) (i32.const 145) (i32.const 7338420) (i32.const 1200) (i32.const 0))
+    (call $button (i32.const 475) (i32.const 48) (i32.const 145) (i32.const 7338440) (i32.const 1204) (i32.const 0))
+    (call $text (i32.const 320) (i32.const 88)
+      (select (i32.const 7338500) (i32.const 7338750) (global.get $touchUI)) (global.get $cyan))
+    (call $text (i32.const 320) (i32.const 111) (i32.const 7338820) (global.get $ice))
+    (call $way_coord (i32.const 410) (f64.load (global.get $way_pin)))
+    (call $way_coord (i32.const 479) (f64.load offset=8 (global.get $way_pin)))
+    (call $way_coord (i32.const 548) (f64.load offset=16 (global.get $way_pin)))
+    (call $text (i32.const 320) (i32.const 133) (i32.const 7338550) (global.get $ice))
+    (call $text (i32.const 390) (i32.const 133) (call $tower_name (call $tower_zone (global.get $way_pin))) (global.get $white))
+    (if (global.get $way_eta)
+      (then (call $way_report))
+      (else (call $text (i32.const 320) (i32.const 155)
+        (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200))) (global.get $gold))))
+    (call $text (i32.const 320) (i32.const 211) (i32.const 7338850) (global.get $ice))
+    (call $text (i32.const 320) (i32.const 233) (i32.const 7338680) (global.get $white))
+    (call $button (i32.const 475) (i32.const 277) (i32.const 145) (i32.const 7338480) (i32.const 1202) (i32.const 0))
+    (call $button (i32.const 475) (i32.const 321) (i32.const 145) (i32.const 7338720) (i32.const 1203) (i32.const 0))))
+

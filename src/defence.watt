@@ -127,5 +127,5 @@
         (i32.load offset=112 (local.get $ship))) (then (return (i32.const 0))))
     (if (i32.ne (local.get $zone) (call $under_ship (local.get $ship))) (then (return (i32.const 0))))
     (i32.ne (local.get $zone) (select (i32.and (local.get $address) (i32.const 3))
-      (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $ship)) (f64.const 1500))) (local.get $address))))
+      (call $target_district (local.get $ship)) (local.get $address))))
 )

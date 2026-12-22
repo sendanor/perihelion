@@ -26,7 +26,7 @@
   (func $seal_offer (result i32)
     (if (i32.or (call $rig_busy) (call $rig_get (i32.const 36))) (then (return (i32.const 0))))
     (if (i32.and (i32.load (global.get $seals)) (call $seal_bit)) (then (return (i32.const 0))))
-    (f64.le (call $land_range) (f64.const 16)))
+    (call $land_local))
   ;; The question is transient. Restoring a save never accepts an offer.
   (func $seal_question (result i32)
     (i32.eq (global.get $warning) (i32.const 7045000)))

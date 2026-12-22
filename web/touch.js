@@ -489,6 +489,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
     if(s===58 || s===61)deck.prepend(controls);
     if(s===48){
+      // Keep every launch slot in place when a pin has no safe approach.
+      if(actions.has(1204) && !actions.has(1201)){
+        controls.querySelector('[data-action="1202"]').before(node('span','behind'));
+      }
       if(actions.has(930)){
         for(const id of [931,932,933,1138,940]){
           const entry=controls.querySelector('[data-action="'+id+'"]');
@@ -497,7 +501,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       }
       const paths=controls.querySelector('[data-action="1100"]');
       if(paths){
-        controls.querySelector('[data-action="995"]').after(paths);
+        controls.querySelector('[data-action="1200"]').after(paths);
         // Keep launch modes together. The optional links share the Back row.
         for(const id of [1138,1182,992,993,940]){
           const action=controls.querySelector('[data-action="'+id+'"]');
@@ -988,7 +992,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
-        (s===48?' Tap Coast or Cape to preview its approach.':s===17?' Tap a visible site to select it.':''):
+        (s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':

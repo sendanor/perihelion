@@ -1,0 +1,193 @@
+// Start from real flight fixtures. Read the stored vector, never a JS
+// replacement for flight guidance. Stage loads use fresh Wasm instances.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
+import {flight,stage,tick,automatic} from './lander-state.mjs'
+import {reseal} from './save-envelope.mjs'
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+const fresh=()=>new WebAssembly.Instance(code).exports
+const berth=readFileSync('build/land-berth.sav')
+const orbit=readFileSync('build/land-reentry.sav')
+let g
+function load(bytes,touch=0){
+  g=fresh()
+  continueSave(g,bytes)
+  g.hd.value=1
+  g.touchUI.value=touch
+  assert.deepEqual(snapshot(g),new Uint8Array(bytes))
+}
+const frame=()=>{g.frame(100);return textRuns(g).join(' ')}
+function act(id){
+  frame()
+  assert(actionIds(g).includes(id),'Missing '+id+' among '+actionIds(g))
+  g.touch_action(g.scene.value,id)
+}
+function chart(from=berth,touch=0){
+  load(from,touch)
+  if(stage(g)===4)act(937)
+  else {g.key(19);act(101);act(930)}
+  assert.equal(g.scene.value,48)
+  const before=snapshot(g)
+  act(1200)
+  assert.match(frame(),/FREE PIN/)
+  assert.deepEqual(snapshot(g),before)
+}
+function tap(x,y){
+  g.pointer(x,y,1)
+  g.pointer(x,y,2)
+  return frame()
+}
+function far(){
+  for(let i=0;i<4;i++)g.key(27)
+  assert.match(tap(154,170),/WATER/)
+  assert(!actionIds(g).includes(1201))
+  assert.match(tap(90,170),/PLANETARY.*AUTO LAND/)
+}
+function advance(n){for(let i=0;i<n;i++)g.update(0)}
+const bases=()=>new Uint8Array(g.memory.buffer,7102560,1024).slice()
+const pose=()=>[tick(g),...flight(g).slice(0,6),...flight(g).slice(12)]
+function reject(offset,value,double=false){
+  const before=snapshot(g),edited=before.slice()
+  new DataView(edited.buffer)[double?'setFloat64':'setUint32'](edited.length-4100+2304+offset,value,true)
+  reseal(edited)
+  assert.equal(importSave(g,edited),0,'Accepted '+offset+' = '+value)
+  assert.deepEqual(snapshot(g),before)
+}
+chart()
+const initial=frame()
+g.key(10)
+assert.equal(tap(39,70),initial,'miss outside the limb')
+g.pointer(154,170,1);g.pointer(190,190,3)
+assert.equal(frame(),initial)
+g.pointer(154,170,1);g.pointer(240,170,0);g.pointer(240,170,2)
+assert.equal(frame(),initial,'drag only changes camera')
+g.key(8)
+assert.notEqual(frame(),initial)
+g.key(2)
+frame()
+assert(actionIds(g).includes(994))
+g.key(17)
+g.key(8)
+const old=g.site_epoch.value
+far()
+g.site_touch(48,1201,old)
+assert.equal(g.scene.value,48)
+act(1204)
+frame()
+assert(actionIds(g).includes(995))
+
+// Four exact quarter turns about the polar axis, then a point 64 px
+// left of centre. Independently intersect the viewing ray and sphere.
+for(const from of [berth,orbit]){
+  let reference
+  for(const accelerated of [false,true]){
+    chart(from,+accelerated)
+    const before=snapshot(g),start=pose()
+    far()
+    assert.deepEqual(snapshot(g),before)
+    if(from===orbit)assert.match(frame(),/LOW RETURN DV/)
+    act(1201)
+    if(from===orbit)assert.deepEqual(pose(),start)
+    const t=7500/(145+Math.sqrt(116**2-64**2))
+    const [x,y,z]=flight(g).slice(6,9)
+    assert(Math.hypot(x-64*t,y,z+12500-87*t)<0.002)
+    assert.equal(g.tower_target(),3)
+    assert.equal(g.tower_permit(),3)
+    assert.equal(g.tower_wait(),90)
+    const wait=from===berth?18600:15000
+    assert.equal(g.pass_left(),wait)
+    const launch=snapshot(g),records=bases()
+    reject(184,0);reject(184,1);reject(184,65538)
+    reject(48,NaN,true);reject(64,z-0.01,true)
+    reject(120,6)
+    act(934)
+    assert.equal(g.pass_left(),0)
+    act(934)
+    assert.equal(automatic(g),0,'cannot burn through the globe')
+    load(launch,+accelerated)
+    advance(89)
+    assert.equal(g.tower_wait(),1)
+    load(snapshot(g),+accelerated)
+    advance(1)
+    assert.equal(g.tower_wait(),0)
+    if(accelerated){act(1180);act(1180);act(1180);g.update(0);assert.equal(g.pass_left(),wait-122)}
+    let steps=0
+    while(g.pass_left()&&steps++<wait)g.update(0)
+    assert.equal(tick(g),start[0]+wait)
+    assert.equal(automatic(g),1)
+    load(snapshot(g),+accelerated)
+    if(accelerated){act(1180);act(1180)}
+    for(let i=0;i<6000&&stage(g)===1;i++)g.update(0)
+    assert.equal(stage(g),3)
+    assert.equal(g.tower_strikes(),0)
+    const [a,b,c]=flight(g)
+    assert(Math.hypot(a-x,b-y,c-z)<1)
+    assert.equal(tick(g),from===berth?22158:24749)
+    if(accelerated)assert.deepEqual(snapshot(g),reference)
+    else reference=snapshot(g)
+    load(reference,+accelerated)
+    assert.match(frame(),/WILDERNESS/)
+    assert.deepEqual(actionIds(g),[998,936,939])
+    advance(15)
+    assert.deepEqual(bases(),records)
+    if(from===berth){
+      act(936)
+      advance(3100)
+      assert.equal(stage(g),4)
+      load(snapshot(g))
+      assert.deepEqual(bases(),records)
+      act(1181)
+      assert.equal(stage(g),0)
+      assert.equal(importSave(fresh(),snapshot(g)),1)
+    }
+  }
+  console.log('PASS far-side pin, clearance, clock, fast time and restore from',from===berth?'berth':'held orbit')
+}
+
+// No change of hull, permission or base from a manual target alone.
+chart()
+act(1201)
+assert.equal(automatic(g),1)
+assert.equal(g.tower_target(),1)
+act(934);act(934)
+assert.equal(automatic(g),1)
+act(935)
+assert.equal(g.tower_target(),2)
+assert.equal(flight(g)[6],1500)
+load(snapshot(g))
+chart()
+tap(203,209)
+act(1202)
+assert.equal(automatic(g),0)
+assert.equal(g.tower_permit(),2)
+chart()
+far()
+act(1203)
+assert.equal(g.tower_permit(),0)
+assert.equal(automatic(g),0)
+act(1131)
+assert.match(frame(),/REQUEST PLANETARY/)
+act(1134)
+assert.equal(g.tower_permit(),3)
+load(snapshot(g))
+
+// The two poles are separate locations. One has open water.
+for(const key of [28,29]){
+  chart()
+  g.key(key);g.key(key);g.key(8)
+  frame()
+  const dry=key===28
+  assert.equal(actionIds(g).includes(1201),dry)
+  act(dry?1201:1202)
+  assert(Math.abs(flight(g)[7]-(dry?-10000:10000))<0.00001)
+  assert.equal(g.tower_target(),3)
+  if(dry){
+    for(let i=0;i<15000&&stage(g)===1;i++)g.update(0)
+    assert.equal(stage(g),3)
+    assert(Math.abs(flight(g)[1]+10000)<0.01)
+    load(snapshot(g))
+  }
+}
+console.log('PASS drag, cancel, stale launch, manual radio, beacon diversion, wet and dry poles')
+

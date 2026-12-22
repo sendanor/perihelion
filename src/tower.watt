@@ -15,7 +15,7 @@
   ;; @returns {i32} Intended field, Coast 1 or Cape 2.
   (func $tower_target (export "tower_target") (result i32)
     (test $initial_coast (args) (expect 1))
-    (i32.add (call $cape) (i32.const 1)))
+    (call $target_district (global.get $position)))
 
   ;; @param p A live or staged planet-centred position, three f64 metres.
   ;; @returns {i32} Home is inhabited. The back face and remote land answer to planetary control.

@@ -41,8 +41,7 @@
   ;; The map never opens a new expedition, accesses the port or grants fuel.
   (func $pass_brief (param $east i32)
     (call $text (i32.const 320) (i32.const 15) (i32.const 7158860) (global.get $cyan))
-    (call $button (i32.const 320) (i32.const 48) (i32.const 145) (i32.const 7122900) (i32.const 994) (i32.const 0))
-    (call $button (i32.const 475) (i32.const 48) (i32.const 145) (i32.const 7123100) (i32.const 995) (i32.const 0))
+    (call $way_tabs)
     (call $text (i32.const 320) (i32.const 86) (i32.const 7158920) (global.get $ice))
     (call $number (i32.const 420) (i32.const 86) (i32.trunc_sat_f64_u (f64.add (f64.const 0.5) (f64.load (global.get $reserve)))) (global.get $gold))
     (call $text (i32.const 320) (i32.const 104) (i32.const 7158950) (global.get $ice))

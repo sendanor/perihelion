@@ -77,6 +77,7 @@
   ;; This sets only the destination vector. The real approach still needs
   ;; a clear line of sight, a safe trial and a separate radio request.
   (func $pass_mark (param $east i32)
+    (i32.store offset=184 (global.get $position) (i32.const 0))
     (call $xyz (global.get $target) (call $pin_x (local.get $east)) (call $pin_y (local.get $east))
       (f64.sqrt (select (f64.const 96310000) (f64.const 99993728) (local.get $east))))
     (call $land_focus))
@@ -127,7 +128,7 @@
     (i32.store (global.get $pass_clock) (local.get $left))
     (if (local.get $left) (then return))
     (call $land_realtime)
-    (if (i32.eqz (call $land_file (call $cape))) (then (global.set $warning (global.get $land_refused))))
+    (if (i32.eqz (call $land_file (call $current_pin))) (then (global.set $warning (global.get $land_refused))))
     (global.set $io (i32.const 1)))
 
   ;; @param id Abort returns to orbit without replaying ascent events.

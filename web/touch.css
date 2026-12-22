@@ -455,11 +455,15 @@ body:not(.phone) #credits {
 .phone #shell[data-page="48"] .choices {grid-template-columns:repeat(12,minmax(0,1fr))}
 .phone #shell[data-page="48"] .choices button {grid-column:span 4}
 .phone #shell[data-page="48"] .choices :is([data-action="931"],[data-action="932"],[data-action="933"],[data-action="1138"]) {grid-column:span 3}
-.phone #shell[data-page="48"] [data-action="1138"] {border-color:#b6763d;color:var(--gold)}
+.phone #shell[data-page="48"] .choices:has([data-action="994"]) :is([data-action="994"],[data-action="995"],[data-action="1200"],[data-action="1100"],[data-action="930"]) {grid-column:span 3}
+.phone #shell[data-page="48"] .choices:has([data-action="1204"]) :is([data-action="1201"],.behind) {grid-column:1 / span 4}
+.phone #shell[data-page="48"] .choices:has([data-action="1204"]) .centre-globe {grid-area:1/9/2/13}
+.phone #shell[data-page="48"] :is([data-action="1200"],[data-action="1201"]) {color:var(--glow);border-color:#52a7ab}
+.phone #shell[data-page="48"] :is([data-action="1203"],[data-action="1138"]) {border-color:#b6763d;color:var(--gold)}
 .phone #shell[data-page="48"] [data-action="1182"] {color:var(--glow);border-color:#52a7ab}
 .phone #shell[data-page="48"] .choices:has([data-action="1182"]):has([data-action="992"],[data-action="993"]) :is([data-action="992"],[data-action="993"],[data-action="940"],.centre-globe) {grid-column:span 3}
-.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(8) {grid-column:span 8}
-.phone #shell[data-page="48"] .choices:has([data-action="940"]:nth-child(10)) :is([data-action="992"],[data-action="993"],[data-action="940"],.centre-globe) {grid-column:span 3}
+.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(9) {grid-column:span 8}
+.phone #shell[data-page="48"] .choices:has([data-action="940"]:nth-child(11)) :is([data-action="992"],[data-action="993"],[data-action="940"],.centre-globe) {grid-column:span 3}
 /* Frame the whole orbital plot, x=0..315 and y=42..303. */
 .phone #shell[data-page="63"] #view {
   width:min(100%,54dvh);aspect-ratio:316/262;align-self:center;pointer-events:none

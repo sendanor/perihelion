@@ -1493,7 +1493,7 @@ summarizes the G01 connected career checks.
 - The creator wants controls relative to the cockpit even when inverted
   or crossing a pole. Check input by projecting vectors, including photo pan.
   Keep target choice and fullscreen discoverable on phones.
-- Follow FL01–FL06. Predict and resolve real contact against the same
+- Follow FL01–FL07. Predict and resolve real contact against the same
   physical geometry. Warn by sound and sight before contact. Test passing,
   separating, high-speed and previously overlapping trajectories.
 - A pilot can lock visible ships, asteroids, planets and local landmarks.
@@ -1569,3 +1569,9 @@ summarizes the G01 connected career checks.
   under a repeat tap. Follow UI01 even when a report is collapsed.
 - Accelerated descent still runs individual 60 Hz steps. Check the safety
   boundary after every step and stop before additional time passes (FL07).
+
+- The player should be able to land anywhere on solid planets and build on
+  suitable terrain. Never redirect an off-site landing to a nearby base.
+  Keep world, site and pad identity independent. Only completed pads are
+  return targets. Determine policing from the actual location, including
+  guarded uninhabited regions. See MAP02–03 and AT07.

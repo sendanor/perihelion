@@ -10,6 +10,30 @@ const asset = path => new URL(path, import.meta.url);
 const credits = document.querySelector('#credits');
 const share = document.querySelector('#share');
 const copy = document.querySelector('#copy');
+const fullscreen = document.querySelector('#fullscreen');
+const canExpand = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen && document.exitFullscreen);
+function syncDisplay() {
+  fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+}
+document.addEventListener('fullscreenchange', () => {
+  release();
+  syncDisplay();
+});
+fullscreen.onclick = async () => {
+  if (!canExpand || fullscreen.disabled) return;
+  release();
+  fullscreen.disabled = true;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+    syncDisplay();
+  } catch {
+    // Embedded sites can decline the request. The game stays in the same scene.
+    fullscreen.textContent = document.fullscreenElement ? 'Retry exit' : 'Retry fullscreen';
+  } finally {
+    fullscreen.disabled = false;
+  }
+};
 let resetShare;
 share.onclick = async event => {
   if (event.detail) share.blur();
@@ -34,6 +58,8 @@ share.onclick = async event => {
 };
 function showCredits() {
   const visible = [0,2,4].includes(game.scene.value);
+  const allowDisplay = visible && canExpand && (game.scene.value !== 0 || !!document.fullscreenElement);
+  if (fullscreen.hidden === allowDisplay) fullscreen.hidden = !allowDisplay;
   const target = document.body.classList.contains('phone') ? document.querySelector('#deck') : document.body;
   if (visible && credits.parentNode !== target) target.append(credits);
   if (credits.hidden === visible) credits.hidden = !visible;
@@ -233,7 +259,7 @@ function release() {
   held.clear();
   tapped = 0;
   deck?.release();
-  game.pointer(0, 0, 2);
+  game?.pointer(0, 0, 2);
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
@@ -241,6 +267,11 @@ const steerable = () => game.scene.value === 1 || game.scene.value === 49 || gam
 
 function bind() {
   window.onkeydown = event => {
+    if (event.code === 'Escape' && document.fullscreenElement) {
+      // Let the browser use Escape without also firing a game command.
+      if (!event.repeat) document.exitFullscreen().catch(syncDisplay);
+      return;
+    }
     if (credits.contains(event.target) && ['Enter','Space'].includes(event.code)) return;
     const id = bindings[event.code];
     if (!id || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && id === 12)) return;

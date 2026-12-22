@@ -1,0 +1,135 @@
+// Generate saves with landing, base and icewalk --fixtures first.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {resolve} from 'node:path'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+const sizes=[[320,568],[568,320],[390,844],[844,390]]
+async function run(phone){
+  const page=await browser.newPage(phone?{viewport:{width:320,height:568},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}})
+  page.setDefaultTimeout(7500)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const wait=ms=>page.waitForTimeout(ms)
+  const ready=async()=>{
+    await page.waitForSelector('#status',{state:'hidden'})
+    await wait(400)
+  }
+  const tap=async selector=>{
+    const b=page.locator(selector)
+    await b[phone?'tap':'click']()
+    await wait(250)
+  }
+  const cmd=id=>tap('#deck [data-action="'+id+'"]')
+  const snap=id=>page.screenshot({path:'build/view-'+id+'.png'})
+  const size=async(width,height)=>{await page.setViewportSize({width,height});await wait(300)}
+  const full=async yes=>page.waitForFunction(flag=>!!document.fullscreenElement===flag,yes)
+  const view=()=>page.locator('#view').boundingBox()
+  async function checkProbe(){
+    // The amber lamp belongs to the mounted instrument. Both sides of
+    // its casing must stay inside the phone crop, even on a tall screen.
+    const box=await view()
+    const canvas=page.locator('#view canvas')
+    const r=await canvas.boundingBox()
+    const left=(box.x-r.x)*640/r.width, right=left+box.width*640/r.width
+    assert.ok(left<=220 && right>=340 && right<522,[left,right].join('..'))
+    const amber=await canvas.evaluate(c=>{
+      const scale=c.width/640
+      const pixels=c.getContext('2d').getImageData(255*scale,158*scale,50*scale,44*scale).data
+      let lit=0
+      for(let i=0;i<pixels.length;i+=4)
+        if(pixels[i]>225 && pixels[i+1]>125 && pixels[i+1]<210 && pixels[i+2]<135)lit++
+      return lit
+    })
+    assert.ok(amber>60,'the seismometer lamp must be lit')
+  }
+  try{
+    await page.goto(url)
+    await ready()
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.context().setOffline(true)
+    if(phone)await cmd(4)
+    else await page.locator('#view canvas').click({position:{x:210,y:552}})
+    await tap('#fullscreen')
+    await full(true)
+    if(phone){
+      await size(568,320)
+      await tap('#fullscreen')
+    }else await page.keyboard.press('Escape')
+    await full(false)
+    assert.match(await page.locator('#fullscreen').textContent(),/Fullscreen/)
+    if(!phone){
+      assert.deepEqual(errors,[])
+      return
+    }
+    await size(320,568)
+    await page.evaluate(()=>document.documentElement.requestFullscreen=()=>Promise.reject(new Error('denied')))
+    await tap('#fullscreen')
+    await full(false)
+    assert.match(await page.locator('#fullscreen').textContent(),/Retry/)
+    await page.reload()
+    await ready()
+    for(const id of [2,51,15,15])await cmd(id)
+    const input=await page.context().newCDPSession(page)
+    const contact=async(sel,id)=>{
+      const b=await page.locator(sel).boundingBox()
+      return {id,x:b.x+b.width/2,y:b.y+b.height/2}
+    }
+    const touch=(type,...touchPoints)=>input.send('Input.dispatchTouchEvent',{type,touchPoints})
+    const stick=await contact('.pad',1),thrust=await contact('.thrust',2)
+    await touch('touchStart',stick)
+    await touch('touchStart',stick,thrust)
+    await page.locator('.focus-view').evaluate(b=>b.click())
+    assert.equal(await page.locator('.held').count(),2)
+    assert.equal(await page.locator('.scenic').count(),0)
+    await touch('touchCancel')
+    assert.equal(await page.locator('.held').count(),0)
+    for(const [name,scene] of [['flight',1],['land-drive',51],['land-air',49],['base-verified',53],['ice-stored',62]]){
+      if(scene!==1){
+        await page.reload()
+        await ready()
+        await cmd(4)
+        const [picker]=await Promise.all([page.waitForEvent('filechooser'),cmd(9)])
+        await picker.setFiles(resolve('build/'+name+'.sav'))
+      }
+      await page.waitForSelector('#shell[data-page="'+scene+'"]')
+      for(const [width,height] of sizes){
+        await size(width,height)
+        const before=await view()
+        if(scene===62)await checkProbe()
+        await tap('.focus-view')
+        await snap(name+'-'+width)
+        const after=await view()
+        if(scene===62)await checkProbe()
+        console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
+        if(width===320)assert.ok(after.width*after.height>before.width*before.height)
+        assert.equal(await page.locator('.focus-view').textContent(),'Controls')
+        for(const sel of scene===1?['.brake','.readings button','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){
+          assert.ok(await page.locator(sel).isVisible(),sel)
+        }
+        const blocked=await page.locator('button').evaluateAll(nodes=>nodes.filter(b=>{
+          const r=b.getBoundingClientRect()
+          if(!r.width)return false
+          return r.width<44||r.height<44||r.left<0||r.top<0||r.bottom>innerHeight+0.5||r.right>innerWidth+0.5||
+            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b
+        }).map(b=>b.innerText))
+        assert.deepEqual(blocked,[])
+        await tap('.focus-view')
+        assert.equal(await page.locator('.scenic').count(),0)
+      }
+    }
+    await page.reload()
+    await ready()
+    await cmd(1)
+    await page.waitForSelector('#shell[data-page="62"]')
+    assert.equal(await page.locator('.scenic').count(),0)
+  }catch(e){await snap('failure');throw e}
+  finally{await page.close()}
+  assert.deepEqual(errors,[])
+}
+try{
+  await run(false)
+  await run(true)
+  console.log('PASS fullscreen, refusal, rotation, contact guard, compact commands and offline return')
+}finally{await browser.close()}

@@ -306,11 +306,36 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     pad.append(thumb);
     pad.onpointerdown=pad.onpointermove=pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=steer;
   }
-  function lensButton(){
-    const lens=button(shell.classList.contains('wide')?'Close up':'Full view',()=>{
-      lens.textContent=shell.classList.toggle('wide')?'Close up':'Full view';
+  // Keep the return button in the same corner. Never collapse a held
+  // control or move a live pointer target under a second finger.
+  const tools=node('div','viewtools');
+  shell.append(tools);
+  function viewTools(s,reset){
+    tools.replaceChildren();
+    if(reset)shell.classList.remove('scenic','wide');
+    if(!['flight','landing'].includes(mode) && ![53,62].includes(s))return;
+    const sync=()=>{
+      const scenic=shell.classList.contains('scenic');
+      focus.textContent=scenic?'Controls':'View';
+      focus.setAttribute('aria-pressed',String(scenic));
+      wide.textContent=shell.classList.contains('wide')?'Close up':'Wide';
+    };
+    const focus=button('',()=>{
+      if(stick || contacts.size)return;
+      shell.classList.remove('wide');
+      shell.classList.toggle('scenic');
+      deck.scrollTop=0;
+      sync();
+    },'focus-view');
+    const wide=button('',()=>{
+      if(stick || contacts.size)return;
+      shell.classList.remove('scenic');
+      shell.classList.toggle('wide');
+      sync();
     },'lens');
-    return lens;
+    tools.append(focus);
+    if(mode==='flight' || mode==='landing')tools.append(wide);
+    sync();
   }
   function buildLanding(){
     telemetry=node('div','landing-data');
@@ -329,7 +354,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       else engines.append(hold('Lift',128,'thrust'),hold('Descend',64,'brake'));
       helm.append(pad,engines);
     } else helm.hidden=true;
-    deck.append(telemetry,note,helm,controls,lensButton());
+    deck.append(telemetry,note,helm,controls);
   }
   function landingStatus(runs){
     // All displayed values come from the current cockpit. Refresh labels
@@ -427,7 +452,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const engines=node('div','engines');
     engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
     helm.append(pad,roll,engines);
-    deck.append(telemetry,note,gauges,info,task,helm,controls,lensButton());
+    deck.append(telemetry,note,gauges,info,task,helm,controls);
   }
   function flightStatus(runs) {
     const level=game.dispatch_level();
@@ -492,6 +517,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
+      viewTools(s,prev!==String(s));
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
     }

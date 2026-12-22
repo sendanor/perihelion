@@ -49,7 +49,7 @@ try {
     .filter(b=>b.offsetHeight && (b.offsetHeight<44 || b.offsetWidth<44))
     .map(b=>b.textContent))
   assert.deepEqual(await targets(),[])
-  await tap('Full view')
+  await tap('Wide')
   await snap('panorama')
   await tap('Close up')
   const input=await page.context().newCDPSession(page)

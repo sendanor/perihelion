@@ -85,7 +85,16 @@ body.phone {
   top:50%;left:50%;transform:translate(-50%,-43.89%);touch-action:none;
 }
 .phone #shell[data-mode=berth] canvas {width:max(155%,275cqh);transform:translate(-66%,-43.89%)}
-.phone .lens {grid-area:view;z-index:1;place-self:start;margin:7px;min-height:44px;background:#0b1c2ed9;font-size:12px}
+.viewtools {display:none}
+.phone .viewtools:not(:empty) {display:flex;gap:4px;grid-area:view;z-index:2;place-self:start;margin:5px}
+.phone .viewtools button {min-width:44px;min-height:44px;background:#081727d9;font-size:10px;padding:4px 7px}
+.phone .viewtools .focus-view[aria-pressed=true] {color:var(--glow);border-color:#69e8ef}
+.phone #shell:is([data-page="53"],[data-page="62"]) .viewtools {
+  position:absolute;right:env(safe-area-inset-right);top:env(safe-area-inset-top)
+}
+@media (orientation:landscape) {
+  .phone #shell:is([data-page="53"],[data-page="62"]) .viewtools {left:env(safe-area-inset-left);right:auto;top:auto;bottom:env(safe-area-inset-bottom)}
+}
 .phone #shell[data-mode=flight].wide #view {height:min(100%,36vw);align-self:center}
 .phone #shell[data-mode=flight] {
   display:grid;grid-template-areas:"read" "view" "note" "gauges" "angles" "helm" "actions";
@@ -203,14 +212,14 @@ body:not(.phone) #credits {
 #credits a {color:#90e6eb;text-underline-offset:3px}
 #credits div a {display:block}
 #copy {flex-basis:100%;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-#share {
+#share,#fullscreen {
   min-height:44px;background:#102435;color:#fff;cursor:pointer;
   border:1px solid #3e607b;border-radius:9px;padding:9px 13px;font:650 14px system-ui,sans-serif;
 }
-#share:hover,#share:active {background:#235070}
+#share:hover,#share:active,#fullscreen:hover,#fullscreen:active {background:#235070}
 .phone #credits {margin-top:14px;flex-shrink:0}
 .phone #credits div {font-size:13px}
-.phone #share {font-size:12px}
+.phone #share,.phone #fullscreen {font-size:12px}
 @media (orientation:landscape) {
   .phone #shell[data-mode=home] #credits {position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));background:#030a18dc;border-radius:10px;padding:5px;max-width:42vw}
 }
@@ -509,4 +518,46 @@ body:not(.phone) #credits {
   .phone #shell[data-page="62"] .legend strong {font-size:14px}
   .phone #shell[data-page="62"] .brief {font-size:12px;line-height:1.35;margin-bottom:6px}
   .phone #shell[data-page="62"] .choices button {min-height:clamp(44px,13dvh,58px)}
+}
+
+/* View leaves the live alert, quick commands and emergency controls
+   accessible. The full command deck is one tap away. */
+.phone #shell.scenic[data-mode=flight] .switches {grid-template-columns:repeat(4,1fr)}
+.phone #shell.scenic[data-mode=flight] .switches button:is(:nth-child(4),:nth-child(5),:nth-child(n+7)) {display:none}
+.phone #shell.scenic:is([data-mode=flight],[data-mode=landing]) .helm {
+  grid-area:view;align-self:end;justify-self:end;width:auto;height:auto;
+  padding:6px;pointer-events:none;z-index:1
+}
+.phone #shell.scenic .helm :is(.pad,.roll,.thrust) {display:none}
+.phone #shell.scenic .helm .engines {display:flex;min-width:78px;pointer-events:auto}
+.phone #shell.scenic .helm .brake {flex:1;min-height:46px;font-size:12px}
+.phone #shell.scenic[data-page="51"] .helm {display:none}
+.phone #shell.scenic[data-page="49"] .helm .thrust {display:block;min-width:58px;font-size:11px}
+.phone #shell.scenic[data-page="49"] .helm .engines {min-width:138px}
+.phone #shell.scenic[data-mode=landing] .switches {padding-block:3px}
+.phone #shell.scenic[data-page="53"] #view {width:min(100%,100dvh)}
+.phone #shell.scenic[data-page="53"] .choices button:not(:last-child):not([data-action="1001"]) {display:none}
+.phone #shell.scenic[data-page="53"] .facilities {display:none}
+.phone #shell.scenic[data-page="53"] .choices button {grid-column:auto}
+.phone #shell.scenic[data-page="62"] .survey {display:none}
+@media (orientation:portrait) {
+  .phone #shell.scenic[data-mode=flight] {grid-template-rows:48px minmax(0,1fr) 40px 20px 18px 0 auto}
+  .phone #shell.scenic[data-mode=landing] {grid-template-rows:44px minmax(0,1fr) 42px 0 auto}
+  .phone #shell[data-page="62"] #view {max-height:112vw}
+  .phone #shell.scenic[data-page="62"] #view {flex:1 1 0;max-height:117vw}
+  .phone #shell.scenic[data-page="62"] #deck {flex:0 1 auto}
+  .phone #shell.scenic[data-page="62"] .brief {min-height:0}
+}
+@media (orientation:portrait) and (min-height:740px) {
+  .phone #shell.scenic[data-page="62"] .survey {display:flex}
+  .phone #shell.scenic[data-page="62"] .locator {width:23vw}
+}
+@media (orientation:landscape) {
+  .phone #shell.scenic[data-page="62"] #view {width:64%}
+  .phone #shell.scenic[data-page="62"] #deck {width:36%}
+  .phone #shell.scenic[data-page="62"] .choices {grid-template-columns:1fr 1fr}
+  .phone #shell.scenic[data-page="62"] .choices button {font-size:11px;padding:2px}
+  .phone #shell.scenic[data-page="53"] #view {width:60%}
+  .phone #shell.scenic[data-page="53"] #deck {width:40%}
+  .phone #shell.scenic .viewtools .lens {display:none}
 }

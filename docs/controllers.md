@@ -18,6 +18,39 @@ the production Wasm ignored idle noise and unknown bindings. Pitch and yaw
 changed during a burn, autopilot disengaged, and disconnect left no turn rate
 or acceleration after damping. This verifies the simulation interface only.
 
+### Virtual devices in Chrome
+
+Run the following with Chrome and Playwright installed as in the README.
+[Meta's IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)
+stays in a temporary directory. The test serves a blank page and the built
+Wasm from memory in an isolated profile. No extension or WebXR runtime is
+added to the public game.
+
+```sh
+npm run build
+xrdir=$(mktemp -d)
+npm install --prefix "$xrdir" --ignore-scripts --no-audit --no-fund iwer@2.9.2
+NODE_PATH="$xrdir/node_modules:${NODE_PATH:-}" node tests/controllers-browser.mjs
+```
+
+Chrome 159.0.8154.112 passed the following tests with release
+`a981c78e7ee86830` on 2026-12-22.
+
+- Substitute samples for `navigator.getGamepads()` in the test page. Hold
+  confirm across two frames per action to start, select a pilot, load cargo
+  and launch once. Turn, pitch, roll and thrust together. Remove during
+  thrust, verify pause, reconnect neutral and explicitly resume.
+- Switch to a simulated unmapped stick. Map axes 3 and 1, invert pitch
+  and hold the trigger. Heading, pitch and speed change in the WATT module.
+- Emulate Quest 3 with IWER and a WebGL2 layer. Read two view poses and
+  the right controller ray. Move the left thumbstick while holding the
+  right trigger. Check that release produces one select and removing the
+  right source during the next burn pauses the simulation.
+
+The adapter exists only in the test. This bypasses OS discovery, real
+device mappings, and the shipping host's input loop. The two view poses
+exercise the XR session interface without drawing a stereo frame.
+
 ## Implementation order
 
 1. **Standard pad.** Poll the latest [Gamepad API state](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API)

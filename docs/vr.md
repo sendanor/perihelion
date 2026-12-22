@@ -4,7 +4,8 @@
 controllers. This reuses the flight game and needs a small 3D scene around
 it. A cockpit where you can lean forward, look around a strut and see the
 docking ring in depth requires a new rendering path. No headset or controller
-has been verified.
+has been verified on physical hardware. The [Chrome study](controllers.md)
+now verifies emulated input routing, a tracked ray and two XR views.
 
 ## What we can reuse
 

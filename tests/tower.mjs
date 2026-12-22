@@ -1,7 +1,7 @@
 // AT03. Fly real approaches with both founders. The radio is a paused
 // decision point. Only an actual landing can affect the pilot's wallet.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -181,3 +181,81 @@ for(const founder of [0,1]){
   traffic(1+founder)
   console.log('PASS surface call, acknowledgement, diversion, release, grant and abort for founder',founder)
 }
+
+// Take over at the flare and coast the last quarter metre by hand.
+// Check the fee after real contact and again after each surface activity.
+function unfiledArrival(site,count,starting,fixture){
+  launch(site)
+  until(()=>height()<=0.25)
+  assert.equal(stage(),1)
+  assert.equal(g.tower_below(),site)
+  channel(site,0)
+  const flare=motion().slice()
+  confirmation()
+  assert.deepEqual(motion(),flare)
+  cold()
+  channel(0,0)
+  assert.equal(g.tower_strikes(),count-1)
+  assert.equal(g.funds(),starting)
+  if(fixture&&process.argv.includes('--fixtures'))writeFileSync('build/tower-'+fixture+'.sav',snapshot(g))
+  until(()=>stage()===3)
+  const paid=Math.min(1,starting)
+  function receipt(){
+    assert.equal(stage(),3)
+    assert.equal(g.tower_breach(),site)
+    assert.equal(g.tower_strikes(),count)
+    assert.equal(g.tower_fine(),paid?1:2)
+    assert.equal(g.funds(),starting-paid)
+    assert.equal(g.berth_strikes(),0,'no orbital charge for a surface offence')
+    channel(0,0)
+  }
+  receipt()
+  cold()
+  tick(120)
+  receipt()
+  act(970)
+  assert.equal(stage(),7)
+  act(971)
+  receipt()
+  act(938)
+  assert.equal(stage(),6)
+  act(949)
+  receipt()
+  act(998)
+  assert.equal(stage(),2)
+  assert.ok(!choices().includes(1131),'gear is still locked')
+  cold()
+  act(935)
+  receipt()
+  cold()
+  receipt()
+}
+const mill=start(0)
+for(const [site,count,starting,fixture] of [[1,1,2,'coast'],[2,2,1,'cape'],[1,3,0]]){
+  unfiledArrival(site,count,starting,fixture)
+  returnHome()
+  assert.equal(g.tower_strikes(),count)
+  assert.equal(g.tower_breach(),0,'no current receipt after departure')
+  assert.equal(g.funds(),Math.max(0,starting-1))
+  assert.equal(word(7103948),0,'no missing ore')
+  assert.equal(word(7103952),0,'no ground warrant')
+}
+console.log('PASS three unlicensed landings, two payments, one waiver and no duplicate on return')
+
+// Issue the real ground warrant, then keep every theft and patrol field
+// intact when the next landing violates the other district's rules.
+cold(mill)
+launch(1)
+until(()=>stage()===3)
+act(1006)
+act(1008)
+returnHome()
+const warrant=()=>[7103948,7103952,7103616,7103624,7103628].map(word)
+assert.deepEqual(warrant(),[1,1,1,1,1])
+assert.equal(g.funds(),5)
+unfiledArrival(2,1,5)
+assert.deepEqual(warrant(),[1,1,1,1,1])
+returnHome()
+assert.deepEqual(warrant(),[1,1,1,1,1])
+assert.equal(g.funds(),4)
+console.log('PASS separate surface citation with an outstanding Coast warrant')

@@ -127,50 +127,99 @@
     (global.set $cue (i32.const 3))
     (call $rig_save))
 
-  ;; Journals contain repair count, destination code and year, first escort
-  ;; year + 1, title changes and year, last fit and repair years + 1.
-  (func $book_log_valid (param $p i32) (param $year i32) (param $legs i32) (param $sold i32) (result i32)
-    (local $d i32)
-    (local.set $d (i32.add (local.get $year) (i32.const 1)))
+  (distinct $BuildYear i32)
+  (distinct $SaveYear i32)
+  (distinct $LogYear i32)
+  (distinct $LogStamp i32)
+
+  ;; @param date Raw calendar year of a recorded event, including zero.
+  ;; @param built First possible year on this hull, zero for Peregrine.
+  ;; @param now Current year in the candidate save.
+  ;; @returns {i32} One if the event falls within the hull's lifetime.
+  (func $book_year_valid (export "book_year_valid")
+      (param $date $LogYear) (param $built $BuildYear) (param $now $SaveYear) (result i32)
+    (test $initial_year (args 0 0 0) (expect 1))
+    (test $before_build (args 1 2 4) (expect 0))
+    (test $build_year (args 2 2 4) (expect 1))
+    (test $save_year (args 4 2 4) (expect 1))
+    (test $future_year (args 5 2 4) (expect 0))
+    (i32.and (i32.ge_u (unwrap $LogYear (local.get $date)) (unwrap $BuildYear (local.get $built)))
+      (i32.le_u (unwrap $LogYear (local.get $date)) (unwrap $SaveYear (local.get $now)))))
+
+  ;; @param stamp Optional rescue, fit or repair date encoded as year plus one.
+  ;; @param built First possible calendar year on this hull.
+  ;; @param now Calendar year of the candidate save.
+  ;; @returns {i32} One for an absent date or a valid recorded year.
+  (func $book_stamp_valid (export "book_stamp_valid")
+      (param $stamp $LogStamp) (param $built $BuildYear) (param $now $SaveYear) (result i32)
+    (test $absent (args 0 2 4) (expect 1))
+    (test $recorded_zero (args 1 2 4) (expect 0))
+    (test $at_build (args 3 2 4) (expect 1))
+    (test $past_save (args 6 2 4) (expect 0))
+    (if (i32.eqz (unwrap $LogStamp (local.get $stamp))) (then (return (i32.const 1))))
+    (call $book_year_valid (wrap $LogYear (i32.sub (unwrap $LogStamp (local.get $stamp)) (i32.const 1)))
+      (local.get $built) (local.get $now)))
+
+  ;; @param p Read-only candidate journal, 32 bytes, active or moored.
+  ;; @param built Build year of the hull owning this journal.
+  ;; @param year Calendar year from the candidate save.
+  ;; @param legs Completed legs on this hull.
+  ;; @param sold One for guild ownership, zero for pilot ownership.
+  ;; @returns {i32} Zero for inconsistent counts, destination, title or event dates.
+  (func $book_log_valid (param $p i32) (param $built $BuildYear) (param $year $SaveYear)
+      (param $legs i32) (param $sold i32) (result i32)
     (if (i32.gt_u (i32.load (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
     (if (i32.ne (i32.eqz (i32.load (local.get $p))) (i32.eqz (i32.load offset=28 (local.get $p)))) (then (return (i32.const 0))))
     (if (i32.load offset=4 (local.get $p))
       (then
+        (if (i32.eqz (call $book_year_valid (wrap $LogYear (i32.load offset=8 (local.get $p)))
+              (local.get $built) (local.get $year))) (then (return (i32.const 0))))
         (if (i32.eqz (local.get $legs)) (then (return (i32.const 0))))
         (if (i32.eqz (i32.and (i32.load offset=4 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
         (if (i32.gt_u (i32.load offset=4 (local.get $p)) (i32.const 2000000009)) (then (return (i32.const 0)))))
       (else (if (i32.load offset=8 (local.get $p)) (then (return (i32.const 0))))))
     (if (i32.gt_u (i32.load offset=16 (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
     (if (i32.ne (local.get $sold) (i32.and (i32.load offset=16 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
-    (if (i32.and (i32.eqz (i32.load offset=16 (local.get $p))) (i32.ne (i32.load offset=20 (local.get $p)) (i32.const 0))) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load offset=8 (local.get $p)) (local.get $year)) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load offset=20 (local.get $p)) (local.get $year)) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load offset=12 (local.get $p)) (local.get $d)) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load offset=24 (local.get $p)) (local.get $d)) (then (return (i32.const 0))))
-    (i32.le_u (i32.load offset=28 (local.get $p)) (local.get $d)))
+    (if (i32.load offset=16 (local.get $p))
+      (then (if (i32.eqz (call $book_year_valid (wrap $LogYear (i32.load offset=20 (local.get $p)))
+              (local.get $built) (local.get $year))) (then (return (i32.const 0)))))
+      (else (if (i32.load offset=20 (local.get $p)) (then (return (i32.const 0))))))
+    (if (i32.eqz (call $book_stamp_valid (wrap $LogStamp (i32.load offset=12 (local.get $p)))
+          (local.get $built) (local.get $year))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $book_stamp_valid (wrap $LogStamp (i32.load offset=24 (local.get $p)))
+          (local.get $built) (local.get $year))) (then (return (i32.const 0))))
+    (call $book_stamp_valid (wrap $LogStamp (i32.load offset=28 (local.get $p)))
+      (local.get $built) (local.get $year)))
 
   ;; @param p Candidate registry at offset 3780 in a v6 extension, 120 bytes.
   ;; @param year Calendar year from that save, including year zero.
   ;; @param legs Candidate travel count for the journal checks.
   ;; @returns {i32} Zero for inconsistent title, fit or history. Reads only candidate records.
   (func $book_valid (param $p i32) (param $year i32) (param $legs i32) (result i32)
-    (local $title i32) (local $fit i32)
+    (local $title i32) (local $fit i32) (local $active i32) (local $built i32)
     (local.set $title (i32.load offset=4 (local.get $p)))
-    (if (i32.eqz (call $book_log_valid (i32.add (local.get $p) (i32.const 56)) (local.get $year) (local.get $legs) (i32.const 0))) (then (return (i32.const 0))))
+    (local.set $active (i32.load (local.get $p)))
+    (local.set $built (i32.load offset=12 (local.get $p)))
+    (if (i32.gt_u (local.get $active) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.gt_u (local.get $built) (local.get $year)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $book_log_valid (i32.add (local.get $p) (i32.const 56))
+          (wrap $BuildYear (select (local.get $built) (i32.const 0) (local.get $active)))
+          (wrap $SaveYear (local.get $year)) (local.get $legs) (i32.const 0)))
+      (then (return (i32.const 0))))
     (if (i32.eqz (local.get $title))
       (then (return (i32.and
         (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 56)))
         (i32.and (call $land_zero (i32.add (local.get $p) (i32.const 72)) (i32.add (local.get $p) (i32.const 80)))
           (call $land_zero (i32.add (local.get $p) (i32.const 88)) (i32.add (local.get $p) (i32.const 120))))))))
     (if (i32.gt_u (local.get $title) (i32.const 2)) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.and (i32.load offset=8 (local.get $p)) (i32.const -3)) (then (return (i32.const 0))))
-    (if (i32.gt_u (i32.load offset=12 (local.get $p)) (local.get $year)) (then (return (i32.const 0))))
     (if (i32.eqz (call $refit_valid (i32.add (local.get $p) (i32.const 16)))) (then (return (i32.const 0))))
     (local.set $fit (i32.load offset=44 (local.get $p)))
     (if (i32.eqz (call $rig_config (local.get $fit))) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=48 (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
     (if (i32.and (i32.ne (local.get $fit) (i32.const 0)) (i32.eqz (i32.load offset=48 (local.get $p)))) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=52 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
-    (call $book_log_valid (i32.add (local.get $p) (i32.const 88)) (local.get $year) (i32.load offset=24 (local.get $p)) (i32.eq (local.get $title) (i32.const 2))))
+    (call $book_log_valid (i32.add (local.get $p) (i32.const 88))
+      (wrap $BuildYear (select (i32.const 0) (local.get $built) (local.get $active)))
+      (wrap $SaveYear (local.get $year)) (i32.load offset=24 (local.get $p)) (i32.eq (local.get $title) (i32.const 2))))
 )

@@ -63,8 +63,10 @@ async function run(phone){
       assert.deepEqual(beyond,[])
       await tap('#fullscreen')
     }else await page.keyboard.press('Escape')
-    await full(false)
-    assert.match(await page.locator('#fullscreen').textContent(),/Fullscreen/)
+    // Chrome may clear fullscreenElement before dispatching fullscreenchange.
+    // Wait for the host to render the exit too, without masking a denial.
+    await page.waitForFunction(()=>!document.fullscreenElement &&
+      document.querySelector('#fullscreen')?.textContent==='Fullscreen')
     if(!phone){
       assert.deepEqual(errors,[])
       return
@@ -73,7 +75,7 @@ async function run(phone){
     await page.evaluate(()=>document.documentElement.requestFullscreen=()=>Promise.reject(new Error('denied')))
     await tap('#fullscreen')
     await full(false)
-    assert.match(await page.locator('#fullscreen').textContent(),/Retry/)
+    await page.waitForFunction(()=>document.querySelector('#fullscreen')?.textContent==='Retry fullscreen')
     await page.reload()
     await ready()
     for(const id of [2,51,15,15])await cmd(id)
@@ -170,7 +172,12 @@ async function run(phone){
   assert.deepEqual(errors,[])
 }
 try{
-  await run(false)
-  await run(true)
-  console.log('PASS fullscreen, refusal, rotation, contact guard, compact commands and offline return')
+  if(process.argv.includes('--repeat-escape')){
+    for(let i=0;i<8;i++)await run(false)
+    console.log('PASS eight fresh offline desktop fullscreen exits')
+  }else{
+    await run(false)
+    await run(true)
+    console.log('PASS fullscreen, refusal, rotation, contact guard, compact commands and offline return')
+  }
 }finally{await browser.close()}

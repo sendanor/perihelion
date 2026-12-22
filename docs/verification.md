@@ -391,7 +391,10 @@ Look opened a paused panorama. Swiping, rotating and pressing W left the
 save unchanged before Resume in all five scenes. A second touch could
 not hide held controls. The 320×568 fullscreen test rotated to 568×320
 and checked links and buttons before tapping Exit fullscreen. A denied
-request stayed in settings, desktop Escape left fullscreen. The separate
+request stayed in settings. Eight clean desktop sessions exited with Escape.
+Wait for the fullscreen element to clear and the button label to update.
+Chrome can dispatch fullscreenchange after the first condition is true.
+The separate
 [touch delivery](../tests/mobile.mjs) exercised rotation during a hold,
 the signal, five cells, guild access and offline resume. Physical phone
 and complete career testing remain open under M01.

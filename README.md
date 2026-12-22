@@ -205,6 +205,7 @@ node tests/underground-browser.mjs
 node tests/icewalk.mjs --fixtures
 node tests/icewalk-browser.mjs --round-trip
 node tests/view-browser.mjs
+node tests/view-browser.mjs --repeat-escape
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs

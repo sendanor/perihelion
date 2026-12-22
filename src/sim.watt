@@ -75,20 +75,23 @@
     (i32.store (global.get $sim_seq) (i32.load (global.get $sim_count))))
 
   ;; Target in the co-rotating frame. Both ports have zero local velocity.
-  ;; TODO: Track the selected destination independently of the departure port so the pilot can switch targets or return to the same berth.
+  (func $sim_port_x (param $port i32) (result f64)
+    (select (f64.const 5600) (f64.const 0) (i32.lt_u (local.get $port) (i32.const 3))))
   (func $sim_target (result f64)
-    (select (f64.const 5600) (f64.const 0)
-      (i32.lt_u (i32.load (global.get $sim_port)) (i32.const 3))))
+    (call $sim_port_x (call $course_port)))
 
   ;; Spatial magnitude for both the flight controller and imported trajectories.
   (func $sim_length (param $x f64) (param $y f64) (param $z f64) (result f64)
     (call $sim_norm (call $sim_norm (local.get $x) (local.get $y)) (local.get $z)))
 
   ;; Remaining displacement in metres.
+  (func $sim_range_to (param $port i32) (result f64)
+    (call $sim_length (f64.sub (call $sim_port_x (local.get $port)) (f64.load (global.get $sim_x)))
+      (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))))
+
   (func $range (export "range") (result f64)
     (test (args) (expect 5600))
-    (call $sim_length (f64.sub (call $sim_target) (f64.load (global.get $sim_x)))
-      (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))))
+    (call $sim_range_to (call $course_port)))
 
   ;; Target-relative speed in metres per second.
   (func $speed (export "speed") (result f64)
@@ -116,7 +119,7 @@
   ;; Docking axis points along +x at the mill and -x at home.
   (func $sim_axis (result i32)
     (select (i32.const 0) (i32.const 180)
-      (i32.eq (i32.load (global.get $sim_port)) (i32.const 1))))
+      (i32.eq (call $course_port) (i32.const 1))))
 
   ;; Shortest signed turn to the docking axis, in degrees.
   (func $sim_turn (result i32)
@@ -128,6 +131,7 @@
 
   ;; Instruments, manual and automatic capture share the same envelope.
   (func $dock_ready (export "dock_ready") (result i32)
+    (if (call $course_idle) (then (return (i32.const 0))))
     (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 0))))
     (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 0))))
     (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 0))))
@@ -148,8 +152,8 @@
     (i32.store (global.get $sim_burn) (i32.const 0))
     (i32.store (global.get $sim_mode) (i32.const 0))
     (i32.store (global.get $sim_port) (i32.and (i32.const 2)
-        (i32.add (i32.load (global.get $sim_port)) (i32.const 1))))
-    (call $refit_arrive)
+        (i32.add (call $course_port) (i32.const 1))))
+    (call $course_arrive)
     (local.set $need (i32.sub (i32.const 10000) (i32.load (global.get $sim_fuel))))
     (if (i32.gt_u (local.get $need) (i32.load (global.get $sim_depot)))
       (then (local.set $need (i32.load (global.get $sim_depot)))))
@@ -195,6 +199,8 @@
       (then
         (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
           (then
+            (if (i32.and (call $course_idle) (i32.eq (local.get $id) (i32.const 2))) (then return))
+            (call $course_release)
             (local.set $want (i32.sub (i32.const 4) (local.get $id)))
             (i32.store (global.get $sim_mode) (select (i32.const 0) (local.get $want)
                 (i32.eq (local.get $want) (i32.load (global.get $sim_mode)))))))
@@ -361,10 +367,10 @@
     (local.set $vy (f64.load (global.get $sim_vy)))
     (local.set $vz (f64.load (global.get $sim_vz)))
     (if (i32.or (local.get $keys) (i32.or (global.get $steer_x) (global.get $steer_y)))
-      (then (i32.store (global.get $sim_mode) (i32.const 0))))
+      (then (call $course_release) (i32.store (global.get $sim_mode) (i32.const 0))))
     (local.set $pilot (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
     (call $sim_steer (local.get $keys) (local.get $pilot))
-    (if (local.get $pilot)
+    (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
       (then
         (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_acceleration))
             (f64.max (call $range) (f64.const 1))))))
@@ -392,7 +398,7 @@
           (then
             (i32.store (global.get $sim_pulse) (i32.const 1))
             (call $sim_event (i32.const 8))))))
-    (if (local.get $pilot) (then (call $sim_dock))))
+    (if (i32.and (local.get $pilot) (i32.eqz (call $course_hold))) (then (call $sim_dock))))
 
   ;; Advance exactly 1/60 s. Net thermal rise during a full burn is 2/tick.
   ;; The 32-bit job clock bounds the first campaign to about two years.

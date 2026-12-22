@@ -552,10 +552,15 @@
       (f64.promote_f32 (local.get $x)) (f64.promote_f32 (local.get $y)))
     (local.set $nx (f32.div (local.get $x) (local.get $r))) (local.set $ny (f32.div (local.get $y) (local.get $r)))
     (local.set $nz (f32.div (local.get $z) (local.get $r)))
-    (local.set $k
-      (f32.max (f32.const 1e-05)
-        (f32.sqrt (f32.add (f32.mul (local.get $nx) (local.get $nx)) (f32.mul (local.get $nz) (local.get $nz))))))
-    (local.set $ex (f32.div (local.get $nz) (local.get $k))) (local.set $ez (f32.div (f32.neg (local.get $nx)) (local.get $k)))
+    ;; Match manual thrust's east axis. At the pole longitude is undefined,
+    ;; so use +X. Clamping the divisor would shrink both camera axes within
+    ;; the last centimetres and collapse the horizon at exact contact.
+    (local.set $k (f32.sqrt (f32.add (f32.mul (local.get $nx) (local.get $nx)) (f32.mul (local.get $nz) (local.get $nz)))))
+    (if (f32.gt (local.get $k) (f32.const 1e-8))
+      (then
+        (local.set $ex (f32.div (local.get $nz) (local.get $k)))
+        (local.set $ez (f32.div (f32.neg (local.get $nx)) (local.get $k))))
+      (else (local.set $ex (f32.const 1))))
     (local.set $hx (f32.mul (f32.neg (local.get $ez)) (local.get $ny)))
     (local.set $hy (f32.neg (local.get $k))) (local.set $hz (f32.mul (local.get $ex) (local.get $ny)))
     ;; Rover yaw is measured in world XY. Lift the forward ray to the

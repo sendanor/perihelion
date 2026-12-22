@@ -173,6 +173,23 @@ act(1134)
 assert.equal(g.tower_permit(),3)
 load(snapshot(g))
 
+// Terrain rays and model projection must keep the same angular scale
+// at either pole. The projection uses a 280 px lens on a 320 px half-frame.
+function polarLens(){
+  const before=snapshot(g)
+  frame()
+  const axes=new Float64Array(g.memory.buffer,20000,9)
+  const rows=[0,3,6].map(i=>axes.slice(i,i+3))
+  for(const [i,row] of rows.entries()){
+    const n=Math.hypot(...row)
+    assert(Math.abs(n-(i?280/320:1))<2e-6,'polar axis '+i+' length '+n)
+    for(const next of rows.slice(i+1)){
+      assert(Math.abs(row.reduce((sum,v,j)=>sum+v*next[j],0))<2e-6)
+    }
+  }
+  assert.deepEqual(snapshot(g),before)
+}
+
 // The two poles are separate locations. One has open water.
 for(const key of [28,29]){
   chart()
@@ -187,7 +204,15 @@ for(const key of [28,29]){
     for(let i=0;i<15000&&stage(g)===1;i++)g.update(0)
     assert.equal(stage(g),3)
     assert(Math.abs(flight(g)[1]+10000)<0.01)
+    polarLens()
     load(snapshot(g))
+    polarLens()
+    // Exact poles and sub-millimetre offsets at a safe altitude. Use
+    // renderer-only inputs here, never import a fabricated touchdown.
+    for(const sign of [-1,1])for(const x of [0,0.00005,0.0002,0.03]){
+      new Float64Array(g.memory.buffer,7102304,3).set([x,sign*10060,0])
+      polarLens()
+    }
   }
 }
 console.log('PASS drag, cancel, stale launch, manual radio, beacon diversion, wet and dry poles')

@@ -28,12 +28,14 @@
   (data (i32.const 7336610) "IMPACT / HULL DAMAGE\00")
   (data (i32.const 7336650) "IMPACT / SHIELDS HIT\00")
 
+  (data (i32.const 7336680) "TURN + THRUST\00")
+
   ;; Announce first threat and crossing three seconds once per approach.
   ;; Do not advance from rendering or sound polling. Pause retains the latch.
   (func $alarm_tick
-    (local $p i32) (local $port i32) (local $urgent i32)
-    (local.set $p (call $impact_prediction))
-    (local.set $port (i32.and (local.get $p) (i32.const 3)))
+    (local $p i32) (local $port i32) (local $urgent i32) (local $id i32)
+    (call $impact_forecast) local.set $id local.set $p
+    (local.set $port (select (local.get $id) (i32.and (local.get $p) (i32.const 3)) (local.get $id)))
     (local.set $urgent (i32.le_u (local.get $p) (i32.const 123)))
     (if (local.get $port) (then
       (global.set $warp (i32.const 1))
@@ -49,7 +51,7 @@
     (call $message (i32.add (i32.const 7336530) (i32.mul (local.get $severity) (i32.const 40))))
     (global.set $cue (i32.const 6)))
 
-  ;; @param prediction Positive station code in the low two bits, then
+  ;; @param prediction Station or traffic code in the low two bits, then
   ;; tenths to first contact. The phone reflows the same six text fields.
   (func $alarm_draw (param $prediction i32)
     (local $t i32) (local $x i32)
@@ -62,6 +64,9 @@
       (i32.eq (i32.and (local.get $prediction) (i32.const 3)) (i32.const 1))))
     (global.set $alarm_bearing (i32.add (i32.const 7336400) (i32.mul (call $impact_side) (i32.const 10))))
     (global.set $alarm_action (select (i32.const 7336490) (i32.const 7336510) (i32.load (global.get $sim_fuel))))
+    (if (i32.eq (i32.and (local.get $prediction) (i32.const 3)) (i32.const 2)) (then
+      (global.set $alarm_name (call $passage_label (call $impact_ship)))
+      (if (i32.load (global.get $sim_fuel)) (then (global.set $alarm_action (i32.const 7336680))))))
     (call $text (i32.const 200) (i32.const 280) (global.get $alarm_name) (global.get $white))
     (call $text (i32.const 306) (i32.const 280) (global.get $alarm_bearing) (global.get $white))
     (call $number (i32.const 350) (i32.const 280) (i32.div_u (local.get $t) (i32.const 10)) (global.get $gold))

@@ -107,7 +107,10 @@ function present() {
     if (!count) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
     // On touch this cue is already in the responsive flight strip.
-    if (y === 570 && (game.scene.value === 49 || game.scene.value === 56) && game.touchUI.value) continue;
+    if (game.touchUI.value && (
+      (y === 570 && (game.scene.value === 49 || game.scene.value === 56)) ||
+      (y === 112 && game.scene.value === 49)
+    )) continue;
     screen.fillStyle = 'rgb(' + labels[i+8] + ',' + labels[i+9] + ',' + labels[i+10] + ')';
     screen.font = scale === 4 ? 'italic 900 68px system-ui, sans-serif'
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
@@ -278,7 +281,7 @@ function bind() {
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
     let id = bindings[event.code];
-    if (event.code === 'KeyL' && game.scene.value === 1) id = 24;
+    if (event.code === 'KeyL' && [1,49].includes(game.scene.value)) id = 24;
     if (event.code === 'KeyU' && game.scene.value === 1) id = 23;
     if (event.code === 'KeyN' && [1,8].includes(game.scene.value)) id = 12;
     if (!id || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && id === 12)) return;

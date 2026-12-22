@@ -50,7 +50,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
-    const addressed=s===64 || s===1 && [15,16,1121,1124].includes(id);
+    const addressed=s===64 || s===65 || s===49 && [934,935,936,1131].includes(id) ||
+      s===1 && [15,16,1121,1124].includes(id);
     let pressed;
     const b=button(label,e=>{
       if(addressed && (e.detail?pressed:shownEpoch)!==game.berth_epoch.value)return;
@@ -298,7 +299,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(const [id,title] of actions){
       const label=id===1120?'Free flight':id===20?'Map':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===63){
@@ -487,15 +488,23 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' ');
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
     const cue=tip && !/UNSAFE|HOLD LIFT/.test(status);
-    setText(note,cue ? [runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · ') : status);
+    const guidance=cue?[runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · '):status;
+    const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
+    note.classList.toggle('tower-alert',!!warning);
+    setText(note,warning?guidance+'\n'+warning:guidance);
     let i=0;
     for(const [id,title] of actions){
-      const b=controls.children[i++];
-      if(b?.dataset.action===String(id)) setText(b,caption(title));
+      // Keep five thumb targets on one row without splitting words.
+      const label=id===1131?caption(title).replace('RADIO L / ','Radio\n'):
+        id===934?(manual?'Auto':'Manual'):id===936?'Abort':caption(title);
+      let b=controls.children[i++];
+      if(b?.dataset.action===String(id)) setText(b,label);
       else {
-        const next=command(id,caption(title),id===934 || id===971?'primary':'');
+        const next=command(id,label,id===934 || id===971?'primary':'');
         if(b)b.replaceWith(next);else controls.append(next);
+        b=next;
       }
+      if(id===1131)b.classList.toggle('clear',!warning && !!game.tower_permit() && !game.tower_wait());
     }
     while(controls.childElementCount>i)controls.lastChild.remove();
     controls.style.setProperty('--count',String(Math.max(i,1)));
@@ -635,7 +644,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(!active)return;
     const s=screen();
     mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
-      s===64?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+      s===64||s===65?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
@@ -677,7 +686,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     else if(mode==='flight')flightStatus(lines());
     else if(mode==='landing')landingStatus(lines());
     else if(mode==='duel')duelStatus(lines());
-    else if(s===64)radioReport(lines());
+    else if(mode==='radio')radioReport(lines());
     else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));

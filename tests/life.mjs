@@ -148,6 +148,40 @@ assert.equal(word(7103592),1,'tug did not buy a repair')
 assert.equal(word(2708),1)
 console.log('PASS pressure loss through real impact, pause, last tick, suit isolation and emergency tug')
 
+// A real hull leak with a staged oxygen budget on the last feasible
+// IBIS intercept. Position and velocity can still match under suit lock.
+cold(leak)
+tick(9551-word(0))
+const approach=save()
+for(const remaining of [7130,7131]){
+  cold(altered(approach,-12,10800-remaining))
+  assert.equal(g.lane_ready(0),remaining===7131?1:0)
+}
+act(1190)
+act(1191)
+g.key(7)
+assert.equal(word(48),2)
+tick(7130)
+assert.equal(g.follow_matched(),0)
+tick(1)
+state(4,0)
+assert.equal(g.follow_matched(),1)
+assert.equal(word(48),0)
+fixture('formation')
+for(const ui of [0,1]){
+  cold()
+  g.touchUI.value=ui
+  assert.equal(g.follow_matched(),1)
+  assert.equal(g.lane_ready(0),0,'suit isolation blocks guidance in formation')
+  g.key(7)
+  assert.equal(word(48),0)
+  act(1190)
+  const report=frame()
+  assert.equal((report.match(/TRACK ONLY/g)||[]).length,6)
+  g.key(2)
+}
+console.log('PASS final breath can match a freighter but cannot rearm guidance')
+
 // Advance the calendar independently, then fly with a signed science team.
 cold(mill)
 g.frontier_init()

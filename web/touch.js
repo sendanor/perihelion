@@ -814,7 +814,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
-        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':'Out of reach')),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':game.life_fault()===4?'Track only':'Out of reach')),
         node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }

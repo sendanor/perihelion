@@ -1,5 +1,6 @@
 // Home traffic, offline on touch. Prepare the Kestrel save with
 // node tests/landing.mjs --fixtures, then serve a matching build.
+// Add --suit after node tests/life.mjs --fixtures to check passive formation.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
@@ -204,6 +205,26 @@ try{
     await checkDeck()
     await tapShip(false)
     await tapShip(true)
+  }
+  if(process.argv.includes('--suit')){
+    await page.reload()
+    await ready()
+    await button(4).tap()
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),button(9).tap()])
+    await chooser.setFiles(resolve('build/life-formation.sav'))
+    await button(1190).tap()
+    await page.waitForSelector('#shell[data-page="69"]')
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      await page.waitForTimeout(300)
+      const rows=page.locator('.lane-list .lane')
+      assert.equal(await rows.count(),6)
+      assert.equal(await rows.filter({hasText:'Track only'}).count(),6)
+      assert.match(await rows.first().textContent(),/Locked · Track only/)
+      assert.equal(await page.locator('.lane.reachable').count(),0)
+      await page.screenshot({path:'build/contact-suit-'+width+'.png'})
+    }
+    console.log('PASS six track-only contacts during suit isolation at four phone sizes')
   }
   assert.deepEqual(errors,[])
   console.log('Offline touch contacts: six paused lanes, lock, follow, resume, clear, map and port cycling in four layouts')

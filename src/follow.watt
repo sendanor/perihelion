@@ -99,7 +99,10 @@
     (local.set $t (i32.load (i32.const 0)))
     (if (i32.eqz (i32.and (call $course_switchable) (call $follow_live (local.get $id) (local.get $t))))
       (then (return (i32.const 0))))
-    (if (f64.gt (call $speed) (f64.const 210)) (then (return (i32.const 0))))
+    ;; Suit isolation blocks new guidance even at zero relative speed.
+    ;; Keep a final legal pulse and passive formation in follow_joined.
+    (if (i32.or (i32.eq (call $life_fault) (i32.const 4)) (f64.gt (call $speed) (f64.const 210)))
+      (then (return (i32.const 0))))
     (local.set $a (call $sim_acceleration))
     (local.set $people (call $life_crew))
     (local.set $debt (global.get $life_debt))

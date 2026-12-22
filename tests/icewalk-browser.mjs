@@ -89,12 +89,37 @@ async function expedition(mobile){
     await snap('shaft')
     await walk(1095)
     if(mobile){
+      const position=()=>control(1093).boundingBox()
+      const origin=await position()
+      await walk(1093)
+      const notice=page.locator('#deck .feedback[data-kind=Blocked]')
+      assert.match(await notice.innerText(),/WALL BEHIND.*AHEAD/s)
+      assert.deepEqual(await position(),origin)
+      assert.equal(await control(1092).evaluate(b=>b.classList.contains('primary')),false)
+      for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+        await page.setViewportSize({width,height})
+        await wait(250)
+        for(const label of ['View','Controls']){
+          await page.getByRole('button',{name:label,exact:true}).tap()
+          await wait(180)
+          assert.ok(await notice.evaluate(el=>{
+            const r=el.getBoundingClientRect()
+            return r.y>=0 && r.bottom<=innerHeight && el.clientHeight>=el.scrollHeight &&
+              [...el.children].every(c=>c.getBoundingClientRect().top>=r.y && c.getBoundingClientRect().bottom<=r.bottom)
+          }),'blocked feedback '+width+' '+label)
+        }
+      }
       await walk(1092)
       await state(168,28)
       assert.match(await page.locator('#deck').innerText(),/ICE WALL/)
       await rotate('size')
       await walk(1096)
       await state(256+474,8)
+      await walk(1093)
+      assert.match(await notice.innerText(),/WALL BEHIND/)
+      assert.match(await page.locator('#deck').innerText(),/AHEAD BORE/)
+      assert.equal(await control(1096).count(),0)
+      assert.equal(await control(1092).evaluate(b=>b.classList.contains('primary')),true)
     }
     await walk(1092)
     await state(168,20)
@@ -105,6 +130,23 @@ async function expedition(mobile){
     if(mobile){
       assert.equal(await page.locator('#deck button').count(),7)
       await rotate('store')
+      const input=await page.context().newCDPSession(page)
+      const hold=async(id,key,end='touchEnd')=>{
+        const b=await control(id).boundingBox()
+        await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:b.x+b.width/2,y:b.y+b.height/2}]})
+        if(key)await page.keyboard.press(key)
+        await wait(340)
+        const save=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+        const prior=await save()
+        await input.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]})
+        await wait(340)
+        assert.equal(await save(),prior,'a held '+id+' must not transfer to a new command or target')
+        await state(168,21)
+      }
+      await hold(1096,'d')
+      await hold(1092,'a')
+      await hold(1096,null,'touchCancel')
+      await input.detach()
     }
     await walk(mobile?1097:1098)
     const sensor=mobile?1:3

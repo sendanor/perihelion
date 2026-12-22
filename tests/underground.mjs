@@ -152,6 +152,22 @@ reject('no surface pad')
 act(1070)
 build(27,1)
 reject('already sunk')
+act(1062)
+draw()
+assert.equal(g.deep_ready.value,0)
+const pressedAtShaft=g.cave_epoch.value
+for(const commands of [[1071],[1070,1071],[1067,1067],[1061,1062]]){
+  const held=commands.length===1?pressedAtShaft:g.cave_epoch.value
+  act(...commands)
+  draw()
+  assert.equal(g.deep_ready.value,1)
+  const before=save()
+  g.cave_touch(60,1068,held)
+  assert.deepEqual(save(),before,'held build must not follow tile, deck or tool changes')
+}
+g.cave_touch(60,1070,g.cave_epoch.value)
+draw()
+assert.equal(g.deep_ready.value,0)
 act(1071,1063)
 reject('a shaft alone does not service a room')
 act(1071,1062)

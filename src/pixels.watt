@@ -275,6 +275,11 @@
   ;; @param kind Default tone when no action has posted a result.
   ;; @param hint Default label address. Leave 24 px before the first glyph.
   (func $panel_note (param $x i32) (param $y i32) (param $kind i32) (param $hint i32)
+    (call $panel_note_to (local.get $x) (local.get $y) (i32.const 622) (local.get $kind) (local.get $hint)))
+
+  ;; Keep the notice background inside the caller's column.
+  ;; @param right Exclusive horizontal edge in logical pixels
+  (func $panel_note_to (param $x i32) (param $y i32) (param $right i32) (param $kind i32) (param $hint i32)
     (local $color i32)
     (local.set $kind (select (global.get $receipt_kind) (local.get $kind) (global.get $warning)))
     (local.set $color (select (global.get $cyan) (select (global.get $mint)
@@ -282,7 +287,7 @@
       (i32.eq (local.get $kind) (global.get $success))) (i32.eq (local.get $kind) (global.get $advice))))
     (if (i32.eqz (global.get $touchUI)) (then
       (call $box (local.get $x) (i32.sub (local.get $y) (i32.const 6))
-        (i32.sub (i32.const 622) (local.get $x)) (i32.const 18)
+        (i32.sub (local.get $right) (local.get $x)) (i32.const 18)
         (call $glass_mix (global.get $ink) (local.get $color) (i32.const 24)))
       (call $panel_icon (local.get $x) (local.get $y) (local.get $kind) (local.get $color))))
     (global.set $glyph_kind (local.get $kind))

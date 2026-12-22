@@ -1,5 +1,6 @@
 // Fly a new pilot to Coast and carry one seismometer through the actual
 // rover controls. Use --fixtures to make starting points for Chrome.
+import {textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -51,6 +52,15 @@ function walk(...ids){
 function image(){
   draw()
   return Buffer.from(bytes().slice(65536+2560*55,65536+2560*262))
+}
+function obstacle(label,open,drill){
+  const hd=g.hd.value
+  g.hd.value=1
+  const actions=draw()
+  assert.match(textRuns(g).join(' '),label)
+  assert.equal(g.ice_open.value,+open)
+  assert.equal(actions.includes(1096),drill)
+  g.hd.value=hd
 }
 function reject(id,reason){
   const before=save()
@@ -165,6 +175,7 @@ scene(2,7)
 act(1)
 at(24,0)
 reject(reverse,'west edge must block travel')
+obstacle(/SURVEY EDGE BEHIND/,true,false)
 const portal=image()
 walk(forward,forward,forward)
 const shaft=image()
@@ -183,11 +194,22 @@ at(27,3)
 reject(1099,'cannot leave from the shaft')
 reject(1097,'cannot stow in a shaft')
 assert.equal(g.deep_rock(1,19),1)
+reject(reverse,'cannot back into the opposite wall')
+obstacle(/WALL BEHIND.*AHEAD/,false,true)
 reject(forward,'solid ice blocks the shortcut')
+obstacle(/WALL AHEAD.*1 ORE/,false,true)
+const pressedAtShaft=g.cave_epoch.value
+walk(left,right)
+at(27,3)
+draw()
+g.cave_touch(62,1096,pressedAtShaft)
+assert.equal(g.ore(),17)
 assert.equal(bores(),0n)
 act(1096)
 assert.equal(g.ore(),16)
 assert.equal(bores(),1n<<19n)
+reject(reverse,'a bore ahead never opens the wall behind')
+obstacle(/WALL BEHIND/,true,false)
 corrupt('drill payment undone',(b,p)=>{b[p-6980+24]++})
 reject(1096,'cannot drill the same bore twice')
 reload()
@@ -328,6 +350,7 @@ enter(false)
 for(let i=0;i<7;i++)walk(forward)
 at(31,0)
 reject(forward,'east edge must block travel')
+obstacle(/SURVEY EDGE AHEAD/,false,false)
 walk(left)
 let cuts=1n<<19n
 function cut(tile){
@@ -350,6 +373,7 @@ at(33,0)
 assert.equal(g.ore(),0)
 reject(1096,'no free bore after spending the last ore')
 reject(forward,'unpaid cut must stay solid')
+obstacle(/WALL AHEAD.*NO ORE/,false,false)
 reload()
 at(33,0)
 assert.equal(bores(),cuts)

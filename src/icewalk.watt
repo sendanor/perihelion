@@ -94,11 +94,28 @@
       (i32.and (i32.lt_u (call $ice_sensor) (i32.const 3))
         (i32.eq (call $ice_inside) (i32.load8_u offset=170 (global.get $position))))))
 
+  ;; @param cell Candidate tile in the displayed forward direction.
+  ;; @returns {i32} A bore is possible only inside the survey, into
+  ;; solid ice and with one ore available. Aiming never spends it.
+  (func $ice_can_cut (param $cell i32) (result i32)
+    (i32.and (i32.lt_u (local.get $cell) (i32.const 64))
+      (i32.and (i32.eqz (call $ice_kind (local.get $cell))) (i32.gt_u (call $ore) (i32.const 0)))))
+
+  ;; @param cell Obstructed tile in the attempted direction, possibly off map
+  ;; @param reverse True if moving backwards, where the drill cannot reach
+  ;; @returns {i32} Label address for a rejected movement
+  (func $ice_obstacle (param $cell i32) (param $reverse i32) (result i32)
+    (if (i32.ge_u (local.get $cell) (i32.const 64))
+      (then (return (select (i32.const 7007580) (i32.const 7006080) (local.get $reverse)))))
+    (if (local.get $reverse) (then (return (i32.const 7007460))))
+    (select (i32.const 7006140) (i32.const 7007520) (call $ice_can_cut (local.get $cell))))
+
   ;; @param id Icefall command 1092..1100. Recheck the rendered drill
   ;; cell before debiting one ore. A blocked step leaves the pose intact.
   ;; Returning a recorded sample through cell 24 pays six credits once.
   (func $ice_act (param $id i32)
     (local $cell i32) (local $turn i32)
+    (call $cave_changed)
     (global.set $warning (i32.const 0))
     (global.set $io (i32.const 1))
     (global.set $item (i32.const 0))
@@ -129,16 +146,18 @@
     (local.set $cell (call $ice_ahead (i32.eq (local.get $id) (i32.const 1093))))
     (if (i32.eq (local.get $id) (i32.const 1096))
       (then
-        (if (i32.or (i32.ge_u (local.get $cell) (i32.const 64)) (call $ice_kind (local.get $cell))) (then return))
         (if (i32.ne (global.get $ice_drill) (local.get $cell)) (then return))
-        (if (i32.eqz (call $ore)) (then (global.set $warning (i32.const 7058040)) return))
+        (if (i32.eqz (call $ice_can_cut (local.get $cell))) (then return))
         (call $use_ore (i32.const 1))
         (call $ice_cut (global.get $foot_base) (local.get $cell))
         (global.set $cue (i32.const 4))
-        (global.set $warning (i32.const 7006020)) return))
+        (call $panel_result (global.get $success) (i32.const 7006020)) return))
     (local.set $turn (i32.sub (i32.eq (local.get $id) (i32.const 1094)) (i32.eq (local.get $id) (i32.const 1095))))
     (if (i32.eqz (i32.or (local.get $turn) (call $ice_kind (local.get $cell))))
-      (then (global.set $warning (select (i32.const 7006080) (i32.const 7006140) (i32.ge_u (local.get $cell) (i32.const 64)))) return))
+      (then
+        (call $panel_result (global.get $blocked)
+          (call $ice_obstacle (local.get $cell) (i32.eq (local.get $id) (i32.const 1093))))
+        return))
     (global.set $ice_drill (i32.const -1))
     (global.set $ice_from (call $ice_here))
     (global.set $ice_turn (local.get $turn))

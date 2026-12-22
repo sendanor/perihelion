@@ -1295,3 +1295,17 @@ summarizes the G01 connected career checks.
 - The creator authorized direct coordination with Sunwake QA. Name
   one publisher per release. Hand off the tested revision, build ID,
   previous release and verification results. Keep credentials private.
+
+### Home flight and course changes
+
+- Keep the original leg in sim_port for freight, rescue and patrols.
+  Use course_port for guidance, camera and the docking axis even when
+  range is zero. In the v6 extension at +4000 the only legal values
+  are 0, 1, 2, 4 and 6. Bit 0 marks no target, bit 1 a return to the
+  departure berth, bit 2 an explicit capture hold on a guided diversion.
+  Zero preserves every old directed flight. Never restore an unrelated
+  clearance when selecting the original port again.
+- Exercise U, Tab, N, touch and held keys in the active cockpit. Retain
+  native focus for links and fields, tool selection and fixed journeys.
+  Check the paid freight leg with and without a diversion, including a
+  return to sender. Braking eligibility alone cannot promise arrival.

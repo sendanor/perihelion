@@ -21,6 +21,26 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
+## Free flight
+
+After restoring the mill, choose **Free Flight** or press **U** at
+Kestrel Mill or Haven Station. You leave at the station's speed with no
+job, destination or automatic thrust. **Return to Berth** closes the
+journal and keeps you docked.
+
+![Haven selected from the touch cockpit](docs/course.png)
+
+- Tap **No Target ›** or press **Tab** to pick a destination. Repeat to
+  switch between Haven and Kestrel. **Map** or **N** lets you pick by name.
+- **F** engages the autopilot. Change destination while it's flying and
+  it will brake at the new berth. Press **Enter** or tap **Dock** to finish.
+- To stay close, select the station you left, turn to the indicated
+  heading and match its speed. Returning there earns no freight payment.
+
+This works in the home corridor. The first delivery and journeys through
+the gate have fixed destinations. The fuel warning checks whether you
+can brake at your current speed. Keep fuel for accelerating and turning.
+
 ## Orbital flight
 
 In [v28](docs/verification.md#sites-v28), after the first delivery, open **Frontier → Survey Sites → Lander → Orbital Paths**.
@@ -93,7 +113,9 @@ independent courier ending or follow the signal to Echo.
 | W / S | Thrust / brake |
 | A / D, ↑ / ↓, Q / R | Yaw, pitch, roll |
 | F, M, C | Toggle autopilot, match velocity, coast |
-| T, Tab | Change time rate, open or close navigation |
+| U | Free flight at a home berth after the first delivery |
+| Tab | Cycle home targets in flight, open the map on fixed routes or advance menu focus |
+| N, T | Toggle the cockpit map, change time rate |
 | B | Charter at a berth after the first delivery |
 | E | Inspect a pulse, expose the camera or tune the tidal sensor |
 | J | Open or close your dated ship record |
@@ -197,10 +219,14 @@ stay stable.
 
 ## Verification
 
-`npm test` includes ten WATT coverage minimums and checks that adding an
+`npm test` includes eleven WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
+
+Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
+before `node tests/course-browser.mjs` to check keyboard and touch diversion,
+fuel refusal and offline return on the local server.
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and

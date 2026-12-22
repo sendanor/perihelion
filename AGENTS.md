@@ -52,7 +52,12 @@ absolute paths, agent conversations or machine credentials.
   Normally request docking and inhabited landing clearance. Keep physical
   readiness independent, allow a deliberate breach and apply its visible
   consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
-  Preserve rescue and peaceful routes. Follow AT01–AT03 in PLAN.md.
+  Preserve rescue and peaceful routes. Follow AT00–AT03 in PLAN.md.
+- Keep one-key and one-tap target cycling accessible in active flight.
+  Maintain real velocity, position and fuel when retargeting. The creator
+  requires gravity from all physical bodies, especially passing moons.
+  Apply the same mass-dependent 3D field to prediction and flight. Validate
+  GR01 and GR02 separately from the original one-primary transfer model.
 - Keep every new game action usable without a keyboard. Test thumb reach,
   simultaneous contacts, pointer cancellation, rotation and offline resume.
   Keep WATT authoritative for actions, steering curves and simulation ticks.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 
@@ -36,6 +36,11 @@ tick(180)
 g.key(23)
 assert.equal(g.course_idle(),1)
 const mill=snapshot(g)
+if(process.argv.includes('--fixtures')){
+  tick(9551-word(0))
+  writeFileSync('build/contact-window.sav',snapshot(g))
+  resume(mill)
+}
 
 // Preserve time, kinematics, fuel and payload even when the previous course
 // had a valid clearance. Switching back must require a new grant.
@@ -204,3 +209,37 @@ resume(mill)
 v().setFloat64(64,6013.75,true)
 v().setFloat64(72,130,true)
 assert.equal(g.lane_bearing(0),0)
+
+// Advance without repainting, as when multiple simulation ticks fit in
+// one frame. A stale hit rectangle must never lock a replacement ship.
+resume(mill)
+frame()
+const [old,px,py]=blips().find(([passage])=>(passage&7)===2)
+assert.equal(g.ship_at(px,py),old)
+tick(13920-4450-word(0))
+const expired=snapshot(g)
+assert.equal(g.pick_ship(px,py),0)
+assert.deepEqual(snapshot(g),expired)
+
+// Match is velocity control, not path finding. From Kestrel a positive
+// X velocity enters the tunnel wall. Its warning must take priority.
+for(const ui of [0,1]){
+  resume(mill,ui)
+  tick(9551-word(0))
+  select(0)
+  act(17)
+  for(let n=0;n<600&&g.impact_tenths()!==100;n++)tick(1)
+  frame()
+  assert.equal(g.alarm_time.value,100)
+  assert.equal(g.impact_port(),1)
+  assert.equal(g.lock_lane(),0)
+  assert.equal(word(48),1)
+  resume(snapshot(g),ui)
+  frame()
+  assert.equal(g.alarm_time.value,100)
+  for(let n=0;n<600&&word(48)===1;n++)tick(1)
+  assert.equal(word(48),0)
+  assert.ok(real(64)<=5744 && real(80)<0)
+  assert.equal(g.lock_lane(),0)
+}
+console.log('PASS expired camera hit, station warning during Match, cold replay and rebound')

@@ -20,8 +20,10 @@ for(const name of ['game.wasm','touch.js','title.png','portraits.png','license.t
 const api=new Map(WebAssembly.Module.exports(new WebAssembly.Module(bytes('game.wasm')))
   .map(({name,kind})=>[name,kind]))
 for(const client of ['host.js','touch.js']){
-  for(const [,name] of bytes(client).toString().matchAll(/\bgame\.(\w+)\s*\(/g)){
-    assert.equal(api.get(name),'function',client+' requires game.'+name+'()')
+  const source=bytes(client).toString()
+  for(const [,name,usage] of source.matchAll(/\bgame\??\.(\w+)\s*(\(|\.value\b|\.buffer\b)/g)){
+    const kind=usage==='('? 'function':usage==='.buffer'?'memory':'global'
+    assert.equal(api.get(name),kind,client+' requires '+kind+' game.'+name)
   }
 }
 const artwork=readFileSync('docs/artwork.md','utf8').split('\n')

@@ -1,4 +1,6 @@
-// Run collision.mjs --fixtures before this offline cockpit check.
+// Run collision.mjs --fixtures and movinghit.mjs --fixtures first.
+// Reload each viewport from the same real approach. The shortest threat
+// hits in 4.1 s, so eight screenshots cannot share one countdown.
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {createRequire} from 'node:module'
@@ -19,15 +21,15 @@ try{
   await visible()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
-  for(const name of ['kestrel','haven','idle']){
-    await page.reload()
-    await visible()
-    await tap(4)
-    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),tap(9)])
-    await chooser.setFiles(resolve('build/impact-'+name+'.sav'))
-    await page.waitForSelector('#patrol.alert')
+  for(const name of ['kestrel','haven','idle','traffic']){
     for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
       await page.setViewportSize({width,height})
+      await page.reload()
+      await visible()
+      await tap(4)
+      const [chooser]=await Promise.all([page.waitForEvent('filechooser'),tap(9)])
+      await chooser.setFiles(resolve('build/impact-'+name+'.sav'))
+      await page.waitForSelector('#patrol.alert')
       for(const mode of ['Controls','View']){
         await page.waitForTimeout(160)
         const state=await page.evaluate(()=>{
@@ -45,8 +47,9 @@ try{
         })
         await page.screenshot({path:'build/alarm-'+name+'-'+width+'-'+mode+'.png'})
         assert.deepEqual(state.clipped,[],name+' '+mode+' '+width+' '+JSON.stringify(state))
-        assert.ok(state.bearing.includes(name==='haven'?'HAVEN STATION':'KESTREL MILL'))
-        assert.match(state.bearing,/BRAKE OR TURN/)
+        const object=name==='traffic'?'IBIS 01':name==='haven'?'HAVEN STATION':'KESTREL MILL'
+        assert.ok(state.bearing.includes(object),name+' '+mode+' '+width+' '+state.bearing)
+        assert.match(state.bearing,name==='traffic'?/TURN \+ THRUST/:/BRAKE OR TURN/)
         assert.match(state.time,/impact\s*\d{1,2}\.\ds/i)
         await page.locator('.focus-view').tap()
       }

@@ -43,7 +43,7 @@
 
   (func $go (param $to i32)
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $landing) (i32.const 0)))
-      (then (local.set $to (select (i32.const 50) (i32.const 49) (i32.eq (call $landing) (i32.const 6))))))
+      (then (local.set $to (select (i32.add (call $landing) (i32.const 44)) (i32.const 49) (i32.ge_u (call $landing) (i32.const 6))))))
     (if (i32.ge_u (local.get $to) (i32.const 49)) (then (call $land_focus)))
     (call $steer_release)
     (global.set $legacyOpen (i32.const 0))
@@ -166,6 +166,9 @@
   (func $pointer (export "pointer") (param $x i32) (param $y i32) (param $state i32)
     (local $i i32) (local $at i32)
     (if (i32.eq (local.get $state) (i32.const 2)) (then (call $steer_release) (global.set $touch (i32.const 0)) (global.set $drag (i32.const 0)) (return)))
+    (if (i32.and (i32.eq (global.get $scene) (i32.const 52))
+      (i32.and (i32.eq (local.get $state) (i32.const 1)) (i32.lt_u (local.get $x) (i32.const 402))))
+      (then (call $bug_pick (local.get $x) (local.get $y)) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 50))
       (i32.and (i32.eq (local.get $state) (i32.const 1)) (i32.lt_u (local.get $x) (i32.const 402))))
       (then (call $works_pick (local.get $x) (local.get $y)) return))
@@ -204,6 +207,14 @@
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
   (func $key (export "key") (param $id i32)
+    (if (i32.ge_u (global.get $scene) (i32.const 51))
+      (then
+        (if (i32.eq (local.get $id) (i32.const 2))
+          (then (call $bug_do (select (i32.const 979) (i32.const 939) (i32.eq (global.get $scene) (i32.const 52)))) return))
+        (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))
+          (then (if (i32.eq (global.get $scene) (i32.const 52)) (then (call $bug_nudge (local.get $id)))) return))
+        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $bug_do (i32.const 972)) return))
+        (if (i32.eq (local.get $id) (i32.const 8)) (then (call $bug_do (i32.const 974)) return))))
     (if (i32.ge_u (global.get $scene) (i32.const 48))
       (then
         (if (i32.eq (local.get $id) (i32.const 2))
@@ -503,6 +514,8 @@
     (if (i32.eq (global.get $scene) (i32.const 48)) (then (call $land_brief) return))
     (if (i32.eq (global.get $scene) (i32.const 49)) (then (call $land_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 50)) (then (call $works_draw) return))
+    (if (i32.eq (global.get $scene) (i32.const 51)) (then (call $bug_draw) return))
+    (if (i32.eq (global.get $scene) (i32.const 52)) (then (call $bug_map) return))
     (if (i32.eq (global.get $scene) (i32.const 47)) (then (call $photo_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 27)) (then (call $veil_passage) return))
     (if (i32.ge_u (global.get $scene) (i32.const 16)) (then (call $frontier_draw) return))

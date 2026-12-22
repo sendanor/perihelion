@@ -235,6 +235,8 @@ function release() {
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
+const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51;
+
 function bind() {
   window.onkeydown = event => {
     if (credits.contains(event.target) && ['Enter','Space'].includes(event.code)) return;
@@ -244,9 +246,9 @@ function bind() {
     if (event.repeat) return;
     unlock();
     held.add(event.code);
-    if (game.scene.value === 1 || game.scene.value === 49) tapped |= axes[id];
+    if (steerable()) tapped |= axes[id];
     game.key(id === 14 ? 3 : id === 15 ? 4 : id);
-    if (game.scene.value !== 1 && game.scene.value !== 49) release();
+    if (!steerable()) release();
     outputs();
   };
   window.onkeyup = event => held.delete(event.code);

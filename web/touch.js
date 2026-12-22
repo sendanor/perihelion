@@ -28,6 +28,10 @@ export function touchDeck(game, canvas, unlock, outputs) {
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const descending=()=>screen()===49 && actions.has(934);
+  const driving=()=>screen()===51;
+  const surfaceHelm=()=>screen()===49 || driving();
+  const surfaceMap=()=>screen()===50 || screen()===52;
+  const steering=()=>flying() || descending() || driving();
   let lateral=0;
   const labels=new Map();
   const textAt=p=>{
@@ -66,7 +70,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     const b=node('button','axis '+style,label);
     b.type='button';
     b.onpointerdown=e=>{
-      if((!flying()&&!descending())||e.button!==0) return;
+      if(!steering() || e.button!==0) return;
       e.preventDefault();
       unlock();
       b.setPointerCapture(e.pointerId);
@@ -85,8 +89,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     return b;
   }
   function steer(e) {
-    if(!active || (screen()!==1 && screen()!==49)) return false;
-    if(!flying() && !descending()) return true;
+    if(!active || (screen()!==1 && !surfaceHelm())) return false;
+    if(!steering()) return true;
     if(e.type==='pointerdown' && !stick && e.button===0) {
       unlock();
       const el=e.currentTarget, r=el.getBoundingClientRect();
@@ -100,9 +104,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
     let dx=(e.clientX-stick.x)/stick.radius, dy=(e.clientY-stick.y)/stick.radius;
     const length=Math.max(1,Math.hypot(dx,dy));
     dx/=length;dy/=length;
-    if(descending()) {
-      // The lander has four horizontal thruster keys. Support diagonal
-      // movement alongside a separate hold for vertical thrust.
+    if(descending() || driving()) {
+      // Share four directions between lateral thrusters and rover wheels.
+      // The separate lift or drive button may stay down while steering.
       lateral=(dx<-.25?1:dx>.25?2:0) | (dy<-.25?4:dy>.25?8:0);
     } else game.touch_stick(Math.round(60*dx),Math.round(60*dy));
     thumb.style.transform='translate('+dx*96+'%,'+dy*96+'%)';
@@ -118,7 +122,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     active=enabled;
     document.body.classList.toggle('phone',enabled);
     deck.hidden=!enabled;
-    canvas.setAttribute('aria-label',enabled?'Sunwake Quest. Drag the sky to steer in flight.':desktopLabel);
+    if(!enabled)canvas.setAttribute('aria-label',desktopLabel);
     last='';
     if(!active) {deck.replaceChildren();delete shell.dataset.mode}
   }
@@ -151,10 +155,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
-    if(s===50) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
+    const map=surfaceMap();
+    if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const used=new Set([...actions.values()].map(t=>t.trim()));
     const rows=[];
-    for(const r of runs.filter(r=>s===50 || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
+    for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
       if(prev && r.y-prev.y<5)prev.t+='   '+r.t;
       else rows.push({...r});
@@ -221,10 +226,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
     note=node('div','notice');
     controls=node('div','switches');
     const helm=node('div','helm');
-    if(descending()){
+    if(descending() || driving()){
       buildPad();
       const engines=node('div','engines');
-      engines.append(hold('Lift',128,'thrust'),hold('Descend',64,'brake'));
+      if(driving()) engines.append(hold('Drive',4,'thrust'),hold('Reverse',8,'brake'));
+      else engines.append(hold('Lift',128,'thrust'),hold('Descend',64,'brake'));
       helm.append(pad,engines);
     } else helm.hidden=true;
     deck.append(telemetry,note,helm,controls,lensButton());
@@ -245,7 +251,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       const b=controls.children[i++];
       if(b?.dataset.action===String(id)) setText(b,caption(title));
       else {
-        const next=command(id,caption(title),id===934?'primary':'');
+        const next=command(id,caption(title),id===934 || id===971?'primary':'');
         if(b)b.replaceWith(next);else controls.append(next);
       }
     }
@@ -303,10 +309,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
   function render(){
     if(!active)return;
     const s=screen();
-    mode=flying()?'flight':s===49?'landing':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+    mode=flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
+      s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
-    const key=mode==='flight'?mode:mode==='landing'?mode+descending():s+'|'+[...actions].join('|');
+    const key=mode==='flight'?mode:mode==='landing'?s+'|'+descending():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     if(changed){
@@ -315,6 +322,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
       deck.replaceChildren();
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
+      canvas.setAttribute('aria-label',driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
+        'Sunwake Quest. Drag the sky to steer in flight.');
       if(mode==='flight')buildFlight();
       else if(mode==='landing')buildLanding();
       else buildPanel(s);
@@ -332,7 +342,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
   function due(now) {
     if(!active)return true;
     const s=screen();
-    const interval=flying()||s===5||s===11||s===27||s===47||s===49?16:s===1||s===50?32:80;
+    const interval=flying()||s===5||s===11||s===27||s===47||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;
     return true;

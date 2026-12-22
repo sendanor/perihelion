@@ -20,12 +20,16 @@
     (test (args 11) (expect 0))
     (i32.and (i32.le_u (local.get $code) (i32.const 8))
       (i32.eqz (i32.rem_u (i32.and (local.get $code) (i32.const 3)) (i32.const 3)))))
+  ;; @param voy Original voyage record. The first Lark exposure selects
+  ;; a stable event identity even after communications have been restored.
+  ;; @returns Catalog code, or -1 if a future catalog lacks that rank.
   (func $relay_bind (param $voy i32) (result i32)
-    (local $rank i32) (local $code i32)
-    ;; Stable event identity comes from the original Lark exposure.
-    ;; tests/relay.mjs checks all ranks. Keep -1 for a future incomplete
-    ;; catalog. Today's five candidates cover every remainder.
-    (local.set $rank (i32.rem_u (i32.load offset=28 (local.get $voy)) (i32.const 5)))
+    (call $relay_rank (i32.rem_u (i32.load offset=28 (local.get $voy)) (i32.const 5))))
+
+  ;; @param rank Zero-based rank among the valid two-bit assignments.
+  ;; @returns The matching code, or -1 when the catalog is exhausted.
+  (func $relay_rank (param $rank i32) (result i32)
+    (local $code i32)
     (loop $catalog
       (if (call $relay_candidate (local.get $code))
         (then

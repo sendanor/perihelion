@@ -123,3 +123,42 @@ for (const lab of [1,2]) {
   assert.equal(g.balance(),10-4*lab)
 }
 console.log('PASS rescue, freight, invalid saves, duplicate requests, expiry, retry and fares')
+
+// These entry points live only in the ledger build, alongside balance and
+// trigger. Exercise production fallbacks without new in-game commands.
+const client = new WebAssembly.Module(readFileSync('build/game.wasm'))
+const publicExports = WebAssembly.Module.exports(client).map(e=>e.name)
+for (const name of ['deck_end','catalog_at','attempt','route_warning'])
+  assert.ok(!publicExports.includes(name),name+' leaked into the public build')
+const probe = new WebAssembly.Instance(module).exports
+const mem = new Uint8Array(probe.memory.buffer)
+const base = 7102560
+for(const deck of [0,1]){
+  mem.set([deck<<6,3,deck<<6,4,(1-deck)<<6,5],base+392)
+  assert.equal(probe.deck_end(base,deck,0),0)
+  assert.equal(probe.deck_end(base,1-deck,2),0)
+  assert.equal(probe.deck_end(base,deck,3),2)
+  assert.equal(probe.deck_end(base,1-deck,3),3)
+}
+for(const [rank,code] of [0,3,4,7,8,-1].entries())
+  assert.equal(probe.catalog_at(rank),code)
+assert.equal(probe.catalog_at(0xffffffff),-1)
+for(const pin of [931,932]){
+  const flight = new WebAssembly.Instance(module).exports
+  const bytes = new Uint8Array(flight.memory.buffer)
+  flight.boot(0)
+  flight.scene.value=48
+  bytes.fill(0x5a,7102303,7102433)
+  const before=bytes.slice(7102432,7104096)
+  flight.attempt(pin,1)
+  assert.equal(flight.scene.value,48)
+  assert.equal(flight.route_warning(),7148000)
+  assert.equal(bytes[7102303],0x5a)
+  assert.deepEqual(bytes.slice(7102304,7102432),new Uint8Array(128))
+  assert.deepEqual(bytes.slice(7102432,7104096),before)
+  flight.attempt(pin,800)
+  assert.equal(flight.scene.value,49)
+  assert.equal(flight.route_warning(),0)
+  assert.equal(bytes[7102424],1)
+}
+console.log('PASS empty and mixed decks, exhausted catalog and low-reserve launch at both sites')

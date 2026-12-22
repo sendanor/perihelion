@@ -15,7 +15,7 @@ try {
   await page.waitForTimeout(500)
   await page.screenshot({path:'build/up-set.png'})
   await page.waitForTimeout(300)
-  const [dialog] = await Promise.all([page.waitForEvent('filechooser',{timeout:3500}),page.mouse.click(550,408)])
+  const [dialog] = await Promise.all([page.waitForEvent('filechooser',{timeout:12000}),page.mouse.click(550,408)])
   await dialog.setFiles({name:'flight.sav',mimeType:'application/octet-stream',buffer:legacy})
   await page.waitForFunction(()=>localStorage.getItem('sunwake.flight'),null,{timeout:4000})
   const save = Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')

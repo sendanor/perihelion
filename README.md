@@ -173,3 +173,16 @@ display append `?display=classic` to the URL.
 
 Run `node tests/charter.mjs --fixture` before `node tests/frontier-browser.mjs`.
 This generates a pre-charter save and imports it through Chrome while offline.
+
+## On the ground and in the shipyard
+
+Claim Coast under **Survey sites**. Select **Deploy rover**. Follow the bearing
+with the arrows or WASD, press Enter to record a signal, and drive back for
+analysis. Tab selects a different action. Cutting a core pays more. Check
+the vent after a few years to see the cost. The ridge holds a layered ruin.
+The community under the ice has its own rules about drilling.
+
+In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
+has service at both stations. The lighter Kite needs an inspection after
+arriving at Haven. Pay for it or accept a slower return flight. Selling a kit
+keeps your ship's identity and history.

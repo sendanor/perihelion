@@ -1208,6 +1208,16 @@ summarizes the G01 connected career checks.
   agree. Check the refusal label separately. Run tests/view-browser.mjs
   with --repeat-escape or --timing for the two diagnostics.
 
+### Mixed release protection · c83a85738cae57d5
+
+- Build the site as a unit. The worker expects Fetch integrity metadata
+  for seven files and a matching marker on the page. The source template
+  alone is insufficient. Sites can add its own script to HTML. Never
+  edit files inside dist after stamping.
+- For tests/update.mjs set PRIOR_DIST to an older distribution directory
+  to add real 200 responses for its HTML, Wasm and host script. Test both
+  a cold offline restart and a later successful install with two old tabs.
+
 ### Orbital navigation · round 043
 
 - The small ephemeris.watt experiment uses unsigned 60 Hz ticks. Reduce
@@ -1215,11 +1225,11 @@ summarizes the G01 connected career checks.
   descent.watt and the lighting vector in landscape.watt. Use the same
   epoch for both station slots and the rock. Never derive it from a
   browser frame time, a local countdown or a frame-dependent clock.
-- The standalone ephemeris module has a 41/41 floor and an independent
+- The standalone ephemeris module has a 44/44 floor and an independent
   180,000-tick reference in tests/ephemeris.mjs. Keep it separate from
   campaign coverage until it is linked. Test a genuine restored flight
   and charges against the plotted burns before accepting F05a.
-- Transfer has a 40/40 floor. The paired trajectories use the same
+- Transfer has a 43/43 floor. The paired trajectories use the same
   starting ship and destination. Compare wait plus travel time. A powered
   arc can arrive later after a missed window. Pin the tick just before,
   exactly on and just after departure. Keep the two impulses separate

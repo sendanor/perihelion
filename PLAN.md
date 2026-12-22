@@ -83,7 +83,7 @@ to test the design. The Cookbook leaves many alternatives open.
 This order sets priorities. Every unfinished round below remains tracked
 even if omitted from the table. Resolve X decisions before depending on a
 deferred idea. Keep the original B flight available throughout. Repeat
-R01–R06 and publish each new playable version. No mandatory institution,
+R01–R07 and publish each new playable version. No mandatory institution,
 experience grind, quiz, real-time wait or online service.
 
 ## Next playable releases
@@ -324,8 +324,8 @@ apply only to the versions measured. Use the [build instructions](README.md).
 - [x] **R03 · Performance baseline.** After 10 s warmup, reset, coast 15 s and thrust 15 s. Record interval count, p95 and peak allocated Wasm memory. Measure the busiest new scene separately. Keep peak memory ≤32 MiB and report compressed initial assets against the 2 MiB target. Separate callback timing from presented frames.
 - [x] **R04 · Test coverage.** Map each critical physics, save and economy rule to a positive and negative test. Report measured line coverage where tooling permits, target 95% for physics and economy, and identify any unmeasured paths. See `perihelion-verification-performance`.
 - [x] **R05 · Release records.** Update controls, save compatibility and build instructions in README. Record measurements, WATT limitations and reusable lessons in AGENTS.md. Keep this checklist accurate and commit finished changes in small steps on `develop`.
-- [x] **R06 · Public release, repeat for each playable version.** [Verified through v25](docs/verification.md#sites-v25). Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
-- [ ] **R07 · Open · Reject mixed updates.** Reproduce the brief v25 transition with a new worker and an older successful HTTP 200 response for Wasm or host code. Verify that only a complete matching set activates, the old game remains playable offline and a retry installs the matching release after both tabs close. Allow Sites to insert its own HTML script. Preserve unrelated caches and the player's save.
+- [ ] **R06 · Public release, repeat for each playable version.** [Verified through v25](docs/verification.md#sites-v25). Offline update fix `c83a85738cae57d5` awaits public verification. Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
+- [x] **R07 · Done · Reject mixed updates.** Reproduce the brief v25 transition with a new worker and an older successful HTTP 200 response for Wasm or host code. Verify that only a complete matching set activates, the old game remains playable offline and a retry installs the matching release after both tabs close. Allow Sites to insert its own HTML script. Preserve unrelated caches and the player's save. [Verified locally](docs/verification.md#r07-mixed-release-protection) with synthetic responses and the actual v24 host, Wasm and page.
 
 ## Studies and optional devices
 

@@ -150,8 +150,10 @@ npm start
 
 Open [the local game](http://127.0.0.1:4173/). No npm dependencies are needed
 for the build or default tests. For static hosting, serve the contents of
-`dist/` after `npm run build`. Close old tabs after an update to let the new
-service worker take over.
+`dist/` after `npm run build`. Deploy the full output together. The
+worker checks each static file and the page's build marker before
+installing an offline copy. If a deployment was incomplete, reload online
+after the release settles and close older game tabs to finish activation.
 
 ## Verification
 
@@ -188,6 +190,8 @@ node tests/expedition.mjs --outbound
 node tests/expedition.mjs --resume
 node tests/upgrade.mjs
 node tests/update.mjs
+# Optional extra checks with an earlier release directory
+# PRIOR_DIST=/path/to/old/dist node tests/update.mjs
 node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs

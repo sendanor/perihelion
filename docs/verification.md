@@ -433,6 +433,25 @@ cargo and spent cells agreed. Both ships undocked and opened View
 without a network connection. The simulation clock advances on resume,
 so this comparison intentionally covers the specified fields.
 
+## R07 Mixed release protection
+
+Build `c83a85738cae57d5` from 1aca065 reproduced all 13 files in a clean
+archive. The Wasm matches v25. The worker and eight cached responses
+total 1,203,438 bytes at gzip level 9. On installation, Fetch checks the
+integrity of seven exact files. HTML has a build marker so that a hosting
+script can be added. Check all eight before opening the candidate cache.
+
+[Chrome 159](../tests/update.mjs) rejected a 503, a valid Wasm with a
+different custom section, an altered script of the same size, and HTML
+from a previous release. With `PRIOR_DIST` pointing to the v24 files
+it also rejected the old 12,870-byte host, the old 288,364-byte Wasm
+and the actual legacy page when served one at a time with status 200.
+The previous game restarted offline and retained fullscreen after each.
+After a repair the same candidate installed successfully. It waited for
+two tabs to close and preserved the exact save and unrelated cache.
+This protects offline installations. A first online visit can still
+see a transient mismatch while a hosting provider rolls out the files.
+
 ## F05a Orbital predictions
 
 The [ephemeris](../src/ephemeris.watt) uses the polar plane of the
@@ -454,7 +473,7 @@ calculates each circular radius independently, compares both velocity
 components, and tests ray clearance to the sun on every tick of one
 revolution per body. Maximum disagreement was below 3×10⁻¹¹ m and
 3×10⁻¹³ m/s. Native and WATTLE modules were byte-identical.
-Both rejected a 42nd uncovered line. The test reopens the eight-byte
+Both rejected a 45th uncovered line and a zero velocity multiplier. The test reopens the eight-byte
 epoch in a new instance, including the maximum unsigned 64-bit value.
 It does not exercise a campaign save. This experiment is outside the
 playable release. Validate the real clock, select a transfer, fly both
@@ -484,12 +503,15 @@ The two charges rounded up by less than 2 mm/s in total. Starting
 at tick 10,906 misses the inner powered departure by one tick. The
 next powered departure is 257,732 ticks away, so the coast arrives
 first. Compare actual arrivals before labelling an option faster.
+Both modules read the same initial phase in eighths of a turn. A separate
+angle calculation checks the last valid departure for each arc before
+the unsigned 64-bit limit. The following tick has no valid future arrival.
 No campaign fuel or player input was involved. Recompute durations
 and check launch windows when changing gravity, periods or inclinations.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 41/41, transfer 40/40 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 44/44, transfer 43/43 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and

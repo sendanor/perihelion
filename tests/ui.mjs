@@ -19,6 +19,8 @@ function click(x, y) {
   pointer(x,y,1)
   pointer(x,y,2)
 }
+// TODO: Restore a saved flight, open the guide, export from the restart
+// dialog and cancel. Check that a failed import keeps the same flight.
 game.boot(0)
 scene(0)
 assert.equal(pixel(50,170), 0xff398bff)

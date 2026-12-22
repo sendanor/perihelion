@@ -23,6 +23,8 @@
   (func $relay_bind (param $voy i32) (result i32)
     (local $rank i32) (local $code i32)
     ;; Stable event identity comes from the original Lark exposure.
+    ;; TODO: Test all five ranks against the catalog. The fallback below is
+    ;; unreachable while every remainder maps to a valid candidate.
     (local.set $rank (i32.rem_u (i32.load offset=28 (local.get $voy)) (i32.const 5)))
     (loop $catalog
       (if (call $relay_candidate (local.get $code))

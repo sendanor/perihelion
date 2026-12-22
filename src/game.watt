@@ -5,6 +5,7 @@
   ;; Scene 0 title, 1 cockpit, 2 pause, 3 guide, 4 settings, 5 observatory,
   ;; 6 replace flight, 7 observation log, 8 map, 9 origins, 10 journal, 11 jump,
   ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–46 charter, 47 photo.
+  ;; TODO: Document scenes 48–59 here and check the IDs against $frame and $key.
   (global $scene (export "scene") (mut i32) (i32.const 0))
   (global $previous (mut i32) (i32.const 0))
   (global $item (mut i32) (i32.const 0))

@@ -102,6 +102,8 @@
     (if (i32.gt_u (i32.load offset=40 (local.get $p)) (i32.const 24)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=44 (local.get $p)) (i32.const 420)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=48 (local.get $p)) (i32.const 3)) (then (return (i32.const 0))))
+    ;; TODO: Document offset 52 as reserved and consolidate the two checks.
+    ;; The later zero check rejects 1 and 2 too. Test 1, 2 and 3 on restore.
     (if (i32.gt_u (i32.load offset=52 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=56 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=60 (local.get $p)) (i32.const 100)) (then (return (i32.const 0))))

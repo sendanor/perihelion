@@ -14,6 +14,8 @@ const view = () => new DataView(g.memory.buffer)
 const word = p => view().getUint32(p,true)
 const put = (p,v) => view().setUint32(p,v,true)
 const check = () => assert.equal(g.foundry_valid(3392,0),1,'invalid lab state')
+// TODO: Check the workshop view across orders, reject a lease without site
+// access and reject a zero bill when a recovery refund is still owed.
 const act = id => { g.foundry_act(id); check() }
 const hold = () => new Uint8Array(g.memory.buffer,0,3840).slice()
 const resume = () => {

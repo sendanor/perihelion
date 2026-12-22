@@ -18,6 +18,8 @@ const restore = data => {
   new Uint8Array(g.memory.buffer).set(data)
   assert.equal(g.crew_valid(5120,g.year()),1)
 }
+// TODO: Render the handover and all four skiff outcomes. Check the offered
+// actions, including the year 997 cutoff, and verify that drawing preserves the crew.
 const act = id => {
   g.crew_act(id)
   assert.equal(g.crew_valid(5120,g.year()),1,'action '+id)

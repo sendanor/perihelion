@@ -107,6 +107,8 @@ assert.deepEqual(codes,[0,3,4,7,8])
 for(const origin of [0,1]) {
   pilot(origin)
   const cash=g.funds()
+  // TODO: Check the unpaid panel at zero funds and after each receipt.
+  // Reject a first receipt beyond year 995 or more than one year ahead.
   const unpaid=save()
   g.advance(9)
   assert.equal(word(4288),0)

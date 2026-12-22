@@ -25,7 +25,7 @@
   ;; Count delivered ore even after the photographic plate or sensor was made.
   ;; Staged fields are range checked before they can enter this sum.
   (func $base_material (param $p i32) (result i32)
-    (i32.add (i32.load offset=372 (local.get $p))
+    (i32.add (i32.add (call $storm_spent (local.get $p)) (i32.load offset=372 (local.get $p)))
       (i32.ge_u (i32.load offset=380 (local.get $p)) (i32.const 5))))
   (func $base_valid (param $p i32) (param $idx i32) (param $w i32) (param $year i32) (param $founder i32) (result i32)
     (local $s i32) (local $t i32) (local $mine i32) (local $stock i32)

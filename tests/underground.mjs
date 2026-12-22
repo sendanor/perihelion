@@ -45,7 +45,7 @@ function act(...actions){
   }
 }
 function tick(n){while(n-->0)g.update(0)}
-function start(fullSurfaceLab=false,atCape=false,corner=false){
+function start(fullSurfaceLab=false,atCape=false,corner=false,extra=false){
   g=fresh()
   g.boot(0)
   for(const key of [1,1,1,1,7]){g.frame(0);if(atCape && g.scene.value===9)act(51);else g.key(key)}
@@ -55,7 +55,7 @@ function start(fullSurfaceLab=false,atCape=false,corner=false){
   tick(180)
   g.key(19)
   act(101,111,114,115)
-  if(!fullSurfaceLab)act(115)
+  if(!fullSurfaceLab || extra)act(115)
   act(930,atCape?932:931)
   tick(4500)
   act(938)
@@ -77,7 +77,7 @@ function start(fullSurfaceLab=false,atCape=false,corner=false){
   tick(600)
   act(949,980)
   atBase()
-  assert.equal(g.ore(),fullSurfaceLab?2:22)
+  assert.equal(g.ore(),fullSurfaceLab?(extra?14:2):22)
   assert.equal(bytes()[(atCape?cape:coast)+295],fullSurfaceLab?5:1)
   if(corner)assert.equal(bytes()[cape],1)
   reload()
@@ -422,3 +422,71 @@ assert.equal(bytes()[cape],1)
 forged('last byte before Cape',(b,p)=>{b[p+511]=1})
 forged('last byte of Cape',(b,p)=>{b[p+1023]=1})
 console.log('PASS Cape A1 pad and shaft across the Coast record boundary')
+
+// Same storm dose at the same landing site. The three detector housings
+// need 3, 1 or 0 ore to recover the data after a successful ascent.
+const detectors=()=>[...bytes().slice(coast+464,coast+467)]
+function roundTrip(){
+  act(949,936)
+  tick(4200)
+  assert.equal(word(7102304+120),4)
+  act(937,930,931)
+  tick(4500)
+  act(980)
+  reload()
+}
+function expose(level,cost,trace,short=false){
+  const stock=g.ore(), credits=g.funds()
+  act(1080,1081+level,1084)
+  assert.equal(g.scene.value,61)
+  assert.equal(detectors()[level],1)
+  g.touch_action(61,1084)
+  assert.equal(detectors()[level],1,'stale tap cannot close the detector')
+  act(1085)
+  assert.deepEqual(detectors(),[0,0,0])
+  act(1084,1089)
+  reload()
+  assert.equal(detectors()[level],1)
+  roundTrip()
+  assert.equal(detectors()[level],2)
+  assert.equal(bytes()[7102304+164],trace)
+  assert.equal(g.ore(),stock)
+  assert.equal(g.funds(),credits)
+  assert.equal(word(coast+456),0,'no map sent or received')
+  fixture('flare-'+level+(short?'-short':''))
+  act(1080,1081+level,1086)
+  g.touch_action(61,1086)
+  draw()
+  assert.equal(detectors()[level],short?2:3)
+  assert.equal(g.ore(),stock-(short?0:cost))
+  assert.equal(g.funds(),credits+(short?0:5))
+  assert.equal(Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i)).includes(1086),short)
+  g.key(2)
+  reload()
+  if(!short){
+    forged('cannot reclaim detector repair ore',(b,p)=>{b[p-256-6980+24]++})
+    roundTrip()
+    assert.equal(detectors()[level],3)
+    assert.equal(g.funds(),credits+5)
+  }
+}
+reload(pad)
+act(1080,1082,1083,1089)
+forged('missing laboratory',(b,p)=>{b[p+464]=1})
+forged('invalid detector state',(b,p)=>{b[p+464]=4})
+forged('reserved bytes after detector',(b,p)=>{b[p+467]=1})
+start(true)
+expose(0,3,1,true)
+start(true,false,false,true)
+expose(0,3,1)
+reload(lab)
+expose(1,1,3)
+reload(pad)
+open()
+act(1068,1067,1068,1072,1062,1068) // common shaft to 91, then corridor 99
+act(1071,1063,1068,1070,1072,1064,1068,1073,1070,1065,1068,1069)
+assert.equal(g.deep_lab(coast,1),1)
+assert.equal(g.deep_spent(coast,1),16)
+expose(2,0,2)
+assert.equal(g.ore(),6)
+console.log('PASS flare shielding, ascent and recovery, failed repair, single payout and private lower lab')

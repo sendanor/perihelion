@@ -229,7 +229,9 @@
     ;; Row-major order places both near neighbours after their far ones.
     ;; Draw conduit beds before placing the modules that cover their ends.
     (loop $layers
-      (if (i32.and (i32.eq (local.get $pass) (i32.const 2)) (i32.eqz (local.get $plan)))
+      ;; The read-only flare monitor has no selected cell.
+      (if (i32.and (i32.lt_u (local.get $tile) (i32.const 64))
+        (i32.and (i32.eq (local.get $pass) (i32.const 2)) (i32.eqz (local.get $plan))))
         (then (call $cv_cursor (local.get $sx) (local.get $sy) (i32.const 0))))
       (local.set $i (i32.const 0))
       (loop $plots

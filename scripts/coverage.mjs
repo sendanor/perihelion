@@ -10,7 +10,7 @@ const root=resolve('build/lines')
 const cli=process.env.WATT || '../watt/target/debug/watt'
 const env={...process.env,WATT:cli.includes('/')?resolve(cli):cli}
 delete env.GAME_WASM
-const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander','trail','base','pilot','clearance','duel','shipyard','register','fitters','customs','dispatch','intercept','strata','echo','traces','underground']
+const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander','trail','base','pilot','clearance','duel','shipyard','register','fitters','customs','dispatch','intercept','strata','echo','traces','storm','underground']
 const bodies=new Set(['func','loop','block','then','else'])
 const skip=new Set(['test','local','param','result','export','import','type'])
 const ids=new Map()

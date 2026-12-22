@@ -134,6 +134,8 @@
   (func $land_stage_set (param $s i32)
     (if (i32.eq (call $landing) (i32.const 2))
       (then (i32.store (global.get $launch_mode) (i32.const 0))))
+    (if (i32.eq (local.get $s) (i32.const 4))
+      (then (call $storm_pass (call $base_at (i32.add (i32.const 1) (call $cape))))))
     (i32.store (global.get $land_stage) (local.get $s))
     (global.set $item (i32.const 0))
     (global.set $count (i32.const 0))

@@ -192,7 +192,9 @@
     (call $text (i32.const 545) (i32.const 255) (i32.const 7137500) (global.get $ice))
     (call $number (i32.const 594) (i32.const 255) (call $funds) (global.get $gold))
     (if (i32.eq (call $landing) (i32.const 9))
-      (then (call $button (i32.const 16) (i32.const 254) (i32.const 146) (i32.const 7053000) (i32.const 1060) (i32.const 0))))
+      (then
+        (call $button (i32.const 170) (i32.const 254) (i32.const 146) (i32.const 7057010) (i32.const 1080) (i32.const 0))
+        (call $button (i32.const 16) (i32.const 254) (i32.const 146) (i32.const 7053000) (i32.const 1060) (i32.const 0))))
     (call $base_receipt (i32.const 16) (i32.const 288))
     (if (global.get $warning) (then (call $text (i32.const 336) (i32.const 288) (global.get $warning) (global.get $gold))))
     (call $button (i32.const 324) (i32.const 320) (i32.const 153) (i32.const 7143400) (i32.const 1001) (i32.const 0))

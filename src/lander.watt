@@ -223,12 +223,17 @@
     (i32.and (f64.gt (local.get $radius) (f64.const 10250))
       (i32.and (f64.gt (local.get $dv) (f64.const 80)) (f64.lt (local.get $heat) (f64.const 1800)))))
 
+  ;; A failed route preview leaves the active descent or coast intact.
+  (global $land_refused i32 (i32.const 7123600))
+  (data (i32.const 7123600) "UNSAFE ROUTE   /   CURRENT COURSE KEPT\00")
+
   ;; @returns {i32} Only a guided approach or an unpowered, verified orbit may run fast.
   ;; Recheck live instruments between ticks, even if the last painted button is stale.
   (func $land_can_speed (result i32)
     (if (i32.or (i32.ne (global.get $scene) (i32.const 49)) (i32.ne (call $landing) (i32.const 1)))
       (then (return (i32.const 0))))
-    (if (i32.or (global.get $warning) (call $wing_zone)) (then (return (i32.const 0))))
+    (if (i32.or (call $wing_zone) (i32.and (i32.ne (global.get $warning) (i32.const 0))
+        (i32.ne (global.get $warning) (global.get $land_refused)))) (then (return (i32.const 0))))
     (if (i32.eqz (i32.load (global.get $automatic)))
       (then (if (i32.eqz (call $pilot_orbit (global.get $position))) (then (return (i32.const 0))))))
     (call $land_headroom (call $length (global.get $position))
@@ -241,8 +246,11 @@
     (local $s i32)
     (if (i32.eq (local.get $id) (i32.const 1180))
       (then
+        ;; Acknowledge a refused plan only when live flight permits fast time.
+        (if (i32.eqz (call $land_can_speed)) (then (call $land_realtime) return))
+        (global.set $warning (i32.const 0))
         (global.set $land_rate (select (i32.shl (global.get $land_rate) (i32.const 1)) (i32.const 1)
-          (i32.and (call $land_can_speed) (i32.lt_u (global.get $land_rate) (i32.const 4))))) return))
+          (i32.lt_u (global.get $land_rate) (i32.const 4)))) return))
     (call $land_realtime)
     (local.set $s (call $landing))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.eq (local.get $s) (i32.const 3)))
@@ -283,10 +291,10 @@
       (then
         (if (i32.eq (local.get $id) (i32.const 934))
           (then (if (i32.load (global.get $automatic)) (then (call $manual))
-            (else (if (i32.eqz (call $land_file (call $cape))) (then (global.set $warning (i32.const 7148000))))))))
+            (else (if (i32.eqz (call $land_file (call $cape))) (then (global.set $warning (global.get $land_refused))))))))
         (if (i32.eq (local.get $id) (i32.const 935))
           (then (if (i32.eqz (call $land_file (i32.eqz (call $cape))))
-            (then (global.set $warning (i32.const 7148000))) (else (global.set $warning (i32.const 0))))))))
+            (then (global.set $warning (global.get $land_refused))) (else (global.set $warning (i32.const 0))))))))
     (if (i32.and (i32.eq (local.get $id) (i32.const 938)) (i32.eq (local.get $s) (i32.const 3)))
       (then (if (f64.le (call $land_range) (f64.const 16))
         (then (call $land_stage_set (i32.const 6)) (call $go (i32.const 50)))) return))
@@ -434,7 +442,6 @@
   (data (i32.const 7123300) "TOUCH DOWN AT 2 M/S OR LESS WITHIN 16 M.\00")
   (data (i32.const 7123400) "STEER TO TAKE OVER. F RESTORES GUIDANCE.\00")
   (data (i32.const 7123500) "R LIFTS   Q DESCENDS   WASD STEERS\00")
-  (data (i32.const 7123600) "SITE BEYOND HORIZON   /   WAIT OR ABORT\00")
   (data (i32.const 7123700) "ORE ABOARD\00")
   (data (i32.const 7123800) "SILENT RISKS FIRE. L FOR RADIO.\00")
   (data (i32.const 7123900) "FINISHED MODULES\00")

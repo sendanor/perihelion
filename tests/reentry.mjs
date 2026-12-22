@@ -1,6 +1,8 @@
 // A reference journey for Survey Sites. Begin on a real ascent, never
 // synthesise an orbit or copy a guidance target into the flight state.
 import assert from 'node:assert/strict'
+import {writeFileSync} from 'node:fs'
+import {automatic,flight,stage,tick} from './lander-state.mjs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 
 export function reentry(fresh,climb){
@@ -12,13 +14,9 @@ export function reentry(fresh,climb){
       g.touchUI.value=+restore
       assert.deepEqual(snapshot(g),bytes)
     }
-    const p=7102304
-    const word=offset=>new DataView(g.memory.buffer).getUint32(p+offset,true)
-    const phase=()=>word(120),clock=()=>word(124)
-    const state=()=>new Float64Array(g.memory.buffer,p,14).slice()
     const pose=()=>{
-      const values=state()
-      return [clock(),...values.slice(0,6),values[12],values[13]]
+      const values=flight(g)
+      return [tick(g),...values.slice(0,6),values[12],values[13]]
     }
     const act=id=>{
       g.frame(160)
@@ -29,38 +27,64 @@ export function reentry(fresh,climb){
     }
     load(climb)
     for(let i=0;i<2350;i++)g.update(0)
-    assert.equal(phase(),4)
+    assert.equal(stage(g),4)
+    if(!cape&&!restore&&process.argv.includes('--fixtures'))writeFileSync('build/land-reentry.sav',snapshot(g))
     if(restore)load(snapshot(g))
-    const start=clock(),reserve=state()[12]
+    const start=tick(g),reserve=flight(g)[12]
     act(998)
-    assert.equal(phase(),1)
+    assert.equal(stage(g),1)
     const control=cape?935:934
     const orbit=snapshot(g)
+    const time=()=>restore?act(1180):g.key(10)
+    const advance=n=>{
+      const t=tick(g)
+      g.update(0)
+      assert.equal(tick(g)-t,n,'ticks after rejecting '+control)
+    }
+    time()
+    time()
     act(control)
-    assert.equal(word(112),0,'too early for descent')
+    assert.equal(automatic(g),0,'too early for descent')
     assert.deepEqual(snapshot(g),orbit,'rejected guidance must preserve the previous route')
     // These are reproducible safe windows, not the earliest possible burns.
     const coast=cape?36000:34800
-    for(let i=0;i<coast;i++){
+    advance(1) // The rejection must cancel 4× immediately.
+    time()
+    advance(2) // One fresh confirmation resumes the safe orbit.
+    time()
+    advance(4)
+    time()
+    advance(1)
+    for(let i=8;i<coast;i++){
       if(restore&&i===18000)load(snapshot(g))
       g.update(0)
     }
-    assert.equal(clock(),start+coast)
-    assert.equal(state()[12],reserve)
+    assert.equal(tick(g),start+coast)
+    assert.equal(flight(g)[12],reserve)
+    const direct=g
+    // Leaving the notice on screen until the next pass must also allow
+    // acceleration without pause, steering input or a cold start.
+    load(orbit)
     act(control)
-    assert.equal(word(112),1)
-    assert.equal(state()[6],cape?1500:56)
+    for(let i=0;i<coast;i++)g.update(0)
+    assert.deepEqual(snapshot(g),snapshot(direct))
+    time()
+    advance(2)
+    g=direct
+    act(control)
+    assert.equal(automatic(g),1)
+    assert.equal(flight(g)[6],cape?1500:56)
     const descent=cape?4695:4847
     for(let i=0;i<descent;i++){
-      assert.equal(phase(),1)
+      assert.equal(stage(g),1)
       if(restore&&i===1500)load(snapshot(g))
       g.update(0)
     }
-    assert.equal(phase(),3)
-    assert.equal(clock(),start+coast+descent)
-    assert.equal(Math.round(state()[12]*1000),cape?112231:109961)
+    assert.equal(stage(g),3)
+    assert.equal(tick(g),start+coast+descent)
+    assert.equal(Math.round(flight(g)[12]*1000),cape?112231:109961)
     return snapshot(g)
   }
   for(const cape of [false,true])assert.deepEqual(fly(cape,true),fly(cape,false))
-  console.log('PASS continuous re-entry, rejected early guidance, Coast and Cape windows and cold restores')
+  console.log('PASS continuous re-entry, immediate and delayed time controls after rejection, Coast and Cape windows and cold restores')
 }

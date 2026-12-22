@@ -11,7 +11,7 @@
   ;; @returns {f32} Top byte scaled into the closed unit interval.
   (func $hash (export "hash") (param $k i32) (result f32)
     (test $origin (args 0) (expect 0))
-    ;; TODO: Pin a nonzero key such as 1. A zero multiplier passes the origin test.
+    (test $first_key (args 1) (expect 0.4078431725502014))
     (local.set $k (i32.mul (local.get $k) (i32.const 0x7feb352d)))
     (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 15))))
     (f32.mul (f32.const 0.003921569)
@@ -42,8 +42,10 @@
     (test $beyond (args 8 4 1.5) (expect 2))
     (unwrap $Sample (call $blend (wrap $Sample (local.get $a)) (wrap $Sample (local.get $b)) (wrap $Weight (local.get $f)))))
 
+  ;; @param k Left key of a horizontal pair on the same lattice row.
+  ;; @param f Fraction from key k toward key k + 1.
+  ;; @returns {$Sample} Interpolated value of the two adjacent samples.
   (func $row (param $k i32) (param $f $Weight) (result $Sample)
-    ;; TODO: Document the adjacent lattice keys and horizontal weight above this helper.
     (call $blend (wrap $Sample (call $hash (local.get $k)))
       (wrap $Sample (call $hash (i32.add (local.get $k) (i32.const 1)))) (local.get $f)))
 
@@ -52,7 +54,9 @@
   ;; @returns {f32} Bilinear value noise. Keep stride 307 for existing skies.
   (func $noise (export "noise") (param $x f32) (param $y f32) (result f32)
     (test $lattice_origin (args 0 0) (expect 0))
-    ;; TODO: Test (0, 1) and (-0.25, 0.5) to catch a changed stride or rounding toward zero.
+    (test $next_row (args 0 1) (expect 0.27843138575553894))
+    ;; Keys -1, 0, 306 and 307 yield bytes 54, 0, 41 and 71.
+    (test $west_of_origin (args -0.25 0.5) (expect 0.1509803980588913))
     (local $k i32) (local $f $Weight)
     (local.set $k (i32.add (i32.trunc_f32_s (f32.floor (local.get $x)))
       (i32.mul (i32.const 307) (i32.trunc_f32_s (f32.floor (local.get $y))))))

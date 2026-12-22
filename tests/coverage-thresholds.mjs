@@ -8,7 +8,7 @@ const watt=process.env.WATT || (existsSync(sibling)?sibling:'watt')
 const disk=process.argv[2]==='--wattle'?process.argv[3]:null
 if(process.argv.length>2)assert.ok(disk,'Usage: node tests/coverage-thresholds.mjs [--wattle DISK]')
 const env={...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}
-function check(path,status){
+function check(path,status,failure){
   const stdio=['ignore','pipe','pipe']
   let args=['test',path,'--coverage']
   if(disk){
@@ -20,7 +20,10 @@ function check(path,status){
   if(run.error)throw run.error
   const log=run.stdout+run.stderr
   assert.equal(run.status,status,log)
-  assert.ok(!log.includes('FAIL test_'),log)
+  if(failure){
+    assert.ok(log.includes('FAIL test_'+failure),log)
+    assert.ok(log.includes('PASS coverage 18/18 lines'),log)
+  }else assert.ok(!log.includes('FAIL test_'),log)
   return log
 }
 for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
@@ -44,6 +47,20 @@ for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,inte
 // Keep a scalar import ABI but reject swapping two same-width arguments
 // inside the typed interpolation kernel, before any pixels are produced.
 const samples=readFileSync('src/samples.watt','utf8')
+// All three changes still execute every instrumented line. Require the
+// individual numeric assertions to fail even under full line coverage.
+for(const [id,before,after,test] of [
+  ['hash','0x7feb352d','0','hash@first_key'],
+  ['stride','(i32.const 307)','(i32.const 1)','noise@next_row'],
+  ['rounding','f32.floor','f32.trunc','noise@west_of_origin']
+]){
+  const altered=samples.replaceAll(before,after)
+  assert.notEqual(altered,samples)
+  const path='build/samples-'+id+'.watt'
+  writeFileSync(path,altered)
+  check(path,1,test)
+  console.log('PASS',test,'catches',id,'mutation')
+}
 const wrong=samples.replace('(wrap $Weight (local.get $f))','(wrap $Sample (local.get $f))')
 assert.notEqual(wrong,samples)
 writeFileSync('build/wrong-sample.watt',wrong)

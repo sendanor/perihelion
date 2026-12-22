@@ -82,11 +82,16 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   `, 'build/ledger.wasm');
 }
 if (process.argv.includes('--test')) {
-  // TODO: Also replay each entry's suite against dist/game.wasm with
-  // watt test --emit-wasm and --target to exercise the final link.
   for (const file of ['src/flight.watt', 'src/controller.watt', ...entries]) {
     watt('test', file);
     watt('lint', file, '--strict');
+  }
+  // A test that passes inside a compiler unit can still expose a link error.
+  // Compile its assertions separately and replay on the exact shipping bytes.
+  for (const [i,file] of entries.entries()) {
+    const suite = 'build/suite-' + i + '.wasm';
+    watt('test', '--emit-wasm', file, '-o', suite);
+    watt('test', suite, '--target', 'dist/game.wasm');
   }
 }
 // Canonical origin for the static HTML and the share button.

@@ -1,6 +1,6 @@
-# Working on Sunwake
+# Working on Sunwake Quest
 
-Sunwake is the game. Perihelion is the project and recipe name. Echoes of the Ring
+Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics
 and documentation in English. Use concise replies (the user's caveman skill).
@@ -32,12 +32,25 @@ absolute paths, agent conversations or machine credentials.
   Keep a clean native build and test in WATTLE when supported.
 - Use the Sites skill for hosting. Keep the browser build static, local-first,
   independent of Studio and WATTLE. **Publish every new playable version** to
-  the existing public [Sunwake Site](https://sunwake.jheusala.chatgpt.site).
+  the existing public [Sunwake Quest Site](https://sunwake.quest/).
+  Retain its [original Sites address](https://sunwake.jheusala.chatgpt.site/)
+  for existing local saves. Never redirect away from a player's only copy.
   Check the current audience, retain public access and use the dedicated Sites
   source repository. Deploy only the static game in `dist/`. Confirm the
   deployment succeeded and verify the live game. Documentation-only commits
   and unpublished experiments do not constitute a new playable version.
   Use Chrome to inspect visuals and test real input, storage and offline behavior.
+- Keep every new game action usable without a keyboard. Test thumb reach,
+  simultaneous contacts, pointer cancellation, rotation and offline resume.
+  Keep WATT authoritative for actions, steering curves and simulation ticks.
+  Review the phone layout in both orientations at 320 and 390 CSS pixels
+  on the shorter side. Keep the name clear of the sunlit planet.
+- Preserve © 2026 Sendanor and info@sendanor.fi on title, pause and settings.
+  Keep canonical links, static metadata, structured data and share URLs
+  on https://sunwake.quest/. Never put a save or query string in a share.
+  Verify both social images with JavaScript disabled.
+- Use [controller experiments](docs/controllers.md) for feasibility checks.
+  Track emulation and physical acceptance separately in PLAN.md.
 - Keep [PLAN.md](PLAN.md) as one flat Cookbook-based checklist. Give each
   item a testable definition of done. Step through it in small iterations,
   merge tested modules into `develop` and update it alongside this file and
@@ -589,3 +602,30 @@ summarizes the whole-game acceptance checks.
   separately, including the two participant and hardware decisions 081
   and 095. Never use the synthetic scoring cases as observations. The
   original two-station trial stays pinned at f915ca1.
+
+## Sunwake Quest · a981c78e7ee86830
+
+- Published the touch release 933ecea5b910d246 and the contrast correction
+  a981c78e7ee86830 to the same public ChatGPT Site. At 0e932ec all ten
+  assets rebuilt identically from a clean archive. npm test passed and the
+  WATTLE build matched the 204,218-byte module with SHA-256
+  cbed1dc130689ec616d6cb82ef3e78f2438450173227942d97212010bf029d0d.
+- tests/mobile.mjs passed against sunwake.quest in Chrome 159. It turned
+  and accelerated simultaneously, rotated during contact, visited the map,
+  log, photo and pause screens, scanned the pulse, delivered five cells,
+  signed a dispatch and resumed offline. Confirmed both orientations at
+  320 × 568 and 390 × 844. Physical phones and Safari remain unverified.
+- During layout review the title crossed the bright limb and the landscape
+  menu grew over the share panel. Limit the title run width and fix the
+  landscape column's flex basis. A CSS width alone can still grow.
+  Suppress hidden composites and rate-limit idle raster work independently
+  of simulation and audio. Release contacts on loss of capture or rotation.
+- tests/public.mjs passed on both origins, including cold offline resume
+  under an active cache. A hosting challenge script failed offline without
+  affecting game assets. tests/sharing.mjs passed on the canonical origin
+  with static metadata, exact preview bytes and a captured share payload.
+  Neither external network posting nor social platform caches were tested.
+- tests/controllers-browser.mjs runs the release Wasm in Chrome with a
+  test-only adapter. A virtual pad, remapped stick and IWER Quest 3 pair
+  passed. The headset layer received two views. The game still presents a
+  single view. See docs/vr.md for frame costs and the H01–H04 device gates.

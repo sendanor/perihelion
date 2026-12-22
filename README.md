@@ -1,6 +1,6 @@
-# Sunwake · Echoes of the Ring
+# Sunwake Quest · Echoes of the Ring
 
-[Play Sunwake on ChatGPT Sites](https://sunwake.jheusala.chatgpt.site)
+[Play Sunwake Quest](https://sunwake.quest/) · Hosted on ChatGPT Sites · © 2026 Sendanor · [info@sendanor.fi](mailto:info@sendanor.fi)
 
 A first-person 3D spaceflight game written in [WATT](https://wattlang.site/).
 The furnace at Kestrel Mill has gone cold. You have the five catalyst cells
@@ -9,7 +9,26 @@ Listen for a repeating signal. You can finish the job without investigating it.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-## First flight
+## Play by touch
+
+Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
+Drag the stick or the sky while holding **Thrust** or **Brake** with your
+other thumb. Tap **Autopilot** to let the ship fly and dock. Steer to take
+over. Use **Full view** in portrait or rotate to landscape for the eclipse.
+Tap **Repeating pulse** to investigate. At Kestrel tap **Transfer cargo**.
+The flight journal and Frontier open after the mill restarts.
+
+**Moving a save.** The [original Sites address](https://sunwake.jheusala.chatgpt.site/)
+and [sunwake.quest](https://sunwake.quest/) have separate browser storage.
+Open the original in the browser you used, choose **Export save** at a berth
+or in pause, then **Settings → Import save** at the new address. Export any
+existing destination save first if you want to keep it.
+
+**Share game** shares the public link only. The title, pause and settings
+screens include the publisher and contact. See [controller plans](docs/controllers.md)
+and [VR feasibility](docs/vr.md) for proposed hardware support.
+
+## First flight with a keyboard
 
 Choose **New Flight**, then select **Mara** or **Iris**. Press **Enter** to
 accept the contract, then **Enter** to undock.
@@ -126,8 +145,17 @@ node tests/expedition.mjs --resume
 node tests/upgrade.mjs
 node tests/update.mjs
 node tests/timing.mjs
+node tests/mobile.mjs
+node tests/sharing.mjs
 node tests/public.mjs
+GAME_URL=https://sunwake.quest/ node tests/sharing.mjs
+GAME_URL=https://sunwake.quest/ node tests/mobile.mjs
 ```
+
+To refresh the two social cards, run `node scripts/share-cards.mjs` with
+the local server running. Check both images in `web/`, then rebuild. These
+are screenshots of the game's still camera at totality with the title.
+Keep them out of the offline preload to minimize mobile downloads.
 
 To repeat the build inside WATTLE, run the following from the project root
 after `npm test`. Use a fresh disk name per worker.

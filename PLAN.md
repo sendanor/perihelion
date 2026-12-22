@@ -1,7 +1,7 @@
-# Sunwake · Full game roadmap
+# Sunwake Quest · Full game roadmap
 
-The [public game](https://sunwake.jheusala.chatgpt.site) meets the playable
-release goal G01 at `ef780415d28bb45f`. All 100 design rounds and 136
+The [public game](https://sunwake.quest/) meets the playable
+release goal G01 at `a981c78e7ee86830`. All 100 design rounds and 136
 Perihelion recipes have been reviewed. The [verification ledger](docs/verification.md)
 covers the 98 numbered gameplay and design checks. Rounds 081 and 095
 depend on [external studies](docs/studies.md) and stay open. This count
@@ -95,6 +95,13 @@ system changes. D04–D08 and the numbered checks can exercise the same system.
 
 - [x] **V01 · Modern presentation.** Compare first launch, cruise, approach and totality on desktop and a landscape phone. Resolve text cleanly at display resolution, give the giant a sunlit atmospheric limb and the station moving highlights, preserve depth when turning. Check muted and reduced motion modes. Measure the actual browser display cost.
 - [x] **V02 · Still camera.** Pause at a berth and in flight. Pan, roll and recenter without moving the ship or advancing a clock. Export a clean 1280 × 472 PNG from Chrome and compare the resumed cockpit with the original. Check the classic path and high-resolution hull silhouettes. See tests/photo.mjs and tests/far-browser.mjs.
+- [x] **V03 · No keyboard required.** In Chrome touch emulation at 320 × 568 and 390 × 844 plus both rotations, check 44 px flight targets, hold thrust while steering and release on rotation. Complete a signal scan, five-cell delivery, Frontier dispatch and offline reload on the public Site. Run [mobile.mjs](tests/mobile.mjs).
+- [x] **V04 · Public identity.** Keep QUEST clear of the bright planet, verify © 2026 Sendanor and info@sendanor.fi on desktop and phone, share only https://sunwake.quest/ and inspect both preview PNGs, Open Graph, large card and VideoGame metadata without JavaScript. Match deployed builds on both domains with [sharing.mjs](tests/sharing.mjs) and [public.mjs](tests/public.mjs).
+- [x] **V05 · Controller study.** Probe both public origins, exercise analog input and disconnect with [synthetic controls](tests/joystick-study.mjs), measure one view and document device acceptance tests. Use [Chrome virtual devices](tests/controllers-browser.mjs) to launch with a pad, remap a stick and verify two-handed Quest input, a single trigger selection and pause on loss. The following hardware milestones are proposals.
+- [ ] **H01 · Standard pad.** Navigate, fly, scan, dock, save and resume with a physical standard controller. Unplug during a burn and verify safe pause and neutral reconnect. Follow [the input plan](docs/controllers.md).
+- [ ] **H02 · Flight stick.** Calibrate axes, invert pitch, remap buttons, persist preferences and repeat H01 with separate stick hardware. Verify throttle and twist against replay before enabling continuous input.
+- [ ] **H03 · VR screen.** Enter and exit a seated virtual screen on a real headset, complete the delivery with tracked controllers alone and recover after tracking loss. Test denial and unsupported devices using [the headset plan](docs/vr.md).
+- [ ] **H04 · Stereo flight.** Verify independent head pose, correct parallax and unchanged simulation on replay. Record comfort and achieve 99% on-time frames during three two-minute headset trials covering launch, eclipse and approach.
 - [x] **G01 · Whole game.** Exercise all playable systems in connected careers with both origins. Export, import offline and demonstrate that a later encounter and a return visit reflect actual prior choices. Audit every numbered check, record exclusions with rationale and preserve optional independent flight. Require clean native and guest builds, regression checks, public deployment and a verified public start before closing the goal.
 - [x] **001** Fly a self-chosen 3D circuit between settlements. A local shortage, disputed report and discovery must each change a destination or cargo decision. `perihelion-game-design` `perihelion-universe-lore`
 - [x] **002** Compare two viable ship upgrades, an inertial transfer and a costly shortcut. Let another courier take a job first and change the offer. `perihelion-gameplay-progression` `perihelion-demo-roadmap` `perihelion-flight-physics` `perihelion-speculative-travel` `perihelion-economy-agents`

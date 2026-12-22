@@ -25,7 +25,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
-  let shownEpoch, traffic;
+  let shownEpoch, traffic, life, air, loop;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -309,13 +309,17 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   // Read only the paused frame. WATT controls permissions and timing.
   function radioReport(runs){
     const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(y===35||screen()===66&&y===69?' · ':' ').replace(/\s+/g,' ');
-    const rows=[35,69,85,116,133,151,170,187,207];
+    const rows=[35,69,85,116,133,151,170,187,197,207];
     const parts=rows.map(row);
     const key=parts.join('|');
     if(note.dataset.record===key)return;
     note.dataset.record=key;
     note.replaceChildren();
-    for(const [i,t] of parts.entries())if(t)note.append(node('div','line-'+rows[i],t));
+    for(const [i,t] of parts.entries())if(t){
+      const line=node('div','line-'+rows[i],t);
+      if(rows[i]===197 && screen()===66 && game.life_fault())line.classList.add('fault');
+      note.append(line);
+    }
   }
   // Pair the two WATT log columns at phone width.
   function registerReport(runs) {
@@ -744,8 +748,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     traffic=command(1190,'Contacts','berth-radio ships');
     note.append(destination,lock,advice,radio,traffic);
     task=node('div','task');
+    const instruments=node('div','instruments');
     gauges=node('div','gauges');
     info=node('div','angles');
+    life=node('div','life-support');
+    air=node('span','air');
+    loop=node('span','');
+    loop.setAttribute('role','status');
+    life.append(air,loop);
+    instruments.append(gauges,info,life);
     controls=node('div','switches');
     controls.append(command(16,'Autopilot'),command(17,'Match'),command(18,'Coast'),
       command(19,'Time ×1'),command(20,'Map'),command(15,'Dock'),shortcut(18,'Log'),shortcut(20,'Photo'));
@@ -756,7 +767,21 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const engines=node('div','engines');
     engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
     helm.append(pad,roll,engines);
-    deck.append(telemetry,note,gauges,info,task,helm,controls);
+    deck.append(telemetry,note,instruments,task,helm,controls);
+  }
+  // WATT owns the reserve and crew demand. Announce fault transitions,
+  // leaving the per-second countdown outside the live region.
+  function lifeStatus(mayday){
+    const fault=game.life_fault();
+    life.classList.toggle('fault',!!fault);
+    setText(air,fault?'Air '+game.life_seconds()+'s':'');
+    const repair=mayday?'Mayday for repair':'Dock for repair';
+    const message=fault===4?'Suit only · Pause for rescue':
+      fault===3?'No power + leak · '+repair:
+      fault===2?'Hull leak · '+repair:
+      fault===1?'Power loss · Release thrust':
+      'Air loop OK · Crew '+game.life_crew();
+    setText(loop,message);
   }
   // The actual marker can fall outside a zoomed phone view. Mirror its
   // cockpit-relative direction without using world yaw or moving a hit area.
@@ -772,6 +797,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const permit=game.berth_status();
     const sos=telemetry.children[4];
     sos.hidden=!actions.has(1139);
+    lifeStatus(!sos.hidden);
     sos.classList.toggle('calling',game.aid_stage()!==0);
     const hideRadio=!actions.has(1124);
     if(radio.hidden!==hideRadio)radio.hidden=hideRadio;

@@ -132,8 +132,8 @@ body.phone {
 }
 .phone #shell[data-mode=flight].wide #view {height:min(100%,36vw);align-self:center}
 .phone #shell[data-mode=flight] {
-  display:grid;grid-template-areas:"read" "view" "note" "gauges" "angles" "helm" "actions";
-  grid-template-rows:55px minmax(0,1fr) 48px 23px 20px min(25dvh,185px) auto;
+  display:grid;grid-template-areas:"read" "view" "note" "gauges" "helm" "actions";
+  grid-template-rows:55px minmax(0,1fr) 48px 43px min(25dvh,185px) auto;
   background:linear-gradient(#0b182a,#040b15);
 }
 .phone #shell[data-mode=flight] #view {grid-area:view;height:100%}
@@ -143,7 +143,7 @@ body.phone {
 .phone .readings b {display:block;font-size:17px;font-variant-numeric:tabular-nums;color:white}
 .phone .readings .warn b {color:#ff915d}
 .phone .readings button {min-height:44px}
-.phone .notice,.phone .gauges,.phone .angles {
+.phone .notice,.phone .instruments {
   display:grid;align-content:center;text-align:center;padding:0 8px;white-space:pre-wrap;
   line-height:1.25;color:var(--ice);font-size:12px;font-variant-numeric:tabular-nums;
 }
@@ -168,8 +168,16 @@ body.phone {
 .phone .route-lock::first-line {font-weight:750;color:white}
 .phone .notice:has(.route-lock:not([hidden])) {grid-template-columns:clamp(115px,38%,155px) 1fr}
 .phone .switches button:disabled {opacity:.55}
-.phone .gauges {grid-area:gauges;color:var(--glow)}
-.phone .angles {grid-area:angles}
+/* Keep air and attitude out of the patrol and collision strip. Reserve
+   three rows even when the air loop is healthy so controls never shift. */
+.phone .instruments {grid-area:gauges;align-content:space-evenly;line-height:1.15;padding:0}
+.phone .gauges {color:var(--glow)}
+.phone .life-support {color:#ebf7ff}
+.phone .life-support.fault {color:#ffe0b6;background:#462410;font-weight:700}
+.phone .air:not(:empty) {margin-right:.65em;color:#ffad75}
+@media (orientation:portrait) {
+  .phone .scenic .instruments {line-height:1.05;font-size:11.5px}
+}
 .phone .task {grid-area:view;align-self:start;justify-self:end;z-index:1;margin:7px;max-width:62%}
 .phone .task button {min-height:44px;font-size:12px}
 .phone .switches {grid-area:actions;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 10px}
@@ -221,10 +229,7 @@ body.phone {
   .phone .readings b {display:inline;margin-left:6px}
   .phone .lens {display:none}
   .phone #shell[data-mode=flight].wide #view {height:100%}
-  .phone .angles {grid-area:gauges;align-self:end;font-size:11px}
-  .phone .gauges {align-self:start}
-  .phone .notice {font-size:11px}
-  .phone .gauges {font-size:11px}
+  .phone .notice,.phone .instruments {font-size:11px}
   .phone .helm {grid-area:view;align-self:end;height:clamp(112px,calc(100% - 52px),154px);padding:8px 14px;justify-content:space-between;pointer-events:none;z-index:1}
   .phone .helm>* {pointer-events:auto}
   .phone .pad {height:min(32dvh,120px);opacity:.83}
@@ -718,7 +723,7 @@ body:not(.phone) #credits {
 .phone #shell.scenic[data-page="53"] .choices button {grid-column:auto}
 .phone #shell.scenic[data-page="62"] .survey {display:none}
 @media (orientation:portrait) {
-  .phone #shell.scenic[data-mode=flight] {grid-template-rows:48px minmax(0,1fr) 48px 20px 18px 0 auto}
+  .phone #shell.scenic[data-mode=flight] {grid-template-rows:48px minmax(0,1fr) 48px 38px 0 auto}
   .phone #shell.scenic[data-mode=landing] {grid-template-rows:44px minmax(0,1fr) 42px 0 auto}
   .phone #shell[data-page="62"] #view {max-height:112vw}
   .phone #shell.scenic[data-page="62"] #view {flex:1 1 0;max-height:117vw}
@@ -854,6 +859,8 @@ dialog.panorama {
 .phone .readings .sos {color:#ffd39b;border-color:#bd7844;min-width:44px}
 .phone .readings .sos.calling {background:#773512;color:white}
 .phone [data-page="66"] .choices {grid-template-rows:repeat(2,minmax(46px,auto))}
+.phone [data-page="66"] .line-197 {color:var(--glow);font-weight:730}
+.phone [data-page="66"] .line-197.fault {color:#ffad75}
 .phone [data-action="1140"] {grid-area:1/1}
 .phone [data-action="1141"],.phone [data-action="1143"] {grid-area:1/2}
 .phone [data-action="1142"] {grid-area:2/1}

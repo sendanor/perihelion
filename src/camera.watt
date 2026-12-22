@@ -103,7 +103,9 @@
     (call $backdrop (local.get $time))
     (if (i32.ne (call $world_kind (call $system_id)) (i32.const 3))
       (then (call $sun (local.get $progress) (local.get $time))))
-    (call $models (local.get $time) (local.get $progress)))
+    (if (i32.eq (call $world_kind (call $system_id)) (i32.const 3))
+      (then (local.set $progress (i32.const 5256))))
+    (call $resolve_models (local.get $time) (local.get $progress)))
 
   ;; Cache only distant geometry, on a fixed grid independent of render history.
   ;; One 8 m cell subtends roughly 0.04 px at the giant. Keep all local

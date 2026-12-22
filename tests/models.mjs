@@ -54,3 +54,27 @@ assert.deepEqual(bytes.slice(36312,65536),lower)
 assert.deepEqual(bytes.slice(987136,2097152),art)
 assert.deepEqual(bytes.slice(3018752),score)
 console.log('PASS five station styles, vessel motion, furnace restart, clipping and memory isolation')
+
+// In HD, subpixel geometry softens the silhouette without changing the
+// sky, the next classic frame or any camera and simulation bytes.
+const g = new WebAssembly.Instance(module).exports
+const viewport = new Uint32Array(g.memory.buffer,65536,640*360)
+const state = new Uint8Array(g.memory.buffer,0,32000)
+g.attitude(0,0,0)
+new Float64Array(g.memory.buffer,20072,3).set([4610,0,0])
+const snapshot = state.slice()
+function pass(hd) {
+  g.hd.value=hd
+  viewport.fill(0xff100804)
+  g.resolve_models(135,8232)
+  assert.deepEqual(state,snapshot)
+  return viewport.slice()
+}
+const single = pass(0)
+const smooth = pass(1)
+assert.ok(difference(single,smooth)>1000)
+assert.deepEqual(pass(0),single)
+assert.deepEqual(pass(1),smooth)
+assert.deepEqual(smooth.slice(0,40*640),single.slice(0,40*640))
+assert.deepEqual(smooth.slice(276*640),single.slice(276*640))
+console.log('PASS geometry supersampling, viewport bounds and independent frames')

@@ -151,6 +151,10 @@ function channel(){
   radio()
   assert.match(transcript(),/CLEARED 120 S LEFT/)
   act(1129)
+  // Neither the Veil nor a distant sector can inherit home traffic.
+  // Leave the active approach unchanged after each rejected snapshot.
+  reject(-4096,1)
+  reject(-4096-872,1)
   const channel=word(7104004)
   for(const delta of [2,4,32,64])reject(4004,channel^delta)
   reject(4008,stamp+91)
@@ -230,6 +234,18 @@ function warnings(){
   cold()
   radio()
   assert.ok(!choices().includes(1130),'override must not survive restart')
+  // Exercise the guard against an out-of-band address change between
+  // painting and activating the override. An ordinary course change
+  // already removes the warning. Only this disposable instance changes.
+  act(1128)
+  locate(1130)
+  new DataView(g.memory.buffer).setUint32(7103780,1-word(7103780),true)
+  const stale=save()
+  g.touch_action(64,1130)
+  scene(1)
+  assert.deepEqual(save(),stale)
+  cold(before)
+  radio()
   const index=choices().indexOf(1128)
   for(let n=0;n<index;n++)g.key(4)
   g.key(1)

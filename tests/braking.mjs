@@ -5,6 +5,17 @@ import {readFileSync} from 'node:fs'
 
 const module=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const g=new WebAssembly.Instance(module).exports
+// An independent distance sum. While charge lasts, stopping uses full
+// acceleration. The unbraked remainder gets half the impulse per second.
+for(const a of [2.5,5,6,8])for(const speed of [1,30,120]){
+  const exact=120*speed/a
+  for(const charge of [0,1,Math.floor(exact/2),Math.floor(exact)-1,Math.ceil(exact),10000]){
+    const tail=Math.max(0,speed-charge*a/120)
+    const metres=(speed**2-tail**2)/(2*a)+tail**2/a
+    const predicted=speed**2/(2*g.brake_limit(a,speed,charge))
+    assert.ok(Math.abs(predicted-metres)<1e-8)
+  }
+}
 const data=new DataView(g.memory.buffer)
 const word=p=>data.getUint32(p,true)
 function act(id){

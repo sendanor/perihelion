@@ -292,3 +292,23 @@ body:not(.phone) #credits {
 @media (orientation:landscape) {
   .phone #shell[data-page="53"] #view {width:min(48%,128dvh)}
 }
+
+/* A projected pin uses the actual canvas hit position, even on rotation. */
+.phone #shell[data-page="48"] #view {
+  width:min(100%,42dvh);aspect-ratio:304/270;align-self:center
+}
+.phone #shell[data-page="48"] canvas {
+  position:absolute;left:0;top:-14.07%;width:210.526%;max-height:none
+}
+.phone #shell[data-page="48"] #deck {padding:10px 12px}
+.phone #shell[data-page="48"] .brief {font-size:13px;line-height:1.42;margin-bottom:10px}
+.phone #shell[data-page="48"] .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.phone #shell[data-page="48"] button {min-height:44px;padding:6px;font-size:12px}
+@media (orientation:landscape) {
+  .phone #shell[data-page="48"] #view {width:min(48%,110dvh)}
+}
+@media (orientation:portrait) {
+  .phone #shell[data-page="49"] .switches:has(> :nth-child(6)) {
+    grid-template-columns:repeat(3,minmax(0,1fr))
+  }
+}

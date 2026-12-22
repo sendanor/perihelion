@@ -27,11 +27,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
   let note, controls, telemetry, gauges, info, task, pad, thumb;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
-  const descending=()=>screen()===49 && actions.has(934);
+  const piloting=()=>screen()===49 && actions.has(934);
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
   const surfaceMap=()=>screen()===50 || screen()===52;
-  const steering=()=>flying() || descending() || driving();
+  const steering=()=>flying() || piloting() || driving();
   let lateral=0;
   const labels=new Map();
   const textAt=p=>{
@@ -104,9 +104,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
     let dx=(e.clientX-stick.x)/stick.radius, dy=(e.clientY-stick.y)/stick.radius;
     const length=Math.max(1,Math.hypot(dx,dy));
     dx/=length;dy/=length;
-    if(descending() || driving()) {
-      // Share four directions between lateral thrusters and rover wheels.
-      // The separate lift or drive button may stay down while steering.
+    if(driving()) {
+      // The rover uses wheel directions. The lander and ship pass the
+      // full stick travel to WATT for fine thrust near contact.
       lateral=(dx<-.25?1:dx>.25?2:0) | (dy<-.25?4:dy>.25?8:0);
     } else game.touch_stick(Math.round(60*dx),Math.round(60*dy));
     thumb.style.transform='translate('+dx*96+'%,'+dy*96+'%)';
@@ -155,6 +155,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
+    if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===53)runs=runs.map(r=>{
@@ -170,7 +172,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     const rows=[];
     for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
-      if(prev && r.y-prev.y<5)prev.t+=(s===53 && [280,444,512].includes(r.x)?' · ':'   ')+r.t;
+      if(prev && r.y-prev.y<5)prev.t+=((s===53 && [280,444,512].includes(r.x)) || (s===48 && r.x===520)?' · ':'   ')+r.t;
       else rows.push({...r});
     }
     return rows.map(r=>r.t).join('\n').replace(/ WITH E AT /g,' IN FLIGHT AT ').replace('WITH E AS','IN FLIGHT AS');
@@ -189,7 +191,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===1?[15,99].includes(id):s===47?id===1:
+      const primary=s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===9){
@@ -197,6 +199,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
         b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
       }
       controls.append(b);
+    }
+    if(s===48){
+      for(const id of [994,995])controls.querySelector('[data-action="'+id+'"]')?.setAttribute('aria-pressed',String(actions.get(933).includes(id===994?'COAST':'CAPE')));
     }
     if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
@@ -235,7 +240,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     note=node('div','notice');
     controls=node('div','switches');
     const helm=node('div','helm');
-    if(descending() || driving()){
+    if(piloting() || driving()){
       buildPad();
       const engines=node('div','engines');
       if(driving()) engines.append(hold('Drive',4,'thrust'),hold('Reverse',8,'brake'));
@@ -254,7 +259,11 @@ export function touchDeck(game, canvas, unlock, outputs) {
       setText(telemetry.children[i].firstChild,row(0,22));
       setText(telemetry.children[i].lastChild,row(22,46));
     }
-    setText(note,runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' '));
+    const tip=piloting() && runs.find(r=>r.y===285);
+    const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' ');
+    const manual=piloting() && actions.get(934).includes('AUTOPILOT');
+    const cue=tip && !/UNSAFE|HOLD LIFT/.test(status);
+    setText(note,cue ? [runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · ') : status);
     let i=0;
     for(const [id,title] of actions){
       const b=controls.children[i++];
@@ -322,7 +331,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
     scanActions();
-    const key=mode==='flight'?mode:mode==='landing'?s+'|'+descending():s+'|'+[...actions].join('|');
+    const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     if(changed){
@@ -331,7 +340,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
       deck.replaceChildren();
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
-      canvas.setAttribute('aria-label',driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+      canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
+        piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');

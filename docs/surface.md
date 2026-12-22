@@ -20,6 +20,24 @@ shows current work. Construction advances only while landed at that site.
 
 ![Finished pad, corridor, power unit, store and lab in Site Works](outpost.png)
 
+## Drive through the outpost
+
+![The buildings at Coast from the rover](drive.png)
+
+The white lander stays at the point where it touched down. Each site's
+construction grid starts 20 m east and 64 m south of the beacon. The
+rover map divides each 16 m plot into sixteen 4 m cells. It shows the
+route as a dotted line. Rocks and paid rooms block travel. Pads and
+corridors allow passage. The cyan crystal turns into an amber marker
+after collection. [Driving controls](../README.md#take-the-rover-out)
+cover manual travel, individual waypoints and crew orders.
+
+**Review work** freezes an unfinished order and quotes the refund. Take
+the ore to return unfinished parts to the draft, losing partial progress.
+A finished piece is permanent. [Cancellation checks](../tests/cancel.mjs)
+cover the final tick of a build, extra drafts, duplicate taps and refunds
+after changing sites.
+
 ## Another layout for testing
 
 The isolated footprint test uses steeper terrain. North is up.
@@ -80,10 +98,17 @@ to check those two modules alone.
   imports actual flight saves offline, overrides guidance, builds two pieces
   by touch, rotates and resumes ascent on a 320 px screen.
 
+- [Rover](../tests/landing.mjs) compares three ways of reaching the same
+  crystal, checks the ship position after manual touchdown, verifies
+  portable and lab analysis, then returns across the Veil and compares
+  both site records byte for byte. Run `node tests/trail-browser.mjs`
+  with the same fixtures for an offline crew run and return by touch.
+
 ## Still on the roadmap
 
 Flight contact uses a smooth sphere. The visible relief and structures do
-not obstruct the lander yet. The survey globe, local building terrain and
-rover map need shared coordinates. Manual ascent, route safety checks,
-staffing, operating the lab and cancelling paid work remain open. See
+not obstruct the lander yet. The survey globe remains illustrative. The two
+landing sites share world positions, obstacles and buildings with the
+rover. The older quarry expeditions have separate maps. Manual ascent,
+flight route safety, staffing and remote lab work remain open. See
 [F01–F06](../PLAN.md#next-playable-releases).

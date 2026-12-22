@@ -163,6 +163,7 @@ node tests/mobile.mjs
 node tests/sharing.mjs
 node tests/landing.mjs --fixtures
 node tests/landing-browser.mjs
+node tests/trail-browser.mjs
 node tests/public.mjs
 GAME_URL=https://sunwake.quest/ node tests/sharing.mjs
 GAME_URL=https://sunwake.quest/ node tests/mobile.mjs
@@ -269,10 +270,29 @@ For materials choose **Coast → Open track → Extract**. That gives you
 
 ![The lander approaching Coast from orbit](docs/coast.png)
 
-The two building sites keep separate plans. Starting a landing uses the
-v6 save extension. Keep a backup for older builds. Construction is playable.
-Operating the rooms and linking the rover to the landed ship are next.
+**Review work** pauses construction. Choose **Resume work** to keep building
+or **Refund ore** to put unfinished pieces back in the draft and recover
+their full price. Finished pieces stay built. The two sites keep separate
+plans. Starting a landing uses the v6 save extension. Keep a backup for
+older builds.
+
+## Take the rover out
+
+Choose **Drive rover** after landing. A blue crystal glows beyond the plots.
+
+- Steer with A and D, drive with W and reverse with S. On a phone use
+  the stick and **Drive** or **Reverse**. Stop within 7 m and select
+  **Sample**. Return to the white lander, **Unload**, then **Board**.
+- Press F or choose **Guide** for one leg. **Map (M)** lets you choose
+  any accessible point. Tap the map or use arrows, then **Drive here**.
+- **Crew run** collects and returns the sample for you. Steer at any
+  time to take over. Pause to export a save in the middle of a drive.
+
+The field kit earns 1 credit. Complete the local power unit, store and
+lab before unloading to earn 3 credits instead. Each site pays once.
 See the [layout and tests](docs/surface.md).
+
+![Rover arriving at a coastal crystal](docs/crystal.png)
 
 ## On the ground and in the shipyard
 
@@ -282,7 +302,7 @@ analysis. Tab selects a different action. Cutting a core pays more. Check
 the vent after a few years to see the cost. The ridge holds a layered ruin.
 The community under the ice has its own rules about drilling.
 
-The rover currently leaves from a berth. You can also commission a lab
+These older survey missions still leave from a berth. You can also commission a lab
 in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
 staffed observatory in **The Reach → Long Baseline**. Underground rooms
 and orbital construction remain on the [roadmap](PLAN.md).

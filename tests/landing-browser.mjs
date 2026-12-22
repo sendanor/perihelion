@@ -61,7 +61,7 @@ try {
       await page.keyboard.press('Escape')
       await wait(240)
       assert.equal(await read(2304+112),0)
-      for (const name of ['air','flare','draft','built','climb','revisit','drive','crystal','yard','route'])await restore(name)
+      for (const name of ['air','flare','draft','built','climb','revisit','drive','guided','dock','yard','route'])await restore(name)
       await restore('plan')
       await click(510,162)
       await wait(250)

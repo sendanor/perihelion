@@ -630,19 +630,19 @@
                 (f32.mul (f32.const 230) (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $h) (f32.const 235))))))))))
         ;; During a drive, keep buried portions of the building foundations
         ;; and the far side of the curved horizon below the ground plane.
-        (if (local.get $drive)
+        (if (f32.ge (local.get $h) (f32.const 0))
           (then
-            (if (f32.ge (local.get $h) (f32.const 0))
+            (if (local.get $drive)
               (then
                 (local.set $inv (f32.div (f32.const 0.99) (local.get $t)))
                 (local.set $buffer (i32.add (local.get $p) (i32.const 2031616)))
                 (f32.store (local.get $buffer) (local.get $inv))
                 (f32.store offset=4 (local.get $buffer) (local.get $inv))
                 (f32.store offset=2560 (local.get $buffer) (local.get $inv))
-                (f32.store offset=2564 (local.get $buffer) (local.get $inv)))
+                (f32.store offset=2564 (local.get $buffer) (local.get $inv)))))
               (else
                 (local.set $paint (call $trail_giant (f32.mul (local.get $dy) (local.get $k))
-                  (f32.mul (local.get $dz) (local.get $k)) (local.get $dx) (local.get $paint)))))))
+                  (f32.mul (local.get $dz) (local.get $k)) (local.get $dx) (local.get $paint)))))
         (i32.store (local.get $p) (local.get $paint))
 
         (if (local.get $col) (then (call $land_fill (i32.sub (local.get $p) (i32.const 8)) (i32.const 4))))

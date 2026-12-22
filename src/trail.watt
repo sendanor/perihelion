@@ -6,7 +6,7 @@
   ;; where contact occurred. Trail edits never move the lander.
   ;; +0,+4 XY f32, +8 heading degrees CCW from east, +12 speed f32,
   ;; +16 mode (manual, waypoint, crew), +20 selected cell, +24 next cell,
-  ;; +28 elapsed ticks. Site byte 362 is the mineral (in situ, aboard, filed).
+  ;; +28 elapsed ticks. Site byte 362 is the mineral (in situ, aboard, field analysis, lab).
   (global $bug i32 (i32.const 7102436))
   (func $bug_x (result f32) (f32.load (global.get $bug)))
   (func $bug_y (result f32) (f32.load offset=4 (global.get $bug)))
@@ -159,6 +159,20 @@
   (func $bug_guide
     (local $cell i32) (local $x f32) (local $y f32) (local $delta i32)
     (local $d f32) (local $speed f32) (local $step f32)
+    ;; Stop clear of the lander hull or mineral. Face the actual
+    ;; destination for collection, irrespective of the grid approach.
+    (if (i32.or
+      (i32.and (i32.eq (call $bug_goal) (call $bug_mine)) (f32.le (call $bug_range) (f32.const 6.4)))
+      (i32.and (i32.eq (call $bug_goal) (call $bug_ship)) (f32.le (call $bug_home) (f32.const 6.4))))
+      (then
+        (local.set $delta (call $sim_error
+          (select (call $bug_bearing (call $bug_home_x) (call $bug_home_y))
+            (call $bug_bearing (f32.const 168) (call $bug_lode)) (i32.eq (call $bug_goal) (call $bug_ship)))
+          (call $bug_yaw)))
+        (call $bug_turn (call $clamp (local.get $delta) (i32.const -3) (i32.const 3)))
+        (f32.store offset=12 (global.get $bug) (f32.const 0))
+        (if (i32.le_u (i32.add (local.get $delta) (i32.const 3)) (i32.const 6)) (then (call $bug_arrive)))
+        return))
     (local.set $cell (i32.load offset=24 (global.get $bug)))
     (local.set $x (call $bug_cx (local.get $cell)))
     (local.set $y (call $bug_cy (local.get $cell)))
@@ -277,6 +291,15 @@
     (if (call $bug_blocked (local.get $site) (call $bug_cell (local.get $x) (local.get $y))) (then (return (i32.const 0))))
     (if (i32.eqz (local.get $mode))
       (then (return (i32.eqz (local.get $next)))))
+    (if (i32.eq (local.get $mode) (i32.const 2))
+      (then
+        (local.set $v (select
+          (call $bug_cell
+            (f32.demote_f64 (f64.sub (f64.load (local.get $lander)) (f64.load offset=48 (local.get $lander))))
+            (f32.demote_f64 (f64.sub (f64.load offset=8 (local.get $lander)) (f64.load offset=56 (local.get $lander)))))
+          (call $bug_cell (f32.const 168) (select (f32.const -40) (f32.const 32)
+            (f64.eq (f64.load offset=48 (local.get $lander)) (f64.const 1500)))) (local.get $core)))
+        (if (i32.ne (local.get $v) (local.get $goal)) (then (return (i32.const 0))))))
     (if (i32.or (i32.eq (i32.load offset=120 (local.get $lander)) (i32.const 8))
       (i32.ge_u (local.get $next) (i32.const 1976))) (then (return (i32.const 0))))
     (if (i32.or (call $bug_blocked (local.get $site) (local.get $goal)) (call $bug_blocked (local.get $site) (local.get $next)))

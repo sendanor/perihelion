@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 const bytes = g => new Uint8Array(g.memory.buffer)
 const transfer = (g, n) => bytes(g).slice(1024,1024+n)

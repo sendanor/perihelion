@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const fixture = JSON.parse(readFileSync(new URL('fixtures/orbit-transfer-01.json', import.meta.url)))
-const bytes = readFileSync('dist/game.wasm')
+const bytes = readFileSync('build/game.wasm')
 const input = { fixture, binary: Array.from(bytes) }
 
 // Self-contained so Playwright can serialize this function into the browser.

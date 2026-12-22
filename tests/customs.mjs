@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {checkPatrolFrame} from './dispatch-frame.mjs'
-const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 let g=fresh()
 const word=p=>new DataView(g.memory.buffer).getUint32(p,true)

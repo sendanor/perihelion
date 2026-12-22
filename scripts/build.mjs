@@ -94,7 +94,7 @@ function compile(name, code, target) {
   writeFileSync('build/' + name + '.link.json', JSON.stringify(plan));
   return sources;
 }
-const entries = compile('game', source, 'dist/game.wasm');
+const entries = compile('game', source, 'build/game.wasm');
 if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   watt('build', 'src/flight.watt', '-o', 'build/flight.wasm');
   // Expose internal ledger queries and commands only in the test build.
@@ -114,9 +114,10 @@ if (process.argv.includes('--test')) {
   for (const [i,file] of entries.entries()) {
     const suite = 'build/suite-' + i + '.wasm';
     watt('test', '--emit-wasm', file, '-o', suite);
-    watt('test', suite, '--target', 'dist/game.wasm');
+    watt('test', suite, '--target', 'build/game.wasm');
   }
 }
+copyFileSync('build/game.wasm','dist/game.wasm');
 // Canonical origin for the static HTML and the share button.
 const site = 'https://sunwake.quest';
 // The campaign is local state. Index only the canonical game entry point.
@@ -126,7 +127,7 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 </urlset>
 `);
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
-const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
+const version = createHash('sha256').update(readFileSync('build/game.wasm'));
 // TODO: Give runtime assets content-based filenames after resolving JS and CSS references. Keep / and sw.js stable.
 // TODO: Record how title.png and portraits.png were generated and edited,
 // including any reference images and reuse terms, keyed by each PNG's hash.

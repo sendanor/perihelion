@@ -1,7 +1,7 @@
 // The same site IDs and body coordinates drive both scales of the chart.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)

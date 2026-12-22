@@ -259,7 +259,7 @@ for part in game-0 game-1 game-2; do
   "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test "$part.watt"
 done
 node scripts/link.mjs build/guest.wasm build/game.link.json "$disk/files/game-0.wasm" "$disk/files/game-1.wasm" "$disk/files/game-2.wasm"
-cmp dist/game.wasm build/guest.wasm
+cmp build/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
 GAME_WASM=build/guest.wasm node tests/underground.mjs
 GAME_WASM=build/guest.wasm node tests/traces.mjs

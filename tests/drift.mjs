@@ -2,7 +2,7 @@
 // exact alert ticks and the independent drone burn to a circular solution.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const mod = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const mod = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(mod).exports
 let g = fresh()
 const mem = () => new DataView(g.memory.buffer)

@@ -10,7 +10,7 @@ const root = resolve('build/full-lines')
 const sibling = '../watt/target/debug/watt'
 const cli = process.env.WATT || (existsSync(sibling) ? sibling : 'watt')
 const env = { ...process.env, WATT: cli.includes('/') ? resolve(cli) : cli,
-  DESCENT_WASM:'dist/game.wasm', FOOTPRINT_WASM:'dist/game.wasm' }
+  DESCENT_WASM:'build/game.wasm', FOOTPRINT_WASM:'build/game.wasm' }
 delete env.GAME_WASM
 delete env.ASCENT_WASM
 delete env.INTERCEPT_WASM

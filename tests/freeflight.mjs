@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
 
-const code = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const code = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(code).exports
 const ship = 7102304
 const file = 5440000

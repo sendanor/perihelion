@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 
-const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 function expedition(cape,module=code){
   const g=new WebAssembly.Instance(module).exports
   const mem=new Uint8Array(g.memory.buffer)

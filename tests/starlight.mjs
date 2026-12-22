@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
-const binary=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+const binary=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 function flight(sector,system){
   const g=new WebAssembly.Instance(binary).exports
   const view=new DataView(g.memory.buffer)

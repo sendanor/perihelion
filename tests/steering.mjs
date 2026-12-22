@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const g = new WebAssembly.Instance(module).exports
 const view = new DataView(g.memory.buffer)
 const word = p => view.getInt32(p, true)

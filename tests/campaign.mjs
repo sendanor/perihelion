@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
-const binary = Array.from(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const binary = Array.from(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 async function journey({binary,origin,mode,close}, capture = null) {
   const wasm = new WebAssembly.Module(new Uint8Array(binary))
   const fresh = () => new WebAssembly.Instance(wasm).exports

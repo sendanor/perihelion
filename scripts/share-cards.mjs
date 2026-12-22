@@ -4,7 +4,7 @@ import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const {instance}=await WebAssembly.instantiate(readFileSync('dist/game.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('build/game.wasm'))
 const g=instance.exports
 g.boot(0)
 for(const key of [1,1,1,1,7]){g.frame(0);g.key(key)}

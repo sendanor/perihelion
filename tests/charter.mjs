@@ -2,7 +2,7 @@
 // Only choose actions actually offered by the WATT UI.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
 const word = p=>new DataView(g.memory.buffer).getUint32(p,true)

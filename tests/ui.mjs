@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(module), [])
 const fresh = () => new WebAssembly.Instance(module).exports
 const game = fresh()

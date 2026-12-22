@@ -51,6 +51,6 @@ try {
     }
     jump.sort((a,b)=>a-b)
     return {...flight,jumpDrawP95:jump[Math.ceil(jump.length*.95)-1]}
-  }, Array.from(readFileSync('dist/game.wasm')))
+  }, Array.from(readFileSync('build/game.wasm')))
   console.log({ browser:browser.version(), ...report })
 } finally { await browser.close() }

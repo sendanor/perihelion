@@ -2,7 +2,7 @@
 // Exercise the same Wasm entry points used by the shipping touch deck.
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const {instance}=await WebAssembly.instantiate(readFileSync('dist/game.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('build/game.wasm'))
 const g=instance.exports
 const state=new Int32Array(g.memory.buffer)
 const word=address=>state[address>>2]

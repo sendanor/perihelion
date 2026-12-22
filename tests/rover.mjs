@@ -1,7 +1,7 @@
 // The same world persists across landing, orbital site changes and re-entry.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
   const instance = new WebAssembly.Instance(module).exports
   instance.init(1)

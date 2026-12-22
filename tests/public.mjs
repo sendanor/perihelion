@@ -42,7 +42,7 @@ try {
   },id)
   assert.deepEqual(inventory,['/','/game.wasm','/host.js','/license.txt','/portraits.png','/title.png','/touch.css','/touch.js'])
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
-  const local=readFileSync('dist/game.wasm')
+  const local=readFileSync('build/game.wasm')
   assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
   for(const name of ['sw.js','license.txt','host.js','touch.js','touch.css','title.png','portraits.png']){
     const digest=await page.evaluate(async path=>{

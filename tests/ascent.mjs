@@ -1,5 +1,5 @@
 // Exercise the shared 60 Hz integrator in isolation, or the linked game
-// with ASCENT_WASM=dist/game.wasm ASCENT_BASE=7102304.
+// with ASCENT_WASM=build/game.wasm ASCENT_BASE=7102304.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -15,7 +15,7 @@ function standalone() {
   return 'build/ascent.wasm'
 }
 
-const code = new WebAssembly.Module(readFileSync(process.env.ASCENT_WASM || (process.argv.includes('--linked') ? 'dist/game.wasm' : standalone())))
+const code = new WebAssembly.Module(readFileSync(process.env.ASCENT_WASM || (process.argv.includes('--linked') ? 'build/game.wasm' : standalone())))
 const base = Number(process.env.ASCENT_BASE || 7102304)
 function flight(record) {
   const g = new WebAssembly.Instance(code).exports

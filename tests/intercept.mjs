@@ -14,7 +14,7 @@ if(!process.env.INTERCEPT_WASM) {
   }
 }
 const moduleAt=file=>new WebAssembly.Module(readFileSync(file))
-const code=moduleAt(process.env.GAME_WASM || 'dist/game.wasm')
+const code=moduleAt(process.env.GAME_WASM || 'build/game.wasm')
 const patrol=new WebAssembly.Instance(moduleAt(process.env.INTERCEPT_WASM || 'build/intercept.wasm')).exports
 function restore(bytes) {
   const g=new WebAssembly.Instance(code).exports

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 
-const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 const ship=7102304, coast=ship+256, cape=coast+512
 const forward=1092, reverse=1093, left=1094, right=1095

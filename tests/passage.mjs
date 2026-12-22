@@ -1,7 +1,7 @@
 // Home dispatches, competing offers and the two station launch profiles.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
 const book = 7101024

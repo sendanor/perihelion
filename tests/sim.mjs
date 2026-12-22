@@ -17,7 +17,7 @@ for (const [accel, seconds, metres] of [[5, 20, 1000], [2.5, 40, 2000]]) {
   assert.equal(stop(100, accel), metres)
 }
 
-const game = load('dist/game.wasm')
+const game = load('build/game.wasm')
 const { init, command, step, save, restore, memory } = game
 const bytes = new Uint8Array(memory.buffer)
 const view = new DataView(memory.buffer)

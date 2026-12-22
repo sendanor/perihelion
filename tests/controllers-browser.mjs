@@ -13,7 +13,7 @@ try {
   page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,200))})
   const url='http://127.0.0.1:4173/'
   await page.route(url,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><canvas></canvas>'}))
-  await page.route(url+'game.wasm',route=>route.fulfill({body:readFileSync('dist/game.wasm'),contentType:'application/wasm'}))
+  await page.route(url+'game.wasm',route=>route.fulfill({body:readFileSync('build/game.wasm'),contentType:'application/wasm'}))
   await page.goto(url)
   await page.addScriptTag({path:runtime})
   const result=await page.evaluate(async()=>{

@@ -9,7 +9,7 @@ const parts=Object.entries(plan).map(([name,definitions])=>({
   definitions,bytes:readFileSync('build/'+name)
 }))
 const [a,b]=parts
-const built=readFileSync('dist/game.wasm')
+const built=readFileSync('build/game.wasm')
 assert.deepEqual(link(parts.toReversed()),built)
 assert.throws(()=>link([a,a]),/Missing function/)
 assert.throws(()=>link([a,{...b,bytes:b.bytes.subarray(0,-1)}]),/Invalid WATT object/)

@@ -1,7 +1,7 @@
 // Pell contact. Simulate repeated visits, silence and ownership at a berth.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)

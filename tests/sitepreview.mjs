@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 
-const mod=new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const mod=new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(mod).exports
 const save=g=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
 function start(){

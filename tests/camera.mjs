@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const { attitude, memory } = new WebAssembly.Instance(module).exports
 const basis = new Float64Array(memory.buffer, 20000, 9)
 const bytes = new Uint8Array(memory.buffer)

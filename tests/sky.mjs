@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const { sky, memory } = new WebAssembly.Instance(module).exports
 const image = new Uint8Array(memory.buffer, 65536, 640 * 360 * 4)
 const before = new Uint8Array(memory.buffer, 0, image.byteOffset)

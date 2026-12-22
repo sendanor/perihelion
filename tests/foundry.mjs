@@ -2,7 +2,7 @@
 // Isolate each physical observation by setting the flight test rig at a buoy.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)

@@ -2,7 +2,7 @@
 // independent of the pilot's forecast. A direct crossing samples both.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)

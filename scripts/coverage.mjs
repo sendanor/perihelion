@@ -56,7 +56,7 @@ run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(ids.size)
 for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','ascent','descent','footprint']){
-  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})
+  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'build/game.wasm',DESCENT_WASM:'build/game.wasm',FOOTPRINT_WASM:'build/game.wasm',LINE_COUNT:String(ids.size)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,ids.size)
   flags.forEach((v,i)=>{hit[i]|=v})

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 for (const hd of [0,1]) {
   const g = new WebAssembly.Instance(module).exports
   const pixels = new Uint32Array(g.memory.buffer,167936,640*236)

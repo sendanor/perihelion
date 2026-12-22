@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
-const module=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+const module=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(module).exports
 const ship=7102304, coast=ship+256, cape=coast+512
 let g=fresh()

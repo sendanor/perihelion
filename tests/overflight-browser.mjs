@@ -1,0 +1,121 @@
+// Run node tests/landing.mjs --fixtures before this offline cockpit check.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+const hold=readFileSync('build/land-reentry.sav').toString('base64')
+const sizes=[[320,568],[568,320],[390,844],[844,390]]
+async function open(touch){
+  const page=await browser.newPage({viewport:touch?{width:320,height:568}:{width:1280,height:720},hasTouch:touch,isMobile:touch})
+  page.setDefaultTimeout(12000)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  await page.goto(url)
+  await page.waitForSelector('#status',{state:'hidden'})
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.context().setOffline(true)
+  const wait=ms=>page.waitForTimeout(ms)
+  const button=id=>page.locator('#deck [data-action="'+id+'"]')
+  const tap=async id=>{await button(id).tap();await wait(170)}
+  const press=async key=>{await page.keyboard.press(key);await wait(130)}
+  const shot=async label=>page.screenshot({path:'build/pass-'+page.viewportSize().width+'-'+label+'.png'})
+  const start=async()=>{
+    // Let pagehide finish the prior flight before replacing the fixture.
+    await page.reload()
+    await page.waitForSelector('#status',{state:'hidden'})
+    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),hold)
+    await page.reload()
+    await page.waitForSelector('#status',{state:'hidden'})
+    if(touch)await tap(1)
+    else await press('Enter')
+    await wait(300)
+  }
+  async function check(name){
+    await shot(name)
+    const blocked=await page.locator('.viewtools button,#deck button').evaluateAll(nodes=>nodes.flatMap(b=>{
+      const r=b.getBoundingClientRect()
+      if(!r.width)return []
+      if(r.width<44||r.height<44||r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
+        b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||
+        document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b)
+        return [[b.innerText,r.x,r.y,r.width,r.height,b.scrollWidth,b.scrollHeight]]
+      return []
+    }))
+    assert.deepEqual(blocked,[],page.viewportSize().width+' '+name)
+  }
+  // Observe only the actual persisted flight, independent of dashboard labels.
+  const recorded=async(phase,mode,timeout=140000)=>{
+    await page.waitForFunction(([expected,auto])=>{
+      const data=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+      const state=new DataView(data.buffer,data.length-4100+2304)
+      return state.getUint32(120,true)===expected&&(auto===null||state.getUint32(112,true)===auto)
+    },[phase,mode],{timeout})
+  }
+  async function finish(east){
+    await recorded(1,1)
+    await shot('burn')
+    for(let i=0;i<2;i++)if(touch)await page.locator('.landing-time').tap();else await press('t')
+    await recorded(3,null)
+    const bytes=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    const p=bytes.length-4100+2304
+    assert.equal(bytes.readUInt32LE(p+124),east?47044:45996)
+    assert.equal(bytes.readDoubleLE(p+48),east?1500:56)
+    assert.equal(Math.round(bytes.readDoubleLE(p+96)*1000),east?112231:109961)
+    await shot('landed')
+    console.log('PASS offline arrival',touch?'touch':'keyboard',east?'Cape':'Coast')
+  }
+  if(touch){
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      await start()
+      await check('hold')
+      await tap(937)
+      await check('map')
+      await tap(930)
+      await check('plan')
+      const text=await page.locator('.brief').innerText()
+      assert.match(text,/580/)
+      assert.match(text,/600/)
+      assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),hold)
+      await tap(width===320||width===844?931:932)
+      await check('waiting')
+      await page.waitForSelector('[data-action="1131"].clear')
+      const rate=page.locator('.landing-time')
+      for(const value of [2,4,32]){
+        await rate.tap()
+        await wait(150)
+        await page.waitForFunction(value=>document.querySelector('.landing-time')?.textContent==='Time ×'+value,value)
+      }
+      await check('fast')
+      if(width===390){
+        await page.reload()
+        await page.waitForSelector('#status',{state:'hidden'})
+        await tap(1)
+        await page.waitForFunction(()=>document.querySelector('.landing-time')?.textContent==='Time ×1')
+        for(let i=0;i<3;i++)await page.locator('.landing-time').tap()
+        await finish(true)
+      }else{
+        await tap(936)
+        await button(937).waitFor()
+        console.log('PASS offline plan, 32x wait and hold',width)
+      }
+    }
+  }else{
+    await start()
+    await press('Tab');await press('Enter')
+    await shot('map')
+    await press('Tab');await press('Tab');await press('Enter')
+    await shot('plan')
+    await press('Tab');await press('Enter')
+    await wait(2000)
+    await shot('waiting')
+    for(let i=0;i<3;i++)await press('t')
+    await shot('fast')
+    await finish(false)
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+try{await open(process.argv.includes('--touch'))}finally{await browser.close()}

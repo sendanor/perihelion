@@ -6,11 +6,24 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
+import {inventory} from '../scripts/assets.mjs'
+const previous=process.env.PRIOR_DIST, legacy=process.env.LEGACY_DIST
+assert.ok(!previous||!legacy,'Choose a release or a pre-v26 fixture, not both')
+const old=previous?inventory(previous):{}
+const paths={'index.html':'index.html','sw.js':'sw.js',...inventory('dist')}
+// v26+ archives may also contain compatibility copies. Only the active
+// paths in their worker are eligible as old responses. Keep the legacy
+// three-file v24 fixture separate. Equal bytes are valid during repair.
+const different=[], matching=new Map()
+if(previous||legacy){
+  for(const name of ['game.wasm','host.js','index.html']){
+    const bytes=readFileSync((previous||legacy)+'/'+(old[name]||name))
+    if(bytes.equals(readFileSync('dist/'+paths[name])) && name!=='index.html')matching.set(name,bytes)
+    else different.push('previous-'+name)
+  }
+}
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
-const previous=process.env.PRIOR_DIST
-import {inventory} from '../scripts/assets.mjs'
-const paths={'index.html':'index.html','sw.js':'sw.js',...inventory('dist')}
 const route=new Map(Object.entries(paths).map(([name,path])=>[path,name]))
 const worker=readFileSync('dist/sw.js','utf8')
 const original=worker.match(/const release = prefix \+ '([0-9a-f]+)'/)[1]
@@ -34,8 +47,13 @@ const server = createServer((request,response) => {
     if(fault!==name)data=data.replaceAll(original,'repaired')
   }
   if(fault==='previous-'+name){
-    data=readFileSync(previous+'/'+name)
+    data=readFileSync((previous||legacy)+'/'+(old[name]||name))
     missed=true
+  }
+  if(candidate && !fault && matching.has(name)){
+    data=matching.get(name)
+    matching.delete(name)
+    console.log('Reusing identical bytes from previous',name)
   }
   if (name===fault) {
     missed=true
@@ -97,8 +115,7 @@ try {
   assert.ok(await second.evaluate(key=>caches.has(key),prefix+original))
   await second.evaluate(()=>caches.open('unrelated').then(()=>true))
   await context.setOffline(false)
-  const mixed=['404','game.wasm','host.js','index.html']
-  if(previous)mixed.push(...mixed.slice(1).map(name=>'previous-'+name))
+  const mixed=['404','game.wasm','host.js','index.html',...different]
   for(const name of mixed){
     fault=name
     missed=false
@@ -115,6 +132,7 @@ try {
   }
   fault=''
   assert.deepEqual(await updateWorker(),['installed',true])
+  assert.equal(matching.size,0,'repair must fetch matching prior responses')
   await page.close()
   assert.ok(await second.evaluate(async()=>!!(await navigator.serviceWorker.ready).waiting))
   assert.ok(await second.evaluate(key=>caches.has(key),prefix+original))

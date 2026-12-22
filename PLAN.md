@@ -85,7 +85,7 @@ to test the design. The Cookbook leaves many alternatives open.
 This order sets priorities. Every unfinished round below remains tracked
 even if omitted from the table. Resolve X decisions before depending on a
 deferred idea. Keep the original B flight available throughout. Repeat
-R01–R07 and publish each new playable version. No mandatory institution,
+R01–R08 and publish each new playable version. No mandatory institution,
 experience grind, quiz, real-time wait or online service.
 
 ## Next playable releases
@@ -328,6 +328,7 @@ apply only to the versions measured. Use the [build instructions](README.md).
 - [x] **R05 · Release records.** Update controls, save compatibility and build instructions in README. Record measurements, WATT limitations and reusable lessons in AGENTS.md. Keep this checklist accurate and commit finished changes in small steps on `develop`.
 - [x] **R06 · Public release, repeat for each playable version.** [Verified through v26](docs/verification.md#sites-v26). Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
 - [x] **R07 · Done · Reject mixed updates.** Reproduce the brief v25 transition with a new worker and an older successful HTTP 200 response for Wasm or host code. Verify that only a complete matching set activates, the old game remains playable offline and a retry installs the matching release after both tabs close. Allow Sites to insert its own HTML script. Preserve unrelated caches and the player's save. [Verified locally](docs/verification.md#r07-mixed-release-protection) with synthetic responses and the actual v24 host, Wasm and page.
+- [x] **R08 · Done · Stable runtime URLs by content.** Hash each of the six runtime dependencies after rewriting its children. Verify an isolated Wasm change rotates only the game and host URLs. Keep the public entry, worker, license and sharing paths stable. Exercise both pages with no worker, previous dependencies, corrupt responses, two tabs and an exact offline save. [Local transition](docs/verification.md#content-based-filenames) · Repeat live checks under R06.
 
 ## Studies and optional devices
 

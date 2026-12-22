@@ -477,6 +477,32 @@ The same local distribution also passed the full offline Icefall
 including restart in orbit, landing and seismic data delivery, and the
 desktop recovery route.
 
+## Content-based filenames
+
+The release candidate `70ee029c6261510b` from 0ae13ab applies the
+[webpack content hash pattern](https://webpack.js.org/guides/caching/)
+in the existing Node build. It preserves the
+[worker waiting phase](https://web.dev/articles/service-worker-lifecycle)
+for old clients. Native and WATTLE parts match. The linked game is
+unchanged at 319,976 bytes, now served as `game.ec2ce0567c1b7128.wasm`.
+Seven stable files and six named by content form the current distribution.
+The v26 migration package retains six additional files for its old HTML.
+Only eight URLs enter the new cache. At gzip level 9 those files plus
+the worker total 1,203,642 bytes, up 204 bytes from v26. This is a local
+compression measurement. The worker still refetches every entry during
+installation.
+
+[Dependency tests](../tests/assets.mjs) changed every input separately.
+[Chrome 159](../tests/rollout.mjs) loaded both pages with service workers
+blocked, then upgraded v26 across two open tabs and resumed offline.
+The last save after closing the final client matched exactly in three
+runs. A synthetic follow-up appended an empty Wasm custom section. Only
+the game and host URLs changed. It retained those two old files, dropped
+the six v26 paths and passed the same upgrade. [Fault tests](../tests/update.mjs)
+rejected missing files (404 and 503), incorrect HTTP 200 responses and
+stale HTML. Repair accepted the unchanged v26 Wasm. The full measurement
+remained 13,943 of 13,947 selected statements in 97 files.
+
 ## F05a Orbital predictions
 
 The [ephemeris](../src/ephemeris.watt) uses the polar plane of the

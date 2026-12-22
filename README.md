@@ -151,10 +151,20 @@ npm start
 
 Open [the local game](http://127.0.0.1:4173/). No npm dependencies are needed
 for the build or default tests. For static hosting, serve the contents of
-`dist/` after `npm run build`. Deploy the full output together. The
+`dist/` after `npm run build` for a new site. For an update, save the
+previous public package outside `dist/` first. Run `npm test`, then
+`npm run release -- /path/to/previous/dist` **last**. Deploy the resulting
+`dist/` together. This keeps one previous page's dependencies available
+during the switch. A plain build produces just the current set. The
 worker checks each static file and the page's build marker before
 installing an offline copy. If a deployment was incomplete, reload online
 after the release settles and close older game tabs to finish activation.
+
+Six runtime filenames contain the first 16 hex digits of their own
+SHA-256 digest. The linker produces `build/game.wasm` for local tests.
+The packager names it before rewriting the imports in the host module.
+The home page, service worker, license, sitemap and social preview URLs
+stay stable.
 
 ## Verification
 
@@ -191,8 +201,11 @@ node tests/expedition.mjs --outbound
 node tests/expedition.mjs --resume
 node tests/upgrade.mjs
 node tests/update.mjs
-# Optional extra checks with an earlier release directory
-# PRIOR_DIST=/path/to/old/dist node tests/update.mjs
+# Optional release checks. Use the same previous directory as npm run release.
+# PRIOR_DIST=/path/to/previous/dist node tests/update.mjs
+# node tests/rollout.mjs /path/to/previous/dist
+# For pre-v26 game.wasm, host.js and index.html, use LEGACY_DIST instead.
+# LEGACY_DIST=/path/to/v24 node tests/update.mjs
 node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs

@@ -1220,9 +1220,25 @@ summarizes the G01 connected career checks.
   for seven files and a matching marker on the page. The source template
   alone is insufficient. Sites can add its own script to HTML. Never
   edit files inside dist after stamping.
-- For tests/update.mjs set PRIOR_DIST to an older distribution directory
+- For tests/update.mjs set LEGACY_DIST to a pre-v26 distribution directory
   to add real 200 responses for its HTML, Wasm and host script. Test both
   a cold offline restart and a later successful install with two old tabs.
+
+### Content-based release names · 70ee029c6261510b
+
+- WATT builds the three parts before link.mjs produces build/game.wasm.
+  Hash after linking, then after substituting every dependent path.
+  Keep a single graph for HTML, CSS, JS and the worker's integrity set.
+  tests/assets.mjs changes each input separately. Check the four CSS
+  references and verify that changing Wasm leaves the artwork untouched.
+- Save the previous public distribution outside dist before compiling.
+  After npm test run npm run release -- /path/to/prior/dist. A plain
+  build omits compatibility files. Only publish the final release folder.
+  Verify both pages without a worker, two old tabs and the saved delivery
+  offline with tests/rollout.mjs and that same prior directory.
+- Use PRIOR_DIST for v26 or later in tests/update.mjs. Resolve the old
+  active names from its worker. Matching responses are valid even if
+  served by an older release. Keep missing and corrupted file controls.
 
 ### Orbital navigation · round 043
 

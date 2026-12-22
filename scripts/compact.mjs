@@ -4,8 +4,20 @@
 // Preserve all declarations, test expressions and structured control.
 export function compact(source, parts = 1) {
   const forms = [], stack = [forms]
-  for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g)) {
-    if (t.startsWith(';;') || t.startsWith('(;')) continue
+  for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|\$?"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g)) {
+    if (t.startsWith(';;')) continue
+    if (t.startsWith('(;')) {
+      if (t.includes('(;',2)) throw Error('Unsupported nested block comment')
+      continue
+    }
+    // Reject WATT features that the stack rewrite, dependency scan or
+    // fixed-address data merger cannot safely transform.
+    if (t.startsWith('$"')) throw Error('Unsupported quoted identifier')
+    if (t === 'with-object' || t === 'call_indirect') throw Error('Unsupported instruction ' + t)
+    if (stack.at(-1)[0] === 'data') {
+      if (t.startsWith('$')) throw Error('Unsupported named data')
+      if (/\\(?![a-fA-F0-9]{2})/.test(t)) throw Error('Unsupported data escape, use two hex digits')
+    }
     if (t === '(') {
       const list = []
       stack.at(-1).push(list)
@@ -27,15 +39,16 @@ export function compact(source, parts = 1) {
   function resolve(v, locals) {
     if (v[0] === 'func') {
       locals = new Map()
+      let nextIndex = 0
       for (let i=0;i<v.length;i++) {
         const d = v[i]
         if (d[0] !== 'param' && d[0] !== 'local') continue
         if (!d[1].startsWith('$')) {
-          if (locals.size) throw Error('Mixed local declarations')
-          continue // import-source signatures
+          nextIndex += d.length - 1 // Each anonymous type occupies a slot.
+          continue
         }
         if (d.length !== 3 || locals.has(d[1])) throw Error('Invalid local ' + d)
-        locals.set(d[1],String(locals.size))
+        locals.set(d[1],String(nextIndex++))
         d.splice(1,1)
         if (v[i-1][0] === d[0]) {
           v[i-1].push(d[1])

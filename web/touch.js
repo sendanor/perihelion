@@ -268,7 +268,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       deck.append(note,controls);
     }
     for(const [id,title] of actions){
-      const label=caption(title);
+      const label=id===1120?'Free flight':id===20?'Map':
+        s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
       const primary=s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
@@ -522,9 +523,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     }
     telemetry.append(shortcut(2,'Pause'));
     note=node('div','notice');
-    note.id='patrol';
     destination=command(1121,'','target');
     advice=node('span','');
+    advice.id='patrol';
     advice.setAttribute('role','status');
     note.append(destination,advice);
     task=node('div','task');
@@ -569,10 +570,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
-    note.classList.toggle('alert',level>0);
+    advice.classList.toggle('alert',level>0);
     const origin=['','COAST ','CAPE '][word(7103952)];
     const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
-    const tip=idle && !extra && !/EMPTY|FAILED/.test(status)?'Tap No target to set a course':msg;
+    const tip=idle && !destination.hidden && !extra && !/EMPTY|FAILED/.test(status)?'Tap the arrow to pick a target':msg;
     setText(advice,level?alert:destination.hidden?port+'  /  '+msg:tip);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){

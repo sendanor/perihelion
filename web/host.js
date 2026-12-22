@@ -14,13 +14,16 @@ const fullscreen = document.querySelector('#fullscreen');
 const canExpand = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen && document.exitFullscreen);
 function syncDisplay() {
   fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+  fullscreen.title = fullscreen.textContent;
+  fullscreen.classList.toggle('expanded', !!document.fullscreenElement);
+  fullscreen.classList.remove('retry');
 }
 document.addEventListener('fullscreenchange', () => {
   release();
   syncDisplay();
 });
 fullscreen.onclick = async () => {
-  if (!canExpand || fullscreen.disabled) return;
+  if (!canExpand || fullscreen.disabled || deck?.steeringHeld()) return;
   release();
   fullscreen.disabled = true;
   try {
@@ -30,10 +33,13 @@ fullscreen.onclick = async () => {
   } catch {
     // Embedded sites can decline the request. The game stays in the same scene.
     fullscreen.textContent = document.fullscreenElement ? 'Retry exit' : 'Retry fullscreen';
+    fullscreen.title = fullscreen.textContent;
+    fullscreen.classList.add('retry');
   } finally {
     fullscreen.disabled = false;
   }
 };
+syncDisplay();
 let resetShare;
 share.onclick = async event => {
   if (event.detail) share.blur();
@@ -58,7 +64,13 @@ share.onclick = async event => {
 };
 function showCredits() {
   const visible = [0,2,4].includes(game.scene.value);
-  const allowDisplay = visible && canExpand && (game.scene.value !== 0 || !!document.fullscreenElement);
+  // One browser control moves between the footer and live touch toolbar.
+  // Keep the same element even when rotation rebuilds the touch deck.
+  const tools = deck?.flightTools();
+  const allowDisplay = canExpand && (visible || !!tools);
+  if (tools) {
+    if (fullscreen.parentNode !== tools) tools.append(fullscreen);
+  } else if (fullscreen.parentNode !== credits) credits.insertBefore(fullscreen, share);
   if (fullscreen.hidden === allowDisplay) fullscreen.hidden = !allowDisplay;
   const target = document.body.classList.contains('phone') ? document.querySelector('#deck') : document.body;
   if (visible && credits.parentNode !== target) target.append(credits);

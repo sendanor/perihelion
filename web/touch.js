@@ -24,7 +24,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const contacts=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
-  let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice, radio;
+  let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
   let shownEpoch;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
@@ -576,11 +576,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     telemetry.append(command(1139,'Mayday','sos'),shortcut(2,'Pause'));
     note=node('div','notice');
     destination=command(1121,'','target');
+    lock=node('span','route-lock');
     advice=node('span','');
     advice.id='patrol';
     advice.setAttribute('role','status');
     radio=command(1124,'','berth-radio');
-    note.append(destination,advice,radio);
+    note.append(destination,lock,advice,radio);
     task=node('div','task');
     gauges=node('div','gauges');
     info=node('div','angles');
@@ -611,11 +612,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       setText(radio,'Radio\n'+label);
       if(radio.dataset.permit!==String(permit))radio.dataset.permit=String(permit);
     }
-    const hidden=!actions.has(1121);
-    if(destination.hidden!==hidden)destination.hidden=hidden;
-    if(!destination.hidden && destination.textContent!==port){
-      setText(destination,port);
-      destination.setAttribute('aria-label',port+' · Next target');
+    const fixed=!actions.has(1121);
+    if(destination.hidden!==fixed)destination.hidden=fixed;
+    // WATT owns the list of switchable flights. A fixed contract provides
+    // context in the same slot without suggesting a disabled command.
+    if(lock.hidden===fixed)lock.hidden=!fixed;
+    if(fixed){
+      setText(lock,port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
+    }else{
+      const action=idle?'Choose target':'Change target';
+      setText(destination,port+'\n'+action);
     }
     telemetry.children[3].firstChild.nodeValue=level?'Patrol m':'Heading';
     telemetry.children[3].classList.toggle('warn',!!level);
@@ -647,7 +653,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const approach=ready && !radio.hidden && !extra;
     const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
-    setText(advice,level?alert:destination.hidden?port+'  /  '+msg:hint);
+    setText(advice,level?alert:hint);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();
@@ -718,6 +724,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     return true;
   }
   return {render,release,steer,due,
+    flightTools:()=>active && mode==='flight'?tools:null,
+    steeringHeld:()=>!!stick || contacts.size>0,
     paused:()=>!!panorama?.open,
     hidden:()=>active && ['home','pilots','dialog','radio'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),

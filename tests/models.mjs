@@ -40,6 +40,17 @@ const quiet=render(0,0,1,0,0,300)
 assert.ok(difference(start,quiet)>4000,'ambient motion off still tracks physical traffic')
 assert.deepEqual(quiet,render(0,0,1,0,0,300),'same moment stays frozen')
 assert.deepEqual(start,render(0,0,1,0,0,13920),'the next group occupies the original lanes')
+// A late saved tick plus the lane's initial phase must not wrap early.
+// Hold the decorative clock still and compare each ship near its camera.
+for(const [phase,dir] of [[4980,1],[5330,1],[4450,-1],[6250,1],[5910,-1],[6010,-1]]){
+  for(const t of [2**32-phase,0xffffffff]){
+    const age=(t+phase)%13920
+    const x=(dir===1?-5900:11500)+dir*(1.25*age-480)
+    const actual=render(0,x,dir,0,0,t)
+    const expected=render(0,x,dir,0,0,t%13920)
+    assert.equal(Buffer.compare(actual,expected),0,'early rollover at '+t+' for phase '+phase)
+  }
+}
 const haven = render(0,1300,-1)
 const echo = render(1,1300,-1)
 const gate = render(2,1300,-1)

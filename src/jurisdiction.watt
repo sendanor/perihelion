@@ -37,6 +37,26 @@
             (f64.add (local.get $y) (f64.const 1200))) (then (return (i32.const 2))))))
     (i32.const 3))
 
+  ;; @param x East coordinate of the craft from the centre of the home planet, m.
+  ;; @param y North coordinate, m.
+  ;; @param z Signed polar coordinate, m.
+  ;; @returns {i32} Ground district beneath the craft on the 10 km sphere.
+  ;; Keep actual contact coordinates intact within roundoff of the surface.
+  (func $under (export "under") (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (test $above_cape (args 1800 -1440 11776.52) (expect 2))
+    (test $opposite_pole (args 1800 -1440 -11776.52) (expect 3))
+    (test $outside (args 1252.4 -1212 9950) (expect 3))
+    (test $inside (args 1757.4 -1212 9872) (expect 2))
+    (test $uninitialised (args 0 0 0) (expect 3))
+    (local $radius f64) (local $k f64)
+    (local.set $radius (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x))
+      (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))))
+    (if (f64.le (local.get $radius) (f64.const 10000.00000001))
+      (then (return (call $district (i32.const 1) (local.get $x) (local.get $y) (local.get $z)))))
+    (local.set $k (f64.div (f64.const 10000) (local.get $radius)))
+    (call $district (i32.const 1) (f64.mul (local.get $x) (local.get $k))
+      (f64.mul (local.get $y) (local.get $k)) (f64.mul (local.get $z) (local.get $k))))
+
   ;; @param place Jurisdiction resolved from the actual touchdown.
   ;; @param permit District named by the active grant, zero for none.
   ;; @returns {i32} District to cite or zero for an authorized or exempt landing.

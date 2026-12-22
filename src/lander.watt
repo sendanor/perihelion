@@ -21,15 +21,26 @@
       (f64.add (call $sq (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target))))
         (call $sq (f64.sub (f64.load offset=16 (global.get $position)) (f64.load offset=16 (global.get $target))))))))
   ;; @param east Zero selects Coast, one selects Cape.
-  ;; @returns {i32} One on guidance engagement. A failed trial preserves the current route.
+  ;; @returns {i32} Predicted ticks, zero if the old route must be preserved.
   ;; The trial checks the physical path independently of radio permission.
   (func $land_aim (param $east i32) (result i32)
-    (if (i32.eqz (call $land_permit (local.get $east))) (then (return (i32.const 0))))
+    (local $eta i32)
+    (if (i32.eqz (local.tee $eta (call $land_permit (local.get $east)))) (then (return (i32.const 0))))
     (global.set $warning (i32.const 0))
     (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (local.get $east)))
-    (drop (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
-               (select (f64.const -1200) (f64.const 56) (local.get $east))))
+    (select (local.get $eta) (i32.const 0) (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
+               (select (f64.const -1200) (f64.const 56) (local.get $east)))))
+
+  ;; @param east Chosen pin. File only after the actual route has been accepted.
+  ;; @returns {i32} Zero on refusal. A rejected route keeps its previous clearance.
+  (func $land_file (param $east i32) (result i32)
+    (local $eta i32)
+    (if (i32.eqz (local.tee $eta (call $land_aim (local.get $east)))) (then (return (i32.const 0))))
     (call $tower_plan)
+    ;; Final approach has priority. The safe trial may begin outside
+    ;; the 16 m site radius yet still arrive before a normal reply.
+    (if (i32.le_u (local.get $eta) (call $tower_wait))
+      (then (i32.store offset=4 (global.get $tower_log) (i32.const 0))))
     (i32.const 1))
 
   ;; A survey grid extends east from each flight beacon. Two outcrops
@@ -162,8 +173,11 @@
     (global.set $io (i32.const 1)))
 
   ;; @param id Approach action, 931 Coast, 932 Cape or 933 manual at the chosen pin.
+  ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
   (func $land_launch (param $id i32)
+    (local $hand i32)
+    (local.set $hand (i32.ge_u (local.get $id) (i32.const 933)))
     (if (i32.eqz (i32.load (global.get $selection))) (then (call $select_world (i32.const 1))))
     (i32.store (i32.const 7104092) (i32.const 1))
     (if (i32.eqz (i32.load (i32.const 7102432)))
@@ -174,11 +188,14 @@
     (call $orbit)
     (f64.store (global.get $reserve) (f64.const 800))
     (if (i32.eqz (call $land_aim (select (global.get $beacon_choice)
-      (i32.eq (local.get $id) (i32.const 932)) (i32.eq (local.get $id) (i32.const 933)))))
+      (i32.eq (local.get $id) (i32.const 932)) (local.get $hand))))
       (then
         (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
         (global.set $warning (i32.const 7148000)) return))
-    (if (i32.eq (local.get $id) (i32.const 933)) (then (call $manual)))
+    (if (local.get $hand) (then (call $manual)))
+    (if (i32.eq (local.get $id) (i32.const 1138))
+      (then (call $tower_file (i32.const 0) (i32.const 0)))
+      (else (call $tower_plan)))
     (call $land_stage_set (i32.const 1))
     (call $go (i32.const 49)))
 
@@ -226,9 +243,9 @@
       (then
         (if (i32.eq (local.get $id) (i32.const 934))
           (then (if (i32.load (global.get $automatic)) (then (call $manual))
-            (else (if (i32.eqz (call $land_aim (call $cape))) (then (global.set $warning (i32.const 7148000))))))))
+            (else (if (i32.eqz (call $land_file (call $cape))) (then (global.set $warning (i32.const 7148000))))))))
         (if (i32.eq (local.get $id) (i32.const 935))
-          (then (if (i32.eqz (call $land_aim (i32.eqz (call $cape))))
+          (then (if (i32.eqz (call $land_file (i32.eqz (call $cape))))
             (then (global.set $warning (i32.const 7148000))) (else (global.set $warning (i32.const 0))))))))
     (if (i32.and (i32.eq (local.get $id) (i32.const 938)) (i32.eq (local.get $s) (i32.const 3)))
       (then (if (f64.le (call $land_range) (f64.const 16))
@@ -241,7 +258,7 @@
           (then
             (if (i32.eq (call $pilot_mode) (i32.const 2))
               (then (call $land_stage_set (i32.const 3)))
-              (else (if (call $land_aim (call $cape))
+              (else (if (call $land_file (call $cape))
                 (then (call $land_stage_set (i32.const 1)) (global.set $warning (i32.const 0)))
                 (else (global.set $warning (i32.const 7148000)))))))) return))
     (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eq (local.get $id) (i32.const 998)))
@@ -324,6 +341,8 @@
   (data (i32.const 7143100) "RETURN TO SITE\00")
   (data (i32.const 7143200) "MANUAL RE-ENTRY\00")
   (data (i32.const 7143300) "ORBIT SECURE   /   COASTING ABOVE THE ATMOSPHERE\00")
+  (data (i32.const 7331040) "SILENT SKIPS CLEARANCE. TAP RADIO TO ASK.\00")
+  (data (i32.const 7331000) "SILENT  /  MANUAL\00")
   (data (i32.const 7120000) "LANDER\00")
   (data (i32.const 7120100) "COAST  /  AUTO\00")
   (data (i32.const 7120200) "CAPE  /  AUTO\00")
@@ -360,9 +379,9 @@
   (data (i32.const 7123500) "R LIFTS   Q DESCENDS   WASD STEERS\00")
   (data (i32.const 7123600) "SITE BEYOND HORIZON   /   WAIT OR ABORT\00")
   (data (i32.const 7123700) "ORE ABOARD\00")
-  (data (i32.const 7123800) "FLIGHTS REQUEST CLEARANCE. L FOR RADIO.\00")
+  (data (i32.const 7123800) "SILENT SKIPS CLEARANCE. L FOR RADIO.\00")
   (data (i32.const 7123900) "FINISHED MODULES\00")
-  (data (i32.const 7124000) "STEER TO TAKE OVER. TAP AUTOPILOT TO RESUME.\00")
+  (data (i32.const 7124000) "STEER TO TAKE OVER. TAP AUTO TO RESUME.\00")
   (data (i32.const 7124100) "LANDER   /   800 DV\00")
   (data (i32.const 7124200) "ORBIT   /   2 KM\00")
   (data (i32.const 7124900) "BACK\00")
@@ -401,7 +420,7 @@
     (call $text (i32.const 320) (i32.const 206) (i32.const 7123300) (global.get $mint))
     (call $text (i32.const 320) (i32.const 224) (select (i32.const 7124000) (i32.const 7123400) (global.get $touchUI)) (global.get $white))
     (if (i32.eqz (global.get $touchUI)) (then (call $text (i32.const 320) (i32.const 242) (i32.const 7123500) (global.get $white))))
-    (call $text (i32.const 320) (i32.const 262) (i32.const 7123800) (global.get $gold))
+    (call $text (i32.const 320) (i32.const 262) (select (i32.const 7331040) (i32.const 7123800) (global.get $touchUI)) (global.get $gold))
     (if (i32.load (i32.const 7102924))
       (then (call $button (i32.const 320) (i32.const 285) (i32.const 145) (i32.const 7136100) (i32.const 992) (i32.const 0))))
     (if (i32.load (i32.const 7103436))
@@ -414,7 +433,12 @@
     (call $button (i32.const 16) (i32.const 321) (i32.const 151) (i32.const 7120100) (i32.const 931) (i32.const 0))
     (call $button (i32.const 175) (i32.const 321) (i32.const 151) (i32.const 7120200) (i32.const 932) (i32.const 0))
     (call $button (i32.const 334) (i32.const 321) (i32.const 142) (select (i32.const 7158500) (i32.const 7158400) (local.get $east)) (i32.const 933) (i32.const 0))
-    (call $button (i32.const 484) (i32.const 321) (i32.const 140) (i32.const 7124900) (i32.const 940) (i32.const 0)))
+    (call $button (i32.const 484) (i32.const 321) (i32.const 140) (i32.const 7124900) (i32.const 940) (i32.const 0))
+    (if (global.get $touchUI)
+      (then
+        (call $touch_label (i32.const 7331000))
+        (call $hit (i32.const 175) (i32.const 285) (i32.const 133) (i32.const 22) (i32.const 1138)))
+      (else (call $button (i32.const 175) (i32.const 285) (i32.const 133) (i32.const 7331000) (i32.const 1138) (i32.const 0)))))
 
   ;; @param x Left edge in logical canvas pixels.
   ;; @param label Address of the gauge caption.

@@ -126,6 +126,8 @@
   (func $act (param $id i32)
     (global.set $cue (i32.const 1))
     (if (i32.eq (global.get $scene) (i32.const 65)) (then (call $tower_act (local.get $id)) return))
+    (if (i32.and (i32.eq (global.get $scene) (i32.const 48)) (i32.eq (local.get $id) (i32.const 1138)))
+      (then (call $land_launch (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1131)) (then (call $tower_open) return))
     (if (i32.eq (global.get $scene) (i32.const 64)) (then (call $berth_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1124)) (then (call $berth_open) return))

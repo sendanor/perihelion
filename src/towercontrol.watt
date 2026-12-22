@@ -33,7 +33,7 @@
     (if (i32.eq (local.get $id) (i32.const 1133))
       (then
         (i32.store (global.get $tower_log)
-          (i32.or (i32.or (i32.load (global.get $tower_log)) (i32.const 4))
+          (i32.or (i32.or (call $tower_permit) (i32.const 4))
             (call $tower_address (call $tower_target) (call $petrel))))
         (global.set $io (i32.const 1))
         (call $tower_reset)
@@ -44,7 +44,7 @@
         (global.set $tower_warn (i32.const 1))
         (global.set $item (i32.const -1)) return))
     (if (i32.eq (local.get $id) (i32.const 1134))
-      (then (call $tower_file (call $tower_target) (call $tower_replied)))
+      (then (call $tower_file (call $tower_target) (i32.and (call $tower_replied) (i32.eqz (call $tower_permit)))))
       (else
         (call $manual)
         (if (i32.eq (call $landing) (i32.const 2))

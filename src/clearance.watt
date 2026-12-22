@@ -139,6 +139,8 @@
   ;; Use the real flight law to reject a low, hot or poorly fuelled route.
   ;; The bounded trial never advances a campaign clock or leaves the pilot
   ;; on a different path. Rejection preserves the old guidance target.
+  ;; @param east Coast 0 or Cape 1.
+  ;; @returns {i32} Flight ticks to a safe capture, or zero when no route passed.
   (func $land_permit (param $east i32) (result i32)
     (local $i i32) (local $ok i32) (local $result i32)
     (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
@@ -155,4 +157,4 @@
           (br_if $stop (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
           (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))))))
     (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))
-    (local.get $ok)))
+    (select (i32.add (local.get $i) (i32.const 1)) (i32.const 0) (local.get $ok))))

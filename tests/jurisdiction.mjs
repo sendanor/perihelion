@@ -1,5 +1,5 @@
-// Feed actual final physics results to the independent AT03 rules.
-// No radio state, policy or citation is written into the campaign yet.
+// Compare the linked campaign with an isolated AT03 decision table.
+// Feed the independent module the resulting position after the last physics step.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {orbitalModule} from './orbital-module.mjs'
@@ -7,6 +7,12 @@ import {actionIds,continueSave,snapshot} from './game-io.mjs'
 
 const rules=await orbitalModule('jurisdiction',process.env.JURISDICTION_WASM)
 const {district,landing_breach}=rules()
+for(const [x,y,height,place] of [[1500,-1200,2000,2],[1740,-1200,100,2],[1240,-1200,100,3],
+    [1756,-1200,0,2],[1756.00001,-1200,0,3],[56,56,3200,1]]){
+  const k=1+height/10000,z=Math.sqrt(1e8-x*x-y*y)
+  assert.equal(rules().under(k*x,k*y,k*z),place)
+  assert.equal(rules().under(k*x,k*y,-k*z),3)
+}
 for(const [x,y,tower] of [[56,56,1],[1500,-1200,2]]){
   for(const [a,b] of [[0,0],[256,0],[-256,0],[0,256],[0,-256],[256.001,0],[0,256.001],[182,182]]){
     const east=x+a,north=y+b,z=Math.sqrt(1e8-east**2-north**2)
@@ -49,6 +55,9 @@ for(const [permit,x,y,expected,final] of [
   g=fresh()
   continueSave(g,orbit)
   if(permit===2)choose(935)
+  for(let i=0;i<90;i++)g.update(0)
+  assert.equal(g.tower_permit(),permit)
+  assert.equal(g.tower_wait(),0)
   const data=new Float64Array(g.memory.buffer,ship,14)
   assert.equal(data[6],permit===1?56:1500)
   // Place the manual craft one step above ground. The lander resolves
@@ -61,7 +70,9 @@ for(const [permit,x,y,expected,final] of [
   const zone=district(1,...data.slice(0,3))
   assert.equal(zone,expected)
   const saved=snapshot(g)
-  assert.equal(landing_breach(prior,stage(),zone,permit,0),final===3&&zone!==permit?zone:0)
+  const expectedBreach=final===3&&zone!==permit?zone:0
+  assert.equal(landing_breach(prior,stage(),zone,permit,0),expectedBreach)
+  assert.equal(g.tower_breach(),expectedBreach)
   assert.equal(landing_breach(prior,stage(),zone,0,1),0)
   assert.deepEqual(snapshot(g),saved)
   g=fresh()

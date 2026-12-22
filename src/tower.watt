@@ -2,6 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (import-source "jurisdiction.watt" "under" (func $surface_under (param f64 f64 f64) (result i32)))
   (import-source "jurisdiction.watt" "district" (func $surface_district (param i32 f64 f64 f64) (result i32)))
   (import-source "jurisdiction.watt" "landing_breach" (func $surface_breach (param i32 i32 i32 i32 i32) (result i32)))
 
@@ -25,11 +26,16 @@
   ;; @returns {i32} District directly below in the same polar projection as the field map.
   (func $tower_below (export "tower_below") (result i32)
     (test $no_local_tower_at_origin (args) (expect 3))
-    (call $tower_zone (global.get $position)))
+    (call $surface_under (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
+      (f64.load offset=16 (global.get $position))))
 
   ;; @returns {i32} Requested district, zero if released or not yet filed.
   (func $tower_permit (export "tower_permit") (result i32)
     (test $no_request (args) (expect 0))
+    ;; v31 predates this channel. Honour an existing descent before the
+    ;; very first tick or reply, without rewriting the imported save.
+    (if (i32.and (i32.eq (call $landing) (i32.const 1)) (i32.eqz (i32.load (global.get $tower_log))))
+      (then (return (call $tower_target))))
     (i32.and (i32.load (global.get $tower_log)) (i32.const 3)))
 
   ;; @returns {i32} Remaining 60 Hz flight ticks before a requested grant is valid.
@@ -106,10 +112,8 @@
           (call $tower_address (call $tower_target) (call $petrel))))
       (then (call $tower_file (call $tower_target) (i32.const 0)))))
 
-  ;; Begin one live physics step. Restore pre-radio descents as filed flights.
+  ;; Advance the reply timer once per live flight step, never while listening.
   (func $tower_tick
-    (if (i32.and (i32.eq (call $landing) (i32.const 1)) (i32.eqz (i32.load (global.get $tower_log))))
-      (then (call $tower_plan)))
     (if (call $tower_wait)
       (then
         (i32.store offset=4 (global.get $tower_log) (i32.sub (call $tower_wait) (i32.const 1)))
@@ -120,7 +124,7 @@
   (func $tower_arrive (param $prior i32)
     (local $place i32)
     (local.set $place (call $surface_breach (local.get $prior) (call $landing)
-      (call $tower_below) (call $tower_grant) (i32.const 0)))
+      (call $tower_zone (global.get $position)) (call $tower_grant) (i32.const 0)))
     (call $tower_close)
     (i32.store offset=16 (global.get $tower_log) (local.get $place))
     (if (local.get $place)

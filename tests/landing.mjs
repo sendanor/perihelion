@@ -1,5 +1,6 @@
 // Start a new career or import a v3 berth. Drive only the actual UI actions.
 // --fixtures emits real saves for offline Chrome and touch runs.
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -10,20 +11,14 @@ let g=fresh()
 const v = () => new DataView(g.memory.buffer)
 const stage = () => v().getUint32(ship+120,true)
 const count = () => v().getUint8(plot+295)
-const save = () => new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
-const load = bytes => {
-  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
-  return g.unpack(bytes.length)
-}
+const save = () => snapshot(g)
+const load=bytes=>importSave(g,bytes)
 const fixture = name => {
   if(process.argv.includes('--fixtures'))writeFileSync('build/land-'+name+'.sav',save())
 }
 function reload(bytes=save()) {
   g=fresh()
-  assert.equal(load(bytes),1,'can restore save')
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,bytes,'can restore save')
   assert.deepEqual(save(),bytes)
 }
 function frame() {
@@ -42,7 +37,7 @@ function readout(expected){
 }
 function act(id){
   frame()
-  const offered=Array.from({length:g.actionCount.value},(_,i)=>v().getUint32(10016+20*i,true))
+  const offered=actionIds(g)
   assert.ok(offered.includes(id),'action '+id+' absent in scene '+g.scene.value+' with '+offered)
   g.touch_action(g.scene.value,id)
 }

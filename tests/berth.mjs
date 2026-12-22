@@ -1,5 +1,6 @@
 // Home corridor AT02. Drive real flights and radio controls. Never grant
 // a permit, charge the player or establish alignment by editing live state.
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {reseal} from './save-envelope.mjs'
@@ -8,7 +9,7 @@ const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/gam
 const fresh=()=>new WebAssembly.Instance(code).exports
 let g
 const word=p=>new DataView(g.memory.buffer).getUint32(p,true)
-const save=()=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+const save=()=>snapshot(g)
 const scene=n=>assert.equal(g.scene.value,n,'scene at '+word(0))
 const status=n=>assert.equal(g.berth_status(),n,'clearance at '+word(0))
 const tick=(n,mask=0)=>{while(n-->0)g.update(mask)}
@@ -16,16 +17,10 @@ function until(test){
   for(let n=0;n<16000&&!test();n++)g.update(0)
   assert.ok(test(),'unreached state after tick '+word(0)+' at '+g.range()+' m')
 }
-function load(bytes){
-  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
-  return g.unpack(bytes.length)
-}
+const load=bytes=>importSave(g,bytes)
 function cold(bytes=save()){
   g=fresh()
-  assert.equal(load(bytes),1,'cold restore')
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,bytes,'cold restore')
   scene(1)
   assert.deepEqual(save(),bytes)
 }
@@ -45,7 +40,7 @@ function choices(){
   const before=save()
   g.frame(101)
   assert.deepEqual(save(),before,'draw changed the flight')
-  return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+  return actionIds(g)
 }
 function transcript(){
   g.hd.value=1

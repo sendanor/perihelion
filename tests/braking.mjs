@@ -1,5 +1,6 @@
 // Repeated immediate launches from a working mill. Follow the actual
 // power and heat left after waiting for the berth, with no fixture edits.
+import {actionIds} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
@@ -20,7 +21,7 @@ const data=new DataView(g.memory.buffer)
 const word=p=>data.getUint32(p,true)
 function act(id){
   g.frame(0)
-  const controls=Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+  const controls=actionIds(g)
   assert.ok(controls.includes(id),id+' missing from '+controls)
   g.touch_action(g.scene.value,id)
 }

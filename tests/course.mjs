@@ -1,5 +1,6 @@
 // Home corridor. Use the same keys and touch actions as the cockpit.
 // Keep the original leg in the freight, tow and patrol logs during turns.
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -9,20 +10,14 @@ let g
 const v=()=>new DataView(g.memory.buffer)
 const word=p=>v().getUint32(p,true)
 const real=p=>v().getFloat64(p,true)
-const save=()=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+const save=()=>snapshot(g)
 const position=()=>[64,72,148,80,88,156].map(real)
 const economy=()=>[word(52),word(2664),word(2700),word(2704),word(3468),g.funds()]
 const ship=()=>[...position(),...economy(),word(0),word(96),word(100),word(140),word(144),word(48)]
-function load(bytes) {
-  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
-  return g.unpack(bytes.length)
-}
+const load=bytes=>importSave(g,bytes)
 function resume(bytes=save()){
   g=fresh()
-  assert.equal(load(bytes),1,'cold restore')
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,bytes,'cold restore')
   assert.deepEqual(save(),bytes)
 }
 function reject(offset,value){
@@ -37,7 +32,7 @@ function offered(){
   const before=save()
   g.frame(110)
   assert.deepEqual(save(),before)
-  return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+  return actionIds(g)
 }
 function act(id){
   const choices=offered()
@@ -268,6 +263,27 @@ assert.deepEqual(copy,idle)
 assert.equal(guarded[0],0xa5)
 assert.equal(guarded.at(-1),0xa5)
 assert.throws(()=>reseal(copy.subarray(0,3)),RangeError)
+// The radio and landing suites share this transport. Import a nonzero
+// byte offset into a second ship and keep both games and the copy isolated.
+{
+  const other=fresh()
+  continueSave(other,copy,'restore from a subarray')
+  const original=snapshot(other)
+  assert.deepEqual(original,idle)
+  other.update(0)
+  const moved=snapshot(other)
+  assert.notDeepEqual(moved,original)
+  assert.deepEqual(original,idle,'pack result must own its bytes')
+  assert.deepEqual(copy,idle,'restore must not borrow the caller buffer')
+  const damaged=original.slice()
+  damaged[0]^=1
+  for(const bad of [damaged,copy.subarray(0,-1)]){
+    assert.equal(importSave(other,bad),0)
+    assert.deepEqual(snapshot(other),moved)
+    assert.deepEqual(save(),idle)
+  }
+}
+
 // The map uses metres. Lighting and music still use legacy progress
 // in basis points, whose floating division can round down at the endpoint.
 for(const [x,metres] of [[-1,0],[0,0],[1,1],[2799.99,2799],[2800,2800],[5599.9,5599],[5600,5600],[5601,5600]]){

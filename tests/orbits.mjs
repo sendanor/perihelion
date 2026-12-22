@@ -1,5 +1,6 @@
 // Fly each transfer through real controls. Verify the campaign receipts
 // independently of the continuous trajectory oracle in transfer.mjs.
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -10,19 +11,13 @@ const v=()=>new DataView(g.memory.buffer)
 const word=p=>v().getUint32(p,true)
 const nav=p=>word(7103956+p)
 const stage=()=>nav(12)
-const save=()=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+const save=()=>snapshot(g)
 const vector=i=>[0,1,2,3].map(a=>g.nav_component(i,a))
 const tick=n=>{while(n-->0)g.update(0)}
-function load(bytes){
-  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
-  return g.unpack(bytes.length)
-}
+const load=bytes=>importSave(g,bytes)
 function resume(bytes=save()){
   g=fresh()
-  assert.equal(load(bytes),1,'resume at '+new DataView(bytes.buffer).getUint32(0,true))
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,bytes,'resume at '+new DataView(bytes.buffer).getUint32(0,true))
   assert.deepEqual(save(),bytes)
   if(nav(0)){
     assert.equal(g.scene.value,63)
@@ -41,7 +36,7 @@ function frame(){
   g.hd.value=1
   g.frame(87)
   assert.deepEqual(save(),before,'render mutated campaign')
-  return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+  return actionIds(g)
 }
 function transcript(){
   frame()

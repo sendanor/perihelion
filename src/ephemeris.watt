@@ -69,6 +69,7 @@
     (test $origin (args 1 0 0) (expect 0))
     (test $second_slot (args 2 0 1) (expect 0))
     (test $quarter_velocity (args 1 12000 2) (expect 0))
+    ;; TODO: Check positive Vx at tick 0 and negative Vz at tick 12000 on track 1. Zero speed passes the current embedded tests.
     (test $bad_track (args 4 0 1) (expect 0))
     (test $bad_axis (args 3 0 4) (expect 0))
     (local $a f64) (local $r f64)

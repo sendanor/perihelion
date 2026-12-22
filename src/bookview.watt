@@ -65,20 +65,20 @@
   (func $book_controls
     (if (global.get $offer)
       (then
-        (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6996400) (i32.const 1048) (i32.const 0))
-        (call $button (i32.const 296) (i32.const 325) (i32.const 131) (i32.const 6996100) (i32.const 1044) (i32.const 0)) return))
-    (call $button (i32.const 18) (i32.const 325) (i32.const 98)
+        (call $button (i32.const 18) (i32.const 325) (i32.const 157) (i32.const 6996400) (i32.const 1048) (i32.const 0))
+        (call $button (i32.const 309) (i32.const 325) (i32.const 118) (i32.const 6996100) (i32.const 1044) (i32.const 0)) return))
+    (call $button (i32.const 185) (i32.const 325) (i32.const 117)
       (select (i32.const 6995700) (select (i32.const 6995600) (i32.const 6995500) (call $title_other)) (global.get $stored))
       (i32.const 1046) (i32.const 0))
     (call $button (i32.const 553) (i32.const 325) (i32.const 69) (i32.const 6996300) (i32.const 1047) (i32.const 0))
     (if (i32.eqz (global.get $stored)) (then return))
     (if (i32.eqz (call $title_other)) (then
-      (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6995800) (i32.const 1041) (i32.const 0)) return))
+      (call $button (i32.const 18) (i32.const 325) (i32.const 157) (i32.const 6995800) (i32.const 1041) (i32.const 0)) return))
     (if (i32.eqz (call $moored)) (then return))
     (if (i32.eq (call $title_other) (i32.const 2))
-      (then (call $button (i32.const 128) (i32.const 325) (i32.const 157) (i32.const 6996200) (i32.const 1045) (i32.const 0)))
+      (then (call $button (i32.const 18) (i32.const 325) (i32.const 157) (i32.const 6996200) (i32.const 1045) (i32.const 0)))
       (else
-        (call $button (select (i32.const 365) (i32.const 296) (call $petrel)) (i32.const 325) (i32.const 62) (i32.const 6995900) (i32.const 1042) (i32.const 0))
+        (call $button (select (i32.const 365) (i32.const 309) (call $petrel)) (i32.const 325) (i32.const 50) (i32.const 6995900) (i32.const 1042) (i32.const 0))
         (call $button (i32.const 439) (i32.const 325) (i32.const 105) (i32.const 6996000) (i32.const 1043) (i32.const 0)))))
   (func $book_date (param $y i32) (param $label i32) (param $stamp i32)
     (if (local.get $stamp) (then

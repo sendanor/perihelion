@@ -56,7 +56,21 @@ act(955)
 act(950) // lab
 act(957)
 order(4,4,0,120,4)
-tick(179) // one tick before the second module finishes
+function verifyTimer(max){
+  const valid=save()
+  const at=valid.length-4100+2560+296
+  assert.equal(new DataView(valid.buffer).getUint16(at,true),max)
+  reload()
+  const forged=valid.slice()
+  new DataView(forged.buffer).setUint16(at,max+1,true)
+  reseal(forged)
+  assert.equal(load(forged),0,'queue exceeds duration of current module')
+  assert.deepEqual(save(),valid,'invalid queue must preserve the live site')
+}
+verifyTimer(120)
+tick(120)
+verifyTimer(60)
+tick(59) // one tick before the second module finishes
 const prior = save()
 act(959)
 assert.deepEqual(actions(),[960,961])

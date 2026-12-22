@@ -112,7 +112,7 @@ function site(touch){
     after[291]=0
     return {text:text.replace(/^(3D TERRAIN|FLOOR PLAN) /,''),after}
   })
-  assert.match(history.at(-1).text,/BLOCKED PLOT OCCUPIED DRAFT 10 ORE 10 SEC BUILT 0 OF 0/)
+  assert.match(history.at(-1).text,/IN USE ADDED TO DRAFT DRAFT 10 ORE 10 SEC BUILT 0 OF 0/)
   assert.deepEqual([...layout().slice(298,303)],[27,28,36,29,20])
   assert.deepEqual(bytesOf(save(g)),layout())
   return {history,layout:layout()}
@@ -179,6 +179,8 @@ async function holds(page,button){
   await wait()
   assert.deepEqual(await order(),[1,0,12])
   const blocked=page.locator('#deck .feedback[data-kind=Blocked]')
+  const success=page.locator('#deck .feedback[data-kind=Success]')
+  assert.match(await success.innerText(),/ADDED TO DRAFT/)
   for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
     await page.setViewportSize({width,height})
     await wait()
@@ -217,6 +219,8 @@ async function holds(page,button){
   await button(957)
   await wait()
   assert.deepEqual(await order(),[2,2,9])
+  assert.match(await success.innerText(),/DRAFT PAID/)
+  assert.equal(await blocked.count(),0)
   await input.detach()
   console.log('PASS touch and keyboard ownership of Add and Build Draft')
 }
@@ -256,8 +260,8 @@ if(process.argv.includes('--browser')){
         await page.waitForTimeout(180)
       }
       if(mobile){
-        assert.match((await page.locator('.brief').textContent()).replace(/\s+/g,' '),/RISE 10 \/ 160 CM .*BLOCKED DRAFT 10 ORE 10 SEC/)
-        assert.match(await page.locator('#deck .feedback[data-kind=Blocked]').innerText(),/PLOT OCCUPIED/)
+        assert.match((await page.locator('.brief').textContent()).replace(/\s+/g,' '),/RISE 10 \/ 160 CM .*IN USE DRAFT 10 ORE 10 SEC/)
+        assert.match(await page.locator('#deck .feedback[data-kind=Success]').innerText(),/ADDED TO DRAFT/)
         const overflow=await page.locator('#deck').evaluate(el=>[el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])
         assert.deepEqual(overflow,[0,0])
       }

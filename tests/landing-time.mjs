@@ -2,11 +2,8 @@
 // Keep the reference instance at normal speed and compare after every batch.
 import assert from 'node:assert/strict'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
+import {automatic,flight,stage,tick} from './lander-state.mjs'
 
-const ship=7102304
-const flight=g=>new Float64Array(g.memory.buffer,ship,14)
-const stage=g=>new Uint32Array(g.memory.buffer,ship+120,1)[0]
-const tick=g=>new Uint32Array(g.memory.buffer,ship+124,1)[0]
 const height=g=>Math.hypot(...flight(g).subarray(0,3))-10000
 function action(g,id){
   g.frame(100)
@@ -122,7 +119,7 @@ export function landingTime(fresh,orbit){
     craft.key(10)
     if(stick)craft.touch_stick(55,0)
     advance(craft,1,stick?0:128)
-    assert.equal(new Uint32Array(craft.memory.buffer,ship+112,1)[0],0)
+    assert.equal(automatic(craft),0)
     craft.touch_stick(0,0)
     advance(craft,1)
   }
@@ -133,10 +130,13 @@ export function landingTime(fresh,orbit){
     if(index===3)craft.key(7)
     craft.touchUI.value=1
     action(craft,1180)
-    flight(craft)[index]=value
+    new Float64Array(craft.memory.buffer,7102304,14)[index]=value
     advance(craft,1)
     craft.touch_action(49,1180)
     advance(craft,1)
+    const restricted=resume(snapshot(craft))
+    restricted.key(10)
+    advance(restricted,1)
   }
   console.log('PASS landing time controls, orbit coast, safety stops and cold resume')
 }

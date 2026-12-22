@@ -100,6 +100,23 @@ async function open(mobile){
     // would otherwise overwrite our checkpoint with the departing flight.
     await tap('#deck [data-action="939"]')
     await page.waitForSelector('#shell[data-page="2"]')
+    await page.setViewportSize({width:320,height:568})
+    await restore('reentry')
+    await tap('#deck [data-action="998"]')
+    await page.waitForSelector('[data-action="1131"].clear')
+    await time.tap()
+    await rate(2)
+    for(const id of [934,935]){
+      await tap('#deck [data-action="'+id+'"]')
+      await rate(1)
+      await page.waitForFunction(()=>/UNSAFE ROUTE.*COURSE KEPT/.test(document.querySelector('.notice')?.textContent))
+      assert.equal(await time.isEnabled(),true,'safe orbit after refusing '+id)
+      await time.tap()
+      await rate(2)
+      await page.waitForFunction(()=>/MANUAL/i.test(document.querySelector('.notice')?.textContent))
+    }
+    await tap('#deck [data-action="939"]')
+    await page.waitForSelector('#shell[data-page="2"]')
     await restore('flare')
     await page.waitForFunction(()=>Number(document.querySelector('.landing-data b')?.textContent)<16)
     await rate(1)
@@ -112,5 +129,5 @@ async function open(mobile){
 try{
   await open(false)
   await open(true)
-  console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look and final')
+  console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look, rejected re-entry and final')
 }finally{await browser.close()}

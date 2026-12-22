@@ -123,6 +123,20 @@ function departRock(site){
   act(971)
   assert.equal(core(site),1)
   const cargo=save(),balance=money()
+  if(!site){
+    // West of the crystal, nearest grid centre is inside it. The west
+    // neighbour is too far for one saved leg. Leave north, then turn.
+    v().setFloat32(ship+132,167.5,true)
+    v().setFloat32(ship+136,35.4,true)
+    reload()
+    act(972)
+    assert.equal(mode(),1)
+    assert.equal(v().getUint32(ship+156,true),1505)
+    tick(15)
+    reload()
+    finishRoute()
+    assert.ok(Math.hypot(px(),py())<7)
+  }
   for(const order of [972,973,975]){
     reload(cargo)
     if(order===975){
@@ -308,7 +322,12 @@ tick(40,1)
 tick(70,4)
 act(971)
 tick(40,2)
-tick(450,8)
+let edgeStop
+for(let step=0;step<450;step++){
+  tick(1,8)
+  if(v().getFloat32(ship+144,true)===0)edgeStop??=px()
+  if(edgeStop!==undefined)assert.equal(px(),edgeStop,'remain stopped at the boundary')
+}
 assert.ok(px()>=-32 && px()<-31)
 tick(1)
 assert.equal(v().getFloat32(ship+144,true),0)
@@ -492,7 +511,17 @@ function view(){
 }
 const yard=view()
 tick(3,2) // Aim at the power unit
-tick(540,4)
+let haltedAt
+for(let step=0;step<540;step++){
+  tick(1,4)
+  if(v().getFloat32(ship+144,true)===0)haltedAt??=px()
+  if(haltedAt!==undefined){
+    assert.equal(px(),haltedAt,'stay stopped at the power unit while Drive is held')
+    assert.equal(v().getFloat32(ship+144,true),0)
+  }
+}
+assert.ok(haltedAt>83)
+readout(/PATH BLOCKED/)
 assert.ok(px()<85,'power unit blocks a straight-line drive')
 act(974)
 fixture('route')

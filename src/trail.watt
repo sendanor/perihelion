@@ -295,9 +295,19 @@
     (i32.const 0))
 
   ;; @param x Candidate beacon-relative easting in metres.
-  ;; @param y Candidate northing. The live wheels always respect both obstacles.
+  ;; @param y Candidate northing. Check the motion segment, map limits and
+  ;; paid structures for both real wheel motion and the starting probe.
+  ;; @returns {i32} Blocked notice, or zero when clear.
   (func $bug_obstacle (param $x f32) (param $y f32) (result i32)
-    (call $bug_segment (call $bug_x) (call $bug_y) (local.get $x) (local.get $y)))
+    (local $hit i32)
+    (local.set $hit (call $bug_segment (call $bug_x) (call $bug_y) (local.get $x) (local.get $y)))
+    (if (local.get $hit)
+      (then (return (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $hit) (i32.const 1))))))
+    (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
+      (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
+      (then (return (i32.const 7132660))))
+    (select (i32.const 7132600) (i32.const 0)
+      (call $bug_blocked (global.get $foot_base) (call $bug_cell (local.get $x) (local.get $y)))))
 
   ;; @param a Start easting of a path edge in metres.
   ;; @param b Start northing in metres.
@@ -318,25 +328,21 @@
   ;; destination leaves position unchanged, stops steering and raises a warning.
   (func $bug_move (param $x f32) (param $y f32)
     (local $notice i32) (local $probe f32)
-    ;; Probe one full wheel step even when starting from rest. A held
-    ;; drive command must not inch forward after braking. Reverse and
-    ;; steering take effect immediately without a saved contact latch.
-    (if (call $bug_mode)
-      (then (local.set $notice (call $bug_obstacle (local.get $x) (local.get $y))))
-      (else
-        (local.set $probe (f32.copysign (f32.const 0.2) (f32.load offset=12 (global.get $bug))))
-        (if (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0))
-          (then (local.set $notice (call $bug_obstacle
-            (f32.add (call $bug_x) (f32.mul (local.get $probe) (call $bug_east)))
-            (f32.add (call $bug_y) (f32.mul (local.get $probe) (call $bug_north)))))))))
+    ;; Check the actual segment first, including short corner clips.
+    ;; From rest check one full manual step too. Holding an input at a
+    ;; stop must not inch forward. Turning away is immediately available.
+    (local.set $notice (call $bug_obstacle (local.get $x) (local.get $y)))
+    (if (i32.eqz (i32.or (local.get $notice) (call $bug_mode)))
+      (then
+        (local.set $probe (f32.load offset=12 (global.get $bug)))
+        (if (i32.and (f32.ne (local.get $probe) (f32.const 0)) (f32.lt (f32.abs (local.get $probe)) (f32.const 12)))
+          (then
+            (local.set $probe (f32.copysign (f32.const 0.2) (local.get $probe)))
+            (local.set $notice (call $bug_obstacle
+              (f32.add (call $bug_x) (f32.mul (local.get $probe) (call $bug_east)))
+              (f32.add (call $bug_y) (f32.mul (local.get $probe) (call $bug_north)))))))))
     (if (local.get $notice)
-      (then (call $bug_brake) (call $panel_result (global.get $blocked)
-        (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $notice) (i32.const 1)))) return))
-    (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
-      (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
-      (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132660)) return))
-    (if (call $bug_blocked (global.get $foot_base) (call $bug_cell (local.get $x) (local.get $y)))
-      (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132600)) return))
+      (then (call $bug_brake) (call $panel_result (global.get $blocked) (local.get $notice)) return))
     (f32.store (global.get $bug) (local.get $x))
     (f32.store offset=4 (global.get $bug) (local.get $y)))
   ;; Advance one 1/60 s steering tick. Turn up to 3 degrees, approach at up to 12 m/s

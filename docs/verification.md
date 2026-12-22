@@ -97,33 +97,70 @@ one Wasm frame per sample, 40 warmups and 120 samples. This excludes browser
 presentation. Chrome 159 measured a 16.8 ms p95 frame interval over 1,795
 intervals in the desktop flight test. The nine offline files total 1,185,530 bytes at gzip level 9.
 
+## Y07 Home patrols
+
+Build `c5c085e28991a057` launched the police on the Haven leg and the Navy on
+the return leg. On straight Manta flights, the warning preceded contact by
+836 and 927 ticks at 60 Hz. [Turn for one second](../tests/intercept.mjs),
+burn for 6.5 seconds and re-engage guidance. The same yaw cleared the police
+and entered the Navy's wider radius. A pitch change cleared both. Reload
+at launch, during the approach and after the patrol stands down. Compare
+final save bytes and reject inconsistent launch times, roles and sectors.
+
+[Chrome 159](../tests/dispatch-browser.mjs) exercised four offline restores
+across desktop, 320 and 390 CSS pixel phone layouts and both orientations.
+The straight flights matched those ticks. A separate touch run pitched,
+burned and evaded the Navy, then docked under guidance with the warrant
+intact. An [unarmed pilot](../tests/customs-browser.mjs) declined the theft
+in four layouts, accepted it, lifted off, met [Coast police](patrol-phone.png),
+surrendered and docked at Haven. The shipment stayed missing. Paid warrants
+and a clean pilot produced no interception. This covers the home corridor.
+Close encounters use a separate reference frame and suspend transit.
+
+Local Chrome measured a 16.8 ms p95 callback interval over 1,801 intervals
+and 9,764,864 bytes of Wasm memory. Jump drawing took 11.1 ms at p95.
+At HD resolution on this host the police and Navy samples took 10.3 and
+18.1 ms at p95. The two landed samples took 17.9 and 19.8 ms. Each sample
+measured four simulation ticks and one Wasm render, with 40 warmups and
+120 measured samples. Under concurrent test load the Navy reached 47 ms.
+These figures exclude presentation and physical phone measurements.
+The nine offline assets total 1,187,971 bytes at gzip level 9.
+
 ## Critical rules and measurement boundaries
 
 Run `npm run coverage` after building WATT. The runner works under
 `build/lines` and leaves the shipping module untouched. See
 `build/lines/coverage.json` for every missing source line in the selected
-files. WATT itself measured 17/17 flight lines and 4/4 controller lines.
-Those are the pure libraries. For the larger game we insert a private hit
+files. WATT measured 17/17 flight lines, 4/4 controller lines and 28/28
+patrol geometry lines. All three declare a 100% minimum. The independent
+flight and controller suites meet the same thresholds. For the larger game we insert a private hit
 byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The registry build `d1241f655e676118` reached 4,199/4,290 selected
-statement lines (97.9%) across 29 files. Branch coverage, the browser host, dedicated
-renderers, audio and other WATT files are outside this measure.
+Build `c5c085e28991a057` reached 4,332/4,424 selected statement lines
+(97.9%) across 32 files. The wider `node scripts/coverage-full.mjs` check
+uses six build units and exported bitmaps in a separate diagnostic build
+to include graphics and audio without changing the memory under test.
+Its 60 test programs reached 12,572/12,891 lines across 86 files, including
+78/78 in dispatchview. See `build/full-lines/coverage.json`. Both measures exclude the browser
+host and neither measures every branch.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
 | frontier | 98/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 87/89 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 89/91 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
 | calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
 | refit | 151/153 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
-| shipyard | 178/182 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| shipyard | 185/190 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| dispatch | 56/56 | Alert, capture, missed patrol, surrender, return, bad clock and wrong jurisdiction. |
+| intercept | 18/18 | Both lanes, warning thresholds, 3D burns and expiry. |
+| customs | 45/45 | Confirmation, decline, missing shipment, enlistment, warrant, payment and return. |
 | register | 109/110 | Both founders, remote refusal, trade and recovery, transfer dates and job limits. One distant port branch remains untested. |
 | fitters | 59/59 | Teach, install, supply, service and run out. Reject invalid production and stock. |
 | duel | 185/193 | Linked encounter, guidance, heat, damage, drifting mine, short-range signal and staged restore. The standalone duel test is outside this count. |
@@ -140,7 +177,7 @@ renderers, audio and other WATT files are outside this measure.
 | siteworks | 215/217 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 43/44 | Both manual ascents, bound orbit and touch thrust. The polar fallback is untested. |
 | clearance | 74/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 255/265 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| lander | 260/270 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 209/212 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 

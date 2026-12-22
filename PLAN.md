@@ -7,14 +7,17 @@ mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Tested locally** in `d1241f655e676118` on 2026-12-22, the [ship registry and Kite workshop](README.md#ship-registry-and-kite-workshop) are awaiting publication.
+**Tested locally** on 2026-12-22, build `c5c085e28991a057` includes the
+[registry and workshop](README.md#ship-registry-and-kite-workshop) and
+[home patrols](README.md#patrols-and-ground-warrants). Publication is pending.
 The checklist below tracks the develop branch.
 
 **Can I play without weapons?** Yes. Open **Frontier → Shipyard → Build Ship / Contracts**
 after delivery. Guide a freighter to safety over the radio, work for the police or
 join the Navy. Its escorts encounter [drifting mines](README.md#flight-contracts).
-Armed freelancers can raid cargo and face a patrol on their next arrival.
-Contracts use a local 3D flight scene. Open-route encounters remain in [the plan](#shipbuilding-and-armament).
+Armed freelancers can raid a freighter. An independent pilot can steal sealed ore
+at a landing site even without a weapon. Either act can bring a patrol into
+the home lane. A close interception switches to the local 3D encounter.
 
 **Can I fly down and build a surface base?** Yes. After the first delivery
 open **Frontier → Survey sites → Coast → Open track → Extract**. Choose
@@ -115,7 +118,7 @@ open under M01.
 - [x] **Y04 · Done · Contracts and pursuit.** [Protect a trader or raid it](tests/shipyard.mjs). Verify that a radio rescue pays the same as disabling a drone. Enlist and resign. Reject raiding in uniform, track wanted status through a flight, escalate from police to Navy and test flight, surrender, restitution and disabling the pursuer. Pay only once per leg.
 - [x] **Y05 · Done · Drifting mine.** [Fly the Navy escort](tests/duel.mjs) with manual and assisted controls. Compare impact with a near miss, interrupt guidance and charge, resume after a hit, then complete a rescue without firing. Keep the warning visible on phones.
 - [x] **Y06 · Done · Hidden bases.** Discover an unlisted facility through play. Identify its defense in the 3D view. Test a peaceful approach, retreat and hostile response. Retain the discovery and consequences across a return and offline reload. Avoid disclosing it in unexplored charts. [Hush](src/refuge.watt) opens via a radio rescue. [Tests](tests/shipyard.mjs) compare free repairs with permanent lockdown. This is one scripted orbital encounter. Player-built orbital stations remain separate.
-- [ ] **Y07 · Open · Route security.** Carry jurisdiction and an incident from a planet into normal traffic. See police launch or request Navy help in flight. Vary hazards with the route, provide warning and allow evasive flight. Check a peaceful civilian journey with no required combat. Current pursuit starts on the next home docking. A [trajectory test](tests/intercept.mjs) compares two launches against real saved flights. Next, persist the launch tick, draw and announce the inbound ship, settle the encounter in flight and prevent a second interception on that arrival.
+- [x] **Y07 · Done · Route security.** Carry [theft at either pad](tests/customs.mjs) into ordinary flight. [Track a visible patrol](tests/intercept.mjs) in three dimensions. Compare police and Navy launches, warning distance, lateral and vertical burns, contact and escape. [Restore a stop offline](tests/dispatch-browser.mjs), surrender, then resume guidance without a second check. [Fly unarmed from Coast](tests/customs-browser.mjs). No incident means no mandatory combat. Jurisdiction is limited to the home corridor. [Evidence](docs/verification.md#y07-home-patrols)
 
 ## Decisions and deferred ideas
 

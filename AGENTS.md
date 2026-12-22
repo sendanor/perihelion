@@ -899,7 +899,7 @@ summarizes the G01 connected career checks.
   police and Navy careers, planetary responses, secret defended bases
   and space mines. Keep alternatives available when adding hostile traffic.
   A radio rescue earns full pay. Never require enlistment or a weapon to
-  visit ordinary destinations. Current patrols meet wanted pilots at the
+  visit ordinary destinations. In that build patrols met wanted pilots at the
   next home docking. Track hidden bases and route patrols under Y06–Y07.
 - Use the installed rig for both normal cargo acceleration and the
   encounter. Rotate a draft separately from the active ship. Settlement
@@ -1004,7 +1004,7 @@ summarizes the G01 connected career checks.
   individual changes to the channel check, charge threshold, timing window,
   braking factor and stopped boundary. The 22 independent WATT cases in
   tests/ caught all five mutations. Keep the tests with the build.
-- Y07 is still separate from gameplay. Run `node tests/shipyard.mjs --fixtures`
+- The original Y07 probe ran separately. Run `node tests/shipyard.mjs --fixtures`
   then `node tests/intercept.mjs`. Native and WATTLE results agreed. The
   standalone probe differed in size (454 vs 486 bytes) because of section
   and body length encoding and grouping of locals. Expanded locals and
@@ -1014,3 +1014,20 @@ summarizes the G01 connected career checks.
   away evaded both. The test owns elapsed patrol time through a reload.
   Integrate a persistent dispatch clock, a visible ship and an accessible
   alert before counting this as playable. Leave civilian flights alone.
+
+### Flight patrols and ground warrants · c5c085e28991a057
+
+- A wanted launch now starts pursuit in flight. Save elapsed dispatch ticks
+  at pilot +3932, phase at +3936 (1 alert, 2 contact, 3 evaded, 4 settled),
+  service at +3940, destination at +3944, taken cargo mask at +3948 and
+  the departure site at +3952. Keep +3956..4091 reserved. Paying resolves
+  the warrant. It must never give back cargo or trigger a second seizure.
+- Compare both headings on restored copies. On desktop and touch, two
+  successive frames must leave all 9,540 packed bytes and the range alone.
+  Keep the camera memory check intact. Six diagnostic units track statement
+  lines with exported i32 bitmaps. Keep instrumentation out of distribution.
+- As soon as deterministic WATT line coverage reaches 100%, enforce it with
+  `;; @coverage lines >= 100%`. Check a deliberately unexecuted line also
+  fails in native and WATTLE. Controller, flight and intercept enforce 4/4,
+  17/17 and 28/28. Run the independent boundary suites separately. Typed
+  ticks and axis offsets in duel guard argument order with identical Wasm.

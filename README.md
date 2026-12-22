@@ -11,6 +11,9 @@ The furnace at Kestrel Mill has gone cold. You have the five catalyst cells
 that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
 Listen for a repeating signal. You can finish the job without investigating it.
 
+The public game is currently on Sites v24. The ship registry, local Kite
+service, surface warrants and in-flight patrols are available on develop.
+
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
 ## Play by touch
@@ -171,6 +174,12 @@ node tests/base-browser.mjs
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs
+node tests/intercept.mjs --fixtures
+node tests/dispatch-browser.mjs --mobile
+node tests/dispatch-browser.mjs --desktop
+node tests/dispatch-browser.mjs --evade
+node tests/customs.mjs --fixtures
+node tests/customs-browser.mjs
 node tests/register.mjs --fixtures
 node tests/fitters.mjs --fixtures
 node tests/register-browser.mjs
@@ -394,8 +403,8 @@ For boost with a shield and tether, fit a Manta. Tap **Build** to pay.
   thrust early. A hit empties the capacitor and cuts the radio. Wait two
   seconds and select **Guide** again. The encounter lasts up to 30 seconds.
 - **Raid** requires a weapon and independent status. Disable the escort
-  to sell the cargo for 6 CR. Pay the fine or meet police at your next
-  home docking. Raid again while wanted and the Navy takes over.
+  to sell the cargo for 6 CR. Pay the fine or risk interception on your
+  next home flight. Raid again while wanted and the Navy takes over.
   Surrender clears the warrant for up to 4 or 8 CR. Disabling the patrol
   or escaping beyond 600 m (police) or 800 m (Navy) leaves you wanted.
 - Fly another leg for the next paid job. Damage halves acceleration
@@ -409,6 +418,29 @@ and reaches 390 m, but consumes more energy. To flee, switch off aim
 assistance, turn away from the pursuing ship and accelerate.
 
 ![Freighter escort with the tether mounted](docs/escort.png)
+
+### Patrols and ground warrants
+
+Land at **Coast** or **Cape**. Independent pilots can inspect **Sealed ore**.
+Choose **Leave sealed** to walk away. Theft sells the lot for 3 CR, uses one
+job and leaves a permanent gap in that site's supplies. Your first warrant
+costs 4 CR to settle. A second offense while wanted brings the Navy and an
+8 CR fine. Changing ships leaves the warrant with you.
+
+On a home transit the police launch at 3,200 m from your destination.
+The Navy launches at 3,800 m. Time compression drops to normal. Watch the
+orange brackets and **Patrol m** on the phone. Keep more than 160 m from
+police or 240 m from the Navy. Turn across the lane, hold thrust and then
+return to autopilot. A vertical burn can clear the Navy where a sideways
+one fails. The patrol stands down after 30 seconds. Evasion keeps the
+warrant active for your next flight.
+
+![Navy patrol approaching on the Kestrel leg](docs/navy.png)
+
+If caught, you can surrender without a weapon. The patrol collects up to
+the fine from available funds. Select **Resume flight** to continue from
+the point of interception. You can also pay at the contracts board before
+departure. Ordinary delivery and survey work never require a fight.
 
 <details>
 <summary>After a radio rescue · the hidden beacon</summary>

@@ -1,0 +1,88 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  (distinct $WeatherTick i32)
+  (distinct $Climate i32)
+
+  ;; @param clock Phase of the planetary weather cycle, in 60 Hz ticks.
+  ;; @param terrain Relative exposure in metres, positive to the southeast.
+  ;; @param depth Distance down from the north pole plane in metres.
+  ;; @returns {f64} Absolute separation from a moving front in ticks.
+  ;; Peak times remain inside the cycle for all points on the 10 km sphere.
+  (func $separation (param $clock $WeatherTick) (param $terrain f64) (param $depth f64) (result f64)
+    (f64.abs (f64.sub (f64.convert_i32_u (i32.rem_u (unwrap $WeatherTick (local.get $clock)) (i32.const 144000)))
+      (f64.add (f64.sub (f64.const 81000) (f64.mul (local.get $terrain) (f64.const 1.5)))
+        (f64.mul (local.get $depth) (f64.const 0.6))))))
+
+  ;; @param climate 0 airless, 1 maritime, 2 arid, 3 wet.
+  ;; @returns {f64} Half-duration of the front. Thin air gives short storms.
+  (func $width (param $climate $Climate) (result f64)
+    (if (i32.eq (unwrap $Climate (local.get $climate)) (i32.const 2)) (then (return (f64.const 8000))))
+    (select (f64.const 30000) (f64.const 24000)
+      (i32.eq (unwrap $Climate (local.get $climate)) (i32.const 3))))
+
+  ;; @param world Climate profile. Airless and unknown worlds have no front.
+  ;; @param t Planetary clock, 60 Hz. At full speed one cycle lasts 40 minutes.
+  ;; @param x Surface easting, metres on the reference sphere.
+  ;; @param y Surface northing, metres.
+  ;; @param z Signed polar coordinate, metres.
+  ;; @returns {i32} Weather strength in thousandths. Both limbs go to zero
+  ;; at the cycle seam. Sheltered latitudes soften the maritime front.
+  (func $field (export "field") (param $world i32) (param $t i32)
+      (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (test $vacuum (args 0 81000 0 0 10000) (expect 0))
+    (test $unknown (args 4 81000 0 0 10000) (expect 0))
+    (test $pole (args 1 81000 0 0 10000) (expect 680))
+    (test $night_side (args 1 81000 0 0 -10000) (expect 340))
+    (test $squall_edge (args 1 57000 0 0 10000) (expect 0))
+    (test $halfway (args 1 69000 0 0 10000) (expect 340))
+    (test $dry_peak (args 2 81000 0 0 10000) (expect 476))
+    (test $long_front (args 3 66000 0 0 10000) (expect 340))
+    (test $next_cycle (args 1 225000 0 0 10000) (expect 680))
+    (local $d f64) (local $peak f64) (local $offset f64) (local $width f64)
+    (if (i32.gt_u (i32.sub (local.get $world) (i32.const 1)) (i32.const 2)) (then (return (i32.const 0))))
+    (local.set $d (f64.sub (local.get $x) (local.get $y)))
+    (local.set $width (call $width (wrap $Climate (local.get $world))))
+    (local.set $offset (call $separation (wrap $WeatherTick (local.get $t)) (local.get $d)
+      (f64.sub (f64.const 10000) (local.get $z))))
+    (if (f64.ge (local.get $offset) (local.get $width)) (then (return (i32.const 0))))
+    (local.set $peak (f64.min (f64.const 1000) (f64.max (f64.const 320)
+      (f64.add (f64.const 680) (f64.mul (local.get $d) (f64.const 0.15))))))
+    (if (i32.eq (local.get $world) (i32.const 2))
+      (then (local.set $peak (f64.div (f64.mul (local.get $peak) (f64.const 7)) (f64.const 10)))))
+    (i32.trunc_sat_f64_u (f64.mul (local.get $peak)
+      (f64.sub (f64.const 1) (f64.div (local.get $offset) (local.get $width))))))
+
+  ;; @param world Climate profile as in field.
+  ;; @param level Local weather strength in thousandths.
+  ;; @param north Surface northing in metres. The polar shelf is frozen.
+  ;; @returns {i32} Clear, mist, snow, rain, thunder or dust (0..5).
+  (func $kind (export "kind") (param $world i32) (param $level i32) (param $north f64) (result i32)
+    (test $clear (args 1 0 0) (expect 0))
+    (test $low_cloud (args 1 249 0) (expect 1))
+    (test $snow_line (args 1 250 -500) (expect 2))
+    (test $rain (args 1 779 -501) (expect 3))
+    (test $storm (args 1 780 -501) (expect 4))
+    (test $sand (args 2 700 0) (expect 5))
+    (if (i32.eqz (local.get $level)) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $world) (i32.const 2)) (then (return (i32.const 5))))
+    (if (i32.lt_u (local.get $level) (i32.const 250)) (then (return (i32.const 1))))
+    (if (f64.ge (local.get $north) (f64.const -500)) (then (return (i32.const 2))))
+    (select (i32.const 4) (i32.const 3) (i32.ge_u (local.get $level) (i32.const 780))))
+
+  ;; @param t Weather tick. A smooth four-second gust repeats within the front.
+  ;; @param level Front strength, 0..1000.
+  ;; @returns {f64} Wind amplitude in m/s before projection onto the tangent plane.
+  (func $gust (export "gust") (param $t i32) (param $level i32) (result f64)
+    (test $lull (args 0 1000) (expect 14))
+    (test $peak (args 120 1000) (expect 24))
+    (test $second_peak (args 360 500) (expect 12))
+    (test $still (args 120 0) (expect 0))
+    (local $a f64)
+    (local.set $a (f64.div (f64.convert_i32_u (i32.rem_u (local.get $t) (i32.const 240))) (f64.const 120)))
+    (f64.mul (f64.div (f64.convert_i32_u (local.get $level)) (f64.const 1000))
+      (f64.add (f64.const 14) (f64.mul (f64.const 10)
+        (f64.mul (local.get $a) (f64.sub (f64.const 2) (local.get $a)))))))
+)

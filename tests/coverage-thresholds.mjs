@@ -45,10 +45,10 @@ isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate
   pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['salvo','lifesupport','journal-check','pass-check'].includes(name)){
+  if(disk || ['salvo','lifesupport','weather','journal-check','pass-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }

@@ -122,6 +122,7 @@
     (local $p i32) (local $left i32) (local $done i32)
     (local.set $p (global.get $foot_base))
     (if (call $works_reviewing) (then return))
+    (call $wx_add (i32.const 1))
     (local.set $left (i32.load16_u offset=296 (local.get $p)))
     (if (i32.eqz (local.get $left)) (then return))
     (i32.store16 offset=296 (local.get $p) (i32.sub (local.get $left) (i32.const 1)))

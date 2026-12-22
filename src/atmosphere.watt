@@ -1,0 +1,184 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "weather.watt" "field" (func $wx_field (param i32 i32 f64 f64 f64) (result i32)))
+  (import-source "weather.watt" "kind" (func $wx_phase (param i32 i32 f64) (result i32)))
+  (import-source "weather.watt" "gust" (func $wx_gust (param i32 i32) (result f64)))
+
+  ;; Lander +180. Local ticks spent waiting, driving or in past sorties.
+  ;; The port clock keeps running between trips. The current flight already
+  ;; has its own counter, so add that once and fold it in only on closure.
+  (global $wx_history i32 (i32.const 7102484))
+  (global $wx_delay (mut i32) (i32.const 0))
+
+  ;; @param ticks Elapsed surface time. A 40-minute cycle fits in one word.
+  (func $wx_add (param $ticks i32)
+    (i32.store (global.get $wx_history) (i32.rem_u (i32.add
+      (i32.load (global.get $wx_history)) (i32.rem_u (local.get $ticks) (i32.const 144000))) (i32.const 144000))))
+
+  ;; @returns {i32} Weather phase at the present flight tick, or selected
+  ;; pre-launch window. Preview changes no saved time or campaign state.
+  (func $wx_time (export "wx_time") (result i32)
+    (test $new (args) (expect 0))
+    (i32.rem_u (i32.add (i32.add (i32.rem_u (i32.load (i32.const 0)) (i32.const 144000))
+      (i32.load (global.get $wx_history))) (i32.add (global.get $wx_delay)
+        (i32.rem_u (i32.load (global.get $land_clock)) (i32.const 144000)))) (i32.const 144000)))
+
+  ;; @param p Vector in the planet frame, metres from the centre.
+  ;; @param t Evaluation instant, in 60 Hz ticks.
+  ;; @returns {i32} Strength below the point on the radial, in thousandths.
+  (func $wx_under (param $p i32) (param $t i32) (result i32)
+    (local $scale f64)
+    (local.set $scale (f64.div (f64.const 10000) (f64.max (f64.const 1) (call $length (local.get $p)))))
+    (call $wx_field (i32.const 1) (local.get $t)
+      (f64.mul (local.get $scale) (f64.load (local.get $p)))
+      (f64.mul (local.get $scale) (f64.load offset=8 (local.get $p)))
+      (f64.mul (local.get $scale) (f64.load offset=16 (local.get $p)))))
+
+  ;; @returns {i32} Storm strength below the ship, independent of the selected pin.
+  (func $wx_intensity (export "wx_intensity") (result i32)
+    (test $clear (args) (expect 0))
+    (call $wx_under (global.get $position) (call $wx_time)))
+
+  ;; @returns {i32} Precipitation at the ground below the craft.
+  (func $wx_kind (export "wx_kind") (result i32)
+    (test $still (args) (expect 0))
+    (call $wx_phase (i32.const 1) (call $wx_intensity)
+      (f64.div (f64.mul (f64.const 10000) (f64.load offset=8 (global.get $position)))
+        (f64.max (f64.const 1) (call $length (global.get $position))))))
+
+  ;; @returns {f64} Signed ground wind along the map X axis in m/s.
+  (func $wx_wind (export "wx_wind") (result f64)
+    (test $sheltered (args) (expect 0))
+    (f64.mul (call $wx_gust (call $wx_time) (call $wx_intensity))
+      (f64.div (f64.load offset=16 (global.get $position))
+        (f64.max (f64.const 1) (call $length (global.get $position))))))
+
+  ;; @returns {f64} Speed along the surface, in m/s. Rotation around Y
+  ;; gives the same magnitude on opposite hemispheres and zero at the poles.
+  (func $wx_speed (export "wx_speed") (param $gust f64) (param $x f64) (param $z f64) (param $radius f64) (result f64)
+    (test $east (args 20 0 10 10) (expect 20))
+    (test $west (args 20 0 -10 10) (expect 20))
+    (test $limb (args 20 -8 0 10) (expect 16))
+    (test $pole (args 20 0 0 10) (expect 0))
+    (f64.mul (local.get $gust) (f64.div
+      (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $z) (local.get $z))))
+      (f64.max (local.get $radius) (f64.const 1)))))
+
+  ;; @returns {f64} Surface speed directly beneath the lander in m/s.
+  (func $wx_ground (export "wx_ground") (result f64)
+    (test $initial (args) (expect 0))
+    (call $wx_speed (call $wx_gust (call $wx_time) (call $wx_intensity))
+      (f64.load (global.get $position)) (f64.load offset=16 (global.get $position))
+      (call $length (global.get $position))))
+
+  ;; @param t Start tick of a live or simulated integration step.
+  ;; Rotate the wind about the Y axis to stay tangent on both hemispheres.
+  ;; The integrator applies the vertical wind profile to this surface vector.
+  (func $wx_apply (param $t i32)
+    (local $k f64)
+    (local.set $k (f64.div (call $wx_gust (local.get $t) (call $wx_under (global.get $position) (local.get $t)))
+      (f64.max (f64.const 1) (call $length (global.get $position)))))
+    (call $set_wind (f64.mul (local.get $k) (f64.load offset=16 (global.get $position)))
+      (f64.const 0) (f64.mul (f64.neg (local.get $k)) (f64.load (global.get $position)))))
+
+  ;; @returns {i32} Nominal departure delay in minutes, replaced on each preview.
+  (func $wx_minutes (export "wx_minutes") (result i32)
+    (test $immediate (args) (expect 0))
+    (i32.div_u (global.get $wx_delay) (i32.const 3600)))
+
+  ;; Planning only. In ten-minute intervals sample an entire local cycle.
+  (func $wx_cycle
+    (global.set $wx_delay (i32.rem_u (i32.add (global.get $wx_delay) (i32.const 36000)) (i32.const 144000))))
+
+  (data (i32.const 7340000) "DEPART NOW T\00")
+  (data (i32.const 7340030) "DEPART +10 MIN T\00")
+  (data (i32.const 7340060) "DEPART +20 MIN T\00")
+  (data (i32.const 7340090) "DEPART +30 MIN T\00")
+  (data (i32.const 7340120) "CLEAR\00")
+  (data (i32.const 7340140) "MIST\00")
+  (data (i32.const 7340160) "SNOW\00")
+  (data (i32.const 7340180) "RAIN\00")
+  (data (i32.const 7340200) "LIGHTNING\00")
+  (data (i32.const 7340220) "DUST\00")
+  (data (i32.const 7340240) "M/S\00")
+  (data (i32.const 7340260) "AT PAD\00")
+
+  ;; @param kind Precipitation index 0..5.
+  ;; @returns {i32} Address of a zero-terminated weather label.
+  (func $wx_label (param $kind i32) (result i32)
+    (i32.add (i32.const 7340120) (i32.mul (local.get $kind) (i32.const 20))))
+
+  (global $wx_lookup (mut i32) (i32.const -1))
+  (global $wx_eta (mut i32) (i32.const 0))
+  (data (i32.const 7340280) "DV\00")
+  (data (i32.const 7340300) "NO SAFE PATH / SELECT ANOTHER PAD\00")
+
+  (global $wx_cost (mut f64) (f64.const 0))
+  (global $wx_peak (mut f64) (f64.const 0))
+
+  ;; @param budget Initial delta-v in m/s, shared by forecast and actual launch.
+  (func $wx_start (param $budget f64)
+    (call $orbit)
+    (f64.store (global.get $reserve) (local.get $budget)))
+
+  ;; @param east Preview pin. Cache one dry run per clock and site.
+  ;; Only the first departure uses a fresh 800 m/s budget. Keep every
+  ;; byte of the real flight untouched, including a rejected estimate.
+  (func $wx_estimate (param $east i32)
+    (local $key i32)
+    (local.set $key (i32.add (i32.shl (call $wx_time) (i32.const 1)) (local.get $east)))
+    (if (i32.ne (global.get $wx_lookup) (local.get $key))
+      (then
+        (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
+        (call $wx_start (f64.const 800))
+        (global.set $wx_eta (call $land_permit (local.get $east)))
+        (global.set $wx_cost (global.get $trial_cost))
+        (global.set $wx_peak (global.get $trial_peak))
+        (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
+        (global.set $wx_lookup (local.get $key))))
+    (call $type (i32.const 320) (i32.const 85) (select (i32.const 7125200) (i32.const 7125100) (local.get $east))
+      (i32.const 2) (i32.const 12) (global.get $gold))
+    (if (i32.eqz (global.get $wx_eta)) (then
+      (call $text (i32.const 320) (i32.const 110) (i32.const 7340300) (global.get $orange)) return))
+    (call $number (i32.const 417) (i32.const 89) (i32.trunc_sat_f64_u (f64.ceil (global.get $wx_cost))) (global.get $gold))
+    (call $text (i32.const 443) (i32.const 89) (i32.const 7340280) (global.get $gold))
+    (call $text (i32.const 320) (i32.const 110) (i32.const 7158600) (global.get $white))
+    (call $number (i32.const 430) (i32.const 110) (i32.div_u (i32.add (global.get $wx_eta) (i32.const 30)) (i32.const 60)) (global.get $white))
+    (call $text (i32.const 451) (i32.const 110) (i32.const 7158700) (global.get $white))
+    (call $number (i32.const 540) (i32.const 110) (i32.trunc_sat_f64_u (f64.nearest (global.get $wx_peak))) (global.get $white)))
+
+  ;; @param east Coast 0 or Cape 1. Estimate weather at normal arrival,
+  ;; including the selected wait. Guidance checks the entire route on launch.
+  (func $wx_window (param $east i32)
+    (local $t i32) (local $level i32) (local $kind i32) (local $z f64)
+    (local.set $z (f64.sqrt (select (f64.const 96310000) (f64.const 99993728) (local.get $east))))
+    (local.set $t (i32.add (call $wx_time) (global.get $wx_eta)))
+    (local.set $level (call $wx_field (i32.const 1) (local.get $t)
+      (call $pin_x (local.get $east)) (call $pin_y (local.get $east))
+      (local.get $z)))
+    (local.set $kind (call $wx_phase (i32.const 1) (local.get $level) (call $pin_y (local.get $east))))
+    (call $text (i32.const 466) (i32.const 185) (i32.const 7340260) (global.get $ice))
+    (call $text (i32.const 511) (i32.const 185) (call $wx_label (local.get $kind))
+      (select (global.get $gold) (global.get $mint) (local.get $kind)))
+    (call $number (i32.const 578) (i32.const 185)
+      (i32.trunc_sat_f64_u (f64.nearest (call $wx_speed (call $wx_gust (local.get $t) (local.get $level))
+        (call $pin_x (local.get $east)) (local.get $z) (f64.const 10000)))) (global.get $white))
+    (call $text (i32.const 599) (i32.const 185) (i32.const 7340240) (global.get $ice))
+    (call $button (i32.const 503) (i32.const 80) (i32.const 117)
+      (i32.add (i32.const 7340000) (i32.mul (call $wx_minutes) (i32.const 3))) (i32.const 1182) (i32.const 0)))
+
+  ;; A surface reading, distinct from the velocity of the lander.
+  (func $wx_strip
+    (local $kind i32)
+    (if (i32.or (global.get $touchUI) (i32.eqz (local.tee $kind (call $wx_kind)))) (then return))
+    (call $panel (i32.const 504) (i32.const 49) (i32.const 128) (i32.const 21))
+    (call $text (i32.const 510) (i32.const 56) (call $wx_label (local.get $kind)) (global.get $gold))
+    (call $number (i32.const 576) (i32.const 56) (i32.trunc_sat_f64_u (f64.nearest (call $wx_ground))) (global.get $white))
+    (call $text (i32.const 597) (i32.const 56) (i32.const 7340240) (global.get $ice)))
+
+  ;; Clear the scratch wind so standalone orbit simulations start in still air.
+  (func $wx_clear
+    (call $set_wind (f64.const 0) (f64.const 0) (f64.const 0)))
+)

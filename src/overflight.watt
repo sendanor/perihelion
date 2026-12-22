@@ -48,7 +48,8 @@
   ;; intervening path and every attempted descent use real 60 Hz ticks.
   ;; No flight clocks, service calls, inventory or weather advance here.
   (func $pass_predict
-    (local $t i32)
+    (local $t i32) (local $start i32)
+    (local.set $start (call $wx_time))
     (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
     (global.set $pass_coast (i32.const -1))
     (global.set $pass_cape (i32.const -1))
@@ -56,17 +57,19 @@
     (block $end (loop $sample
       (call $track_sample (local.get $t))
       (if (i32.lt_s (global.get $pass_coast) (i32.const 0))
-        (then (if (call $land_permit (i32.const 0)) (then (global.set $pass_coast (local.get $t))))))
+        (then (if (call $land_trial (i32.const 0) (i32.add (local.get $start) (local.get $t))) (then (global.set $pass_coast (local.get $t))))))
       (if (i32.lt_s (global.get $pass_cape) (i32.const 0))
-        (then (if (call $land_permit (i32.const 1)) (then (global.set $pass_cape (local.get $t))))))
+        (then (if (call $land_trial (i32.const 1) (i32.add (local.get $start) (local.get $t))) (then (global.set $pass_cape (local.get $t))))))
       (br_if $end (i32.ge_s (i32.or (global.get $pass_coast) (global.get $pass_cape)) (i32.const 0)))
       (br_if $end (i32.ge_u (local.get $t) (i32.const 60000)))
       (loop $coast
+        (call $wx_apply (i32.add (local.get $start) (local.get $t)))
         (br_if $end (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
         (br_if $end (f64.gt (call $length (global.get $position)) (f64.const 22000)))
         (local.set $t (i32.add (local.get $t) (i32.const 1)))
         (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
       (br $sample)))
+    (call $wx_clear)
     (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 1)))
 

@@ -1,6 +1,7 @@
 // Exercise the actual 60 Hz scheduler with the campaign's initial Coast orbit.
 // Keep the reference instance at normal speed and compare after every batch.
 import assert from 'node:assert/strict'
+import {reseal} from './save-envelope.mjs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 import {automatic,flight,stage,tick} from './lander-state.mjs'
 
@@ -73,6 +74,11 @@ export function landingTime(fresh,orbit){
     assert.equal(g.scene.value,49)
     assert.equal(stage(g),3)
     assert.ok(!actionIds(g).includes(1180))
+    // Landing time stops. Weather alone advances by one unaccelerated tick.
+    const expected=new DataView(parked.buffer)
+    const weather=parked.length-4100+2484
+    expected.setUint32(weather,expected.getUint32(weather,true)+1,true)
+    reseal(parked)
     assert.deepEqual(snapshot(g),parked)
     console.log('PASS '+(cape?'Cape':'Coast')+' ×4 grant 90, real time at '+final+', contact '+tick(g))
   }

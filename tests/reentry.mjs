@@ -83,7 +83,10 @@ export function reentry(fresh,climb){
     }
     assert.equal(stage(g),3)
     assert.equal(tick(g),start+coast+descent)
-    assert.equal(Math.round(flight(g)[12]*1000),cape?112231:109961)
+    // The rover expedition advances the atmosphere. A light mist reaches
+    // Cape before touchdown while Coast is still clear on the earlier pass.
+    assert.equal(g.wx_kind(),cape?1:0)
+    assert.equal(Math.round(flight(g)[12]*1000),cape?112152:109961)
     return snapshot(g)
   }
   for(const cape of [false,true]){

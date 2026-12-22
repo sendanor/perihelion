@@ -105,7 +105,7 @@ export function overflight(fresh,climb,cape,reference){
   assert.equal(g.padX.value,0,'touchdown clears marker')
   assert.deepEqual(snapshot(g),reference,'same touchdown as manually timed burn')
   load(order)
-  for(const [offset,value] of [[2480,1],[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){
+  for(const [offset,value] of [[2480,1],[2484,144000],[2484,0xffffffff],[2488,1],[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){
     const edited=order.slice()
     new DataView(edited.buffer).setUint32(edited.length-4100+offset,value,true)
     reseal(edited)

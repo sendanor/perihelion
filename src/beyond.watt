@@ -52,7 +52,7 @@
           (call $planet_noise (f32.mul (local.get $d) (f32.const 0.28))
             (f32.div (f32.add (f32.mul (local.get $x) (f32.const 3)) (f32.mul (local.get $t) (f32.const 140))) (local.get $q)))))
         (local.set $e (f32.add (local.get $e)
-          (f32.div (f32.mul (local.get $h) (call $world_unit (f32.mul (f32.const 0.2) (f32.add (local.get $d) (f32.const 6)))))
+          (f32.div (f32.mul (local.get $h) (call $sample_unit (f32.mul (f32.const 0.2) (f32.add (local.get $d) (f32.const 6)))))
             (f32.add (f32.const 0.51) (f32.mul (local.get $m) (local.get $m))))))))
     (local.set $e (f32.mul (local.get $e) (f32.sub (f32.const 1) (f32.mul (local.get $x) (f32.const 0.004)))))
     (local.set $pale (f32.mul (local.get $e) (local.get $e)))

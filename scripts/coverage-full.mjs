@@ -47,7 +47,7 @@ function measure(name, source) {
 mkdirSync(root+'/build',{recursive:true})
 for (const folder of ['scripts','src','web','LICENSE']) cpSync(folder,root+'/'+folder,{recursive:true})
 for (const file of readdirSync('src').sort()) {
-  if (!file.endsWith('.watt') || ['flight.watt','controller.watt'].includes(file)) continue
+  if (!file.endsWith('.watt') || ['flight.watt','controller.watt','samples.watt'].includes(file)) continue
   writeFileSync(root+'/src/'+file,measure(file.slice(0,-5),readFileSync('src/'+file,'utf8')))
 }
 env.LINE_COUNT=String(count)

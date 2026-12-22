@@ -2,6 +2,9 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (import-source "samples.watt" "hash" (func $planet_hash (param i32) (result f32)))
+  (import-source "samples.watt" "noise" (func $planet_noise (param f32 f32) (result f32)))
+
   ;; Distant stellar light, additive over an opaque star field. The camera
   ;; basis lives at 20000..20071. Only the 640 x 360 RGBA framebuffer changes.
   (memory (export "memory") 48 48)
@@ -19,30 +22,6 @@
       (f32.add (f32.mul (local.get $y) (f32.const -0.26233397)) (f32.mul (local.get $z) (f32.const 0.92894840))))
     (f32.add (f32.mul (local.get $x) (f32.const -0.88749628))
       (f32.add (f32.mul (local.get $y) (f32.const 0.44374814)) (f32.mul (local.get $z) (f32.const -0.12424948)))))
-
-  ;; Hash disk coordinates, not screen coordinates. Stars stay fixed on a roll.
-  (func $galaxy_noise (param $k i32) (result f32)
-    (local.set $k (i32.mul (local.get $k) (i32.const 0x7feb352d)))
-    (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 15))))
-    (f32.mul (f32.const 0.003921569)
-      (f32.convert_i32_u (i32.shr_u (i32.mul (local.get $k) (i32.const 0x846ca68b)) (i32.const 24)))))
-
-  ;; Interpolate two samples.
-  (func $galaxy_mix (param $a f32) (param $b f32) (param $f f32) (result f32)
-    (f32.add (local.get $a) (f32.mul (local.get $f) (f32.sub (local.get $b) (local.get $a)))))
-
-  ;; Bilinear noise used for dust and cloud structure at multiple scales.
-  (func $galaxy_cloud (param $x f32) (param $y f32) (result f32)
-    (local $k i32) (local $f f32)
-    (local.set $k (i32.add (i32.trunc_f32_s (f32.floor (local.get $x)))
-        (i32.mul (i32.const 307) (i32.trunc_f32_s (f32.floor (local.get $y))))))
-    (local.set $f (f32.sub (local.get $x) (f32.floor (local.get $x))))
-    (call $galaxy_mix
-      (call $galaxy_mix (call $galaxy_noise (local.get $k))
-        (call $galaxy_noise (i32.add (local.get $k) (i32.const 1))) (local.get $f))
-      (call $galaxy_mix (call $galaxy_noise (i32.add (local.get $k) (i32.const 307)))
-        (call $galaxy_noise (i32.add (local.get $k) (i32.const 308))) (local.get $f))
-      (f32.sub (local.get $y) (f32.floor (local.get $y)))))
 
   ;; Smooth finite-footprint light profile, one at the center.
   (func $galaxy_glow (export "galaxy_glow") (param $d2 f32) (param $rate f32) (result f32)
@@ -85,11 +64,11 @@
     (call $galaxy_spiral (local.get $x) (local.get $y) (local.get $r))
     local.set $b
     local.set $a
-    (local.set $dust (call $galaxy_cloud (f32.mul (local.get $a) (f32.const 13))
+    (local.set $dust (call $planet_noise (f32.mul (local.get $a) (f32.const 13))
         (f32.mul (local.get $b) (f32.const 26))))
-    (local.set $gas (call $galaxy_cloud (f32.mul (local.get $x) (f32.const 57))
+    (local.set $gas (call $planet_noise (f32.mul (local.get $x) (f32.const 57))
         (f32.mul (local.get $y) (f32.const 47))))
-    (local.set $grain (call $galaxy_noise
+    (local.set $grain (call $planet_hash
         (i32.add (i32.trunc_f32_s (f32.mul (local.get $x) (f32.const 138)))
           (i32.mul (i32.const 997) (i32.trunc_f32_s (f32.mul (local.get $y) (f32.const 95)))))))
     (local.set $halo (f32.mul (f32.sub (f32.const 1.69) (local.get $r2))

@@ -7,8 +7,6 @@
   ;; Terrain cache at 7160000..7291071. Footprint shadow maps and camera
   ;; backup use 7291072..7291271. No writes to the pilot record.
   (global $land_ready (mut i32) (i32.const 0))
-  (func $land_unit (param $v f32) (result f32)
-    (f32.max (f32.const 0) (f32.min (f32.const 1) (local.get $v))))
 
   (func $land_pixel (param $x i32) (param $y i32) (result i32)
     (i32.add (i32.and (local.get $x) (i32.const 255)) (i32.shl (i32.and (local.get $y) (i32.const 255)) (i32.const 8))))
@@ -167,7 +165,7 @@
       (local.set $h
         (f32.max (local.get $h)
           (f32.add (f32.sub (f32.const 197) (f32.mul (local.get $q) (f32.const 0.00105)))
-            (f32.mul (f32.mul (call $land_unit (f32.mul (local.get $q) (f32.const 4.5e-05))) (f32.sub (local.get $h) (f32.const 64)))
+            (f32.mul (f32.mul (call $sample_unit (f32.mul (local.get $q) (f32.const 4.5e-05))) (f32.sub (local.get $h) (f32.const 64)))
               (f32.const 0.28)))))))
     (local.get $h))
 
@@ -178,7 +176,7 @@
     (local $active i32)
     (local.set $u (f32.mul (local.get $x) (f32.const 0.0625))) (local.set $v (f32.mul (local.get $y) (f32.const 0.0625)))
     (local.set $n (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
-    (local.set $k (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $d) (f32.const 0.0007)))))
+    (local.set $k (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $d) (f32.const 0.0007)))))
     (local.set $rx (f32.sub (local.get $x) (f32.const 56))) (local.set $ry (f32.sub (local.get $y) (f32.const 56)))
     (if (f32.gt (local.get $x) (f32.const 770))
       (then (local.set $rx (f32.sub (local.get $x) (f32.const 1500))) (local.set $ry (f32.add (local.get $y) (f32.const 1200)))))
@@ -222,15 +220,15 @@
             (call $planet_rgb (f32.sub (local.get $l) (f32.const 16)) (f32.sub (local.get $l) (f32.const 2))
               (f32.add (local.get $l) (f32.const 8))))))
         (if (f32.lt (local.get $w) (f32.const 0.32)) (then (return (i32.const 0xff427fd4))))))))
-    (local.set $f (call $land_unit (f32.mul (f32.sub (local.get $h) (f32.const 148)) (f32.const 0.083))))
+    (local.set $f (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 148)) (f32.const 0.083))))
     (if (f32.lt (local.get $h) (f32.const 150))
       (then
-        (local.set $a (call $land_unit (f32.mul (f32.sub (local.get $h) (f32.const 109)) (f32.const 0.025))))
+        (local.set $a (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 109)) (f32.const 0.025))))
         (local.set $w (f32.mul (local.get $a) (local.get $a)))
         (local.set $l
           (f32.add (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 25))
             (f32.mul
-              (call $land_unit (f32.sub (f32.const 1) (f32.mul (f32.abs (f32.sub (local.get $h) (f32.const 146))) (f32.const 0.6))))
+              (call $sample_unit (f32.sub (f32.const 1) (f32.mul (f32.abs (f32.sub (local.get $h) (f32.const 146))) (f32.const 0.6))))
               (f32.const 127))))
         (local.set $l
           (f32.add (local.get $l)
@@ -246,7 +244,7 @@
             (f32.const 0.108)))
         (local.set $l
           (call $planet_mix (f32.const 1) (local.get $l)
-            (call $land_unit (f32.mul (f32.sub (local.get $h) (f32.const 150)) (f32.const 0.09)))))
+            (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 150)) (f32.const 0.09)))))
         (local.set $l (f32.add (local.get $l)
           (f32.mul (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 0.4)) (local.get $k))))
         ;; Near the viewer the two finer layers take over from the
@@ -259,9 +257,9 @@
             (f32.sub (call $planet_noise (f32.mul (f32.const 0.06) (local.get $x)) (f32.mul (f32.const 0.12) (local.get $y)))
               (f32.const 0.5)))))
           (local.set $l (f32.add (local.get $l)
-            (f32.mul (call $land_unit (f32.mul (f32.sub (local.get $d) (f32.const 12)) (f32.const 0.1))) (local.get $a))))))
-        (local.set $a (call $land_unit (f32.mul (f32.sub (local.get $h) (f32.const 164)) (f32.const 0.035))))
-        (local.set $w (call $land_unit (f32.mul (f32.sub (local.get $h) (f32.const 209)) (f32.const 0.06))))
+            (f32.mul (call $sample_unit (f32.mul (f32.sub (local.get $d) (f32.const 12)) (f32.const 0.1))) (local.get $a))))))
+        (local.set $a (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 164)) (f32.const 0.035))))
+        (local.set $w (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 209)) (f32.const 0.06))))
         ;; Sunward foundation and roof edges cast a single soft silhouette.
         (if (f32.lt (f32.max (f32.abs (f32.sub (local.get $rx) (f32.const 80)))
               (f32.abs (local.get $ry))) (f32.const 72))
@@ -300,12 +298,12 @@
           (then
             (if (f32.gt (local.get $x) (f32.const 770))
               (then
-                (local.set $w (call $land_unit (f32.mul (f32.sub (f32.const 100000) (local.get $q)) (f32.const 0.00002))))
+                (local.set $w (call $sample_unit (f32.mul (f32.sub (f32.const 100000) (local.get $q)) (f32.const 0.00002))))
                 (local.set $v (call $planet_noise (f32.mul (local.get $rx) (f32.const 0.037)) (f32.mul (local.get $ry) (f32.const 0.051))))
                 (local.set $a (f32.abs (f32.sub (f32.add (local.get $v) (f32.mul (local.get $n) (f32.const 0.26))) (f32.const 0.71))))
                 (local.set $a (f32.mul (f32.mul (local.get $l) (f32.const 68))
                   (f32.add (f32.mul (local.get $v) (f32.const 0.4))
-                    (call $land_unit (f32.sub (f32.const 1) (f32.mul (f32.const 16) (local.get $a)))))))
+                    (call $sample_unit (f32.sub (f32.const 1) (f32.mul (f32.const 16) (local.get $a)))))))
                 (local.set $r (call $planet_mix (local.get $r) (f32.add (f32.mul (local.get $r) (f32.const 0.41)) (local.get $a)) (local.get $w)))
                 (local.set $g (call $planet_mix (local.get $g) (f32.add (f32.mul (local.get $g) (f32.const 0.90)) (local.get $a)) (local.get $w)))
                 (local.set $b (call $planet_mix (local.get $b) (f32.add (f32.mul (local.get $b) (f32.const 1.47)) (local.get $a)) (local.get $w))))
@@ -313,18 +311,18 @@
                 ;; A frost fan and contact shadow meet the Coast pressure door.
                 (local.set $a (f32.abs (f32.sub (local.get $rx) (f32.const 18))))
                 (local.set $w (f32.abs (f32.add (local.get $ry) (f32.const 6))))
-                (local.set $v (call $land_unit (f32.sub (f32.add (f32.const 1.6) (local.get $n))
+                (local.set $v (call $sample_unit (f32.sub (f32.add (f32.const 1.6) (local.get $n))
                   (f32.add (f32.mul (local.get $a) (f32.const 0.33)) (f32.mul (local.get $w) (f32.const 0.18))))))
                 (local.set $u (f32.mul (local.get $l) (f32.mul (local.get $v)
-                  (call $land_unit (f32.mul (f32.const 0.5) (f32.max (f32.sub (local.get $a) (f32.const 1)) (f32.sub (local.get $w) (f32.const 3))))))))
+                  (call $sample_unit (f32.mul (f32.const 0.5) (f32.max (f32.sub (local.get $a) (f32.const 1)) (f32.sub (local.get $w) (f32.const 3))))))))
                 (local.set $r (f32.add (f32.mul (local.get $u) (f32.const 83)) (f32.mul (local.get $r) (f32.sub (f32.const 1) (f32.mul (local.get $v) (f32.const 0.79))))))
                 (local.set $g (f32.add (f32.mul (local.get $u) (f32.const 151)) (local.get $g)))
                 (local.set $b (f32.add (f32.mul (local.get $u) (f32.const 186)) (local.get $b)))))))
         ;; Diffuse sky fill on the shadow side of grains. The Cape is
         ;; cooler, with a higher fraction of pale mineral crust.
         (if (f32.lt (local.get $d) (f32.const 92)) (then
-          (local.set $u (call $land_unit (f32.sub (f32.const 1.15) (f32.mul (local.get $d) (f32.const 0.0125)))))
-          (local.set $v (f32.mul (local.get $u) (call $land_unit (f32.mul (f32.sub (local.get $x) (f32.const 780)) (f32.const 0.004)))))
+          (local.set $u (call $sample_unit (f32.sub (f32.const 1.15) (f32.mul (local.get $d) (f32.const 0.0125)))))
+          (local.set $v (f32.mul (local.get $u) (call $sample_unit (f32.mul (f32.sub (local.get $x) (f32.const 780)) (f32.const 0.004)))))
           (local.set $w (f32.mul (local.get $u) (f32.add (f32.const 15) (f32.mul (local.get $n) (f32.const 17)))))
           (if (f32.lt (local.get $d) (f32.const 22))
             (then (local.set $w (f32.add (local.get $w)
@@ -536,14 +534,14 @@
     (local.set $z (f32.mul (local.get $nz) (local.get $r)))
     (local.set $depth (f32.mul (f32.sub (local.get $r) (f32.const 10000)) (f32.add (local.get $r) (f32.const 10000))))
     (local.set $limb (f32.div (f32.sqrt (local.get $depth)) (local.get $r)))
-    (local.set $air (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $alt) (f32.const 0.00072)))))
+    (local.set $air (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $alt) (f32.const 0.00072)))))
     (local.set $j
       (call $planet_mix (f32.const 0.09)
         (f32.add
           (f32.add (f32.const 0.53)
-            (f32.mul (f32.const 0.29) (call $land_unit (f32.mul (f32.sub (local.get $alt) (f32.const 650)) (f32.const 0.00075)))))
+            (f32.mul (f32.const 0.29) (call $sample_unit (f32.mul (f32.sub (local.get $alt) (f32.const 650)) (f32.const 0.00075)))))
           (f32.div (f32.const 70000) (f32.add (f32.const 18000) (f32.mul (local.get $alt) (local.get $alt)))))
-        (call $land_unit (f32.div (f32.mul (local.get $alt) (local.get $alt)) (f32.const 900)))))
+        (call $sample_unit (f32.div (f32.mul (local.get $alt) (local.get $alt)) (f32.const 900)))))
     (if (local.get $drive) (then (local.set $j (select (global.get $lens_tilt) (f32.const 0.075) (i32.eq (local.get $drive) (i32.const 2))))))
     (local.set $c (f32.div (f32.const 1) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $j) (local.get $j))))))
     (local.set $e (f32.mul (local.get $j) (local.get $c)))
@@ -622,7 +620,7 @@
                 (f32.add (f32.mul (f32.add (local.get $y) (f32.mul (local.get $dy) (local.get $j))) (f32.const 0.092))
                   (f32.const 49)))
               (local.set $w
-                (call $land_unit
+                (call $sample_unit
                   (f32.mul
                     (f32.sub
                       (f32.add (call $land_lookup (local.get $m) (local.get $f) (i32.const 7160000))
@@ -635,10 +633,10 @@
                 (local.set $paint (call $glass_mix (local.get $paint) (i32.const 0xffeeeafa)
                   (i32.trunc_sat_f32_s
                     (f32.mul (f32.mul (local.get $w) (f32.const 201))
-                      (call $land_unit (f32.mul (f32.sub (local.get $alt) (f32.const 420)) (f32.const 0.005)))))))))))
+                      (call $sample_unit (f32.mul (f32.sub (local.get $alt) (f32.const 420)) (f32.const 0.005)))))))))))
             (local.set $paint (call $glass_mix (local.get $paint) (i32.const 0xffeee5fd)
               (i32.trunc_sat_f32_s
-                (f32.mul (f32.const 230) (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $h) (f32.const 235))))))))))
+                (f32.mul (f32.const 230) (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $h) (f32.const 235))))))))))
         ;; During a drive, keep buried portions of the building foundations
         ;; and the far side of the curved horizon below the ground plane.
         (if (f32.ge (local.get $h) (f32.const 0))

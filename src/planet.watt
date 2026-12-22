@@ -2,36 +2,14 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (import-source "samples.watt" "hash" (func $planet_hash (param i32) (result f32)))
+  (import-source "samples.watt" "noise" (func $planet_noise (param f32 f32) (result f32)))
+  (import-source "samples.watt" "mix" (func $planet_mix (param f32 f32 f32) (result f32)))
+  (import-source "samples.watt" "unit" (func $sample_unit (param f32) (result f32)))
+
   ;; Trace rays in planet radii. Read the camera at 20000..20095 and draw
   ;; directly into the scene at 65536. There is no texture or depth buffer.
   (memory (export "memory") 48 48)
-
-  ;; Tiny deterministic value noise source. Adjacent integer keys are independent.
-  (func $planet_hash (param $k i32) (result f32)
-    (local.set $k (i32.mul (local.get $k) (i32.const 0x7feb352d)))
-    (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 15))))
-    (f32.mul (f32.const 0.003921569)
-      (f32.convert_i32_u (i32.shr_u (i32.mul (local.get $k) (i32.const 0x846ca68b)) (i32.const 24)))))
-
-  ;; Interpolate two samples.
-  (func $planet_mix (param $a f32) (param $b f32) (param $f f32) (result f32)
-    (f32.add (local.get $a) (f32.mul (local.get $f) (f32.sub (local.get $b) (local.get $a)))))
-
-  ;; Linear noise across one row of a grid.
-  (func $planet_row (param $k i32) (param $fraction f32) (result f32)
-    (call $planet_mix (call $planet_hash (local.get $k))
-      (call $planet_hash (i32.add (local.get $k) (i32.const 1))) (local.get $fraction)))
-
-  ;; Bilinear noise in the atmosphere, sampled in body space.
-  (func $planet_noise (param $x f32) (param $y f32) (result f32)
-    (local $k i32) (local $f f32)
-    (local.set $k (i32.add (i32.trunc_f32_s (f32.floor (local.get $x)))
-        (i32.mul (i32.const 307) (i32.trunc_f32_s (f32.floor (local.get $y))))))
-    (local.set $f (f32.sub (local.get $x) (f32.floor (local.get $x))))
-    (call $planet_mix
-      (call $planet_row (local.get $k) (local.get $f))
-      (call $planet_row (i32.add (local.get $k) (i32.const 307)) (local.get $f))
-      (f32.sub (local.get $y) (f32.floor (local.get $y)))))
 
   ;; All material inputs are linear, with final highlight clipping at display time.
   (func $planet_channel (param $v f32) (result i32)

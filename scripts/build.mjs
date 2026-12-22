@@ -20,6 +20,7 @@ for (const dir of ['src', 'tests']) {
 
 // WATT links pure functions with import-source. Only the entry can own memory.
 // Assemble stateful parts first, then emit compact stack syntax for the compiler.
+const imports = new Set();
 function body(name) {
   const source = readFileSync('src/' + name + '.watt', 'utf8').trim();
   const open = source.indexOf('(module');
@@ -28,9 +29,11 @@ function body(name) {
     .replace(/^\s*\(memory \(export "memory"\) 48 48\)\s*$/m, name === 'sim' ? '$&' : '')
     .replace(/^\s*\(memory \(export "memory"\) (109 109|1 1)\)\s*$/m, '')
     .replace(/^\s*\(import-source "flight.watt" "advance" \(func \$drift .*$/m, '')
+    // Collect each single-line import once before assembling the bodies.
+    .replace(/^  \(import-source .*$/gm, line => { imports.add(line); return ''; })
     .replaceAll('(call $drift ', '(call $sim_advance ');
 }
-for (const name of ['flight','controller']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
+for (const name of ['flight','controller','samples']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
 function watt(...args) {
   execFileSync(cli, args, {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
@@ -59,7 +62,8 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   }
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
-const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'pilot', 'airglass', 'inspect', 'traces', 'lander', 'charter', 'game'].map(body).join('\n');
+const bodies = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'pilot', 'airglass', 'inspect', 'traces', 'lander', 'charter', 'game'].map(body).join('\n');
+const source = [...imports, bodies].join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.
 const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
@@ -101,7 +105,7 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   `, 'build/ledger.wasm');
 }
 if (process.argv.includes('--test')) {
-  for (const file of ['src/flight.watt', 'src/controller.watt', ...entries]) {
+  for (const file of ['src/flight.watt', 'src/controller.watt', 'src/samples.watt', ...entries]) {
     watt('test', file);
     watt('lint', file, '--strict');
   }

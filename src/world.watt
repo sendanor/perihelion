@@ -33,8 +33,6 @@
     (if (i32.le_u (local.get $id) (i32.const 3)) (then (return (local.get $id))))
     (i32.add (i32.const 1) (i32.rem_u (call $sky_noise (local.get $id)) (i32.const 3))))
 
-  (func $world_unit (param $v f32) (result f32)
-    (f32.max (f32.const 0) (f32.min (f32.const 1) (local.get $v))))
 
   ;; The rogue world's slow oscillation displaces it relative to the transit
   ;; gate. Navigation predicts a vertical offset in metres, positive down.
@@ -121,10 +119,10 @@
         (local.set $n (call $world_noise
           (f32.add (f32.mul (local.get $u) (f32.const 6.7)) (f32.mul (local.get $m) (f32.const 3.4)))
           (f32.sub (f32.mul (local.get $v) (f32.const 11.6)) (f32.mul (local.get $m) (f32.const 4.8)))))
-        (local.set $n (call $world_unit (f32.mul (f32.const 3.4)
+        (local.set $n (call $sample_unit (f32.mul (f32.const 3.4)
           (f32.sub (f32.add (local.get $m) (f32.add (f32.mul (local.get $n) (f32.const 0.51))
             (f32.mul (local.get $grain) (f32.const 0.17)))) (f32.const 1.02)))))
-        (local.set $m (call $world_unit (f32.add (f32.const 0.65) (f32.mul (local.get $h) (f32.const 2.5)))))
+        (local.set $m (call $sample_unit (f32.add (f32.const 0.65) (f32.mul (local.get $h) (f32.const 2.5)))))
         (local.set $r (f32.const 2))
         (local.set $g (f32.add (f32.const 38) (f32.mul (local.get $m) (f32.const 105))))
         (local.set $b (f32.add (f32.const 110) (f32.mul (local.get $m) (f32.const 83))))
@@ -146,7 +144,7 @@
         ;; Bioluminescence clusters in the shallows on the night side.
         (if (f32.lt (local.get $sun) (f32.const 0))
           (then
-            (local.set $m (call $world_unit (f32.sub (f32.const 1)
+            (local.set $m (call $sample_unit (f32.sub (f32.const 1)
               (f32.mul (f32.const 12) (f32.abs (f32.sub (local.get $h) (f32.const 0.16)))))))
             (local.set $cool (f32.mul (local.get $m) (f32.mul (local.get $grain) (local.get $grain))))))
         (local.set $cool (f32.add (local.get $cool) (local.get $glow))))
@@ -202,7 +200,7 @@
         return))
     (local.set $n (f32.add (f32.const 1) (f32.mul (local.get $d) (f32.const 5))))
     (local.set $a (f32.add (f32.const 0.18)
-      (f32.mul (f32.const 0.82) (call $world_unit (call $planet_light (local.get $x) (local.get $y) (local.get $z))))))
+      (f32.mul (f32.const 0.82) (call $sample_unit (call $planet_light (local.get $x) (local.get $y) (local.get $z))))))
     (local.set $a (f32.mul (local.get $a)
       (f32.div (f32.mul (f32.const 246) (f32.mul (local.get $n) (local.get $n)))
         (f32.sub (f32.const 1) (f32.mul (f32.const 57) (local.get $d))))))

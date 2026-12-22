@@ -1,0 +1,61 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  ;; Stateless sampling shared by the sky, atmosphere and surface.
+  (distinct $Sample f32)
+  (distinct $Weight f32)
+
+  ;; @param k Integer lattice key, independent of screen position and game seed.
+  ;; @returns {f32} Top byte scaled into the closed unit interval.
+  (func $hash (export "hash") (param $k i32) (result f32)
+    (test $origin (args 0) (expect 0))
+    (local.set $k (i32.mul (local.get $k) (i32.const 0x7feb352d)))
+    (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 15))))
+    (f32.mul (f32.const 0.003921569)
+      (f32.convert_i32_u (i32.shr_u (i32.mul (local.get $k) (i32.const 0x846ca68b)) (i32.const 24)))))
+
+  ;; @param v Unbounded intensity.
+  ;; @returns {f32} Saturated intensity for a colour blend.
+  (func $unit (export "unit") (param $v f32) (result f32)
+    (test $dark (args -1) (expect 0))
+    (test $half (args 0.5) (expect 0.5))
+    (test $bright (args 2) (expect 1))
+    (f32.max (f32.const 0) (f32.min (f32.const 1) (local.get $v))))
+
+  ;; @param a Value at the start of the interval.
+  ;; @param b Value at the end of the interval.
+  ;; @param f Fraction along the interval, allowed to extrapolate.
+  ;; @returns {$Sample} Linearly interpolated value.
+  (func $blend (param $a $Sample) (param $b $Sample) (param $f $Weight) (result $Sample)
+    (wrap $Sample (f32.add (unwrap $Sample (local.get $a))
+      (f32.mul (unwrap $Weight (local.get $f))
+        (f32.sub (unwrap $Sample (local.get $b)) (unwrap $Sample (local.get $a)))))))
+
+  ;; Scalar ABI for callers in other modules.
+  (func $mix (export "mix") (param $a f32) (param $b f32) (param $f f32) (result f32)
+    (test $left_edge (args -4 6 0) (expect -4))
+    (test $right_edge (args -4 6 1) (expect 6))
+    (test $descending (args 8 4 0.25) (expect 7))
+    (test $beyond (args 8 4 1.5) (expect 2))
+    (unwrap $Sample (call $blend (wrap $Sample (local.get $a)) (wrap $Sample (local.get $b)) (wrap $Weight (local.get $f)))))
+
+  (func $row (param $k i32) (param $f $Weight) (result $Sample)
+    (call $blend (wrap $Sample (call $hash (local.get $k)))
+      (wrap $Sample (call $hash (i32.add (local.get $k) (i32.const 1)))) (local.get $f)))
+
+  ;; @param x Horizontal coordinate in lattice steps.
+  ;; @param y Vertical coordinate in lattice steps.
+  ;; @returns {f32} Bilinear value noise. Keep stride 307 for existing skies.
+  (func $noise (export "noise") (param $x f32) (param $y f32) (result f32)
+    (test $lattice_origin (args 0 0) (expect 0))
+    (local $k i32) (local $f $Weight)
+    (local.set $k (i32.add (i32.trunc_f32_s (f32.floor (local.get $x)))
+      (i32.mul (i32.const 307) (i32.trunc_f32_s (f32.floor (local.get $y))))))
+    (local.set $f (wrap $Weight (f32.sub (local.get $x) (f32.floor (local.get $x)))))
+    (unwrap $Sample (call $blend
+      (call $row (local.get $k) (local.get $f))
+      (call $row (i32.add (local.get $k) (i32.const 307)) (local.get $f))
+      (wrap $Weight (f32.sub (local.get $y) (f32.floor (local.get $y)))))))
+)

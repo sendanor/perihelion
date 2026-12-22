@@ -4,7 +4,7 @@
 (module
   (func $haze_mix (param $a i32) (param $b i32) (param $f f32) (result i32)
     (call $glass_mix (local.get $a) (local.get $b)
-      (i32.trunc_sat_f32_s (f32.mul (f32.const 256) (call $land_unit (local.get $f))))))
+      (i32.trunc_sat_f32_s (f32.mul (f32.const 256) (call $sample_unit (local.get $f))))))
 
   ;; Rotate world rays by 0.36 rad around Y into the orbital renderer's
   ;; basis. Preserve the giant's bearing (y = 0.39, z = 0.183). The centre
@@ -56,14 +56,14 @@
     (if (f32.lt (local.get $n) (f32.const 120)) (then (return (local.get $sky))))
     (local.set $n (f32.add (local.get $n)
       (f32.mul (call $planet_noise (f32.mul (local.get $x) (f32.const 0.65)) (f32.mul (local.get $y) (f32.const 0.65))) (f32.const 36))))
-    (local.set $cover (call $land_unit (f32.mul (f32.sub (local.get $n) (f32.const 156)) (f32.const 0.016))))
+    (local.set $cover (call $sample_unit (f32.mul (f32.sub (local.get $n) (f32.const 156)) (f32.const 0.016))))
     (local.set $rim (call $land_lookup (f32.add (local.get $x) (f32.const 2.4)) (f32.sub (local.get $y) (f32.const 2.5)) (i32.const 7160000)))
     (local.set $light (f32.add (f32.mul (f32.sub (local.get $n) (local.get $rim)) (f32.const 0.014))
       (f32.sub (f32.add (f32.const 0.25) (f32.mul (local.get $glow) (f32.const 0.5))) (f32.mul (local.get $cover) (f32.const 0.49)))))
     (call $haze_mix (local.get $sky)
       (call $haze_mix (i32.const 0xff825551) (i32.const 0xffbddaff) (local.get $light))
       (f32.mul (f32.mul (local.get $cover) (f32.const 0.75))
-        (call $land_unit (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.const 0.005))))))
+        (call $sample_unit (f32.mul (f32.sub (f32.const 420) (local.get $alt)) (f32.const 0.005))))))
 
   ;; Relief profile at a distant range. Flatten along the mean shoreline
   ;; but keep narrow exposed rock spurs below the frost line.
@@ -120,17 +120,17 @@
           (local.set $v (f32.add (local.get $v) (f32.mul (local.get $cut) (f32.const 34))))
           (local.set $u (f32.sub (local.get $u) (f32.mul (local.get $cut) (f32.const 56))))
           (local.set $lit (call $land_lookup (local.get $u) (local.get $v) (i32.const 7225536)))
-          (local.set $lit (call $land_unit (f32.mul (f32.sub (local.get $lit) (f32.const 124)) (f32.const 0.012))))
+          (local.set $lit (call $sample_unit (f32.mul (f32.sub (local.get $lit) (f32.const 124)) (f32.const 0.012))))
           (local.set $lit (f32.mul (local.get $lit)
-            (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $cut) (f32.const 8))))))
+            (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $cut) (f32.const 8))))))
           (local.set $rock (call $haze_mix (i32.const 0xff3d2015) (i32.const 0xff619bfe) (local.get $lit)))
           (local.set $haze (f32.add (f32.add (f32.const 0.04) (f32.mul (local.get $d) (f32.const 0.000305)))
             (f32.add (f32.mul (local.get $glow) (f32.const 0.23)) (f32.mul (local.get $cut) (f32.const 2.7)))))
           (local.set $rock (call $haze_mix (local.get $rock)
             (call $haze_mix (i32.const 0xffbe9785) (i32.const 0xff80adff) (local.get $glow)) (local.get $haze)))
           (local.set $sky (call $haze_mix (local.get $sky) (local.get $rock)
-            (f32.mul (call $land_unit (f32.mul (local.get $cut) (f32.const 210)))
-              (call $land_unit (f32.mul (f32.sub (f32.const 112) (local.get $alt)) (f32.const 0.017))))))))
+            (f32.mul (call $sample_unit (f32.mul (local.get $cut) (f32.const 210)))
+              (call $sample_unit (f32.mul (f32.sub (f32.const 112) (local.get $alt)) (f32.const 0.017))))))))
       (local.set $idx (i32.sub (local.get $idx) (i32.const 4)))
       (br_if $layers (f32.gt (local.tee $d (f32.div (local.get $d) (f32.const 1.73))) (f32.const 500))))
     (local.get $sky))

@@ -417,7 +417,7 @@
           ;; Weight the base with reflected soil light. Let the roof pick
           ;; up a cool sky reflection as it clears the surrounding walls.
           (local.set $tint (i32.trunc_sat_f32_u (f32.mul (f32.const 38)
-            (call $land_unit (f32.mul (f32.sub (local.get $d) (local.get $limit))
+            (call $sample_unit (f32.mul (f32.sub (local.get $d) (local.get $limit))
               (f32.div (local.get $eye) (f32.mul (local.get $d) (f32.const 6))))))))
           (local.set $k (call $glass_mix (local.get $k) (i32.const 0xff241526) (i32.sub (i32.const 38) (local.get $tint))))
           (if (f32.lt (local.get $a) (local.get $far))

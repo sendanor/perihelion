@@ -96,6 +96,8 @@ arrow keys and **Enter**, or tap a ship through the canopy. A drag steers.
   The trial includes fuel, heat, power and time before the contact leaves.
   The pilot guides you above the station rings and trails the ship by four
   seconds along the route. Steering cancels guidance.
+  In **Suit only**, the list shows **Track only**. You can still drift
+  beside a ship at the same speed. Guidance needs the air loop back online.
 - **Match** with **M** copies the ship's velocity along the corridor.
   Check your path first. Match alone can fly you into a station wall.
   **Brake** slows you relative to the stations.
@@ -923,10 +925,12 @@ The community under the ice has its own rules about drilling.
 
 These older survey missions still leave from a berth. You can also commission a lab
 in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
-staffed observatory in **The Reach → Long Baseline**. Underground rooms
-and orbital construction remain on the [roadmap](PLAN.md).
+staffed observatory in **The Reach → Long Baseline**. Underground rooms are available through **Base Ops** at the two surveyed sites.
+Orbital construction remains on the [roadmap](PLAN.md).
 
-In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
+In **Shipyard** you can change the Peregrine's drive and fairings.
+On a phone, check the [Build button](docs/workshop-quote.png) for
+both the credit and ore costs of your current design. The Rook
 has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit
 keeps your ship's identity and history.

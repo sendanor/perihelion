@@ -162,6 +162,10 @@ Follow specific recipes for work in each area.
 - Keep save export/import, corruption and version checks, and offline recovery.
   Cache a complete version before activating it. Verify interrupted updates leave
   the old version usable. Warn that browser storage can be evicted.
+- Distinguish the relative motion already achieved from permission to
+  issue a drive command. At zero air the ship can still coast in
+  formation. Keep contact locks usable, mark guidance unavailable,
+  and test the last air tick and the first isolated tick after restore.
 
 ## Evidence before expansion
 
@@ -1734,6 +1738,8 @@ summarizes the G01 connected career checks.
   a new click arrives after an edit and before its price appears. Retire
   old hit rectangles immediately and check the same rule with Enter.
   Rotation of an unchanged preview must leave its quote available.
+  Repeat the WATT credit and ore amounts on the phone purchase button.
+  Check the lower scroll limit after changing parts in both orientations.
 - Direct shortcuts such as Underground F can bypass a cleared hit table.
   Route purchases through the same revision check as taps and clicks.
   Exercise movement followed immediately by Build without drawing, then
@@ -1758,6 +1764,9 @@ summarizes the G01 connected career checks.
 
 - Keep the low-reserve launch, relay catalog and deck history probes in the
   ledger build. Verify the probe exports are absent in the public game.
+  Measure folded and bare instructions, including stack returns and
+  multi-value local assignments. Check both probe types against a skipped
+  return and keep the rotated globe case in the smaller diagnostic.
   Both statement diagnostics now reject any missed line. Do not equate
   this selected subset with branch coverage or WATT's own line contract.
 - On the flight deck, a projected impact takes priority over brake margin.

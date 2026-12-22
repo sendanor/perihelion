@@ -527,8 +527,67 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 18100afd009d32a8
+
+A clean archive of 137ae13 passed npm test with WATT 6604aca, including
+23 negative coverage controls. Packaging against v34 reproduced all 17
+distribution files byte for byte. The smaller campaign diagnostic
+covered 5,191/5,191 selected lines in 39 modules. All five WATTLE parts
+and the linked 389,793-byte module matched the native build byte for byte.
+SHA-256 `46b215886028b111ef2f0f243623fdd8e9e4856188caec1de91b45b45f96e712`. All 408 inline tests passed in WATTLE.
+The linked guest ran life support, guidance, locks, surface planning,
+cancellation, Icefall and underground tests. On the final guard, 79 test
+programs exercised 17,070/17,070 selected statement lines across 133
+modules. This count includes rendering and audio. It excludes the web
+host and does not imply full branch coverage.
+
+- [Life support](../tests/life.mjs) starts with a collision and sets
+  a precise remaining air budget in a copy of the save. At tick 9,551,
+  IBIS requires 7,131 more ticks. One fewer rules out guidance. With
+  exactly enough air, the last legal impulse can match velocity. Suit
+  isolation then disables guidance without changing the velocity.
+  The previous list still offered guidance in that state. Now the
+  [offline phone list](contact-track-only.png) shows all six ships as
+  **Track only**, including the locked ship. Verify both control layouts,
+  cold restore and the healthy zero-fuel coast in [follow](../tests/follow.mjs).
+- [Workshop](../tests/shipyard-browser.mjs) reads prices from the same
+  WATT frame as Build. At the [bottom of the list](workshop-quote.png)
+  the header can scroll out of sight. The button still shows 1 CR and
+  1 ore on the Cutter, then 3 CR and 4 ore on the Manta. Its rectangle
+  stayed fixed across part changes in all four phone layouts.
+- [Chrome 159](../tests/contact-browser.mjs) checked the list offline at
+  320×568, 568×320, 390×844 and 844×390. Generate the landing and life
+  fixtures first and run with --suit. Local public-file checks, stale
+  responses, two tabs updating from v34 and offline restoration passed.
+  The v34-compatible archive has 17 files. The active offline set plus
+  worker takes 1,250,203 bytes with gzip. These checks ran locally.
+  The public site was still on v34 at the last deployment check.
+
+### Extended statement measurement
+
+The [scanner](../scripts/statements.mjs) now counts bare stack
+instructions. With a missing final return path, both probe types reject
+2/3 for both spellings and accept 3/3 after the second input. The
+[control](../tests/statements.mjs) checks two-result call ordering.
+A deliberately wrong expected result of 10 failed against 9. Native
+and guest test harnesses had different length encodings, function type
+tables and local grouping. All six instruction sequences, expanded
+locals and four measured outcomes agreed. The actual game matched in full.
+
+The initial wider run on the prior logic found 17,068/17,070. The
+inspection arrow return needed a test verifying the toolbar stays put.
+The other instruction was a trap after an unconditional loop back edge.
+The predictor now declares its i32 result on the loop. Normal returns
+and every rejection remain inside it. In a separate comparison the
+12 approaches from two ports produced identical position, velocity,
+tick and fuel on 78,278 steps, plus identical final saves. The smaller
+diagnostic found 5,190/5,191 until it ran the rotating globe suite to
+exercise hiding a marker on the far side. The revised checks passed
+17,069/17,069 and 5,191/5,191 before adding the suit guard.
+
 ## Development build 5bf8a50c26a8948f
 
+A clean npm test at 05b1e47 reproduced the 17 files with v34 as predecessor.
 Construction changes f839dca and phone layout 05b1e47. WATT 6604aca and
 WATTLE produced the same five parts and linked 389,787-byte game, SHA-256
 `77c005cbc7050ce8a9b1b5b59d5723624264b44541e85bfaaa3c0733663d4a39`.
@@ -1916,11 +1975,12 @@ The [shared statement scanner](../scripts/statements.mjs) has a
 produced byte-identical coverage reports and instrumented game and
 ledger Wasm before and after the extraction at 25fb214.
 
-For the larger game we count lines beginning folded statements in each
-function and control body, before lowering to stack syntax. A line with
-multiple statements counts once if any runs. Operands, declarations,
-standalone stack tokens and tests are excluded. Both diagnostics omit
-the browser host. Neither measures every branch.
+The current scanner counts lines beginning folded statements and bare
+stack instructions in function and structured control bodies. A line with
+several instructions counts once if any runs. Operands, declarations
+and inline tests are excluded. Both diagnostics omit the browser host.
+Neither measures every branch. Reports before a10e20a counted only folded
+statements. The older totals below use that definition.
 
 - `npm run coverage` reached 4,916/4,919 selected statement lines across
   39 files in build `8b2edc9096e5594d`. It inserts hit bytes in a separate

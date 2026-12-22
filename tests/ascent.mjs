@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 function standalone() {
   const cli = process.env.WATT || (existsSync('../watt/target/debug/watt') ? '../watt/target/debug/watt' : 'watt')
-  const descent = readFileSync('src/descent.watt','utf8').trimEnd().slice(0,-1).replaceAll('$dot','$descent_dot')
+  const descent = readFileSync('src/descent.watt','utf8').trimEnd().slice(0,-1)
   const ascent = readFileSync('src/ascent.watt','utf8').split('(module')[1]
   mkdirSync('build',{recursive:true})
   copyFileSync('src/flight.watt','build/flight.watt')
@@ -16,7 +16,7 @@ function standalone() {
 }
 
 const code = new WebAssembly.Module(readFileSync(process.env.ASCENT_WASM || standalone()))
-const base = Number(process.env.ASCENT_BASE || 0)
+const base = Number(process.env.ASCENT_BASE || 7102304)
 function flight(record) {
   const g = new WebAssembly.Instance(code).exports
   const state = new Uint8Array(g.memory.buffer,base,120)

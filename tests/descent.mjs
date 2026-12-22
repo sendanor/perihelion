@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync(process.env.DESCENT_WASM || 'build/descent.wasm'))
 function flight(save) {
   const g = new WebAssembly.Instance(module).exports
-  const bytes = new Uint8Array(g.memory.buffer, 0, 120)
-  const data = new Float64Array(g.memory.buffer, 0, 14)
+  const bytes = new Uint8Array(g.memory.buffer, 7102304, 120)
+  const data = new Float64Array(g.memory.buffer, 7102304, 14)
   if (save) bytes.set(save)
   else g.orbit()
   return {g, bytes, data,

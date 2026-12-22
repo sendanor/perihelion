@@ -22,7 +22,10 @@ function body(name) {
   const open = source.indexOf('(module');
   if (open < 0 || !source.endsWith(')')) throw Error('Expected module in ' + name);
   return '\n  ;; ' + name + '.watt\n' + source.slice(open + 7, -1)
-    .replace(/^\s*\(memory \(export "memory"\) 48 48\)\s*$/m, name === 'sim' ? '$&' : '');
+    .replace(/^\s*\(memory \(export "memory"\) 48 48\)\s*$/m, name === 'sim' ? '$&' : '')
+    .replace(/^\s*\(memory \(export "memory"\) (109 109|1 1)\)\s*$/m, '')
+    .replace(/^\s*\(import-source "flight.watt" "advance" \(func \$drift .*$/m, '')
+    .replaceAll('(call $drift ', '(call $sim_advance ');
 }
 for (const name of ['flight','controller']) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
 function watt(...args) {
@@ -31,8 +34,7 @@ function watt(...args) {
   });
 }
 if (process.argv.includes('--test') || process.argv.includes('--surface')) {
-  // Isolated prototypes have their own memory. Keep them out of the
-  // campaign ABI and release digest until the surface views are wired in.
+  // Test the same integrator and placement rules in isolation before linking.
   for (const name of ['footprint', 'descent']) {
     const file = 'src/' + name + '.watt';
     watt('build', file, '-o', 'build/' + name + '.wasm');
@@ -42,7 +44,7 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   }
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
-const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'charter', 'game'].map(body).join('\n');
+const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'charter', 'game'].map(body).join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.
 const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {

@@ -8,7 +8,7 @@
   ;; +64 u8[64] exclusions (nonzero marks water, occupied approach, etc.)
   ;; +128 i16[81] shared 9 × 9 terrain vertices, decimetres above site origin.
   (memory (export "memory") 1 1)
-  (global $foot_base i32 (i32.const 0))
+  (global $foot_base (mut i32) (i32.const 0))
 
   ;; Both pickers return a tile in 0..63, or -1 on a miss.
   (func $foot_plan (export "foot_plan") (param $column i32) (param $row i32) (result i32)

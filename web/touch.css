@@ -604,6 +604,7 @@ body:not(.phone) #credits {
 .phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) #deck {padding:8px 12px}
 .phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .phone #shell:is([data-page="22"],[data-page="55"],[data-page="57"],[data-page="58"],[data-page="59"]) button {font-size:12px;min-height:44px;padding:5px;overflow-wrap:anywhere}
+.phone #shell[data-page="55"] button[data-action="1016"] {white-space:pre-line;line-height:1.15}
 .phone #shell:is([data-page="55"],[data-page="58"]) .brief {font-size:12px;line-height:1.32;margin-bottom:8px}
 .phone #shell:is([data-page="57"],[data-page="59"]) .brief {line-height:1.45;font-size:13px}
 .phone #shell:is([data-page="57"],[data-page="59"]) #deck {width:100%;max-width:640px;margin:auto;height:100%}

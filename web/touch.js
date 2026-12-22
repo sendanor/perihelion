@@ -292,7 +292,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     // Keep the selected tool's name even when it also labels a button.
     if(s===59)runs=runs.map(r=>r.y===121 && r.x>=329?{...r,y:136}:r);
     if([55,57,59].includes(s))runs=runs.map(r=>r.y===17?{...r,y:28}:r);
-    if(s===55)runs=runs.map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
+    if(s===55){
+      // Repeat the displayed WATT quote on Build so it stays visible
+      // when the workshop header scrolls out of reach on short screens.
+      const amount=x=>runs.find(r=>r.y===277 && r.x===x)?.t;
+      const cr=amount(108),ore=amount(220);
+      const build=controls.querySelector('[data-action="1016"]');
+      build.disabled=!cr || !ore;
+      setText(build,build.disabled?'Build unavailable':'Build\n'+cr+' CR + '+ore+' ore');
+      runs=runs.map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
+    }
     if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.x<335?r:
       r.y===93?{...r,y:107}:r.y===269?{...r,y:282}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30,t:'Drag to orbit · Pinch to zoom'}:r);

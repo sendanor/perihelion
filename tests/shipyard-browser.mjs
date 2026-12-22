@@ -48,6 +48,37 @@ try {
   for(const id of [99,106,1010])await tap(id)
   await check(55)
   if(process.argv.includes('--offers')){
+    // Check the whole price on Build at the lower scroll limit. A tap
+    // helper can silently bring a partially clipped control into view.
+    const bottom=()=>page.locator('#deck').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    const price=async(cr,ore)=>{
+      await bottom()
+      const box=await btn(1016).evaluate(b=>{
+        const {x,y,width,height}=b.getBoundingClientRect()
+        return [x,y,width,height,y+height<=innerHeight && y>=0 &&
+          document.elementFromPoint(x+width/2,y+height/2)===b &&
+          !b.disabled && b.scrollHeight<=b.clientHeight && b.scrollWidth<=b.clientWidth]
+      })
+      assert.ok(box[4] && box[2]>=44 && box[3]>=44,JSON.stringify(box))
+      assert.equal((await btn(1016).innerText()).toLowerCase().replace(/\s+/g,' '),'build '+cr+' cr + '+ore+' ore')
+      return box
+    }
+    for(const [w,h] of [[568,320],[320,568],[844,390],[390,844]]){
+      await size(w,h)
+      const before=await price(0,0)
+      await tap(1014)
+      assert.deepEqual(await price(1,1),before)
+      await snap('quote-'+w)
+      await tap(1011)
+      assert.deepEqual(await price(3,4),before)
+      await tap(1011)
+      await tap(1014)
+      await tap(1014)
+      await price(0,0)
+    }
+    console.log('PASS visible workshop button price through scrolling and four orientations')
+    await restore('fresh',1)
+    for(const id of [99,106,1010])await tap(id)
     const input=await page.context().newCDPSession(page)
     const hold=async id=>{
       const b=await btn(id).boundingBox()

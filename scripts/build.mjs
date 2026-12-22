@@ -44,7 +44,7 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   }
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
-const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'beacons', 'clearance', 'pilot', 'lander', 'charter', 'game'].map(body).join('\n');
+const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'landscape', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'beacons', 'clearance', 'pilot', 'airglass', 'lander', 'charter', 'game'].map(body).join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.
 const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
@@ -59,9 +59,8 @@ for (let i=1; i<blocks.length; i++) {
 }
 function compile(name, code, target) {
   const sources = [];
-  // Coverage probes increase compiler fuel use. Split those diagnostics
-  // into one extra unit while keeping identical linked declarations.
-  const parts = compact(code, process.argv.includes('--instrumented') ? 3 : 2).map((entry,i) => {
+  // Keep the larger surface renderer and coverage builds within compiler fuel.
+  const parts = compact(code, 3).map((entry,i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
     writeFileSync(file, header + '\n(module\n' + entry + ')\n');

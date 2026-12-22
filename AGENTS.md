@@ -792,7 +792,7 @@ summarizes the G01 connected career checks.
 - WATT 0.1.0 reached its execution fuel limit in compress → digest during
   compilation of the instrumented build. Split the diagnostic source into
   three balanced units and run the same link checks in reverse order.
-  Keep the shipping build at two units. Reporting source size, fuel used
+  The shipping build used two units at that point. Reporting source size, fuel used
   and the exhausted phase in WATT would make this limit easier to diagnose.
   See [coverage](docs/verification.md) for all 22 selected modules.
 - Native npm test passed. WATTLE and the clean archive at 2b59940

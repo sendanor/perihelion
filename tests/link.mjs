@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { link } from '../scripts/link.mjs'
 
-const parts=(process.argv.includes('--instrumented')?[0,1,2]:[0,1]).map(n=>readFileSync('build/game-'+n+'.wasm'))
+const parts=[0,1,2].map(n=>readFileSync('build/game-'+n+'.wasm'))
 const [a,b]=parts
 const built=readFileSync('dist/game.wasm')
 assert.deepEqual(link(parts.toReversed()),built)

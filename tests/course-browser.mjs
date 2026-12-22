@@ -82,6 +82,12 @@ async function journey(mobile,dry=false){
       await page.setViewportSize({width,height})
       await page.waitForTimeout(280)
       await checkDeck()
+      if(name==='berth'){
+        const report=page.locator('#deck .brief')
+        const [content,visible]=await report.evaluate(n=>[n.scrollHeight,n.clientHeight])
+        assert.ok(content<=visible,'berth report '+content+' px in '+visible+' at '+width)
+      }
+      if(name==='map')assert.match(await page.locator('#deck .brief').innerText(),/TRACK POSITION M 5600/)
       await snap(name+'-'+width)
       if(name==='idle'||name==='haven')await timing(name)
     }

@@ -244,6 +244,22 @@ assert.deepEqual(copy,idle)
 assert.equal(guarded[0],0xa5)
 assert.equal(guarded.at(-1),0xa5)
 assert.throws(()=>reseal(copy.subarray(0,3)),RangeError)
+// The map uses metres. Lighting and music still use legacy progress
+// in basis points, whose floating division can round down at the endpoint.
+for(const [x,metres] of [[-1,0],[0,0],[1,1],[2799.99,2799],[2800,2800],[5599.9,5599],[5600,5600],[5601,5600]]){
+  v().setFloat64(64,x,true)
+  const timing=Math.max(0,Math.min(10000,Math.trunc(x/0.56)))
+  assert.equal(g.progress(),timing)
+  act(20)
+  const labels=aimLabels()
+  const at=labels.indexOf('TRACK POSITION M')
+  assert.notEqual(at,-1)
+  assert.equal(labels[at+1],String(metres),'track position at '+x)
+  act(1)
+  assert.equal(real(64),x)
+  assert.equal(g.progress(),timing)
+}
+resume(idle)
 for(const flags of [3,4,5,6,7,0xffffffff])reject(idle.length-100,flags)
 for(const [p,n] of [[40,1],[44,2],[48,2],[idle.length-8196,1],[idle.length-8184,1],[idle.length-9068,1]])reject(p,n)
 for(const port of [0,2,4,-1])assert.equal(g.course_viable(port),0)

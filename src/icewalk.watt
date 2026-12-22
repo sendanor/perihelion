@@ -34,6 +34,9 @@
     (call $ice_valid (i32.add (local.get $lander) (i32.const 256)) (local.get $cell) (local.get $store)))
 
   ;; Position changes are atomic. The camera alone eases between centres.
+  ;; The drill spends ore on the cell shown by the last Icefall frame.
+  ;; Movement remains responsive between frames, but invalidates that offer.
+  (global $ice_drill (mut i32) (i32.const -1))
   (global $ice_ticks (mut i32) (i32.const 0))
   (global $ice_from (mut i32) (i32.const 0))
   (global $ice_turn (mut i32) (i32.const 0))
@@ -93,6 +96,7 @@
     (if (i32.eq (local.get $id) (i32.const 1096))
       (then
         (if (i32.or (i32.ge_u (local.get $cell) (i32.const 64)) (call $ice_kind (local.get $cell))) (then return))
+        (if (i32.ne (global.get $ice_drill) (local.get $cell)) (then return))
         (if (i32.eqz (call $ore)) (then (global.set $warning (i32.const 7058040)) return))
         (call $use_ore (i32.const 1))
         (call $ice_cut (global.get $foot_base) (local.get $cell))
@@ -101,6 +105,7 @@
     (local.set $turn (i32.sub (i32.eq (local.get $id) (i32.const 1094)) (i32.eq (local.get $id) (i32.const 1095))))
     (if (i32.eqz (i32.or (local.get $turn) (call $ice_kind (local.get $cell))))
       (then (global.set $warning (select (i32.const 7006080) (i32.const 7006140) (i32.ge_u (local.get $cell) (i32.const 64)))) return))
+    (global.set $ice_drill (i32.const -1))
     (global.set $ice_from (call $ice_here))
     (global.set $ice_turn (local.get $turn))
     (global.set $ice_ticks (select (i32.const 12) (i32.const 0) (global.get $motion)))

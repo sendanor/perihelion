@@ -88,6 +88,7 @@
     (call $ice_camera)
     (call $ice_plot)
     (local.set $ahead (call $ice_ahead (i32.const 0)))
+    (global.set $ice_drill (local.get $ahead))
     (local.set $a (call $ice_action))
     (call $panel (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 34))
     (call $type (i32.const 12) (i32.const 10) (i32.const 7005900) (i32.const 2) (i32.const 12) (global.get $white))

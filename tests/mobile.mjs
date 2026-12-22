@@ -24,7 +24,14 @@ try {
   })
   await mode('home')
   await snap('home')
-  await size(844,390);await snap('home-wide')
+  for(const [w,h] of [[568,320],[844,390]]){
+    await size(w,h)
+    const logo=await page.locator('.brand').boundingBox()
+    const share=await page.locator('#credits').boundingBox()
+    const settings=await btn(4).boundingBox()
+    assert.ok(logo.x+logo.width<=w/2 && settings.x+settings.width<share.x,'keep title and controls clear of planet and share')
+  }
+  await snap('home-wide')
   await size(390,844)
   await tap(2)
   await snap('pilots')

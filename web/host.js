@@ -81,22 +81,11 @@ function present() {
     if (!count) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
     screen.fillStyle = 'rgb(' + labels[i+8] + ',' + labels[i+9] + ',' + labels[i+10] + ')';
-    screen.font = scale === 4 ? 'italic 900 84px system-ui, sans-serif'
+    screen.font = scale === 4 ? 'italic 900 68px system-ui, sans-serif'
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
-    screen.letterSpacing = (scale === 4 ? 8 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
+    screen.letterSpacing = (scale === 4 ? 4 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
     const text = decoder.decode(labels.subarray(i+16, i+16+count));
-    if (scale === 4) {
-      // The title crosses the luminous edge of the planet.
-      screen.save();
-      screen.lineJoin = 'round';
-      screen.strokeStyle = '#091123c9';
-      screen.lineWidth = 6;
-      screen.shadowColor = '#020713';
-      screen.shadowBlur = 17;
-      screen.strokeText(text, x, y + 61, pitch * count * 2);
-      screen.restore();
-    }
-    screen.fillText(text, x, y + (scale === 4 ? 61 : 14 * scale), pitch * count * 2);
+    screen.fillText(text, x, y + (scale === 4 ? 51 : 14 * scale), pitch * count * 2);
   }
 }
 

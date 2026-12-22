@@ -44,14 +44,14 @@ body.phone {
   background:linear-gradient(#030a1852,#050b15e8 70%),url(title.png) 80% 45%/cover;
 }
 .phone #shell[data-mode=home] {
-  background:linear-gradient(#02091899,transparent 30%,#040c18c7 64%,#040a13 95%),url(title.png) 82% top/auto 75% no-repeat;
+  background:linear-gradient(#020918ef,#020918b8 12%,transparent 29%,#040c18c7 64%,#040a13 95%),url(title.png) 82% top/auto 75% no-repeat;
 }
 .phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) #deck {
   display:flex;flex-direction:column; background:transparent;padding:5dvh 6vw 3dvh;
 }
 .phone .brand {
   text-align:center; font:italic 950 min(9.9vw,68px)/1 system-ui,sans-serif;
-  letter-spacing:.03em; text-shadow:0 3px 18px #041229; margin:0 auto auto;
+  letter-spacing:.03em; text-shadow:0 2px 6px #030816,0 0 18px #020613; margin:0 auto auto;
 }
 .phone .brand span {display:block; text-transform:uppercase;color:#ffd392;
   font:650 12px/2 system-ui,sans-serif;letter-spacing:.34em}
@@ -130,13 +130,13 @@ body.phone {
   .phone canvas {max-height:100dvh}
   .phone #shell[data-mode=passage] #view {width:100%}
   .phone #deck {width:39%;height:100%;padding:12px}
-  .phone #shell[data-mode=home] {background:linear-gradient(90deg,#030916ed,transparent 74%),url(title.png) center/cover}
-  .phone #shell[data-mode=home] #deck {padding:4dvh 0 2dvh 5vw;width:45%}
-  .phone .brand {font-size:min(4.5vw,12dvh)}
+  .phone #shell[data-mode=home] {background:linear-gradient(90deg,#030916ed,#03091699 45%,transparent 72%),url(title.png) center/cover}
+  .phone #shell[data-mode=home] #deck {padding:4dvh 0 2dvh 4vw;flex:0 0 49%;width:49%}
+  .phone .brand {font-size:min(4.4vw,12dvh)}
   .phone .brand span {font-size:10px}
   .phone #shell[data-mode=home] .choices {margin-top:10px;gap:5px}
   .phone #shell[data-mode=home] button {min-height:44px;padding:7px}
-  .phone #shell[data-mode=home] .brief {margin-top:6px}
+  .phone #shell[data-mode=home] .brief {margin:6px auto 0}
   .phone #shell:is([data-mode=pilots],[data-mode=dialog]) #deck {width:100%;padding:8px 5vw}
   .phone #shell[data-mode=pilots] .choices {width:min(90%,105dvh);margin:auto;gap:6px}
   .phone #shell[data-mode=pilots] .brief {margin:2px auto 6px;font-size:17px}

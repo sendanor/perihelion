@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
+const urlRoot = process.env.GAME_URL || 'https://sunwake.quest/'
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   const page = await browser.newPage({viewport:{width:1280,height:720}})
@@ -12,7 +13,7 @@ try {
   page.on('pageerror', e=>errors.push(e.message))
   page.on('requestfailed', r=>{
     const url=new URL(r.url())
-    if(url.origin==='https://sunwake.quest' && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+    if(url.origin===new URL(urlRoot).origin && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
       errors.push(url.pathname+' '+r.failure()?.errorText)
   })
   page.on('console', c=>{
@@ -22,7 +23,7 @@ try {
     await page.waitForSelector('#status',{state:'hidden'})
     await page.waitForTimeout(300)
   }
-  await page.goto('https://sunwake.quest/')
+  await page.goto(urlRoot)
   await ready()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))

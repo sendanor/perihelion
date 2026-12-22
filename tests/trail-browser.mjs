@@ -117,6 +117,25 @@ try {
   assert.equal(restored.goal,crew.goal)
   assert.ok(restored.x!==crew.x || restored.y!==crew.y || restored.yaw!==crew.yaw,
     'crew resumed driving after reload')
+  await resume()
+  // The driver can leave the two-way journey to the crew. Wait for the
+  // one-time receipt, then board, open the editor and return to the rover.
+  await page.waitForFunction(()=>/FIELD ANALYSIS COMPLETE/.test(document.querySelector('.notice')?.textContent),
+    null,{timeout:100000})
+  await snap('filed')
+  await action(971)
+  await scene(49)
+  await action(938)
+  await scene(50)
+  await action(949)
+  await scene(49)
+  await action(970)
+  await checkDeck()
+  const receipt=await page.evaluate(()=>{
+    const raw=atob(localStorage.getItem('sunwake.flight'))
+    return raw.charCodeAt(raw.length-4100+2560+362)
+  })
+  assert.equal(receipt,2)
   assert.deepEqual(errors,[])
-  console.log('PASS Chrome touch driving, waypoint, manual override and offline crew continuation')
+  console.log('PASS Chrome touch driving, waypoint, manual override and offline crew delivery')
 } finally { await browser.close() }

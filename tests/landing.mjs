@@ -86,6 +86,7 @@ act(934)
 assert.equal(v().getUint32(ship+112,true),1)
 tick(960)
 fixture('flare')
+const flare=save()
 tick(1200)
 assert.equal(stage(),3)
 fixture('parked')
@@ -105,6 +106,29 @@ function finishRoute(){
   assert.equal(mode(),0,'rover reaches destination')
   return n
 }
+// Take over during the flare, use actual held steering and vertical
+// thrust inputs to land north of the beacon. Return to this contact
+// point and verify that the stowed ship has never moved.
+reload(flare)
+const d=new Float64Array(g.memory.buffer,ship,14)
+for(let t=0;t<500 && stage()===1;t++){
+  const h=Math.hypot(...d.slice(0,3))-10000
+  const side=t>=90&&t<222?(t<156?1:2):0
+  g.update(side|(d[5]<-Math.min(4,0.65+0.38*h)?128:0))
+}
+assert.equal(stage(),3)
+const offX=d[0]-d[6], offY=d[1]-d[7]
+assert.ok(offY>7 && offY<9)
+const impact=d.slice()
+act(970)
+assert.ok(Math.abs(py()-offY)<0.001)
+act(973)
+finishRoute()
+assert.ok(Math.hypot(px()-offX,py()-offY)<=7)
+assert.equal(core(),2)
+assert.deepEqual(d,impact)
+act(971)
+reload(parked)
 act(970)
 assert.equal(stage(),7)
 assert.equal(g.scene.value,51)
@@ -137,7 +161,14 @@ act(974)
 assert.equal(stage(),8)
 reload()
 assert.equal(g.scene.value,52)
+const selected=()=>v().getUint32(ship+152,true)
+const initial=selected()
+for(const [key,offset] of [[3,52],[5,51],[4,-1],[6,0]]){
+  g.key(key)
+  assert.equal(selected(),initial+offset)
+}
 g.pointer(265,248,1) // Coast rock F2
+const rock=selected()
 act(975)
 assert.equal(stage(),8,'blocked waypoint refused')
 g.pointer(92,77,1)
@@ -145,6 +176,9 @@ act(975)
 assert.equal(stage(),7)
 tick(30)
 assert.equal(mode(),1)
+invalid(156,1976)
+invalid(156,rock)
+invalid(256+364,1)
 tick(1,2)
 assert.equal(mode(),0,'immediate override')
 act(974)

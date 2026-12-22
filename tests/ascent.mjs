@@ -77,6 +77,23 @@ const launch = journey(56,56)
 journey(1500,-1200)
 for(const when of [1000,2000,3000,3360]) journey(56,56,when)
 
+// Exactly vertical flight at either pole has no preferred tangent.
+// A right-handed fallback still spends propellant and accelerates east.
+for(const sign of [-1,1]){
+  const pole=flight(launch)
+  pole.d.set([0,sign*10300,0,0,0,0])
+  const reserve=pole.d[12]
+  assert.equal(pole.g.climb(),0)
+  assert.ok(pole.d[3]>0 && pole.d[4]*sign>0)
+  assert.equal(pole.d[5],0)
+  assert.ok(pole.d[12]<reserve)
+}
+// An abort started too late must report contact on this very tick.
+const late=flight(launch)
+late.d.set([0,0,10000.01,0,0,-12])
+assert.equal(late.g.climb(),2)
+assert.equal(late.state[116],2)
+
 const dry = flight(launch)
 dry.d[12]=0.05
 assert.equal(dry.g.climb(),2)

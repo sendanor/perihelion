@@ -13,15 +13,18 @@
   (global $refit_swaps i32 (i32.const 3484))
 
   (func $refit_mass (export "refit_mass") (result i32)
+    (call $rig_mass (i32.load (global.get $rig))))
+  (func $keel_mass (result i32)
     (select (i32.const 780) (select (i32.const 900) (i32.const 1000) (i32.load (global.get $kit)))
       (i32.eq (i32.load (global.get $kit)) (i32.const 2))))
   (func $refit_thrust (export "refit_thrust") (result f64)
-    (select (f64.const 4200) (f64.const 6000) (i32.load (global.get $derated))))
+    (call $rig_thrust (i32.load (global.get $rig))))
   (func $refit_inc (param $addr i32)
     (i32.store (local.get $addr) (i32.add (i32.load (local.get $addr)) (i32.const 1))))
   (func $refit_arrive
     (if (i32.eqz (i32.load (global.get $charter))) (then return))
     (call $refit_inc (global.get $refit_legs))
+    (call $rig_put (i32.const 8) (i32.const 0))
     (if (i32.eqz (i32.load (global.get $kit))) (then return))
     (call $refit_inc (global.get $refit_age))
     ;; Only Kestrel's dry dock has a Kite fitter on retainer. Elsewhere

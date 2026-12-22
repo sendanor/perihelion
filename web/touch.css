@@ -380,3 +380,19 @@ body:not(.phone) #credits {
   .phone #shell[data-mode=duel] .axis.fire {height:100%;max-width:min(11vw,96px)}
   .phone #shell[data-mode=duel] .switches button {min-height:44px}
 }
+
+/* The blueprint uses the same supersampled turntable as the shipyard. */
+.phone #shell[data-page="55"] #view {width:min(100%,53dvh);aspect-ratio:300/190;align-self:center}
+.phone #shell[data-page="55"] canvas {position:absolute;width:213.333%;left:-6%;top:-37%;max-height:none;touch-action:none}
+.phone #shell[data-page="57"] #view {display:none}
+.phone #shell:is([data-page="55"],[data-page="57"]) #deck {padding:8px 12px}
+.phone #shell:is([data-page="55"],[data-page="57"]) .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.phone #shell:is([data-page="55"],[data-page="57"]) button {font-size:12px;min-height:44px;padding:5px;overflow-wrap:anywhere}
+.phone #shell[data-page="55"] [data-action="1011"] {grid-column:1/-1}
+.phone #shell[data-page="55"] .brief {font-size:12px;line-height:1.32;margin-bottom:8px}
+.phone #shell[data-page="57"] .brief {line-height:1.45;font-size:13px}
+.phone #shell[data-page="57"] #deck {width:100%;max-width:640px;margin:auto;height:100%}
+@media (orientation:landscape) {
+  .phone #shell[data-page="55"] #view {width:min(46%,142dvh)}
+  .phone #shell[data-page="55"] #deck {min-width:0}
+}

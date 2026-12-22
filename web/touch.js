@@ -156,6 +156,9 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
+    if(s===55)runs=runs.filter(r=>r.y!==300 || r.t!=='LAUNCH WITH INSTALLED PARTS. BACK DISCARDS DRAFT.')
+      .map(r=>r.y===277 && r.x>=335?{...r,y:292}:r);
+    if(s===57)runs=runs.filter(r=>r.y!==177).map(r=>r.y===93 && r.x>=335?{...r,y:107}:r);
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
@@ -193,7 +196,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===9){
@@ -390,6 +393,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===55?'Drag to turn your design. Tap a part to cycle options.':
         s===54?'Drag horizontally to orbit the module and vertically to zoom.':
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':

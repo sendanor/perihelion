@@ -81,7 +81,7 @@ function present() {
     if (!count) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
     // On touch this cue is already in the responsive flight strip.
-    if (y === 570 && game.scene.value === 49 && game.touchUI.value) continue;
+    if (y === 570 && (game.scene.value === 49 || game.scene.value === 56) && game.touchUI.value) continue;
     screen.fillStyle = 'rgb(' + labels[i+8] + ',' + labels[i+9] + ',' + labels[i+10] + ')';
     screen.font = scale === 4 ? 'italic 900 68px system-ui, sans-serif'
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
@@ -237,7 +237,7 @@ function release() {
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
-const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51 || game.scene.value === 54;
+const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51 || game.scene.value === 54 || game.scene.value === 56;
 
 function bind() {
   window.onkeydown = event => {
@@ -248,6 +248,10 @@ function bind() {
     if (event.repeat) return;
     unlock();
     held.add(event.code);
+    if (event.code === 'Space' && game.scene.value === 56) {
+      tapped |= 256;
+      return;
+    }
     if (steerable()) tapped |= axes[id];
     game.key(id === 14 ? 3 : id === 15 ? 4 : id);
     if (!steerable()) release();
@@ -287,7 +291,7 @@ function draw(now) {
     elapsed += Math.min(now - (previous ?? now), 100);
     previous = now;
     let keys = 0;
-    for (const code of held) keys |= axes[bindings[code]];
+    for (const code of held) keys |= code==='Space' && game.scene.value===56 ? 256 : axes[bindings[code]];
     while (elapsed >= tick) {
       // Preserve a quick tap between frames for exactly one simulation tick.
       game.update(keys | tapped | (deck?.axes() || 0));

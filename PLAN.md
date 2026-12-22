@@ -12,7 +12,7 @@ It adds [Mayday](README.md#mayday), cockpit-relative steering, clearer phone
 controls and separate defense receipts. The public release above remains
 the reference until deployment and both live checks succeed.
 
-**[Current local build](docs/verification.md#development-build-2fc964412abda7e3)**
+**[Current local build](docs/verification.md#development-build-b680c416fecea0f5)**
 adds regional terrain in Base Ops and the mountain ranges. Inspection
 adapts the camera to the phone and accepts two-finger zoom.
 The [weather build](docs/verification.md#development-build-977a67fbe28d135c)

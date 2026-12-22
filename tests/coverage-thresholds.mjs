@@ -43,12 +43,20 @@ function isolate(name,body){
 const journal=isolate('journal',pure('register','(distinct $BuildYear',';; @param p Read-only candidate journal'))
 isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate lander')+
   pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
+// The two projections share the same world ranges. Import the original
+// saturating blend, preserving the game's alias and both survey pins.
+const optics=isolate('optics',
+  '  (import-source "samples.watt" "unit" (func $sample_unit (param f32) (result f32)))\n'+
+  pure('clearance',';; @param east Coast 0 or Cape 1.', ';; @param east Survey pin')+
+  pure('skyline',';; Survey plains have full influence',';; Remap the world-space ridge')+
+  pure('inspect',';; Scale the 280 px focal length',';; Switch panels without losing'))
+writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['salvo','lifesupport','weather','journal-check','pass-check'].includes(name)){
+  if(disk || ['salvo','lifesupport','weather','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -62,6 +70,12 @@ for(const [name,count] of Object.entries({'journal-check':5,'pass-check':6,contr
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const narrow=optics.replace('(f32.max (f32.const 0.2)', '(f32.max (f32.const 0.25)')
+assert.notEqual(narrow,optics)
+writeFileSync('build/optics-narrow.watt',narrow)
+check('build/optics-narrow.watt',1,'lens_factor@narrow',14)
+console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
 
 const reversedYears=journal.replace('(local.get $built) (local.get $now)))','(local.get $now) (local.get $built)))')
 assert.notEqual(reversedYears,journal)

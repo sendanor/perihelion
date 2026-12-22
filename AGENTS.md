@@ -1199,6 +1199,10 @@ summarizes the G01 connected career checks.
   finger separately at the same timestamp. Applying incremental zoom
   after clamping loses the original radius. Try parallel two-finger
   motion, both zoom limits, cancellation and release in lens-browser.mjs.
+  When another input changes zoom during a drag, anchor the new radius
+  at the latest pointer position. Run lens-desktop.mjs with W and S.
+  Scene zero exists before boot. Wait for hidden loading status and
+  a nonempty action list before sending the first key.
   Check the 320 and 390 CSS pixel sizes in both orientations offline.
 - Use the actual site pointer for local terrain, even when another beacon
   is selected. Maintain the 5 m half-width and 3.9 m top of the basalt

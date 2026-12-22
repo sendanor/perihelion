@@ -35,7 +35,7 @@ moving even when Ambient Motion is off. In the
 a pressure breach or loss of electrical power puts the crew on bottled air.
 The [weather build](docs/verification.md#development-build-977a67fbe28d135c)
 adds [departure forecasts](#choose-your-weather) and changing conditions
-between orbit and the ground. In the [surface update](docs/verification.md#development-build-2fc964412abda7e3)
+between orbit and the ground. In the [surface update](docs/verification.md#development-build-b680c416fecea0f5)
 you can identify Coast by its ice gate and Cape by its layered basalt.
 Open **Base Ops → Inspect 3D** to orbit a building and pinch to zoom.
 
@@ -368,7 +368,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 21 WATT coverage minimums and checks that adding an
+`npm test` includes 22 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.

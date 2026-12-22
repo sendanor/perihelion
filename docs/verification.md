@@ -527,7 +527,7 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Development build 2fc964412abda7e3
+## Development build b680c416fecea0f5
 
 The [eight paired views](regions.png) follow the same founder with the same
 five plots at Coast and Cape. The updated cutaway uses the ice gate and
@@ -575,6 +575,29 @@ and the radius was clamped between the two. The new [regression test](../tests/b
 failed on that build. In `8454ca6` the starting radius survives until the
 gesture ends. Both movement directions and both clamp limits now return
 to the original depth. The integrated browser pass covered eight layouts.
+
+The first pinch fix in `8454ca6` could still undo an S or W zoom when
+the mouse was held. A native test reproduced the error with a nonzero
+drag offset. In `35ee622`, keyboard zoom and preset changes establish
+a fresh drag origin. [Desktop checks](../tests/lens-desktop.mjs) press
+and hold the mouse, use both keys, then move six CSS pixels either way.
+The old and new builds gave identical geometry and pixels in all 16
+standard regional views.
+
+### Local package
+
+WATT 6604aca and WATTLE compiled five identical units. They linked
+to the same 388,599-byte game with SHA-256
+`4ed89236f5a3243284cbdb0c2089576a33d1c06d7bd6b3f24d8b77ef7555ce48`.
+The WATTLE runs passed 114, 75, 108, 44 and 63 inline tests.
+The isolated optics suite reached 14/14 measured lines with WATT and
+WATTLE. Both rejected an uncovered statement and a camera clamp of
+0.25 instead of 0.2. The latter fails even at full line coverage.
+The [update](../tests/update.mjs) and [rollout](../tests/rollout.mjs)
+checks covered incorrect downloads, two live tabs, a retained save
+and offline reopening from the weather build. The local package includes
+the previous local dependencies. Rebuild against the actual public
+predecessor when preparing a deployment.
 
 ### Terrain and horizon measurements
 

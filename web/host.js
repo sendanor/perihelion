@@ -275,11 +275,14 @@ function release() {
   held.clear();
   tapped = 0;
   deck?.release();
-  game?.pointer(0, 0, 2);
+  game?.pointer(0, 0, 3);
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
 const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51 || game.scene.value === 54 || game.scene.value === 56;
+
+const chartOpen = () => [17,23,48].includes(game.scene.value);
+const chartArrows = {ArrowLeft:26, ArrowRight:27, ArrowUp:28, ArrowDown:29};
 
 function bind() {
   window.onkeydown = event => {
@@ -293,7 +296,7 @@ function bind() {
     // In the canvas, WATT still owns tool and menu navigation with Tab.
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
-    let id = bindings[event.code];
+    let id = (chartOpen() && chartArrows[event.code]) || bindings[event.code];
     if (event.code === 'KeyY' && game.scene.value === 1) id = 25;
     if (event.code === 'KeyL' && [1,49].includes(game.scene.value)) id = 24;
     if (event.code === 'KeyU' && game.scene.value === 1) id = 23;
@@ -319,7 +322,8 @@ function bind() {
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {
     if (deck?.steer(event)) return;
     if (!event.isPrimary) return;
-    const state = event.type === 'pointerdown' ? 1 : event.type === 'pointermove' ? 0 : 2;
+    const state = event.type === 'pointerdown' ? 1 : event.type === 'pointermove' ? 0 :
+      event.type === 'pointerup' ? 2 : 3;
     if (state === 1) {
       if (event.button !== 0) return;
       unlock();
@@ -330,6 +334,9 @@ function bind() {
                  Math.floor(360 * (event.clientY - rect.top) / rect.height), state);
     outputs();
   };
+  canvas.addEventListener('lostpointercapture', event => {
+    if (event.isPrimary && chartOpen()) game.pointer(0, 0, 3);
+  });
   document.onvisibilitychange = () => {
     previous = undefined;
     elapsed = 0;

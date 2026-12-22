@@ -424,8 +424,8 @@ body:not(.phone) #credits {
 .phone #shell[data-page="48"] .choices button {grid-column:span 4}
 .phone #shell[data-page="48"] .choices :is([data-action="931"],[data-action="932"],[data-action="933"],[data-action="1138"]) {grid-column:span 3}
 .phone #shell[data-page="48"] [data-action="1138"] {border-color:#b6763d;color:var(--gold)}
-.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(8) {grid-column:1/-1}
-.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(9) {grid-column:span 8}
+.phone #shell[data-page="48"] .choices [data-action="940"]:nth-child(8) {grid-column:span 8}
+.phone #shell[data-page="48"] .choices:has([data-action="940"]:nth-child(10)) :is([data-action="992"],[data-action="993"],[data-action="940"],.centre-globe) {grid-column:span 3}
 /* Frame the whole orbital plot, x=0..315 and y=42..303. */
 .phone #shell[data-page="63"] #view {
   width:min(100%,54dvh);aspect-ratio:316/262;align-self:center;pointer-events:none
@@ -859,4 +859,28 @@ dialog.panorama {
   .phone #shell[data-page="4"] .choices {grid-template-columns:1fr 1fr}
   .phone #shell[data-page="4"] .choices button {font-size:12px;padding:5px}
   .phone #shell[data-page="4"] [data-action="11"] {grid-column:span 2}
+}
+
+/* Crop to the sphere. The report and action list stay native and scrollable.
+   Mirror the WATT hit regions so a gesture cannot start on a launch button. */
+.phone #shell:is([data-page="17"],[data-page="23"]) #view {
+  width:min(100%,47dvh);aspect-ratio:305/264;align-self:center
+}
+.phone #shell:is([data-page="17"],[data-page="23"]) canvas {
+  position:absolute;left:0;top:-15.152%;width:209.836%;max-height:none
+}
+.phone #shell[data-page="23"] #view {aspect-ratio:305/232}
+.phone #shell[data-page="23"] canvas {top:-17.241%}
+.phone #shell:is([data-page="17"],[data-page="23"]) #deck {padding:8px;min-width:0}
+.phone #shell:is([data-page="17"],[data-page="23"]) .brief {font-size:13px;margin:0 auto 8px;line-height:1.35}
+.phone #shell:is([data-page="17"],[data-page="23"]) .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.phone #shell:is([data-page="17"],[data-page="23"]) button {font-size:12px;padding:4px;min-height:44px}
+.phone #shell[data-page="17"] .behind {min-height:44px;border:1px dashed #283f58;border-radius:10px}
+.phone #shell .centre-globe {color:var(--glow);border-color:#52a7ab}
+.phone #shell:is([data-page="17"],[data-page="23"],[data-page="48"]) #view::after {
+  content:"Drag to spin";position:absolute;bottom:3px;left:3px;pointer-events:none;
+  font-size:12px;color:var(--glow);background:#061322e8;border-radius:8px;padding:3px 6px
+}
+@media (orientation:landscape) {
+  .phone #shell:is([data-page="17"],[data-page="23"]) #view {width:min(48%,110dvh)}
 }

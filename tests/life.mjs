@@ -315,3 +315,46 @@ assert.equal(importSave(g,original),1)
 assert.deepEqual(save(),original)
 state(0,180)
 console.log('PASS v8 boundaries, isolated helm, nested checksums, v3 promotion and atomic rejection')
+
+// From a real crew contract, the auxiliary scrubber can stretch a slow
+// crossing beyond the local radio slot. Renewal stays a human decision.
+cold(mill)
+for(const id of [99,108,291,330,100,100,100])act(id)
+state(0,60,3)
+g.key(23)
+state(0,60,3)
+const contracted=save()
+for(const charge of [4752,120]){
+  cold(contracted)
+  put(108,charge)
+  g.key(22)
+  if(charge===120){
+    g.key(24)
+    act(1126)
+  }
+  g.key(7)
+  const start=word(0)
+  if(charge===120){
+    tick(7289)
+    assert.equal(g.berth_status(),2)
+    cold()
+    tick(1)
+    assert.equal(g.berth_status(),3)
+    assert.equal(g.dock_ready(),0)
+    assert.match(frame(),/RADIO L.*EXPIRED/)
+  }
+  until(()=>g.dock_ready())
+  state(0,60,3)
+  assert.equal(word(0)-start,charge===120?7656:6076)
+  tick(40)
+  assert.equal(word(44),3)
+  assert.equal(g.berth_strikes(),0)
+  g.key(24)
+  if(charge===120)assert.match(frame(),/SLOT EXPIRED.*REQUEST A NEW BERTH/)
+  act(1126)
+  tick(90)
+  assert.equal(word(44),0)
+  assert.equal(word(7103592),0)
+  assert.equal(g.berth_strikes(),0)
+}
+console.log('PASS team signed through Base, low power extends journey, slot renewal only on request')

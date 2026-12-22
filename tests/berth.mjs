@@ -385,14 +385,25 @@ function patrol(){
   assert.equal(g.funds(),credits-1)
 }
 
-function rescue(){
-  // Drain fuel using real thrust and braking instead of patching the tank.
+function rescue(breach){
+  // Haven cannon fire left a pressure leak. Exercise that failure, then
+  // drain the tank on the repaired hull without patching either gauge.
+  const destination=word(44)^2
   depart()
-  for(let i=0;i<60&&word(100);i++){
-    tick(300,4)
-    tick(300,8)
+  assert.equal(word(7103592),Number(breach))
+  // Short pulses keep us inside the corridor. Recharge between burns
+  // so a healthy hull can vent heat and run its blowers throughout.
+  tick(5000)
+  for(let i=0;i<170&&word(100)&&g.life_fault()!==4;i++){
+    tick(30,4)
+    tick(30,8)
+    tick(60)
   }
-  assert.equal(word(100),0)
+  if(breach){
+    assert.equal(g.life_fault(),4)
+    assert.equal(g.life_seconds(),0)
+    assert.ok(word(100)>0)
+  }else assert.equal(word(100),0)
   cold()
   const tows=word(2708),runs=word(2700),strikes=g.berth_strikes()
   for(const id of [14,82,83])act(id)
@@ -404,8 +415,10 @@ function rescue(){
   request()
   tick(90)
   g.key(7)
-  until(()=>word(44)===2)
+  until(()=>word(44)===destination)
   cold()
+  assert.equal(word(7103592),0)
+  assert.equal(g.life_seconds(),180)
   assert.equal(g.berth_strikes(),strikes)
   assert.equal(g.funds(),0)
   assert.equal(word(2700),runs)
@@ -460,6 +473,7 @@ for(const founder of [0,1]){
   assert.equal(g.berth_strikes(),3)
   assert.equal(g.funds(),0)
   assert.equal(g.berth_fine(),2,'reserve protected even without spending money')
-  rescue()
+  rescue(true)
+  rescue(false)
   console.log('PASS home radio, renewal, diversion, hold, safe entry, fines and protected reserve for founder',founder)
 }

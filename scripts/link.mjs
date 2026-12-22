@@ -2,6 +2,7 @@
 // A function owned by another part has one unreachable instruction.
 // Only copy complete WATT-emitted bodies. Reject any other ABI change.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
@@ -46,19 +47,32 @@ function inspect(bytes) {
 }
 
 // The self-hosted compiler may append one i32 scratch local.
-// TODO: Pass function ownership from compact() to link(). A real function
-// containing only unreachable has the same bytes as a missing body.
 const placeholders = [Buffer.from([0,0,11]), Buffer.from([1,1,127,0,11])]
-export function link(buffers) {
-  const parts=buffers.map(inspect)
+export function link(units) {
+  const parts=units.map(({bytes,definitions})=>{
+    const part=inspect(bytes)
+    // WATT prepends the implementations of import-source libraries before
+    // the entry's aliases and local functions. They must agree in all units.
+    assert.ok(Array.isArray(definitions) && definitions.every(v=>typeof v==='boolean'),
+      'Missing or invalid WATT ownership map')
+    const libraries=part.bodies.length-definitions.length
+    assert.ok(libraries>=0,'WATT ownership map exceeds code section')
+    return {...part,definitions,libraries}
+  })
   const {prefix,bodies,suffix}=parts[0]
   for(const p of parts.slice(1)){
     assert.ok(p.prefix.equals(prefix) && p.suffix.equals(suffix), 'Incompatible WATT declarations or data')
     assert.equal(p.bodies.length,bodies.length)
+    assert.equal(p.libraries,parts[0].libraries,'Different WATT ownership map lengths')
   }
   const code=[leb(bodies.length)]
   for(let i=0;i<bodies.length;i++){
-    const defs=parts.map(p=>p.bodies[i]).filter(body=>!placeholders.some(p=>body.equals(p)))
+    const defs=[]
+    for(const p of parts){
+      const body=p.bodies[i]
+      if(i<p.libraries || p.definitions[i-p.libraries]) defs.push(body)
+      else assert.ok(placeholders.some(stub=>stub.equals(body)),'Unexpected implementation '+i)
+    }
     assert.ok(defs.length,'Missing function '+i)
     // Imported pure WATT libraries are identical in all parts.
     assert.ok(defs.every(b=>b.equals(defs[0])),'Conflicting function '+i)
@@ -72,7 +86,8 @@ export function link(buffers) {
 }
 
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){
-  const [out,...files]=process.argv.slice(2)
-  assert.ok(files.length>=2,'Usage: node scripts/link.mjs OUT PART1 PART2 ...')
-  writeFileSync(out,link(files.map(f=>readFileSync(f))))
+  const [out,manifest,...files]=process.argv.slice(2)
+  assert.ok(files.length>=2,'Usage: node scripts/link.mjs OUT PLAN.json PART1 PART2 ...')
+  const plan=JSON.parse(readFileSync(manifest,'utf8'))
+  writeFileSync(out,link(files.map(f=>({bytes:readFileSync(f),definitions:plan[basename(f)]}))))
 }

@@ -60,15 +60,18 @@ for (let i=1; i<blocks.length; i++) {
 function compile(name, code, target) {
   const sources = [];
   // Keep the larger surface renderer and coverage builds within compiler fuel.
-  const parts = compact(code, 3).map((entry,i) => {
+  const plan = {};
+  const parts = compact(code, 3).map(({source:entry, definitions},i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
     writeFileSync(file, header + '\n(module\n' + entry + ')\n');
     sources.push(file);
     watt('build', file, '-o', base + '.wasm');
-    return readFileSync(base + '.wasm');
+    plan[name + '-' + i + '.wasm'] = definitions;
+    return {bytes:readFileSync(base + '.wasm'), definitions};
   });
   writeFileSync(target, link(parts));
+  writeFileSync('build/' + name + '.link.json', JSON.stringify(plan));
   return sources;
 }
 const entries = compile('game', source, 'dist/game.wasm');

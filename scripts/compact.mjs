@@ -143,5 +143,11 @@ export function compact(source, parts = 1) {
     })
   })
   const results=units.map(unit=>unit.join('\n'))
-  return parts===1 ? results[0] : results
+  if(parts===1) return results[0]
+  // Keep the entry function index space, including import-source aliases.
+  // A real definition can compile to exactly the bytes of a stub.
+  return results.map((source,j)=>({
+    source,
+    definitions: funcs.map(v=>!owners.has(v) || owners.get(v)===j || needed[j].has(v))
+  }))
 }

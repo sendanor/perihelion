@@ -1,5 +1,7 @@
-// Mixed keyboard and touch on the first flight. No imported state.
+// Mixed input in the first flight. --pole reloads a +90° approach flown by Wasm.
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {snapshot} from './game-io.mjs'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -33,11 +35,78 @@ async function resize(width,height){
   await page.setViewportSize({width,height})
   await page.waitForTimeout(240)
 }
+// Look straight down with the real flight axes. The destination ends up
+// exactly above the pilot. Use the same frozen attitude after every resize.
+async function polarLabels(){
+  const g=new WebAssembly.Instance(new WebAssembly.Module(
+    readFileSync(process.env.GAME_WASM||'build/game.wasm'))).exports
+  g.boot(0)
+  for(let i=0;i<4;i++){g.frame(0);g.key(1)}
+  g.touch_stick(0,6)
+  for(let i=0;i<20;i++)g.update(0)
+  g.touch_stick(0,0)
+  for(const [ticks,mask] of [[18,0],[62,32],[25,0]]){
+    for(let i=0;i<ticks;i++)g.update(mask)
+  }
+  g.frame(0)
+  assert.equal(g.lock_turn.value,1)
+  await page.addInitScript(data=>localStorage.setItem('sunwake.flight',data),Buffer.from(snapshot(g)).toString('base64'))
+  await page.reload()
+  await page.waitForSelector('#status',{state:'hidden'})
+  await tap('#deck [data-action="1"]')
+  await page.waitForFunction(()=>document.querySelector('#patrol')?.innerText.includes('↑ Up'))
+  let hidden=0,visible=0
+  async function check(width,mode){
+    const data=await page.evaluate(()=>{
+      const canvas=document.querySelector('#view canvas')
+      const c=canvas.getBoundingClientRect()
+      const ctx=canvas.getContext('2d')
+      // Count cyan pixels after the 2x compositor. A single exact
+      // border pixel is sensitive to interpolation between camera frames.
+      function cyan(x,y,w,h){
+        const rgba=ctx.getImageData(2*x,2*y,2*w,2*h).data
+        let count=0
+        for(let i=0;i<rgba.length;i+=4)
+          if(rgba[i]<110 && rgba[i+1]>120 && rgba[i+2]>130)count++
+        return count
+      }
+      const top=c.top+74*c.height/360, left=c.left+275*c.width/640
+      const bar=document.querySelector('.viewtools').getBoundingClientRect()
+      const full=document.querySelector('#fullscreen').getBoundingClientRect()
+      return {brackets:[cyan(299,95,7,8),cyan(335,95,7,8)],label:cyan(284,78,72,8),
+        covered:bar.right>left && bar.bottom>top,fullWidth:full.width,fullHeight:full.height}
+    })
+    await page.screenshot({path:'build/polar-'+width+'-'+mode+'.png'})
+    assert.ok(data.brackets.every(n=>n>10))
+    assert.ok(data.fullWidth>=44 && data.fullHeight>=44)
+    assert.match(await page.locator('.route-lock').innerText(),/KESTREL MILL/)
+    assert.match(await page.locator('#patrol').innerText(),/Port · ↑ Up/)
+    assert.equal(data.label>40,!data.covered,width+' '+mode+' '+JSON.stringify(data))
+    if(data.covered)hidden++;else visible++
+  }
+  for(const [width,height] of sizes){
+    await resize(width,height)
+    await check(width,'normal')
+    await tap('.focus-view')
+    await check(width,'view')
+    await tap('.focus-view')
+    if(width<height){await tap('.lens');await check(width,'wide');await tap('.lens')}
+  }
+  assert.ok(hidden && visible)
+  console.log('PASS polar port name and brackets,',hidden,'overlaps and',visible,'clear labels')
+}
 try{
   await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
   await page.waitForSelector('#status',{state:'hidden'})
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
+  if(process.argv.includes('--pole')){
+    await polarLabels()
+    assert.deepEqual(errors,[])
+  }else await mixedHolds()
+}finally{await browser.close()}
+
+async function mixedHolds(){
   for(const id of [2,51,15,15])await tap('#deck [data-action="'+id+'"]')
   await page.waitForSelector('#shell[data-mode=flight]')
   // Turn away from the destination with one real finger. Rotate the screen
@@ -116,4 +185,4 @@ try{
   await up('KeyT')
   assert.deepEqual(errors,[])
   console.log('PASS offline port direction in 10 crops, mixed holds, release, fullscreen exit, blur and rotation')
-}finally{await browser.close()}
+}

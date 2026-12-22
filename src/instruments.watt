@@ -142,6 +142,11 @@
     (call $panel (i32.sub (local.get $u) (i32.const 45)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 90) (i32.const 14))
     (call $text (i32.sub (local.get $u) (local.get $half)) (i32.sub (local.get $v) (i32.const 30)) (local.get $ptr) (local.get $color)))
 
+  ;; Unsaved upper-left toolbar bounds in logical canvas pixels. The
+  ;; phone strip carries the full port name even when this label is hidden.
+  (global $toolbar_right (export "toolbar_right") (mut i32) (i32.const 0))
+  (global $toolbar_bottom (export "toolbar_bottom") (mut i32) (i32.const 0))
+
   ;; Update the shared phone direction and draw the port on the current camera axes.
   (func $guide_port
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
@@ -167,8 +172,12 @@
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $behind)))
     (call $bracket (i32.sub (local.get $u) (i32.const 21)) (local.get $v) (i32.const -1) (local.get $color))
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
-    ;; The destination label would cover a closing patrol. Keep the cyan brackets.
-    (if (i32.eqz (call $dispatch_level))
+    ;; Preserve the brackets. Omit only the duplicate label when its
+    ;; upper-left corner would overlap the toolbar or a patrol is closing.
+    (if (i32.eqz (i32.or (call $dispatch_level)
+      (i32.and (global.get $touchUI)
+        (i32.and (i32.lt_s (i32.sub (local.get $u) (i32.const 45)) (global.get $toolbar_right))
+          (i32.lt_s (i32.sub (local.get $v) (i32.const 34)) (global.get $toolbar_bottom))))))
       (then (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color)))))
 
   (func $guidance

@@ -1563,3 +1563,9 @@ summarizes the G01 connected career checks.
   back to the current flight and a route home without a foreign docking fee.
 - Keep the clock used by landing forecasts independent of the live timeline.
   Compare weather intensity and frequency over equal intervals across planets.
+
+- Keep alerts semantic from WATT through touch, with one accessible message
+  and a stationary command surface on refusal. Verify the exact same point
+  under a repeat tap. Follow UI01 even when a report is collapsed.
+- Accelerated descent still runs individual 60 Hz steps. Check the safety
+  boundary after every step and stop before additional time passes (FL07).

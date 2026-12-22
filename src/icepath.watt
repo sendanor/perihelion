@@ -1,0 +1,90 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Coast, upper deck. Site +472..479 records every rock cell drilled
+  ;; from the cave, including those later finished in the base editor.
+  ;; The 64 cells fit in one word. Clamp before shifting so the second
+  ;; deck never aliases a bit on the first deck.
+  (func $ice_bit (param $cell i32) (result i64)
+    (select (i64.shl (i64.const 1) (i64.extend_i32_u (local.get $cell)))
+      (i64.const 0) (i32.lt_u (local.get $cell) (i32.const 64))))
+  (func $ice_bored (param $p i32) (param $cell i32) (result i32)
+    (i64.ne (i64.and (i64.load offset=472 (local.get $p)) (call $ice_bit (local.get $cell))) (i64.const 0)))
+  ;; Caller checks adjacency, solid rock and available ore before committing.
+  (func $ice_cut (param $p i32) (param $cell i32)
+    (i64.store offset=472 (local.get $p)
+      (i64.or (i64.load offset=472 (local.get $p)) (call $ice_bit (local.get $cell)))))
+
+  ;; 0 wall or outside, 1..5 building, 6 natural gallery, 7 raw bore.
+  (func $ice_tile (param $p i32) (param $cell i32) (result i32)
+    (local $kind i32)
+    (if (i32.ge_u (local.get $cell) (i32.const 64)) (then (return (i32.const 0))))
+    (if (local.tee $kind (call $deep_kind (local.get $p) (local.get $cell))) (then (return (local.get $kind))))
+    (if (call $ice_bored (local.get $p) (local.get $cell)) (then (return (i32.const 7))))
+    (select (i32.const 0) (i32.const 6) (call $deep_rock (i32.const 1) (local.get $cell))))
+
+  ;; Read only the validated construction prefix. No cache or scratch writes.
+  (func $ice_built (param $p i32) (result i64)
+    (local $n i32) (local $built i64)
+    (local.set $n (i32.load8_u offset=388 (local.get $p)))
+    (block $end (loop $read
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $built (i64.or (local.get $built)
+        (call $ice_bit (i32.load8_u offset=392 (call $deep_pair (local.get $p) (local.get $n))))))
+      (br $read)))
+    (local.get $built))
+
+  ;; deep_spent already charges the rock surcharge for every built cell.
+  (func $ice_extra (param $p i32) (result i32)
+    (i32.wrap_i64 (i64.popcnt (i64.and (i64.load offset=472 (local.get $p))
+      (i64.xor (call $ice_built (local.get $p)) (i64.const -1))))))
+
+  ;; Expand from the west entrance at 24 until no open neighbour remains.
+  ;; Each byte is one row. Mask the source edge before horizontal shifts.
+  (func $ice_reach (param $p i32) (result i64)
+    (local $open i64) (local $seen i64) (local $old i64) (local $i i32)
+    (local.set $open (i64.or (i64.load offset=472 (local.get $p)) (call $ice_built (local.get $p))))
+    (loop $terrain
+      (if (i32.eqz (call $deep_rock (i32.const 1) (local.get $i)))
+        (then (local.set $open (i64.or (local.get $open) (call $ice_bit (local.get $i))))))
+      (br_if $terrain (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 64))))
+    (local.set $seen (i64.and (local.get $open) (call $ice_bit (i32.const 24))))
+    (loop $grow
+      (local.set $old (local.get $seen))
+      (local.set $seen (i64.or (local.get $old) (i64.and (local.get $open)
+        (i64.or
+          (i64.or (i64.shl (local.get $old) (i64.const 8)) (i64.shr_u (local.get $old) (i64.const 8)))
+          (i64.or
+            (i64.shl (i64.and (local.get $old) (i64.const 0x7f7f7f7f7f7f7f7f)) (i64.const 1))
+            (i64.shr_u (i64.and (local.get $old) (i64.const 0xfefefefefefefefe)) (i64.const 1)))))))
+      (br_if $grow (i64.ne (local.get $seen) (local.get $old))))
+    (local.get $seen))
+
+  ;; Validate after deep_valid. Position and equipment store are encoded
+  ;; as tile + 1. Zero means absent. The store must be reachable on foot.
+  (func $ice_valid (param $p i32) (param $cell i32) (param $store i32) (result i32)
+    (local $bores i64) (local $seen i64)
+    (local.set $bores (i64.load offset=472 (local.get $p)))
+    (if (i32.and (i64.eqz (local.get $bores)) (i32.eqz (i32.or (local.get $cell) (local.get $store))))
+      (then (return (i32.const 1))))
+    (local.set $seen (call $ice_reach (local.get $p)))
+    (if (i64.ne (i64.and (local.get $seen) (local.get $bores)) (local.get $bores)) (then (return (i32.const 0))))
+    (block $end (loop $holes
+      (br_if $end (i64.eqz (local.get $bores)))
+      (if (i32.eqz (call $deep_rock (i32.const 1) (i32.wrap_i64 (i64.ctz (local.get $bores)))))
+        (then (return (i32.const 0))))
+      (local.set $bores (i64.and (local.get $bores) (i64.sub (local.get $bores) (i64.const 1))))
+      (br $holes)))
+    (if (local.get $cell)
+      (then
+        (if (i64.eqz (i64.and (local.get $seen) (call $ice_bit (i32.sub (local.get $cell) (i32.const 1)))))
+          (then (return (i32.const 0))))))
+    (if (local.get $store)
+      (then
+        (local.set $store (i32.sub (local.get $store) (i32.const 1)))
+        (if (i64.eqz (i64.and (local.get $seen) (call $ice_bit (local.get $store)))) (then (return (i32.const 0))))
+        (if (i32.ne (call $deep_kind (local.get $p) (local.get $store)) (i32.const 4)) (then (return (i32.const 0))))))
+    (i32.const 1))
+)

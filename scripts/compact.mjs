@@ -16,6 +16,23 @@ export function compact(source) {
     } else stack.at(-1).push(t)
   }
   if (stack.length !== 1) throw Error('Incomplete WATT expression')
+  // Resolve only direct calls and globals in the generated entry. WATT
+  // numbers imported source functions in the caller's local namespace.
+  // This avoids repeated linear name lookups in the guest compiler.
+  const globals = forms.filter(v => v[0] === 'global')
+  const funcs = forms.map(v => v[0] === 'import-source' ? v.at(-1) : v)
+    .filter(v => v[0] === 'func')
+  const indices = list => new Map(list.map((v,i) => [v[1],String(i)]))
+  const calls = indices(funcs), slots = indices(globals)
+  function resolve(v) {
+    for(let i=0;i<v.length;i++) {
+      if(Array.isArray(v[i])) resolve(v[i])
+      else if(v[i]==='call' && calls.has(v[i+1])) v[i+1]=calls.get(v[i+1])
+      else if((v[i]==='global.get' || v[i]==='global.set') && slots.has(v[i+1]))
+        v[i+1]=slots.get(v[i+1])
+    }
+  }
+  resolve(forms)
   const folded = v => Array.isArray(v) ? '(' + v.map(folded).join(' ') + ')' : v
   const declarations = new Set(['export','import','type','param','result','local','test'])
   const control = new Set(['if','loop','block','then','else'])

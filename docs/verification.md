@@ -527,6 +527,38 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Home flight and phone corrections
+
+A clean archive of 7ec9d76 passed `npm test`. Packaging against v29
+reproduced all 17 files in build `7da66f92f77ddf74`. The native and
+WATTLE binaries match at 334,504 bytes. Wasm SHA-256
+`81d6072c9711090ae0a8df49062c18beb045bf43ed7dc01f84656b73b4aca511`.
+The page, worker and seven active dependencies total 1,455,545 bytes,
+or 1,212,485 with gzip level 9 on non-PNG files. These estimates
+exclude hosting additions and headers.
+
+- [Course](../tests/course.mjs) checked the chart at −1, 0, 1, 2799.99,
+  2800, 5599.9, 5600 and 5601 m. Chart readings use clamped metres.
+  The original lighting and eclipse calculation remains unchanged.
+- [Browser flights](../tests/course-browser.mjs) checked the short
+  landscape report and an empty tank with no destination. After a tow,
+  the target prompt survives the return to flight. A cold offline start
+  still allows a new choice with Tab or touch.
+- [Mobile views](../tests/view-browser.mjs) checked both modes before
+  and after rotation at 320 × 568, 390 × 844 and their landscape sizes.
+  Base Ops shows its 316 × 208 model area in each fixed crop. Only the
+  enlarged tall portrait view scrolls. A swipe reveals the western edge.
+- Chrome 159 at 390 × 844 recorded p95 frame callback intervals of
+  16.7/16.8 ms in flight, 33.4/33.4 ms driving and 16.8/16.8 ms in
+  Icefall with Controls/View respectively. Three more alternating
+  five-second offline samples per rover mode each gave 33.4 ms p95.
+  The longest interval was 50 ms in View. These are emulated layouts
+  on the development host. Real phone performance remains unverified.
+- [Rollout](../tests/rollout.mjs) launched both pages without a worker,
+  then upgraded two tabs with the exact delivery intact offline.
+  [Update](../tests/update.mjs) refused a 404, a 503 and six wrong
+  HTTP 200 responses while preserving the previous offline game.
+
 ## Sites v29
 
 On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
@@ -627,7 +659,9 @@ suites exercise stateful exports through real transitions. Keep their
 remaining inline findings visible for review. Adding the isolated traffic
 module brought the count to 111 modules, 21 clean, with no new findings.
 Documenting seven record functions at eec90f0 left 22 clean modules,
-676 documentation findings and 100 inline test findings.
+676 documentation findings and 100 inline test findings. At bb76800,
+the three Base Ops modules were also clean. The current count is 25
+clean modules, 658 documentation findings and 100 inline test findings.
 
 ## Sites v28
 
@@ -801,12 +835,12 @@ standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
 - `npm run coverage` reached 4,875/4,878 selected statement lines across
-  39 files in build `f685af8d58321b4d`. It inserts hit bytes in a separate
+  39 files in build `7da66f92f77ddf74`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 104 files, 66 programs reached 14,558/14,562 selected statement
+  Across 104 files, 66 programs reached 14,560/14,564 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.

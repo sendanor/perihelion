@@ -1357,3 +1357,13 @@ summarizes the G01 connected career checks.
 - Chart metres come from the physical coordinate. Never reconstruct
   metres from truncated basis points or change lighting to fix the chart.
   At a stationary Kestrel departure a map check must read 5600 m.
+
+### Mobile framing and recovery
+
+- Keep the Base Ops model and its report in separate visual regions. In
+  fixed layouts reset horizontal scroll to zero after rotating or changing
+  modes. Only centre the isolated, swipeable model. Verify the actual
+  canvas crop and the return to Controls in all four phone layouts.
+- A rescue can return an unassigned pilot to flight. Describe the next
+  available action in both the cockpit message and its touch equivalent.
+  Test Enter and a cold reload before assuming a docking target exists.

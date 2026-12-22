@@ -527,6 +527,23 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v29
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`f685af8d58321b4d`. All 16 static files matched the local package. The
+HTML retained the release and asset references with the hosting script
+added. The active sequence is `host.1355b95e1fce0844.js` loading
+`game.f4a839da393aa7c7.wasm`. Separate Chrome 159 profiles verified
+both domains, flyer selection, departure, a cold offline launch, sitemap,
+license, mobile share data and both preview images. The hosting script
+cannot reach the network offline. The game still loads.
+
+Both existing v28 origins updated in a persistent touch profile. Closing
+the last old tab and reopening offline preserved the ship and five cells
+in each origin. The eight paths and all seven non-HTML file hashes in
+each offline cache matched the new package.
+
 ## Home flight and diversion
 
 Clean archives of 8cb9937 and 0f6e26e passed `npm test`. With v28 as

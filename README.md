@@ -23,7 +23,7 @@ the update to download, close all game tabs, then open it again.
 
 ## Free flight
 
-After restoring the mill, choose **Free Flight** or press **U** at
+From [v29](docs/verification.md#sites-v29), after restoring the mill, choose **Free Flight** or press **U** at
 Kestrel Mill or Haven Station. You leave at the station's speed with no
 job, destination or automatic thrust. **Return to Berth** closes the
 journal and keeps you docked.

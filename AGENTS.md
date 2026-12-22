@@ -1344,3 +1344,13 @@ summarizes the G01 connected career checks.
   unsealed corruption cases for envelope validation. Compare a repaired
   copy with a real WATT save, including a nonzero view offset and guard
   bytes before and after the slice. Keep production packing independent.
+
+### Sites v29 · f685af8d58321b4d
+
+- Use the verified v29 package as the next release predecessor. Both public
+  origins updated from v28 with cargo intact. Check the service worker,
+  HTML marker, hashed paths, compatibility files and offline profile after
+  activation. Keep any further release on the coordinated QA channel.
+- Chart metres come from the physical coordinate. Never reconstruct
+  metres from truncated basis points or change lighting to fix the chart.
+  At a stationary Kestrel departure a map check must read 5600 m.

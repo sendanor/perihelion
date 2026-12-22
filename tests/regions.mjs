@@ -5,6 +5,10 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 
+// Optional visual change check. Compare every pick and the unmodified
+// floor plan against a separately built predecessor at both locations.
+const survey=process.argv.includes('--survey')
+if(survey)assert.ok(process.env.COMPARE_WASM && !process.argv.includes('--state-only'))
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 function expedition(cape,module=code){
   const g=new WebAssembly.Instance(module).exports
@@ -16,7 +20,7 @@ function expedition(cape,module=code){
     const before=save()
     g.frame(160)
     assert.deepEqual(save(),before,name+' must be read only')
-    if(process.argv.includes('--bench')){
+    if(process.argv.includes('--bench') && (!survey || name==='construction')){
       const times=[],cpu=[]
       for(let i=0;i<180;i++){
         const usage=process.cpuUsage(),start=performance.now()
@@ -94,6 +98,18 @@ function expedition(cape,module=code){
   assert.deepEqual([...mem.slice(site+298,site+303)],[27,28,36,29,20])
   assert.equal(g.ore(),2)
   view('construction')
+  if(survey){
+    const terrain=frames[0]
+    terrain.depth=mem.slice(2097152+40*2560,2097152+276*2560)
+    terrain.picks=mem.slice(7300000+29*201,7300000+147*201)
+    act(958)
+    g.frame(160)
+    terrain.plan=mem.slice(65536,65536+640*360*4)
+    act(958)
+    g.frame(160)
+    assert.deepEqual(save(),terrain.checkpoint,'floor plan round trip')
+    assert.deepEqual(mem.slice(7300000+29*201,7300000+147*201),terrain.picks)
+  }
   act(949,936)
   tick(4200)
   act(1181,930,cape?932:931)
@@ -140,13 +156,25 @@ if(process.env.COMPARE_WASM){
     const previous=expedition(cape,prior)
     for(const [i,current] of frames.entries()){
       if(checkImages){
-        assert.ok(current.base.equals(previous[i].base),current.name+' pixels')
+        if(survey && current.name==='construction'){
+          const old=previous[i]
+          for(const field of ['depth','picks','plan'])assert.deepEqual(current[field],old[field],field)
+          let changed=0
+          for(let offset=0;offset<old.base.length;offset+=4){
+            if(current.base.readUInt32LE(offset)===old.base.readUInt32LE(offset))continue
+            const x=offset/4%640,y=Math.floor(offset/2560)
+            assert.ok(x<402 && y>=58 && y<294,'change outside survey')
+            changed++
+          }
+          assert.ok(changed>20000,'expected new surface material')
+          console.log(cape?'Cape':'Coast',changed,'new ground pixels, same depth, picks and plan')
+        }else assert.ok(current.base.equals(previous[i].base),current.name+' pixels')
         assert.ok(current.layer.equals(previous[i].layer),current.name+' geometry')
       }
       assert.deepEqual(current.checkpoint,previous[i].checkpoint,current.name+' save')
     }
   }
-  console.log(checkImages?'PASS matching region frames, geometry and saves in both builds':'PASS matching regional saves only')
+  console.log(survey?'PASS terrain-only changes, all saves, plan and seven other views per location':checkImages?'PASS matching region frames, geometry and saves in both builds':'PASS matching regional saves only')
 }
 for(let i=0;i<left.length;i++){
   const a=left[i],b=right[i]

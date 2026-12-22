@@ -23,7 +23,7 @@ async function offline(width,height,isMobile) {
 function readShip() {
   const bytes=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
   const ship=new DataView(bytes.buffer,bytes.length-4100+2304)
-  return {stage:ship.getUint32(120,true),mode:ship.getUint32(132,true),tick:ship.getUint32(124,true),
+  return {z:ship.getFloat64(16,true),stage:ship.getUint32(120,true),mode:ship.getUint32(132,true),tick:ship.getUint32(124,true),
     fuel:ship.getFloat64(96,true),height:Math.hypot(...[0,8,16].map(i=>ship.getFloat64(i,true)))-10000}
 }
 
@@ -94,6 +94,26 @@ async function phone() {
     await page.waitForSelector('.thrust')
   }
   const notice=pattern=>page.locator('.notice').filter({hasText:pattern}).waitFor()
+
+  // File imports must replace the preceding flight even if the old
+  // tab writes an autosave on reload. Confirm the physical hemisphere.
+  for(const [name,stage,label] of [
+    ['coast-far0-air',1,/WRONG ZONE/],
+    ['cape-far0-contact',5,/RESCUE TUG STANDING BY/],
+    ['cape-far-512-contact',3,/PLANETARY CITATION.*1 CR PAID/]
+  ]){
+    await restore('hand-'+name)
+    await notice(label)
+    const flight=await page.evaluate(readShip)
+    assert.equal(flight.stage,stage)
+    assert.ok(flight.z < -9000)
+    await layout(name)
+    await page.setViewportSize({width:568,height:320})
+    await notice(label)
+    await layout(name+'-wide')
+    await page.setViewportSize({width:320,height:568})
+  }
+  console.log('PASS far-side warning, water rescue and one dry landing citation')
 
   // Only Lift should release the gear. Rotate with the stick held,
   // then try Stand Down and arm again from the pad.

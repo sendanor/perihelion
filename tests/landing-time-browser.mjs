@@ -74,6 +74,23 @@ async function open(mobile){
       await label(name==='unload'?'board':'brake')
       assert.equal(await credits(),balance+Number(name==='unload'))
       console.log('PASS Brake to',name,width,height,cancel?'cancel':'release',balance,await credits())
+      if(process.argv.includes('--stop') && name==='sample'){
+        // No reversing to a grid centre before ordering the return.
+        if(width>height){
+          await page.locator('[data-action="974"]').tap()
+          await page.locator('[data-action="977"]').tap()
+          await page.locator('[data-action="975"]').tap()
+        }else await page.locator('[data-action="972"]').tap()
+        await page.waitForFunction(()=>Number(document.querySelectorAll('.landing-data b')[2]?.textContent)<150,
+          undefined,{timeout:15000})
+        await page.waitForFunction(()=>document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase()==='unload',
+          undefined,{timeout:60000})
+        assert.equal(await credits(),balance)
+        await primary.tap()
+        await label('board')
+        assert.equal(await credits(),balance+1)
+        console.log('PASS direct return from rock stop',width,height)
+      }
     }
     assert.deepEqual(errors,[])
     await page.close()

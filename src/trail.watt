@@ -94,6 +94,8 @@
     (if (i32.ge_u (local.get $i) (i32.const 1976)) (then (return (local.get $tail))))
     (if (i32.ne (call $bug_parent (local.get $i)) (i32.const 65535)) (then (return (local.get $tail))))
     (if (call $bug_blocked (global.get $foot_base) (local.get $i)) (then (return (local.get $tail))))
+    (if (call $bug_barrier (call $bug_cx (local.get $i)) (call $bug_cy (local.get $i)) (local.get $from))
+      (then (return (local.get $tail))))
     (i32.store16 offset=7150000 (i32.mul (local.get $i) (i32.const 2)) (local.get $from))
     (i32.store16 offset=7154000 (i32.mul (local.get $tail) (i32.const 2)) (local.get $i))
     (i32.add (local.get $tail) (i32.const 1)))
@@ -102,6 +104,9 @@
   (func $bug_path (param $start i32) (param $goal i32) (result i32)
     (local $i i32) (local $tail i32) (local $head i32) (local $col i32)
     (memory.fill (i32.const 7150000) (i32.const 255) (i32.const 3952))
+    ;; The live rover must first reach its own cell centre.
+    (if (call $bug_barrier (call $bug_x) (call $bug_y) (local.get $start))
+      (then (return (i32.const 65535))))
     (local.set $tail (call $bug_add (local.get $goal) (local.get $goal) (i32.const 0)))
     (block $done (loop $next
       (br_if $done (i32.ge_u (local.get $head) (local.get $tail)))
@@ -230,23 +235,45 @@
     (f64.lt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $y) (local.get $y)))
       (f64.mul (local.get $r) (local.get $r))))
 
+  ;; @param a Start easting, metres from the beacon.
+  ;; @param b Start northing, metres from the beacon.
   ;; @param x Proposed east position, in metres from the beacon.
   ;; @param y Proposed north position, in metres from the beacon.
-  ;; @returns {i32} Obstruction notice, or zero. Include rover clearance
+  ;; @returns {i32} One for ship, two for outcrop, zero for clear. Include rover clearance
   ;; around the landing feet and the rock that remains after sampling.
-  (func $bug_obstacle (param $x f32) (param $y f32) (result i32)
+  (func $bug_segment (param $a f32) (param $b f32) (param $x f32) (param $y f32) (result i32)
     (local $dx f64) (local $dy f64)
-    (local.set $dx (f64.promote_f32 (f32.sub (local.get $x) (call $bug_x))))
-    (local.set $dy (f64.promote_f32 (f32.sub (local.get $y) (call $bug_y))))
-    (if (call $rover_enters (f64.promote_f32 (f32.sub (call $bug_x) (call $bug_home_x)))
-          (f64.promote_f32 (f32.sub (call $bug_y) (call $bug_home_y)))
+    (local.set $dx (f64.promote_f32 (f32.sub (local.get $x) (local.get $a))))
+    (local.set $dy (f64.promote_f32 (f32.sub (local.get $y) (local.get $b))))
+    (if (call $rover_enters (f64.promote_f32 (f32.sub (local.get $a) (call $bug_home_x)))
+          (f64.promote_f32 (f32.sub (local.get $b) (call $bug_home_y)))
           (local.get $dx) (local.get $dy) (wrap $RoverRadius (f64.const 4.8)))
-      (then (return (i32.const 7133880))))
-    (if (call $rover_enters (f64.promote_f32 (f32.sub (call $bug_x) (f32.const 168)))
-          (f64.promote_f32 (f32.sub (call $bug_y) (call $bug_lode)))
+      (then (return (i32.const 1))))
+    (if (call $rover_enters (f64.promote_f32 (f32.sub (local.get $a) (f32.const 168)))
+          (f64.promote_f32 (f32.sub (local.get $b) (call $bug_lode)))
           (local.get $dx) (local.get $dy) (wrap $RoverRadius (f64.const 3)))
-      (then (return (i32.const 7133940))))
+      (then (return (i32.const 2))))
     (i32.const 0))
+
+  ;; @param x Candidate beacon-relative easting in metres.
+  ;; @param y Candidate northing. The live wheels always respect both obstacles.
+  (func $bug_obstacle (param $x f32) (param $y f32) (result i32)
+    (call $bug_segment (call $bug_x) (call $bug_y) (local.get $x) (local.get $y)))
+
+  ;; @param a Start easting of a path edge in metres.
+  ;; @param b Start northing in metres.
+  ;; @param cell End of a forward edge in the reverse route search.
+  ;; @returns {i32} Nonzero for an unsafe edge. The selected ship or lode
+  ;; is approached only up to the guide's 6.4 m stop, never to its centre.
+  (func $bug_barrier (param $a f32) (param $b f32) (param $cell i32) (result i32)
+    (local $hit i32)
+    ;; Edges span at most four metres. Neither obstacle reaches the middle strip.
+    (if (i32.and (f32.gt (local.get $a) (f32.const 25)) (f32.lt (local.get $a) (f32.const 161)))
+      (then (return (i32.const 0))))
+    (local.set $hit (call $bug_segment (local.get $a) (local.get $b)
+      (call $bug_cx (local.get $cell)) (call $bug_cy (local.get $cell))))
+    (if (i32.eqz (local.get $hit)) (then (return (i32.const 0))))
+    (i32.ne (call $bug_goal) (select (call $bug_ship) (call $bug_mine) (i32.eq (local.get $hit) (i32.const 1)))))
 
   ;; Commit the proposed beacon-relative position in metres. A blocked or out-of-bounds
   ;; destination leaves position unchanged, stops steering and raises a warning.
@@ -264,7 +291,8 @@
             (f32.add (call $bug_x) (f32.mul (local.get $probe) (call $bug_east)))
             (f32.add (call $bug_y) (f32.mul (local.get $probe) (call $bug_north)))))))))
     (if (local.get $notice)
-      (then (call $bug_brake) (call $panel_result (global.get $blocked) (local.get $notice)) return))
+      (then (call $bug_brake) (call $panel_result (global.get $blocked)
+        (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $notice) (i32.const 1)))) return))
     (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
       (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
       (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132660)) return))

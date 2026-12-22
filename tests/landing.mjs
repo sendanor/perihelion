@@ -148,6 +148,25 @@ for(const shipStop of [false,true]){
     tick(40,key===4?8:4)
     assert.ok(range()>stop+2,'reverse out from stop')
   }
+  // The waypoint on the opposite side needs a route around the object.
+  reload(arrived)
+  act(974)
+  act(shipStop?977:976)
+  if(shipStop){g.key(5);g.key(5);g.key(5)}else g.key(6)
+  readout(/ROUTE OPEN/)
+  const destination=v().getUint32(ship+152,true)
+  const x=(destination%52)*4-30,y=Math.floor(destination/52)*4-74
+  act(975)
+  assert.equal(mode(),1)
+  for(let i=0;mode()&&i<1500;i++){
+    if(i===90)reload()
+    tick(1)
+    assert.ok(range()>=radius)
+  }
+  assert.equal(mode(),0)
+  assert.ok(Math.hypot(px()-x,py()-y)<0.02,'reach opposite waypoint '+destination)
+  assert.equal(core(),cargo)
+  assert.equal(money(),before)
   reload(arrived)
   act(971)
 }

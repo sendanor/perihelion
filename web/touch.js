@@ -50,7 +50,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
-    const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131].includes(id) ||
+    const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
       s===1 && [15,16,1121,1124].includes(id);
     let pressed;
     const b=button(label,e=>{
@@ -420,10 +420,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   shell.append(tools);
   // Inspect the last presented frame. Use a modal scroll area so a pan
   // cannot steer, spend ore or touch any of the live buttons underneath.
-  let panorama;
+  let panorama,landingTime;
   function inspect(s){
     if(stick || contacts.size || panorama?.open || s!==screen())return;
     release();
+    game.land_realtime();
     const modal=node('dialog','panorama');
     modal.dataset.scene=String(s);
     modal.setAttribute('aria-label','Paused. Swipe to explore the scene.');
@@ -455,6 +456,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   });
   function viewTools(s,reset){
     tools.replaceChildren();
+    landingTime=null;
     if(reset)shell.classList.remove('scenic','wide');
     if(!['flight','landing'].includes(mode) && ![53,62].includes(s))return;
     const sync=()=>{
@@ -488,6 +490,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const look=button('Look',()=>inspect(s),'inspect-view');
     tools.append(focus,look);
     if(mode==='flight' || mode==='landing')tools.append(wide);
+    if(s===49 && piloting()){
+      landingTime=command(1180,'','landing-time');
+      tools.append(landingTime);
+    }
     sync();
   }
   function buildLanding(){
@@ -529,6 +535,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(note,warning?guidance+'\n'+warning:guidance);
     let i=0;
     for(const [id,title] of actions){
+      if(id===1180)continue;
       // Keep five thumb targets on one row without splitting words.
       const label=id===1131?caption(title).replace('RADIO L / ','Radio\n'):
         id===934?(manual?'Auto':'Manual'):id===936&&piloting()?'Abort':caption(title);
@@ -727,6 +734,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       viewTools(s,prev!==String(s) || mode==='berth');
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
+    }
+    if(landingTime){
+      const title=actions.get(1180);
+      landingTime.hidden=!title;
+      if(title){
+        const label=title.replace('TIME X','Time ×').replace(' T','');
+        setText(landingTime,label);
+        landingTime.disabled=!title.endsWith(' T');
+        landingTime.classList.toggle('fast',!label.endsWith('1'));
+      }
     }
     if(s===66)aidImage.putImageData(pixels,-350,-95,350,95,248,146);
     if(!changed && now<readAt)return;

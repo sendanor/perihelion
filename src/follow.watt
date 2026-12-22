@@ -115,7 +115,7 @@
     (local.set $vz (f64.load (global.get $sim_vz)))
     (local.set $rate (call $passage_state (local.get $id) (local.get $t) (i32.const 3)))
     (local.set $target (call $follow_trail (call $passage_state (local.get $id) (local.get $t) (i32.const 0)) (local.get $rate)))
-    (loop $predict
+    (loop $predict (result i32)
       (if (i32.or (i32.gt_u (local.get $t) (i32.const 0xfffffe88))
           (i32.eqz (call $follow_live (local.get $id) (i32.add (local.get $t) (i32.const 120)))))
         (then (return (i32.const 0))))
@@ -149,8 +149,7 @@
         (local.tee $vz (f64.add (local.get $vz) (f64.mul (local.get $dz) (local.get $scale))))))
       (local.set $target (f64.add (local.get $target) (f64.div (local.get $rate) (f64.const 60))))
       (local.set $t (i32.add (local.get $t) (i32.const 1)))
-      (br $predict))
-    unreachable)
+      (br $predict)))
 
   ;; Convert nonzero direction to guide degrees. Retain the current angle
   ;; for an indeterminate bearing instead of feeding 0/0 into steering.

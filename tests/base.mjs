@@ -118,6 +118,15 @@ function inspect(local){
     return Buffer.from(new Uint8Array(g.memory.buffer,65536+2560*50,2560*210))
   }
   const first=shot()
+  // Directional keydown belongs to continuous camera input. Moving menu
+  // focus as well would change which command Enter activates.
+  const toolbar=()=>Buffer.from(new Uint8Array(g.memory.buffer,65536+2560*328,2560*28))
+  const focus=toolbar()
+  for(const key of [3,4,5,6]){
+    g.key(key)
+    assert.ok(shot().equals(first),'camera moves on simulation ticks only')
+    assert.deepEqual(toolbar(),focus,'direction changed inspection focus')
+  }
   // The host may deliver one finger's half of a parallel movement first.
   // Both interim values can exceed a zoom limit. Neither may move the
   // start of this gesture. Cancellation leaves the last displayed pose.

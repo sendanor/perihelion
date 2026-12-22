@@ -123,6 +123,31 @@ g.key(1)
 tick(180)
 assert.equal(word(60),5)
 const berth=save()
+
+// Refit replaces the list. A second Enter may focus but cannot trade.
+// Both purchase rectangles must also be disjoint from the new sale target.
+yard()
+function refitRect(id){
+  const i=offered().indexOf(id)
+  assert.ok(i>=0)
+  return [0,4,8,12].map(offset=>word(10000+20*i+offset))
+}
+const fitAreas=[refitRect(260),refitRect(261)]
+for(const [mass,credits] of [[900,0],[1000,1]]){
+  offered()
+  g.key(1)
+  const after=save()
+  offered()
+  g.key(1)
+  assert.deepEqual(save(),after,'second Enter must only focus')
+  assert.equal(g.refit_mass(),mass)
+  assert.equal(g.funds(),credits)
+  if(mass===900){
+    const [,saleY]=refitRect(262)
+    for(const [,y,,height] of fitAreas)assert.ok(y+height<=saleY)
+  }
+}
+reload(berth)
 design()
 act(1014)
 assert.equal(g.ore(),0)

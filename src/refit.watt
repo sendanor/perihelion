@@ -107,8 +107,8 @@
   (data (i32.const 13740) "HAVEN  /  STANDARD FAIRING\00")
   (data (i32.const 13780) "ROOK  /  HUMAN TRUSS\00")
   (data (i32.const 13820) "KITE  /  AURI MEMBRANE\00")
-  (data (i32.const 13860) "FIT ROOK     /     900 KG     /     2 CR\00")
-  (data (i32.const 13910) "FIT KITE     /     780 KG     /     4 CR\00")
+  (data (i32.const 13860) "FIT ROOK 900 KG / 2 CR\00")
+  (data (i32.const 13910) "FIT KITE 780 KG / 4 CR\00")
   (data (i32.const 13960) "ROOK GETS FREE SERVICE AT EVERY PORT.\00")
   (data (i32.const 14010) "KITE NEEDS SERVICE TO KEEP FULL THRUST.\00")
   (data (i32.const 14060) "KESTREL FREE. HAVEN 1 CR OR LOCAL PATCH.\00")
@@ -249,8 +249,9 @@
         (call $refit_button (i32.const 190)
           (select (i32.const 14110) (i32.const 14160) (i32.eq (local.get $mode) (i32.const 1))) (i32.const 262)))
       (else
-        (call $refit_button (i32.const 161) (i32.const 13860) (i32.const 260))
-        (call $refit_button (i32.const 190) (i32.const 13910) (i32.const 261))))
+        ;; Keep both purchase areas clear of the sale button at y=190.
+        (call $button (i32.const 337) (i32.const 161) (i32.const 139) (i32.const 13860) (i32.const 260) (i32.const 0))
+        (call $button (i32.const 482) (i32.const 161) (i32.const 139) (i32.const 13910) (i32.const 261) (i32.const 0))))
     (call $text (i32.const 337) (i32.const 231) (i32.const 14560) (global.get $ice))
     (call $number (i32.const 381) (i32.const 231) (i32.load (global.get $refit_swaps)) (global.get $white))
     (call $text (i32.const 475) (i32.const 231) (i32.const 14540) (global.get $ice))

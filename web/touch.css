@@ -580,6 +580,19 @@ body:not(.phone) #credits {
   .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #deck {min-width:0}
 }
 
+/* The first row reserves distinct locations for fitting and selling.
+   Keep the same height through installation, even when prices wrap. */
+.phone #shell[data-page="22"] .choices {
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(58px,auto)
+}
+.phone #shell[data-page="22"] [data-action="262"] {grid-area:1 / 3}
+.phone #shell[data-page="22"] [data-action="263"] {grid-area:1 / 1 / 2 / 3}
+.phone #shell[data-page="22"] [data-action="100"] {grid-column:1/-1}
+.phone #shell[data-page="22"] .choices:has([data-action="262"]):not(:has([data-action="263"]))::before {
+  content:"FAIRING FITTED";grid-area:1 / 1 / 2 / 3;place-self:center;
+  color:var(--ice);font-size:12px;letter-spacing:.06em
+}
+
 /* Keep long workshop and transfer actions together on narrow screens. */
 .phone #shell[data-page="22"] [data-action="1010"],
 .phone #shell[data-page="22"] [data-action="1050"],

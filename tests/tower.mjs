@@ -259,3 +259,71 @@ returnHome()
 assert.deepEqual(warrant(),[1,1,1,1,1])
 assert.equal(g.funds(),4)
 console.log('PASS separate surface citation with an outstanding Coast warrant')
+
+// Stage only the physical coordinates and velocity above the ground.
+// The campaign owns the target, clearance, contact test, penalty and save.
+function position(x,y,h,v=-0.8){
+  motion().set([x,y,Math.sqrt((10000+h)**2-x*x-y*y),0,0,v])
+}
+function underOtherTower(target,x,y){
+  cold(mill)
+  launch(target)
+  tick(90)
+  channel(target,0)
+  position(x,y,150)
+  const alternate=3-target
+  assert.equal(g.tower_below(),alternate)
+  radio()
+  act(1135)
+  assert.equal(guided(),0)
+  channel(alternate,90)
+  tick(90)
+  channel(alternate,0)
+  cold()
+  const epoch=g.berth_epoch.value
+  act(935)
+  assert.equal(motion()[6],x)
+  assert.equal(guided(),1)
+  assert.notEqual(g.berth_epoch.value,epoch,'new plan even if the district was already filed')
+  channel(alternate,90)
+  cold()
+  until(()=>stage()===3)
+  assert.equal(g.tower_strikes(),0)
+}
+underOtherTower(1,1500,-1200)
+underOtherTower(2,56,56)
+
+function diversion(x,y,zone,asked,ticks,final,breach,v=-0.8){
+  cold(mill)
+  launch(zone===1?2:1,true)
+  tick(90)
+  position(x,y,150)
+  assert.equal(g.tower_below(),zone)
+  if(asked){
+    radio()
+    act(1135)
+    tick(ticks)
+    channel(zone,90-ticks)
+    cold()
+  }
+  position(x,y,0.001,v)
+  choices()
+  assert.equal(g.tower_strikes(),0)
+  g.update(0)
+  assert.equal(stage(),final)
+  assert.equal(word(ship+116),v===-0.8?1:2)
+  assert.equal(g.tower_breach(),breach)
+  assert.equal(g.tower_strikes(),Number(!!breach))
+  assert.equal(g.funds(),breach?1:2)
+  cold()
+  assert.equal(g.tower_breach(),breach)
+  assert.equal(g.tower_strikes(),Number(!!breach))
+}
+for(const [x,y,zone] of [[56,56,1],[1500,-1200,2],[700,-900,3]]){
+  diversion(x,y,zone,false,0,3,zone)
+  diversion(x,y,zone,true,88,3,zone)
+  diversion(x,y,zone,true,89,3,0)
+}
+diversion(-300,-500,3,false,0,5,0) // Soft contact, then splashdown.
+diversion(700,-900,3,false,0,5,0,-12) // Hard contact.
+console.log('PASS both changed addresses, remote land, permit edge at contact and two recoveries')

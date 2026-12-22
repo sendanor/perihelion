@@ -32,6 +32,44 @@ async function open(mobile){
   const shot=id=>page.screenshot({path:'build/landing-time-'+id+'.png'})
   const blur=()=>page.evaluate(()=>window.dispatchEvent(new Event('blur')))
   await restore('orbit')
+  if(mobile && process.argv.includes('--fullscreen')){
+    const toggle=page.locator('.viewtools #fullscreen')
+    async function check(active){
+      await page.waitForFunction(on=>Boolean(document.fullscreenElement)===on &&
+        document.querySelector('#fullscreen')?.textContent===(on?'Exit fullscreen':'Fullscreen'),active)
+      assert(await toggle.evaluate(b=>{
+        const r=b.getBoundingClientRect()
+        return r.height>=44 && r.width>=44 && r.x>=0 && r.y>=0 &&
+          r.right<=innerWidth+.5 && r.bottom<=innerHeight+.5 &&
+          document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
+      }))
+    }
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      await restore('parked')
+      await check(false)
+      await toggle.tap()
+      await check(true)
+      await page.locator('[data-action="936"]').tap()
+      await page.locator('[data-action="934"]').waitFor()
+      await check(true)
+      await page.keyboard.down('ArrowLeft')
+      try{
+        await toggle.tap()
+        await wait(100)
+        await check(true)
+      }finally{await page.keyboard.up('ArrowLeft')}
+      await page.locator('.focus-view').tap()
+      await check(true)
+      await toggle.tap()
+      await check(false)
+      await page.locator('[data-action="934"]').waitFor()
+      console.log('PASS fullscreen from touchdown through ascent, steering hold and exit',width,height)
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(mobile && process.argv.includes('--held')){
     const session=await page.context().newCDPSession(page)
     const control=page.locator('[data-action="934"]')
@@ -99,8 +137,17 @@ async function open(mobile){
         return r.width && (r.width<44||r.height<44||r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
           b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||
           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b)
-      }).map(b=>b.innerText))
+      }).map(b=>[b.innerText,b.getBoundingClientRect().toJSON(),
+        b.clientWidth,b.scrollWidth,b.clientHeight,b.scrollHeight]))
       assert.deepEqual(blocked,[],name)
+      const badge=page.locator('.pad-range')
+      if(await badge.isVisible()){
+        assert(await badge.evaluate(el=>{
+          const rect=el.getBoundingClientRect()
+          return rect.height<=44 && el.scrollWidth<=el.clientWidth+1 &&
+            rect.right<=document.querySelector('.landing-time').getBoundingClientRect().left
+        }),name+' range')
+      }
       assert.equal(await page.locator('.switches button:visible').count(),5)
       assert.equal(await time.isVisible(),true)
       assert.equal(await time.evaluate(b=>{
@@ -166,8 +213,9 @@ async function open(mobile){
   assert.deepEqual(errors,[])
   await page.close()
 }
+const controlsOnly=process.argv.includes('--held')||process.argv.includes('--fullscreen')
 try{
-  if(!process.argv.includes('--held'))await open(false)
+  if(!controlsOnly)await open(false)
   await open(true)
-  if(!process.argv.includes('--held'))console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look, rejected re-entry and final')
+  if(!controlsOnly)console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look, rejected re-entry and final')
 }finally{await browser.close()}

@@ -1074,7 +1074,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return true;
   }
   return {render,release,steer,due,
-    flightTools:()=>active && mode==='flight'?tools:null,
+    flightTools:()=>active && (mode==='flight' || mode==='landing')?tools:null,
     steeringHeld,
     paused:()=>!!panorama?.open,
     hidden:()=>active && ['home','pilots','dialog','radio','contacts'].includes(mode),

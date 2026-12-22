@@ -236,9 +236,9 @@ tap **Show grid** or swipe right to see all 64 plots and the western gate.
 a crop would cut through it.
 
 Choose **Fullscreen** on the title screen, in Settings or Pause, or use
-the expand icon during touch flight when supported. Tap it again to exit
-or press Escape. The
-camera controls work even if the browser declines the request.
+the expand icon during touch flight, landing or rover travel when
+supported. Release the stick and steering keys before tapping. Tap again
+to exit or press Escape. Camera controls also work in a window.
 
 **Moving a save.** The [original Sites address](https://sunwake.jheusala.chatgpt.site/)
 and [sunwake.quest](https://sunwake.quest/) have separate browser storage.

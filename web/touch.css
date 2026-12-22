@@ -331,6 +331,16 @@ body:not(.phone) #credits {
 .phone .viewtools .pad-range[data-side=left] {border-left:2px solid currentColor}
 .phone .viewtools .pad-range[data-side=right] {border-right:2px solid currentColor}
 .phone .viewtools .landing-time {margin-left:auto;min-width:64px;color:var(--glow);font-variant-numeric:tabular-nums}
+/* Keep Time and the browser exit in reach alongside the widest range.
+   Only remove horizontal padding. All tap targets stay at least 44 px. */
+@media(max-width:359px){
+  .phone #shell[data-mode=landing] .viewtools {gap:3px}
+  .phone #shell[data-mode=landing] .viewtools button:not(#fullscreen) {padding-inline:3px;flex-shrink:0}
+  .phone #shell[data-mode=landing] .viewtools .pad-range:not([hidden]) {padding-inline:3px;font-size:12px}
+  .phone #shell[data-mode=landing] .viewtools .pad-range[data-side=""]:not([hidden]) {
+    max-width:76px;white-space:normal;text-wrap:balance;text-align:center;padding-block:2px;
+  }
+}
 .phone .viewtools .landing-time.fast {background:var(--gold);border-color:var(--gold);color:#081727}
 .phone .viewtools .landing-time:disabled {color:var(--ice);border-color:transparent}
 .phone #shell[data-mode=landing] #view {

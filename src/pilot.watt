@@ -5,9 +5,11 @@
   ;; +132 is shared with the stowed rover. Only ascent reads it as
   ;; a launch switch. 0 guided (including v21), 1 manual, 2 gear locked.
   (global $launch_mode i32 (i32.const 7102436))
+  ;; @returns {f64} Signed lander speed in m/s along the outward surface normal.
   (func $pilot_radial (result f64)
     (f64.div (call $descent_dot (global.get $position) (global.get $velocity))
       (call $length (global.get $position))))
+  ;; @returns {f64} Tangential lander speed in m/s, clamped before the square root to absorb cancellation.
   (func $pilot_speed (result f64)
     (f64.sqrt (f64.max (f64.const 0) (f64.sub
       (call $descent_dot (global.get $velocity) (global.get $velocity))
@@ -32,6 +34,8 @@
       (call $sq (f64.sub (f64.div (local.get $p) (local.get $r)) (f64.const 1)))
       (call $sq (f64.div (f64.mul (local.get $h) (local.get $vr)) (f64.const 150000000))))))
     (f64.ge (local.get $p) (f64.mul (f64.const 11200) (f64.add (f64.const 1) (local.get $ecc)))))
+  ;; @param p FlightState address in live or trial memory. Reads position and velocity only.
+  ;; @returns {i32} One if the unpowered orbit clears the atmosphere for the next revolution.
   (func $pilot_orbit (param $p i32) (result i32)
     (local $v i32) (local $r f64) (local $vr f64)
     (local.set $v (i32.add (local.get $p) (i32.const 24)))
@@ -84,9 +88,14 @@
         (f64.sub (f64.mul (local.get $ez) (local.get $east))
           (f64.mul (local.get $north) (f64.mul (local.get $y) (local.get $ex)))))))
 
+  ;; @returns {i32} Ascent only. Guided 0, manual 1 or armed on the ground 2.
   (func $pilot_mode (result i32) (i32.load (global.get $launch_mode)))
+  ;; @param keys Held flight mask.
+  ;; @returns {i32} Nonzero for any physical key or stick input, including a negative axis.
   (func $pilot_input (param $keys i32) (result i32)
     (i32.or (local.get $keys) (i32.or (global.get $steer_x) (global.get $steer_y))))
+  ;; @param mode Guided 0, manual 1 or gear lock 2. Gear lock preserves the arrival receipt.
+  ;; Release starts flight and ends local authority. Failed ignition enters recovery.
   (func $pilot_launch (param $mode i32)
     (call $manual)
     (if (i32.ne (local.get $mode) (i32.const 2))
@@ -99,6 +108,8 @@
     (call $land_stage_set (i32.const 2))
     (i32.store (global.get $launch_mode) (local.get $mode))
     (global.set $warning (i32.const 0)))
+  ;; @param keys Held flight mask. Lift releases the gear. Any input in the air takes manual control.
+  ;; @returns {i32} Zero to freeze the ascent tick when locked or ignition has failed.
   (func $pilot_steer (param $keys i32) (result i32)
     ;; R releases the gear. While parked the clock and reserve stay put.
     (if (i32.eq (call $pilot_mode) (i32.const 2))

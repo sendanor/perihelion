@@ -538,3 +538,18 @@ for(const route of [931,932,1201]){
   assert.equal(launchMode(),1)
 }
 console.log('PASS held Manual, fresh Auto, keyboard and gear release across descent and ascent')
+
+// Ascent mode shares storage with rover X. Continuous travel must not
+// retire a held map button when only the rover position changes.
+load(readFileSync('build/land-parked.sav'),1)
+act(970)
+frame()
+const mapPress=g.site_epoch.value
+const roverX=()=>new DataView(g.memory.buffer).getFloat32(7102304+132,true)
+const initialX=roverX()
+for(let i=0;i<30;i++)g.update(4)
+assert.notEqual(roverX(),initialX)
+frame()
+g.site_touch(51,974,mapPress)
+assert.equal(g.scene.value,52,'a moving rover keeps the same map action')
+console.log('PASS rover map press survives motion in shared ascent storage')

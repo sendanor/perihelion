@@ -364,14 +364,16 @@
       (i32.ne (i32.and (local.get $keys) (local.get $plus)) (i32.const 0))
       (i32.ne (i32.and (local.get $keys) (local.get $minus)) (i32.const 0))))))
 
-  ;; @returns {i32} The current pilot mode for the active landing or climb.
+  ;; @returns {i32} The active pilot mode or −1 outside descent and climb.
   ;; Button 934 offers manual takeover in mode 0 and guidance in modes
   ;; 1 (manual flight) and 2 (armed gear). Releasing the gear also changes
   ;; command 935. A scheduled pass remains guided through ignition.
   (func $land_control_mode (result i32)
     (if (i32.eq (call $landing) (i32.const 1))
       (then (return (i32.eqz (i32.or (call $pass_left) (i32.load (global.get $automatic)))))))
-    (call $pilot_mode))
+    ;; Outside ascent the same word can be a moving rover's X coordinate.
+    (if (i32.eq (call $landing) (i32.const 2)) (then (return (call $pilot_mode))))
+    (i32.const -1))
 
   ;; @param keys Current pilot controls. Steering preempts every extra tick.
   ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.

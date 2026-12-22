@@ -5,16 +5,18 @@
 (module
   (import-source "ephemeris.watt" "turn_sine" (func $sin_turn (param f64) (result f64)))
   (import-source "ephemeris.watt" "period" (func $target_period (param i32) (result i32)))
+  (import-source "ephemeris.watt" "state" (func $target_state (param i32 i64 i32) (result f64)))
   (import-source "ephemeris.watt" "radius" (func $target_radius (param i32) (result f64)))
 
   (import-source "ephemeris.watt" "eighths" (func $target_eighths (param i32) (result i32)))
 
-  ;; Both routes start from the same 40464-tick home holding orbit,
+  ;; Both outbound routes start from the same 40464-tick home holding orbit,
   ;; 1/8 revolution west of the pole at tick zero. The initial radial
   ;; impulse on the powered route bends it inside the minimum-burn arc.
   (distinct $Radius f64)
   (distinct $Momentum f64)
-  (global $home f64 (f64.const 12000.210987081666))
+  ;; @returns {f64} Radius in metres for the 40464-tick home orbit.
+  (func $home (result f64) (f64.const 12000.210987081666))
 
   ;; @param track 1 inner slot, 2 outer slot, 3 rock.
   ;; @param fast 0 coast or 1 powered.
@@ -51,19 +53,37 @@
     (test $rock (args 3 1 0) (expect 66870))
     (test $invalid (args 4 0 0) (expect -1))
     (test $epoch_overflow (args 1 1 -1) (expect -1))
+    (call $window (local.get $track) (local.get $fast) (i32.const 0) (local.get $epoch)))
+
+  ;; @param track Outer endpoint (slot 1, slot 2 or rock 3).
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param inbound 0 depart from home, 1 return to home.
+  ;; @param epoch Unsigned 60 Hz simulation tick.
+  ;; @returns {i32} Ticks to injection, -1 for invalid route or arrival overflow.
+  (func $window (export "window") (param $track i32) (param $fast i32) (param $inbound i32) (param $epoch i64) (result i32)
+    (test $outbound (args 1 0 0 0) (expect 21956))
+    (test $home_coast (args 1 0 1 0) (expect 20389))
+    (test $home_power (args 2 1 1 0) (expect 39281))
+    (test $rock_last (args 3 0 1 63691) (expect 1))
+    (test $rock_now (args 3 0 1 63692) (expect 0))
+    (test $direction (args 1 0 2 0) (expect -1))
+    (test $end_of_time (args 2 1 1 -1) (expect -1))
     (local $p i64) (local $cycle i64) (local $rate i64) (local $lead i64) (local $age i64)
     (local $time i32) (local $offset i32) (local $delay i64)
     (local.set $time (call $span (local.get $track) (local.get $fast)))
-    (if (i32.eqz (local.get $time)) (then (return (i32.const -1))))
+    (if (i32.or (i32.eqz (local.get $time)) (i32.gt_u (local.get $inbound) (i32.const 1))) (then (return (i32.const -1))))
     (local.set $p (i64.extend_i32_u (call $target_period (local.get $track))))
     (local.set $cycle (i64.mul (local.get $p) (i64.const 40464)))
     (local.set $rate (i64.sub (local.get $p) (i64.const 40464)))
-    ;; Initial target phase + 1/8 turn to the tug - 1/2 turn of flight.
+    ;; Relative phase starts at target + 1/8, then decreases by rate/cycle.
+    ;; At injection it must equal half a turn minus span/P on the way out,
+    ;; or half a turn plus span/Q on return. Q is the home period.
     (local.set $offset (i32.sub (call $target_eighths (local.get $track)) (i32.const 3)))
     (local.set $lead (i64.add (i64.mul (i64.extend_i32_s (local.get $offset)) (i64.div_u (local.get $cycle) (i64.const 8)))
-      (i64.mul (i64.extend_i32_u (local.get $time)) (i64.const 40464))))
+      (i64.mul (i64.extend_i32_u (local.get $time))
+        (select (i64.sub (i64.const 0) (local.get $p)) (i64.const 40464) (local.get $inbound)))))
     (local.set $age (i64.rem_u (i64.mul (i64.rem_u (local.get $epoch) (local.get $cycle)) (local.get $rate)) (local.get $cycle)))
-    (local.set $lead (i64.add (i64.sub (i64.add (local.get $cycle) (local.get $lead)) (local.get $age))
+    (local.set $lead (i64.add (i64.sub (i64.add (i64.mul (i64.const 2) (local.get $cycle)) (local.get $lead)) (local.get $age))
       (i64.div_u (local.get $rate) (i64.const 2))))
     (local.set $delay (i64.div_u (i64.rem_u (local.get $lead) (local.get $cycle)) (local.get $rate)))
     (if (i64.lt_u (i64.sub (i64.const -1) (local.get $epoch))
@@ -77,8 +97,8 @@
     (local $r f64)
     (local.set $r (unwrap $Radius (local.get $radius)))
     (wrap $Momentum (f64.sqrt (f64.div
-      (f64.mul (f64.const 300000000) (f64.mul (global.get $home) (local.get $r)))
-      (f64.add (global.get $home) (local.get $r))))))
+      (f64.mul (f64.const 300000000) (f64.mul (call $home) (local.get $r)))
+      (f64.add (call $home) (local.get $r))))))
 
   ;; @param track Destination track.
   ;; @param fast 0 coast or 1 powered.
@@ -95,7 +115,7 @@
     (local.set $h (unwrap $Momentum (call $momentum (wrap $Radius (local.get $r)))))
     (if (i32.eq (local.get $axis) (i32.const 2))
       (then (return (select (f64.div (f64.const 12000000) (local.get $h)) (f64.const 0) (local.get $fast)))))
-    (if (i32.eqz (local.get $axis)) (then (local.set $r (global.get $home))))
+    (if (i32.eqz (local.get $axis)) (then (local.set $r (call $home))))
     (local.set $v (f64.sub (f64.div (local.get $h) (local.get $r)) (f64.sqrt (f64.div (f64.const 150000000) (local.get $r)))))
     (select (f64.neg (local.get $v)) (local.get $v) (local.get $axis)))
 
@@ -116,8 +136,47 @@
     (local.set $b (call $impulse (local.get $track) (local.get $fast) (i32.const 2)))
     (i32.trunc_sat_f64_u (f64.ceil (f64.mul (f64.const 1000)
       (f64.sqrt (f64.add (f64.mul (local.get $a) (local.get $a)) (f64.mul (local.get $b) (local.get $b))))))))
-  (global $tau f64 (f64.const 6.283185307179586))
+
   (distinct $Anomaly f64)
+
+  ;; @param angle Change of eccentric anomaly, in radians.
+  ;; @returns {f64} Angular displacement in turns.
+  (func $turns (param $angle $Anomaly) (result f64)
+    (f64.div (unwrap $Anomaly (local.get $angle)) (f64.const 6.283185307179586)))
+
+  ;; @param tick Unsigned shared simulation tick.
+  ;; @param axis X, Z in metres (0, 1) or Vx, Vz in m/s (2, 3).
+  ;; @returns {f64} Circular home component, zero if axis is invalid.
+  (func $home_state (export "home_state") (param $tick i64) (param $axis i32) (result f64)
+    (test $origin (args 0 0) (expect -8485.430564634758))
+    (test $prograde (args 0 2) (expect 79.0562465136502))
+    (test $north (args 5058 0) (expect 0))
+    (test $at_east (args 15174 1) (expect 0))
+    (test $north_speed (args 5058 3) (expect 0))
+    (test $bad_axis (args 0 4) (expect 0))
+    (local $phase f64) (local $r f64)
+    (if (i32.gt_u (local.get $axis) (i32.const 3)) (then (return (f64.const 0))))
+    (local.set $phase (f64.sub (f64.div
+      (f64.convert_i64_u (i64.rem_u (local.get $tick) (i64.const 40464))) (f64.const 40464)) (f64.const 0.125)))
+    (local.set $r (call $home))
+    (if (i32.ge_u (local.get $axis) (i32.const 2))
+      (then
+        (local.set $r (f64.sqrt (f64.div (f64.const 150000000) (local.get $r))))
+        (local.set $phase (f64.add (local.get $phase) (f64.const 0.25)))))
+    (if (i32.and (local.get $axis) (i32.const 1))
+      (then (local.set $phase (f64.add (local.get $phase) (f64.const 0.25)))))
+    (f64.mul (local.get $r) (call $sin_turn (local.get $phase))))
+
+  ;; @param c Initial eccentricity projection.
+  ;; @param s Initial scaled radial rate.
+  ;; @param cos Cosine of the eccentric anomaly change.
+  ;; @param sin Sine of the same angle.
+  ;; @returns {f64} Radius divided by the semi-major axis, dimensionless.
+  (func $radius_ratio (export "radius_ratio") (param $c f64) (param $s f64) (param $cos f64) (param $sin f64) (result f64)
+    (test $periapsis (args 0.125 0 1 0) (expect 0.875))
+    (test $inward (args 0.125 -0.0625 0 1) (expect 0.9375))
+    (f64.add (f64.sub (f64.const 1) (f64.mul (local.get $c) (local.get $cos)))
+      (f64.mul (local.get $s) (local.get $sin))))
 
   ;; @param mean Mean anomaly change in radians since injection.
   ;; @param c Initial eccentricity projection, 1 - r0/a.
@@ -130,14 +189,13 @@
     (local $err f64) (local $rate f64) (local $n i32)
     (local.set $d (local.get $mean))
     (loop $solve
-      (local.set $t (f64.div (local.get $d) (global.get $tau)))
+      (local.set $t (call $turns (wrap $Anomaly (local.get $d))))
       (local.set $sin (call $sin_turn (local.get $t)))
       (local.set $cos (call $sin_turn (f64.add (local.get $t) (f64.const 0.25))))
       (local.set $err (f64.add (f64.sub (f64.sub (local.get $d) (local.get $mean))
         (f64.mul (local.get $c) (local.get $sin)))
         (f64.mul (local.get $s) (f64.sub (f64.const 1) (local.get $cos)))))
-      (local.set $rate (f64.add (f64.sub (f64.const 1) (f64.mul (local.get $c) (local.get $cos)))
-        (f64.mul (local.get $s) (local.get $sin))))
+      (local.set $rate (call $radius_ratio (local.get $c) (local.get $s) (local.get $cos) (local.get $sin)))
       (local.set $d (f64.sub (local.get $d) (f64.div (local.get $err) (local.get $rate))))
       (br_if $solve (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 5))))
     (wrap $Anomaly (local.get $d)))
@@ -158,7 +216,62 @@
     (test $late (args 3 1 25117 2) (expect 0))
     (test $bad_axis (args 2 0 0 4) (expect 0))
     (test $bad_mode (args 2 2 0 1) (expect 0))
-    (local $end i32) (local $vx f64) (local $vz f64) (local $a f64) (local $root f64)
+    (local $z i32)
+    (local.set $z (i32.and (local.get $axis) (i32.const 1)))
+    (call $sample (local.get $track) (local.get $fast) (i32.const 0) (local.get $age) (local.get $axis)
+      (select (f64.const 1) (f64.const 0) (local.get $z))
+      (select (f64.const -0.0) (f64.const 1) (local.get $z))))
+
+  ;; @param track Outer endpoint (slot 1, slot 2 or rock 3).
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param inbound 0 depart from home, 1 return to home.
+  ;; @param departure Unsigned 60 Hz injection tick. Use window to check alignment.
+  ;; @param age Ticks elapsed from injection through arrival before capture.
+  ;; @param axis X, Z in metres (0, 1) or Vx, Vz in m/s (2, 3).
+  ;; @returns {f64} World component, zero on invalid inputs or arrival overflow.
+  ;; Mirror the trajectory by exchanging initial and final radii. Both
+  ;; directions start at the actual departure point, avoiding any initial
+  ;; displacement from rounding the transfer duration to whole ticks.
+  (func $vector (export "vector") (param $track i32) (param $fast i32) (param $inbound i32)
+      (param $departure i64) (param $age i32) (param $axis i32) (result f64)
+    (test $outbound (args 1 1 0 5058 10000 0) (expect 11741.99780218762))
+    (test $inbound_x (args 1 1 1 33497 10000 0) (expect -5123.632227803327))
+    (test $inbound_vz (args 1 1 1 33497 10000 3) (expect 44.068014911264484))
+    (test $rock_start (args 3 0 1 63692 0 1) (expect -11685.25968503056))
+    (test $inbound (args 1 1 1 0 0 0) (expect 0))
+    (test $bad_direction (args 1 1 2 0 0 1) (expect 0))
+    (test $bad_route (args 4 0 1 0 1 1) (expect 0))
+    (test $end_of_time (args 1 0 1 -1 0 1) (expect 0))
+    (local $span i32) (local $z i32) (local $x0 f64) (local $z0 f64) (local $r0 f64)
+    (local.set $span (call $span (local.get $track) (local.get $fast)))
+    (if (i32.or (i32.eqz (local.get $span)) (i32.or (i32.gt_u (local.get $inbound) (i32.const 1))
+        (i64.lt_u (i64.sub (i64.const -1) (local.get $departure)) (i64.extend_i32_u (local.get $span)))))
+      (then (return (f64.const 0))))
+    (if (local.get $inbound)
+      (then
+        (local.set $x0 (call $target_state (local.get $track) (local.get $departure) (i32.const 0)))
+        (local.set $z0 (call $target_state (local.get $track) (local.get $departure) (i32.const 1)))
+        (local.set $r0 (call $target_radius (local.get $track))))
+      (else
+        (local.set $x0 (call $home_state (local.get $departure) (i32.const 0)))
+        (local.set $z0 (call $home_state (local.get $departure) (i32.const 1)))
+        (local.set $r0 (call $home))))
+    (local.set $z (i32.and (local.get $axis) (i32.const 1)))
+    (call $sample (local.get $track) (local.get $fast) (local.get $inbound) (local.get $age) (local.get $axis)
+      (f64.div (select (local.get $z0) (local.get $x0) (local.get $z)) (local.get $r0))
+      (f64.div (select (f64.neg (local.get $x0)) (local.get $z0) (local.get $z)) (local.get $r0))))
+
+  ;; @param track Outer endpoint.
+  ;; @param fast 0 coast or 1 powered.
+  ;; @param inbound 0 outward, 1 inward.
+  ;; @param age Elapsed ticks since injection.
+  ;; @param axis Requested component, 0..1 position and 2..3 velocity.
+  ;; @param outward Radial unit vector projected on this axis.
+  ;; @param prograde Tangent unit vector projected on this axis.
+  ;; @returns {f64} Projected component in metres or m/s, zero for invalid samples.
+  (func $sample (param $track i32) (param $fast i32) (param $inbound i32) (param $age i32)
+      (param $axis i32) (param $outward f64) (param $prograde f64) (result f64)
+    (local $origin f64) (local $end i32) (local $vx f64) (local $vz f64) (local $a f64) (local $root f64)
     (local $time f64) (local $scale f64) (local $c f64) (local $s f64)
     (local $d f64) (local $t f64) (local $sin f64) (local $cos f64) (local $r f64)
     (local $f f64) (local $g f64)
@@ -166,37 +279,40 @@
     (if (i32.or (i32.eqz (local.get $end))
         (i32.or (i32.gt_u (local.get $age) (local.get $end)) (i32.gt_u (local.get $axis) (i32.const 3))))
       (then (return (f64.const 0))))
+    (local.set $origin (select (call $target_radius (local.get $track)) (call $home) (local.get $inbound)))
     (local.set $vx (f64.div (unwrap $Momentum (call $momentum
-      (wrap $Radius (call $target_radius (local.get $track))))) (global.get $home)))
+      (wrap $Radius (call $target_radius (local.get $track))))) (local.get $origin)))
     (local.set $vz (f64.neg (call $impulse (local.get $track) (local.get $fast) (i32.const 2))))
     ;; The series for cosine at zero is one ulp below unity. Return the
     ;; initial state directly so the injection point survives an exact save.
     (if (i32.eqz (local.get $age))
       (then
         (if (i32.lt_u (local.get $axis) (i32.const 2))
-          (then (return (select (global.get $home) (f64.const 0) (local.get $axis)))))
-        (return (select (local.get $vz) (local.get $vx) (i32.and (local.get $axis) (i32.const 1))))))
+          (then (return (f64.mul (local.get $origin) (local.get $outward)))))
+        (return (f64.add (f64.mul (local.get $vz) (local.get $outward))
+          (f64.mul (local.get $vx) (local.get $prograde))))))
     ;; Specific energy sets the semi-major axis, including radial thrust.
-    (local.set $a (f64.div (f64.const 150000000) (f64.sub (f64.div (f64.const 300000000) (global.get $home))
+    (local.set $a (f64.div (f64.const 150000000) (f64.sub (f64.div (f64.const 300000000) (local.get $origin))
       (f64.add (f64.mul (local.get $vx) (local.get $vx)) (f64.mul (local.get $vz) (local.get $vz))))))
     (local.set $root (f64.sqrt (f64.mul (f64.const 150000000) (local.get $a))))
     (local.set $scale (f64.div (f64.mul (local.get $a) (local.get $a)) (local.get $root)))
     (local.set $time (f64.div (f64.convert_i32_u (local.get $age)) (f64.const 60)))
-    (local.set $c (f64.sub (f64.const 1) (f64.div (global.get $home) (local.get $a))))
-    (local.set $s (f64.div (f64.mul (global.get $home) (local.get $vz)) (local.get $root)))
+    (local.set $c (f64.sub (f64.const 1) (f64.div (local.get $origin) (local.get $a))))
+    (local.set $s (f64.div (f64.mul (local.get $origin) (local.get $vz)) (local.get $root)))
     (local.set $d (unwrap $Anomaly (call $anomaly (f64.div (local.get $time) (local.get $scale)) (local.get $c) (local.get $s))))
-    (local.set $t (f64.div (local.get $d) (global.get $tau)))
+    (local.set $t (call $turns (wrap $Anomaly (local.get $d))))
     (local.set $sin (call $sin_turn (local.get $t)))
     (local.set $cos (call $sin_turn (f64.add (local.get $t) (f64.const 0.25))))
     ;; Lagrange coefficients with the starting radius folded into f.
-    (local.set $f (f64.sub (global.get $home) (f64.mul (local.get $a) (f64.sub (f64.const 1) (local.get $cos)))))
+    (local.set $f (f64.sub (local.get $origin) (f64.mul (local.get $a) (f64.sub (f64.const 1) (local.get $cos)))))
     (local.set $g (f64.sub (local.get $time) (f64.mul (local.get $scale) (f64.sub (local.get $d) (local.get $sin)))))
     (if (i32.ge_u (local.get $axis) (i32.const 2))
       (then
-        (local.set $r (f64.mul (local.get $a) (f64.add
-          (f64.sub (f64.const 1) (f64.mul (local.get $c) (local.get $cos))) (f64.mul (local.get $s) (local.get $sin)))))
-        (local.set $g (f64.div (f64.add (f64.sub (local.get $r) (global.get $home)) (local.get $f)) (local.get $r)))
+        (local.set $r (f64.mul (local.get $a)
+          (call $radius_ratio (local.get $c) (local.get $s) (local.get $cos) (local.get $sin))))
+        (local.set $g (f64.div (f64.add (f64.sub (local.get $r) (local.get $origin)) (local.get $f)) (local.get $r)))
         (local.set $f (f64.neg (f64.div (f64.mul (local.get $root) (local.get $sin)) (local.get $r))))))
-    (select (f64.add (local.get $f) (f64.mul (local.get $g) (local.get $vz)))
-      (f64.mul (local.get $g) (local.get $vx)) (i32.and (local.get $axis) (i32.const 1))))
+    (f64.add
+      (f64.mul (local.get $outward) (f64.add (local.get $f) (f64.mul (local.get $g) (local.get $vz))))
+      (f64.mul (local.get $prograde) (f64.mul (local.get $g) (local.get $vx)))))
 )

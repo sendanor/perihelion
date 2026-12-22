@@ -105,11 +105,13 @@ tick(120)
 assert.ok(game.speed() < 1e-8)
 assert.ok(word(100) < fuel)
 
-// Yaw and pitch 30 degrees. Forward thrust gains speed on all three axes.
+// Order matters in the body frame. Turn, pitch and bank 30 degrees in succession.
 // A 30-degree roll changes the view without changing the forward vector.
 launch()
-tick(22, 2 | 32 | 128)
-tick(12) // Release settles from 28.5 to 30 degrees.
+for (const axis of [2,32,128]) {
+  tick(22,axis)
+  tick(12) // Release settles from 28.5 to 30 degrees.
+}
 assert.deepEqual([word(96), word(164), word(168)], [30, 30, 30])
 tick(60, 4)
 assert.ok(Math.abs(real(80) - 3.75) < 0.01)
@@ -120,13 +122,40 @@ assert.ok(Math.abs(game.speed() - Math.hypot(real(80), real(88), real(156))) < 1
 assert.ok(Math.abs(game.range() - Math.hypot(5600 - real(64), real(72), real(148))) < 1e-8)
 const airborne = snapshot()
 const motion = [real(80), real(88), real(156)]
-tick(82, 16 | 64)
-tick(12)
-assert.equal(view.getInt32(164, true), -89)
-assert.equal(word(168), 270)
+// Independent rotation oracle. Compose local axis pairs in 3D without
+// converting the result to Euler angles or using game trigonometry.
+const radians=Math.PI/180
+function readPose(){
+  const [yaw,pitch,roll]=[96,164,168].map((p,i)=>
+    (view.getInt32(p,true)+view.getInt32(3000+8*i,true)/1024)*radians)
+  const axes=[[1,0,0],[0,1,0],[0,0,1]]
+  rotate(axes,0,1,yaw)
+  rotate(axes,0,2,pitch)
+  rotate(axes,1,2,roll)
+  return axes
+}
+function rotate(axes,i,j,angle){
+  const u=axes[i],v=axes[j],c=Math.cos(angle),s=Math.sin(angle)
+  axes[i]=u.map((x,k)=>x*c+v[k]*s)
+  axes[j]=v.map((x,k)=>x*c-u[k]*s)
+}
+const expectedPose=readPose()
+function turn(n,keys=0){
+  for(let i=0;i<n;i++){
+    tick(1,keys)
+    const [yaw,pitch,roll]=[3004,3012,3020].map(p=>view.getInt32(p,true)*radians/1024)
+    rotate(expectedPose,0,1,yaw)
+    rotate(expectedPose,0,2,pitch)
+    rotate(expectedPose,1,2,roll)
+    const actual=readPose().flat()
+    const error=Math.max(...expectedPose.flat().map((x,k)=>Math.abs(x-actual[k])))
+    assert.ok(error<.006,'body rotation error '+error+' at '+word(0))
+  }
+}
+turn(82,16|64)
+turn(12)
 assert.deepEqual([real(80), real(88), real(156)], motion)
-tick(124, 32)
-assert.equal(word(164), 89)
+turn(124,32)
 command(3)
 tick(120)
 assert.ok(game.speed() < 1e-8, 'Velocity match must stop drift on all axes')

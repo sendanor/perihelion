@@ -78,6 +78,10 @@
     (if (i32.ne (i32.load (local.get $at)) (i32.const 1398099459)) (then (return (i32.const 0))))
     (if (i32.ne (i32.load offset=228 (local.get $at)) (call $sim_checksum (i32.sub (local.get $length) (i32.const 4)))) (then (return (i32.const 0))))
     (if (i32.eqz (call $steer_valid (i32.add (local.get $at) (i32.const 132)))) (then (return (i32.const 0))))
+    ;; The replay owns whole pitch. Reject fractional overrun beyond
+    ;; either pole before promoting any part of the staged campaign.
+    (if (i32.gt_u (i32.add (call $steer_angle (i32.add (i32.const 1024) (global.get $sim_pitch)) (i32.add (local.get $at) (i32.const 140))) (i32.const 92160))
+          (i32.const 184320)) (then (return (i32.const 0))))
     (if (i32.eqz (call $voy_valid (i32.add (local.get $at) (i32.const 4)))) (then (return (i32.const 0))))
     (if (i32.ne (i32.load (i32.const 1052)) (i32.const 3)) (then (return (i32.const 0))))
     (i32.store (i32.const 1052) (i32.const 2))

@@ -8,6 +8,8 @@
   (global $film_width (export "film_width") (mut i32) (i32.const 0))
   (global $film_pass (mut i32) (i32.const 0))
   (global $film_lamp (mut i32) (i32.const 0))
+  ;; @param time Cosmetic ship time for the fixed set of samples.
+  ;; @param progress Route progress in ten-thousandths or -1 for the yard.
   (func $film (param $time i32) (param $progress i32)
     (local $i i32) (local $p i32) (local $q i32) (local $stop i32)
     (local $row i32) (local $stride i32) (local $c i32) (local $yard i32)
@@ -57,6 +59,7 @@
   (global $photo_bank (mut i32) (i32.const 0))
   (global $photo_dirty (mut i32) (i32.const 0))
   (global $photo_from (mut i32) (i32.const 1))
+  ;; Restore the live cockpit or berth attitude in the camera globals.
   (func $photo_reset
     (global.set $photo_dirty (i32.const 1))
     (if (call $flying)
@@ -68,16 +71,19 @@
         (global.set $photo_yaw (select (i32.const 353280) (i32.const 168960) (i32.load (global.get $sim_port))))
         (global.set $photo_pitch (i32.const 10240))
         (global.set $photo_bank (i32.const -6144)))))
+  ;; Capture the return scene before suspending the ship clock.
   (func $photo_open
     (global.set $photo_from (global.get $scene))
     (call $go (i32.const 47))
     (call $photo_reset))
+  ;; @param x Horizontal camera turn in 1/1024 degrees, opposite a drag.
+  ;; @param y Vertical turn in the rolled camera frame. Ship state stays frozen.
   (func $pan (param $x i32) (param $y i32)
-    ;; TODO: Pan in the rolled camera's axes. Preserve the opposite drag and key conventions
-    ;; and leave the ship's attitude, velocity and save unchanged.
     (global.set $photo_dirty (i32.const 1))
-    (global.set $photo_yaw (i32.rem_s (i32.add (global.get $photo_yaw) (local.get $x)) (i32.const 368640)))
-    (global.set $photo_pitch (call $clamp (i32.add (global.get $photo_pitch) (local.get $y)) (i32.const -92160) (i32.const 92160))))
+    (call $steer_turn (global.get $photo_yaw) (global.get $photo_pitch) (global.get $photo_bank)
+      (i32.rem_s (local.get $x) (i32.const 368640)) (i32.rem_s (local.get $y) (i32.const 368640)))
+    global.set $photo_bank global.set $photo_pitch global.set $photo_yaw)
+  ;; @param id Camera command. Export only a frame drawn since the last pan.
   (func $photo_key (param $id i32)
     (if (i32.or (i32.eq (local.get $id) (i32.const 2)) (i32.eq (local.get $id) (i32.const 20)))
       (then (call $go (global.get $photo_from)) return))
@@ -93,6 +99,7 @@
         (global.set $photo_bank (i32.rem_s (i32.add (global.get $photo_bank)
           (select (i32.const -4096) (i32.const 4096) (i32.eq (local.get $id) (i32.const 16)))) (i32.const 368640)))
         (global.set $photo_dirty (i32.const 1)))))
+  ;; Reuse the still until the lens moves, including its high-resolution overlay.
   (func $photo_draw
     (if (global.get $photo_dirty)
       (then

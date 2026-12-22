@@ -48,6 +48,7 @@
   (func $init (export "init") (param $variant i32)
     (local $field i32)
     (if (i32.gt_u (local.get $variant) (i32.const 1)) (then (return)))
+    (global.set $life_debt (i32.const 0))
     (call $steer_clear)
     (memory.fill (i32.const 0) (i32.const 0) (i32.const 1024))
     (local.set $field (i32.const 8))
@@ -118,22 +119,40 @@
     (test $enough_for_stop (args 5 100 2400) (expect 5))
     (test $half_speed_on_reserve (args 5 100 1200) (expect 4))
     (test $empty_charge (args 5 100 0) (expect 2.5))
-    (local $tail f64)
+    (call $brake_profile (local.get $a) (local.get $speed) (local.get $budget) (i32.const 2)))
+
+  ;; @param a Full thrust deceleration in m/s².
+  ;; @param speed Current speed in m/s.
+  ;; @param budget Smaller of thermal and battery headroom in gauge units.
+  ;; @param gain Net charge per tick after recycling, one or two.
+  ;; @returns {f64} Effective acceleration. A depleted bus can sustain
+  ;; gain / 4 of the commanded burns. The slower tail adds distance
+  ;; proportional to the squared fraction of speed still to brake.
+  (func $brake_profile (export "brake_profile") (param $a f64) (param $speed f64) (param $budget i32) (param $gain i32) (result f64)
+    (test $team_empty (args 6 120 0 1) (expect 1.5))
+    (test $team_full (args 6 120 3600 1) (expect 6))
+    (test $solo_empty (args 6 120 0 2) (expect 3))
+    (local $tail f64) (local $loss f64)
+    (local.set $loss (f64.convert_i32_u (i32.sub (i32.const 4) (local.get $gain))))
     (local.set $tail (f64.sub (local.get $speed)
-      (f64.div (f64.mul (local.get $a) (f64.convert_i32_u (local.get $budget))) (f64.const 120))))
+      (f64.div (f64.mul (local.get $a) (f64.convert_i32_u (local.get $budget))) (f64.mul (f64.const 60) (local.get $loss)))))
     (if (f64.le (local.get $tail) (f64.const 0)) (then (return (local.get $a))))
     (local.set $tail (f64.div (local.get $tail) (local.get $speed)))
-    (f64.div (local.get $a) (f64.add (f64.const 1) (f64.mul (local.get $tail) (local.get $tail)))))
+    (f64.div (local.get $a) (f64.add (f64.const 1)
+      (f64.mul (f64.div (local.get $loss) (f64.convert_i32_u (local.get $gain)))
+        (f64.mul (local.get $tail) (local.get $tail))))))
 
   ;; @returns {f64} Braking estimate shared by the margin gauge and guidance.
   ;; Cooling supports three burns per five ticks. Use the more conservative
-  ;; electrical limit of one burn per two ticks for either exhausted gauge.
+  ;; electrical limit of one burn per two or four ticks depending on crew.
   (func $sim_braking (result f64)
     (local $charge i32) (local $cool i32)
     (local.set $charge (i32.load (global.get $sim_power)))
+    (if (i32.load (global.get $sim_mode)) (then (local.set $charge (call $guided_charge (local.get $charge)))))
     (local.set $cool (i32.sub (i32.const 10000) (i32.load (global.get $sim_heat))))
-    (call $brake_limit (call $sim_acceleration) (call $speed)
-      (select (local.get $charge) (local.get $cool) (i32.lt_u (local.get $charge) (local.get $cool)))))
+    (call $brake_profile (call $sim_acceleration) (call $speed)
+      (select (local.get $charge) (local.get $cool) (i32.lt_u (local.get $charge) (local.get $cool)))
+      (call $bus_charge (i32.const 0) (call $life_crew))))
 
   ;; Stopping margin in metres, including the 12 m capture envelope.
   (func $margin (export "margin") (result f64)
@@ -181,6 +200,7 @@
     (if (i32.eqz (i32.and (local.get $permit) (i32.const 1))) (then return))
     (if (call $aid_towing) (then return))
     (if (call $aid_stage) (then (call $aid_close)))
+    (global.set $life_debt (i32.const 0))
     (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
@@ -238,6 +258,7 @@
       (then
         (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
           (then
+            (if (i32.eq (call $life_fault) (i32.const 4)) (then return))
             (if (i32.and (call $course_idle) (i32.eq (local.get $id) (i32.const 2)))
               (then
                 (if (i32.eqz (call $lock_id)) (then return))
@@ -268,14 +289,15 @@
   ;; A single actuator path clips the requested change in velocity to one
   ;; tick's impulse. A fractional pulse still requires one unit of fuel.
   (func $sim_drive (param $dx f64) (param $dy f64) (param $dz f64)
-    (local $length f64) (local $scale f64)
+    (local $length f64) (local $scale f64) (local $charge i32)
     (local.set $length (call $sim_length (local.get $dx) (local.get $dy) (local.get $dz)))
-    (if (f64.eq (local.get $length) (f64.const 0)) (then (return)))
     (if (i32.eqz (i32.load (global.get $sim_fuel))) (then (return)))
-    (if (i32.gt_u (i32.load (global.get $sim_heat)) (i32.const 9995)) (then (return)))
-    (if (i32.lt_u (i32.load (global.get $sim_power)) (i32.const 4)) (then (return)))
-    (local.set $scale (f64.min (f64.const 1)
-        (f64.div (call $sim_acceleration) (f64.mul (local.get $length) (f64.const 60)))))
+    (if (i32.eq (call $life_fault) (i32.const 4)) (then return))
+    (local.set $charge (i32.load (global.get $sim_power)))
+    (if (i32.load (global.get $sim_mode)) (then (local.set $charge (call $guided_charge (local.get $charge)))))
+    (local.set $scale (call $bus_pulse (local.get $length) (call $sim_acceleration)
+      (i32.load (global.get $sim_heat)) (local.get $charge)))
+    (if (f64.eq (local.get $scale) (f64.const 0)) (then return))
     (f64.store (global.get $sim_vx) (f64.add (f64.load (global.get $sim_vx))
         (f64.mul (local.get $dx) (local.get $scale))))
     (f64.store (global.get $sim_vy) (f64.add (f64.load (global.get $sim_vy))
@@ -566,22 +588,18 @@
   ;; Advance exactly 1/60 s. Net thermal rise during a full burn is 2/tick.
   ;; The 32-bit job clock bounds the first campaign to about two years.
   (func $step (export "step") (param $keys i32)
-    (local $heat i32) (local $power i32)
     (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return)))
     (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return)))
     (i64.store (i32.const 0) (i64.add (i64.load (i32.const 0)) (i64.const 1)))
     (call $lock_tick)
     (i32.store (global.get $sim_burn) (i32.const 0))
-    (local.set $heat (i32.load (global.get $sim_heat)))
-    (local.set $power (i32.load (global.get $sim_power)))
-    (i32.store (global.get $sim_heat) (select (i32.const 0) (i32.sub (local.get $heat) (i32.const 3))
-        (i32.lt_u (local.get $heat) (i32.const 3))))
-    (i32.store (global.get $sim_power) (select (i32.const 10000) (i32.add (local.get $power) (i32.const 2))
-        (i32.gt_u (local.get $power) (i32.const 9998))))
+    (i32.store (global.get $sim_heat) (call $bus_cool (i32.load (global.get $sim_heat))))
+    (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
     (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
       (then
         (if (i32.eqz (call $aid_towing)) (then (call $sim_fly (local.get $keys))))
-        (if (call $aid_stage) (then (call $aid_tick)))))
+        (if (call $aid_stage) (then (call $aid_tick)))
+        (call $life_tick)))
     (if (i32.eq (i32.load (global.get $sim_due)) (i32.load (i32.const 0)))
       (then
         (i32.store (global.get $sim_due) (i32.const 0))

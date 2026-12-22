@@ -1,0 +1,34 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param end First byte after the nested campaign, including optional rescue.
+  ;; @param version Inner campaign version 3..7 before reading a v7 suffix.
+  ;; @returns {i32} Suits require manual control and a real outage or a
+  ;; breached hull. Read only staged bytes. The base validators still
+  ;; check the exact nested lengths, hull records and both checksums.
+  (func $suit_valid (param $end i32) (param $version i32) (result i32)
+    (if (i32.load offset=48 (global.get $file)) (then (return (i32.const 0))))
+    (if (i32.lt_u (i32.load offset=108 (global.get $file)) (i32.const 120)) (then (return (i32.const 1))))
+    (if (i32.eq (local.get $version) (i32.const 7)) (then
+      (local.set $end (i32.sub (local.get $end) (i32.const 72)))
+      (local.set $version (i32.load offset=64 (local.get $end)))))
+    (if (i32.or (i32.ne (local.get $version) (i32.const 6))
+        (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 4100))))
+      (then (return (i32.const 0))))
+    (i32.eq (i32.load offset=3592 (i32.sub (local.get $end) (i32.const 4100))) (i32.const 1)))
+
+  ;; @returns {i32} Campaign byte length. Only a depleted bottle needs
+  ;; the v8 suffix. Preserve v3..7 and their checksums exactly underneath.
+  (func $pack (export "pack") (result i32)
+    (test $empty_flight_envelope (args) (expect 412))
+    (local $n i32) (local $p i32)
+    (local.set $n (call $aid_pack))
+    (if (i32.eqz (global.get $life_debt)) (then (return (local.get $n))))
+    (local.set $p (i32.add (global.get $file) (local.get $n)))
+    (i32.store (local.get $p) (global.get $life_debt))
+    (i32.store offset=4 (local.get $p) (i32.load offset=28 (global.get $file)))
+    (i32.store offset=28 (global.get $file) (i32.const 8))
+    (i32.store offset=8 (local.get $p) (call $file_sum (i32.add (local.get $n) (i32.const 8))))
+    (i32.add (local.get $n) (i32.const 12)))
+)

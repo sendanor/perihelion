@@ -1,0 +1,67 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "lifesupport.watt" "charge" (func $bus_charge (param i32 i32) (result i32)))
+  (import-source "lifesupport.watt" "cool" (func $bus_cool (param i32) (result i32)))
+  (import-source "lifesupport.watt" "pulse" (func $bus_pulse (param f64 f64 i32 i32) (result f64)))
+  (import-source "lifesupport.watt" "draw" (func $air_draw (param i32 i32 i32) (result i32)))
+  (import-source "lifesupport.watt" "endurance" (func $air_time (param i32 i32) (result i32)))
+
+  ;; Missing person-ticks from the shared air bottle. The v8 envelope
+  ;; stores only a nonzero deficit. Earlier ships start full.
+  (global $life_debt (mut i32) (i32.const 0))
+
+  ;; @returns {i32} The pilot plus Nia and Tavi while signed on board.
+  ;; Kio flies a separate skiff. A change of command keeps the crew.
+  (func $life_crew (export "life_crew") (result i32)
+    (test $pilot_alone (args) (expect 1))
+    (select (i32.const 3) (i32.const 1)
+      (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 1))
+        (i32.eqz (i32.load (global.get $bell_leave))))))
+
+  ;; @returns {i32} Remaining reserve in seconds for the present crew.
+  (func $life_seconds (export "life_seconds") (result i32)
+    (test $full_bottle (args) (expect 180))
+    (call $air_time (global.get $life_debt) (call $life_crew)))
+
+  ;; @param charge Gauge after the onboard loads.
+  ;; @returns {i32} Charge available to automated burns. Leave the last
+  ;; 120 units for the blower. Manual thrust can draw on the reserve.
+  (func $guided_charge (export "guided_charge") (param $charge i32) (result i32)
+    (test $below (args 119) (expect 0))
+    (test $last (args 120) (expect 0))
+    (test $insufficient (args 123) (expect 3))
+    (test $pulse (args 124) (expect 4))
+    (select (i32.sub (local.get $charge) (i32.const 120)) (i32.const 0) (i32.ge_u (local.get $charge) (i32.const 120))))
+
+  ;; @returns {i32} The blower cuts out below 1.2% charge (bit 0).
+  ;; A damaged pressure hull requires isolation (bit 1). A berth
+  ;; supplies conditioned air even when the ship still needs repairs.
+  (func $life_cause (export "life_cause") (result i32)
+    (test $umbilical (args) (expect 0))
+    (select (i32.or (i32.lt_u (i32.load (global.get $sim_power)) (i32.const 120))
+      (i32.shl (call $rig_get (i32.const 8)) (i32.const 1))) (i32.const 0) (call $flying)))
+
+  ;; @returns {i32} Zero for normal air, outage 1, leak 2, both 3.
+  ;; At empty reserve, suits isolate the crew and inhibit drive use.
+  (func $life_fault (export "life_fault") (result i32)
+    (test $at_berth (args) (expect 0))
+    (local $fault i32)
+    (local.set $fault (call $life_cause))
+    (select (i32.const 4) (local.get $fault) (i32.and
+      (i32.eq (global.get $life_debt) (i32.const 10800)) (i32.ne (local.get $fault) (i32.const 0)))))
+
+  ;; Settle one 60 Hz interval after impacts and authorized service.
+  ;; A patch delivered on the last tick keeps the crew out of suits.
+  ;; Unsupplied pilots retain steering, radio and pause recovery.
+  (func $life_tick
+    (local $fault i32)
+    (local.set $fault (call $life_cause))
+    (global.set $life_debt (call $air_draw (global.get $life_debt) (call $life_crew) (local.get $fault)))
+    (if (local.get $fault) (then
+      (global.set $warp (i32.const 1))
+      (if (i32.eq (global.get $life_debt) (i32.const 10800)) (then
+        (call $course_release)
+        (i32.store (global.get $sim_mode) (i32.const 0)))))))
+)

@@ -41,6 +41,9 @@ async function flight(name,hud,report){
   const reserve=page.locator('.life-support .air')
   const check=async()=>{
     assert.match(await status.innerText(),hud)
+    for(const selector of ['.thrust','.brake','[data-action="17"]']){
+      assert.equal(await page.locator('#deck '+selector).isDisabled(),name==='life-suit')
+    }
     const time=await reserve.textContent()
     if(name==='course-dry'){
       assert.equal(time,'')

@@ -63,7 +63,7 @@
       (else
         (drop (call $spend (i32.const 1)))
         (i32.store offset=48 (global.get $aid) (i32.const 1))
-        (call $rig_put (i32.const 8) (i32.const 0))))
+        (call $repair_hull)))
     (call $aid_set (i32.const 5)))
 
   ;; Advance after player physics, never from drawing. Leave 1 second for

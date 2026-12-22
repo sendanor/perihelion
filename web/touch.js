@@ -25,7 +25,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
-  let shownEpoch, traffic, life, air, loop;
+  let shownEpoch, traffic, life, air, loop, drives;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -84,7 +84,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const b=node('button','axis '+style,label);
     b.type='button';
     b.onpointerdown=e=>{
-      if(!steering() || e.button!==0) return;
+      if(b.disabled || !steering() || e.button!==0) return;
       e.preventDefault();
       unlock();
       b.setPointerCapture(e.pointerId);
@@ -766,6 +766,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     roll.append(hold('↶ Roll',64,'roll-l'),hold('Roll ↷',128,'roll-r'));
     const engines=node('div','engines');
     engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
+    drives=engines.children;
     helm.append(pad,roll,engines);
     deck.append(telemetry,note,instruments,task,helm,controls);
   }
@@ -831,7 +832,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
-    const noPilot=tracking?!auto && !reachable:!!idle;
+    const isolated=!actions.has(17);
+    if(drives[0].disabled!==isolated){
+      if(isolated)release();
+      drives[0].disabled=drives[1].disabled=controls.children[1].disabled=isolated;
+    }
+    const noPilot=isolated || (tracking?!auto && !reachable:!!idle);
     if(controls.children[0].disabled!==noPilot)controls.children[0].disabled=noPilot;
     if(controls.children[5].disabled!==!!idle)controls.children[5].disabled=!!idle;
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
@@ -842,7 +848,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°'+bearing);
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
     const compact=shell.classList.contains('scenic');
-    const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
+    const help=isolated?'Drive off · Pause for rescue':auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
     advice.classList.toggle('alert',level>0 || impact);

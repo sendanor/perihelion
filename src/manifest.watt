@@ -136,7 +136,7 @@
   ;; @param n Staged length in bytes. Check the outer checksum and the entire
   ;; old campaign before changing either live record. Restore the input header.
   ;; @returns {i32} One if the complete campaign was accepted.
-  (func $unpack (export "unpack") (param $n i32) (result i32)
+  (func $aid_unpack (param $n i32) (result i32)
 
     (local $p i32) (local $ok i32)
     (if (i32.gt_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 9504)) (then (return (i32.const 0))))
@@ -161,5 +161,31 @@
         (local.set $ok (call $campaign_unpack (local.get $n)))
         (if (local.get $ok) (then (memory.fill (global.get $aid) (i32.const 0) (i32.const 64))))))
     (if (local.get $ok) (then (call $globe_home)))
+    (local.get $ok))
+
+  ;; @param n Staged bytes, at most 9684 plus the optional 12-byte suffix.
+  ;; @returns {i32} One on promotion. Read no suffix until the length fits.
+  ;; A valid old campaign clears prior debt. Failed imports leave both
+  ;; the live reserve and the staged version word intact.
+  (func $unpack (export "unpack") (param $n i32) (result i32)
+    (local $p i32) (local $inner i32) (local $debt i32) (local $ok i32)
+    (if (i32.gt_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 9516)) (then (return (i32.const 0))))
+    (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 8)) (then
+      (if (i32.lt_u (local.get $n) (i32.const 424)) (then (return (i32.const 0))))
+      (local.set $n (i32.sub (local.get $n) (i32.const 12)))
+      (local.set $p (i32.add (global.get $file) (local.get $n)))
+      (local.set $debt (i32.load (local.get $p)))
+      (local.set $inner (i32.load offset=4 (local.get $p)))
+      (if (i32.gt_u (i32.sub (local.get $debt) (i32.const 1)) (i32.const 10799)) (then (return (i32.const 0))))
+      (if (i32.gt_u (i32.sub (local.get $inner) (i32.const 3)) (i32.const 4)) (then (return (i32.const 0))))
+      (if (i32.eqz (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1))) (then (return (i32.const 0))))
+      (if (i32.ne (i32.load offset=8 (local.get $p)) (call $file_sum (i32.add (local.get $n) (i32.const 8))))
+        (then (return (i32.const 0))))
+      (if (i32.eq (local.get $debt) (i32.const 10800))
+        (then (if (i32.eqz (call $suit_valid (local.get $p) (local.get $inner))) (then (return (i32.const 0))))))
+      (i32.store offset=28 (global.get $file) (local.get $inner))))
+    (local.set $ok (call $aid_unpack (local.get $n)))
+    (if (local.get $inner) (then (i32.store offset=28 (global.get $file) (i32.const 8))))
+    (if (local.get $ok) (then (global.set $life_debt (local.get $debt))))
     (local.get $ok))
 )

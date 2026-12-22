@@ -5,8 +5,7 @@
   ;; v7 wraps any current campaign, including a first flight without a
   ;; charter. Unused rescue channels leave all older saves byte-identical.
   ;; @returns {i32} File length in bytes, including any optional trailer.
-  (func $pack (export "pack") (result i32)
-    (test $empty_flight_envelope (args) (expect 412))
+  (func $aid_pack (result i32)
     (local $n i32) (local $p i32)
     (local.set $n (call $campaign_pack))
     (if (i32.eqz (i32.or (call $aid_stage) (i32.or (i32.load offset=44 (global.get $aid))

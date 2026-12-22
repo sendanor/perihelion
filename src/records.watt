@@ -88,6 +88,7 @@
     (if (i32.eqz (call $flying)) (then return))
     (call $aid_close)
     (call $lock_release)
+    (global.set $life_debt (i32.const 0))
     (call $shore) (call $steer_clear) (call $course_release)
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))

@@ -75,6 +75,14 @@ for (const [east,north,rock] of [[56,56,13],[1500,-1200,8]]){
   approach(east+168,north+(east===56?32:-40),3.8)
   result(5)
 
+  // Coast has a pressure gate 18 m east and 6 m south of the beacon.
+  // Fly over it, then repeat just below the roof. Cape has no such arch.
+  for(const height of [4.7,4.5]){
+    resume(aimed)
+    approach(east+18,north-6,height)
+    result(east===56 && height<4.6?5:1)
+  }
+
   // A low approach straight down over the mast cannot stop clear of it.
   // A refused request must preserve the pilot's controls, fuel and heat.
   resume(aimed)

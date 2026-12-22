@@ -10,6 +10,8 @@
 
   (data (i32.const 7148250) "MINERAL OUTCROP   /   TUG INBOUND\00")
 
+  (data (i32.const 7148300) "ICE GATE STRIKE   /   TUG INBOUND\00")
+
   ;; Snapshot before every 60 Hz step. No scratch state survives a step.
   (global $clear_prev i32 (i32.const 7149700))
   (global $clear_backup i32 (i32.const 7149800))
@@ -57,6 +59,9 @@
           (f64.add (local.get $north) (call $land_vein (local.get $site))) (f64.const 2.2)
           (select (f64.const 1.75) (f64.const 3.93) (i32.load8_u offset=362 (local.get $site))))
       (then (return (i32.const 7148250))))
+    (if (i32.eq (local.get $site) (i32.const 7102560))
+      (then (if (call $clear_hit (f64.const 74) (f64.const 50) (f64.const 4.2) (f64.const 4.6))
+        (then (return (i32.const 7148300))))))
     ;; First visit the 64 terrain flags, then the completed build prefix.
     ;; Completed order index 0 begins at 298 = 234 + 64.
     (loop $plots

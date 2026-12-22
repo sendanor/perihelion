@@ -196,6 +196,21 @@
     (test $suit (args 4) (expect 7337080))
     (i32.add (i32.const 7337000) (i32.mul (local.get $fault) (i32.const 20))))
 
+  ;; @param fault Warning code 1..4. Suits can mask an intact pressure hull.
+  ;; @param cause Bit 0 means no power, bit 1 a leak.
+  ;; @param lane Whether this flight offers Mayday.
+  ;; @returns {i32} Cockpit and touch advice, 0 coast, 1 patch, 2 both, 3 tug.
+  (func $cabin_advice (export "cabin_advice") (param $fault i32) (param $cause i32) (param $lane i32) (result i32)
+    (test $restart (args 4 1 1) (expect 0))
+    (test $repair (args 2 2 1) (expect 1))
+    (test $repair_and_power (args 3 3 1) (expect 2))
+    (test $isolated_leak (args 4 2 1) (expect 3))
+    (test $out_of_reach (args 2 2 0) (expect 3))
+    (if (i32.eq (local.get $cause) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.or (i32.eqz (local.get $lane)) (i32.eq (local.get $fault) (i32.const 4)))
+      (then (return (i32.const 3))))
+    (select (i32.const 2) (i32.const 1) (i32.eq (local.get $fault) (i32.const 3))))
+
   ;; @param fault Active life-support fault 1..4.
   ;; @param lane Whether this flight offers Mayday.
   ;; @returns {i32} Advice address. The pause tug remains available beyond the home lane.
@@ -205,10 +220,10 @@
     (test $both (args 3 1) (expect 7337210))
     (test $no_radio (args 2 0) (expect 7337240))
     (test $suit_rescue (args 4 1) (expect 7337240))
-    (if (i32.eq (local.get $fault) (i32.const 1)) (then (return (i32.const 7337150))))
-    (if (i32.or (i32.eqz (local.get $lane)) (i32.eq (local.get $fault) (i32.const 4)))
-      (then (return (i32.const 7337240))))
-    (select (i32.const 7337210) (i32.const 7337180) (i32.eq (local.get $fault) (i32.const 3))))
+    (i32.add (i32.const 7337150) (i32.mul (i32.const 30)
+      (call $cabin_advice (local.get $fault)
+        (select (call $life_cause) (local.get $fault) (i32.eq (local.get $fault) (i32.const 4)))
+        (local.get $lane)))))
 
   ;; Use only the right end of the gauge strip. In an emergency, seconds
   ;; of air and recovery replace the mill report, leaving traffic alerts clear.

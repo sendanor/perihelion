@@ -776,11 +776,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const fault=game.life_fault();
     life.classList.toggle('fault',!!fault);
     setText(air,fault?'Air '+game.life_seconds()+'s':'');
-    const repair=mayday?'Mayday for repair':'Dock for repair';
-    const message=fault===4?'Suit only · Pause for rescue':
-      fault===3?'No power + leak · '+repair:
-      fault===2?'Hull leak · '+repair:
-      fault===1?'Power loss · Release thrust':
+    const label=['Air loop OK','Power loss','Hull leak','No power + leak','Suit only'];
+    const advice=['Release thrust','Mayday for repair','Mayday for repair','Pause for rescue'];
+    const message=fault?label[fault]+' · '+advice[game.cabin_advice(fault,game.life_cause(),Number(mayday))]:
       'Air loop OK · Crew '+game.life_crew();
     setText(loop,message);
   }

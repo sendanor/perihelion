@@ -90,7 +90,52 @@ async function flight(name,hud,report){
   }finally{await page.close()}
 }
 
+// An intact hull only needs blower power. The recovery tick must not
+// restart a held keyboard command, even when the touch controls light up.
+async function heldDrive(key){
+  const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.setDefaultTimeout(16000)
+  const tap=id=>page.locator('#deck [data-action="'+id+'"]').tap()
+  const status=page.locator('.life-support [role=status]')
+  const waitSave=async tick=>{
+    const saved=await page.waitForFunction(t=>{
+      const raw=atob(localStorage.getItem('sunwake.flight')||'')
+      if(!raw)return false
+      const v=new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
+      return v.getUint32(0,true)>=t && [v.getUint32(100,true),v.getUint32(108,true)]
+    },tick)
+    return saved.jsonValue()
+  }
+  try{
+    await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
+    await page.waitForSelector('#shell[data-mode=home]')
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.context().setOffline(true)
+    await tap(4)
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),tap(9)])
+    await chooser.setFiles(resolve('build/life-blower.sav'))
+    await status.filter({hasText:'Suit only · Release thrust'}).waitFor()
+    await page.keyboard.down(key)
+    assert.equal(await page.locator('.thrust').isDisabled(),true)
+    await status.filter({hasText:'Air loop OK · Crew 3'}).waitFor()
+    assert.equal(await page.locator('.brake').isEnabled(),true)
+    assert.deepEqual(await waitSave(9900),[7526,205])
+    await page.keyboard.up(key)
+    await page.waitForTimeout(150)
+    await page.keyboard.down(key)
+    await page.waitForTimeout(350)
+    await page.keyboard.up(key)
+    assert.ok((await waitSave(10200))[0]<7526)
+    assert.deepEqual(errors,[])
+    console.log('PASS offline blower recovery, held and fresh',key)
+  }finally{await page.close()}
+}
+
 try{
+  await heldDrive('w')
+  await heldDrive('s')
   await flight('course-dry',/Air loop OK · Crew 1/,/AIR LOOP OK AIR RESERVE SEC 180 CREW 1/)
   await flight('life-leak',/Hull leak · Mayday for repair/,/HULL LEAK AIR RESERVE SEC [1-9]\d{0,2} CREW 1/)
   await flight('life-suit',/Suit only · Pause for rescue/,/SUIT ONLY AIR RESERVE SEC 0 CREW 1/)

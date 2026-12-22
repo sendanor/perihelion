@@ -9,7 +9,7 @@ for (const [,addr,data] of readFileSync('src/pixels.watt','utf8').matchAll(/\(da
   const shape = data.slice(1).split('\\').map(x => parseInt(x,16).toString(32)).join('')
   glyphs[shape] = String.fromCharCode((Number(addr)-8192)/8)
 }
-const url = 'http://127.0.0.1:' + (process.env.PORT || 4173) + '/'
+const url = 'http://127.0.0.1:' + (process.env.PORT || 4173) + '/?display=classic'
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function cockpit(compact) {
   const viewport = compact ? {width:844,height:390} : {width:1280,height:800}

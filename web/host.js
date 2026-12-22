@@ -8,6 +8,34 @@ const slot = 'sunwake.flight';
 const tick = 1000 / 60;
 let game, staging, pixels, audio, previous, elapsed = 0;
 
+// Keep 3D rendering at the original resolution on modest devices. Composite
+// the WATT display list with the browser's native font rasterizer at 2x.
+const hd = new URLSearchParams(location.search).get('display') !== 'classic';
+const scene = document.createElement('canvas');
+scene.width = 640;
+scene.height = 360;
+const layer = scene.getContext('2d', { alpha: false });
+const decoder = new TextDecoder();
+function present() {
+  if (!hd) return screen.putImageData(pixels, 0, 0);
+  layer.putImageData(pixels, 0, 0);
+  screen.drawImage(scene, 0, 0, canvas.width, canvas.height);
+  const labels = new Uint8Array(game.memory.buffer, 81 * 65536, 65536);
+  const words = new Int32Array(labels.buffer, labels.byteOffset, 16384);
+  const end = game.runsDrawn.value * 128;
+  for (let i = 0; i < end; i += 128) {
+    const scale = labels[i+12], pitch = labels[i+13], count = labels[i+14];
+    if (!count) continue;
+    const x = words[i/4]*2, y = words[i/4+1]*2;
+    screen.fillStyle = 'rgb(' + labels[i+8] + ',' + labels[i+9] + ',' + labels[i+10] + ')';
+    screen.font = scale === 4 ? 'italic 900 84px system-ui, sans-serif'
+      : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
+    screen.letterSpacing = (scale === 4 ? 8 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
+    const text = decoder.decode(labels.subarray(i+16, i+16+count));
+    screen.fillText(text, x, y + (scale === 4 ? 61 : 14 * scale), pitch * count * 2);
+  }
+}
+
 async function decode(path, address, w = 640, h = 360) {
   const image = new Image();
   image.src = asset(path);
@@ -193,7 +221,7 @@ function draw(now) {
     }
     streamScore();
     game.frame(now);
-    screen.putImageData(pixels, 0, 0);
+    present();
   }
   requestAnimationFrame(draw);
 }
@@ -205,6 +233,11 @@ async function start() {
   const response = await fetch(asset('game.wasm'));
   const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
   game = instance.exports;
+  if (hd) {
+    game.hd.value = 1;
+    canvas.width = 1280;
+    canvas.height = 720;
+  } else canvas.style.imageRendering = 'pixelated';
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
   // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4.

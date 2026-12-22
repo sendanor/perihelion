@@ -121,8 +121,32 @@
       (local.set $x (i32.add (local.get $x) (local.get $size)))
       (br_if $col (local.get $width))))
 
+  ;; Optional display-resolution typography. WATT owns the run positions,
+  ;; colors and exact text, including scratch numbers that change every call.
+  ;; One page at 81 * 65536. 128-byte records, 16 bytes of metadata.
+  (global $hd (export "hd") (mut i32) (i32.const 0))
+  (global $runsDrawn (export "runsDrawn") (mut i32) (i32.const 0))
+  (func $glyph_run (param $x i32) (param $y i32) (param $ptr i32) (param $size i32) (param $pitch i32) (param $c i32)
+    (local $dest i32) (local $n i32)
+    (if (i32.ge_u (global.get $runsDrawn) (i32.const 512)) (then return))
+    (local.set $dest (i32.add (i32.const 5308416) (i32.shl (global.get $runsDrawn) (i32.const 7))))
+    (i32.store (local.get $dest) (local.get $x))
+    (i32.store offset=4 (local.get $dest) (local.get $y))
+    (i32.store offset=8 (local.get $dest) (local.get $c))
+    (i32.store8 offset=12 (local.get $dest) (local.get $size))
+    (i32.store8 offset=13 (local.get $dest) (local.get $pitch))
+    (block $end
+      (loop $letters
+        (br_if $end (i32.eqz (i32.load8_u (i32.add (local.get $ptr) (local.get $n)))))
+        (br_if $letters (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 112)))))
+    (i32.store8 offset=14 (local.get $dest) (local.get $n))
+    (memory.copy (i32.add (local.get $dest) (i32.const 16)) (local.get $ptr) (local.get $n))
+    (global.set $runsDrawn (i32.add (global.get $runsDrawn) (i32.const 1))))
+
   (func $type (param $x i32) (param $y i32) (param $ptr i32) (param $size i32) (param $pitch i32) (param $c i32)
     (local $row i32) (local $ch i32)
+    (if (global.get $hd)
+      (then (call $glyph_run (local.get $x) (local.get $y) (local.get $ptr) (local.get $size) (local.get $pitch) (local.get $c)) return))
     (loop $letter
       (if (i32.eqz (local.tee $ch (i32.load8_u (local.get $ptr)))) (then return))
       (local.set $row (i32.const 0))

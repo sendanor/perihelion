@@ -141,21 +141,24 @@
     (call $type (i32.const 42) (i32.const 117)
       (select (i32.const 38271) (; ACROSS THE DARK ;) (select (i32.const 38287) (; THE SILENT ORBIT ;) (i32.const 38304) (; MISSION COMPLETE ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1))) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))) (i32.const 2) (i32.const 12) (global.get $white))
     (call $box (i32.const 42) (i32.const 143) (i32.const 294) (i32.const 1) (global.get $edge))
-    (if (i32.eqz (i32.load (global.get $voy_sector)))
+    (if (i32.eqz (i32.and (call $at_home_port) (i32.ne (i32.load (global.get $shortfall)) (i32.const 0))))
       (then
-        (call $text (i32.const 42) (i32.const 157) (select (i32.const 38321) (; THE FURNACE STILL BURNS. A GENERATION HAS PASSED. ;) (i32.const 38371) (; KESTREL MILL IS RUNNING AGAIN. ;) (i32.load (global.get $voy_years))) (global.get $mint))
-        (call $text (i32.const 42) (i32.const 174) (i32.const 38402) (; YOUR FIVE CATALYST CELLS LIT THE FURNACE. ;) (global.get $white))
-        (call $text (i32.const 42) (i32.const 194) (select (i32.const 38444) (; PRODUCTION RESTORED  /  CONTRACT SETTLED ;) (i32.const 38485) (; HAVEN WELCOMES ITS COURIER HOME. ;) (i32.load (global.get $sim_port))) (global.get $gold))))
-    (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1))
-      (then
-        (call $text (i32.const 42) (i32.const 157) (select (i32.const 38518) (; KESTREL MILL  /  SURVEY OFFICE ;) (i32.const 38549) (; A SILENT DISH TURNS TO FACE YOU. ;) (i32.load (global.get $sim_port))) (global.get $mint))
-        (call $text (i32.const 42) (i32.const 174) (select (i32.const 38582) (; OPEN THE LAB TO REVIEW YOUR SURVEY. ;) (i32.const 38618) (; THE HABITAT IS SEALED. A RADIO LIGHT BLINKS. ;) (i32.load (global.get $sim_port))) (global.get $white))
-        (call $text (i32.const 42) (i32.const 194) (select (i32.const 38663) (; LARK  /  MEASUREMENT RECEIVED ;) (i32.const 38693) (; ECHO  /  SHORT RANGE RADIO ;) (i32.eq (i32.load (global.get $voy_probe)) (i32.const 3))) (global.get $gold))))
-    (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
-      (then
-        (call $text (i32.const 42) (i32.const 157) (select (i32.const 38720) (; THE OBSERVATORY TRACKS A TIDE OF LIGHT. ;) (i32.const 38760) (; TWELVE YEARS AT HOME. SEVEN SECONDS ABOARD. ;) (i32.load (global.get $sim_port))) (global.get $mint))
-        (call $text (i32.const 42) (i32.const 174) (select (i32.const 38804) (; COMPARE YOUR DATA WITH THE OCEAN BELOW. ;) (i32.const 38844) (; ONE FINAL FLIGHT TO MERIDIAN. ;) (i32.load (global.get $sim_port))) (global.get $white))
-        (call $text (i32.const 42) (i32.const 194) (select (i32.const 38874) (; SURFACE ARRAY  /  ONLINE ;) (i32.const 38899) (; LYRA TRANSFER  /  COMPLETE ;) (i32.load (global.get $sim_port))) (global.get $gold))))
+        (if (i32.eqz (i32.load (global.get $voy_sector)))
+          (then
+            (call $text (i32.const 42) (i32.const 157) (select (i32.const 38321) (; THE FURNACE STILL BURNS. A GENERATION HAS PASSED. ;) (i32.const 38371) (; KESTREL MILL IS RUNNING AGAIN. ;) (i32.load (global.get $voy_years))) (global.get $mint))
+            (call $text (i32.const 42) (i32.const 174) (i32.const 38402) (; YOUR FIVE CATALYST CELLS LIT THE FURNACE. ;) (global.get $white))
+            (call $text (i32.const 42) (i32.const 194) (select (i32.const 38444) (; PRODUCTION RESTORED  /  CONTRACT SETTLED ;) (i32.const 38485) (; HAVEN WELCOMES ITS COURIER HOME. ;) (i32.load (global.get $sim_port))) (global.get $gold))))
+        (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1))
+          (then
+            (call $text (i32.const 42) (i32.const 157) (select (i32.const 38518) (; KESTREL MILL  /  SURVEY OFFICE ;) (i32.const 38549) (; A SILENT DISH TURNS TO FACE YOU. ;) (i32.load (global.get $sim_port))) (global.get $mint))
+            (call $text (i32.const 42) (i32.const 174) (select (i32.const 38582) (; OPEN THE LAB TO REVIEW YOUR SURVEY. ;) (i32.const 38618) (; THE HABITAT IS SEALED. A RADIO LIGHT BLINKS. ;) (i32.load (global.get $sim_port))) (global.get $white))
+            (call $text (i32.const 42) (i32.const 194) (select (i32.const 38663) (; LARK  /  MEASUREMENT RECEIVED ;) (i32.const 38693) (; ECHO  /  SHORT RANGE RADIO ;) (i32.eq (i32.load (global.get $voy_probe)) (i32.const 3))) (global.get $gold))))
+        (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
+          (then
+            (call $text (i32.const 42) (i32.const 157) (select (i32.const 38720) (; THE OBSERVATORY TRACKS A TIDE OF LIGHT. ;) (i32.const 38760) (; TWELVE YEARS AT HOME. SEVEN SECONDS ABOARD. ;) (i32.load (global.get $sim_port))) (global.get $mint))
+            (call $text (i32.const 42) (i32.const 174) (select (i32.const 38804) (; COMPARE YOUR DATA WITH THE OCEAN BELOW. ;) (i32.const 38844) (; ONE FINAL FLIGHT TO MERIDIAN. ;) (i32.load (global.get $sim_port))) (global.get $white))
+            (call $text (i32.const 42) (i32.const 194) (select (i32.const 38874) (; SURFACE ARRAY  /  ONLINE ;) (i32.const 38899) (; LYRA TRANSFER  /  COMPLETE ;) (i32.load (global.get $sim_port))) (global.get $gold))))
+      ))
     (if (i32.and (call $at_home_port) (i32.ne (i32.load (global.get $shortfall)) (i32.const 0)))
       (then
         (call $box (i32.const 41) (i32.const 150) (i32.const 296) (i32.const 60) (global.get $ink))

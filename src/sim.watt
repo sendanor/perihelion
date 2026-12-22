@@ -5,7 +5,7 @@
   (import-source "flight.watt" "norm" (func $sim_norm (param f64 f64) (result f64)))
   (import-source "flight.watt" "sine" (func $sim_sine (param i32) (result f64)))
   (import-source "flight.watt" "cruise" (func $sim_cruise (param f64 f64) (result f64)))
-  (memory (export "memory") 81 81)
+  (memory (export "memory") 82 82)
 
   ;; The little-endian world record owns bytes [0,176). The committed event
   ;; prefix starts at 176. Only restore can promote staging [1024,2440).

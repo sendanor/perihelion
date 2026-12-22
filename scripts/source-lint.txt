@@ -38,13 +38,11 @@ src/dispatchview.watt MISSING_DOC $dispatch_hud $dispatch_label export:dispatch_
 src/dispatchview.watt NO_INLINE_TEST export:dispatch_range
 src/drift.watt MISSING_DOC $dr_active $dr_alarm $dr_budget $dr_dot $dr_due $dr_note $dr_open $dr_valid_date $drift_act $drift_draw $drift_hud $drift_tick $drift_time $drift_valid
 src/drift.watt NO_INLINE_TEST $dr_burn $drift_valid
-src/duel.watt MISSING_DOC $duel_camera $duel_command $duel_damage $duel_decay $duel_delta $duel_fly $duel_get $duel_lock $duel_mine_range $duel_mine_x $duel_pass_mine $duel_projection $duel_put $duel_range $duel_start $duel_status $duel_stun $duel_target $duel_tick $duel_track $duel_turn $duel_utility $duel_weapon $hailing $hush_close $hush_delta $hush_range $radio_tick
 src/echo.watt MISSING_DOC $deep_lab $echo_power
 src/echo.watt NO_INLINE_TEST $deep_lab
 src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_draw $fit_offer $fit_ready $fit_valid
 src/flareview.watt MISSING_DOC $flare_draw $flare_trace
-src/flotilla.watt MISSING_DOC $ash_final $ash_limit $flotilla_act $flotilla_draw $flotilla_time $flotilla_valid $sable_at $sable_berth $sable_bonus $sable_button $sable_data $sable_due $sable_line $sable_months $sable_move $sable_pell $sable_read $sable_start $sable_stores $sable_story $sable_vote
-src/flotilla.watt NO_INLINE_TEST $ash_span $flotilla_valid $sable_dim $sable_leg $sable_lending $sable_months $sable_pell $sable_stores
+src/flotilla.watt NO_INLINE_TEST $flotilla_valid $sable_dim $sable_leg $sable_lending $sable_months $sable_pell $sable_stores
 src/footprint.watt MISSING_DOC $foot_limit
 src/foundry.watt MISSING_DOC $forge_acquire $forge_aligned $forge_coils $forge_label $forge_metal $forge_option $forge_page $forge_pay $forge_power $forge_rate $forge_refund $forge_row $forge_siteName $forge_stock $forge_title $foundry_act $foundry_draw $foundry_tick $foundry_valid $sensor $sensor_read
 src/foundry.watt NO_INLINE_TEST $forge_coils $forge_stock $forge_units $foundry_valid $sensor
@@ -76,12 +74,7 @@ src/manifest.watt MISSING_DOC $file_sum $pack $unpack
 src/manifest.watt NO_INLINE_TEST $pack $unpack
 src/models.watt MISSING_DOC $model_axes $model_plus $model_random
 src/music.watt NO_INLINE_TEST $music
-src/navcontrol.watt MISSING_DOC $nav_act $nav_plan
-src/navhud.watt MISSING_DOC $nav_btn $nav_choices $nav_draw $nav_hail $nav_name $nav_quote $nav_read $nav_run
-src/navigation.watt MISSING_DOC $nav_afford $nav_clock $nav_close $nav_fuel $nav_launch $nav_log $nav_need $nav_open $nav_pay $nav_price $nav_radio $nav_reset $nav_room $nav_tick $nav_total
-src/navplot.watt MISSING_DOC $nav_delay $nav_end $nav_fast $nav_inbound $nav_light $nav_now $nav_span_now $nav_stage $nav_start $nav_sun $nav_target $nav_track
-src/navplot.watt NO_INLINE_TEST $nav_component $nav_light
-src/navsave.watt MISSING_DOC $nav_valid
+src/navplot.watt NO_INLINE_TEST $nav_light
 src/orbitview.watt MISSING_DOC $ov_marker $ov_norm $ov_pair
 src/passage.watt MISSING_DOC $bag_dest $bag_held $bag_net $bag_paid $bag_row $bag_source $bag_valid $passage_act $passage_cash $passage_draw $passage_tick $passage_time $passage_valid $rail_access $rail_ready $trade_button $trade_note $trader_cash
 src/passage.watt NO_INLINE_TEST $passage_cash $passage_valid
@@ -107,7 +100,6 @@ src/relic.watt NO_INLINE_TEST $relic_stage $relic_valid
 src/rigview.watt MISSING_DOC $board_draw $rig_draw $rig_head
 src/rover.watt MISSING_DOC $rover_act $rover_draw $rover_valid $rv_dx $rv_dy $rv_filters $rv_here $rv_home $rv_key $rv_note $rv_option $rv_reserve $rv_turns $rv_view
 src/rover.watt NO_INLINE_TEST $rover_valid $rv_filters $rv_flux $rv_reserve
-src/shipyard.watt MISSING_DOC $hush_friend $minefield $navy_pursuit $outside_patrol $pursued $rig_act $rig_arrival $rig_board $rig_build $rig_bus $rig_busy $rig_capacity $rig_choose $rig_config $rig_cost $rig_get $rig_inc $rig_mass $rig_metal $rig_open $rig_part $rig_price $rig_put $rig_save $rig_settle $rig_start $rig_thrust $rig_tick $rig_turn $rig_valid
 src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line $lens_port $lens_read $lens_ready $lens_rim $lens_x $sight_act $sight_draw $sight_tick $sight_valid
 src/sight.watt NO_INLINE_TEST $sight_valid
 src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_clock $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_act $signals_draw $signals_tick $signals_time $signals_valid
@@ -124,8 +116,6 @@ src/survey.watt NO_INLINE_TEST $survey_force $survey_valid
 src/tides.watt MISSING_DOC $rill $rill_bid $rill_next $rill_open $rill_orders $rill_set $rill_share $tides_act $tides_active $tides_bill $tides_cargo $tides_draw $tides_field $tides_power $tides_stock $tides_tick $tides_valid
 src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_stock $tides_valid
 src/traces.watt MISSING_DOC $trace_observe
-src/trail.watt MISSING_DOC $bug_add $bug_arrive $bug_bearing $bug_blocked $bug_brake $bug_collect $bug_core $bug_cx $bug_cy $bug_deploy $bug_distance $bug_do $bug_east $bug_goal $bug_guide $bug_here $bug_home $bug_home_x $bug_home_y $bug_lab $bug_lode $bug_mine $bug_mode $bug_move $bug_north $bug_nudge $bug_objective $bug_order $bug_path $bug_pick $bug_plot $bug_range $bug_select $bug_ship $bug_turn $bug_unload $bug_update $bug_x $bug_y $bug_yaw
-src/trailhud.watt MISSING_DOC $bug_action $bug_dot $bug_draw $bug_map $bug_status
 src/underground.watt MISSING_DOC $deep_act $deep_advice $deep_button $deep_cell $deep_draw $deep_label $deep_open $deep_pick $deep_price
 src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $select_world $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id

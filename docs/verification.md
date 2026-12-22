@@ -527,6 +527,57 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Home flight and diversion
+
+Clean archives of 8cb9937 and 0f6e26e passed `npm test`. With v28 as
+predecessor both produced the same 17 files, release `f685af8d58321b4d`.
+The native and WATTLE builds agree at 334,423 bytes. Wasm SHA-256
+`f4a839da393aa7c7a6992619ef4be6f674e65dc8278f0408eef347f4bce5ef9d`.
+The initial page, worker and seven active dependencies total 1,454,852
+bytes, or 1,212,215 with gzip level 9 on non-PNG files. This is a local
+size estimate excluding server additions and headers.
+
+[Course tests](../tests/course.mjs) launch both founders from each home
+berth with zero relative velocity, no job and no debit. They compare
+the motion and economy before and after cycling, turning home with
+freight, braking on a guided diversion, reloading the hold and rejecting
+impossible saved flags. The pursuit still uses the original departure.
+The zero-range marker follows the berth axis so the opposite port
+cannot be labelled as the current berth.
+
+[Chrome 159](../tests/course-browser.mjs) tested keyboard, pointer and
+touch offline. At 320 × 568 and 390 × 844 in both orientations, seven
+layouts each passed text fit, centre hit and 44 px button checks.
+A held Tab changed course once. Map cancellation, empty fuel, a manual
+return after guided diversion and a legacy berth all passed. A separate
+two-tab test preserved the delivery on upgrade and offline restart.
+Stale successful responses did not replace the previous working cache.
+
+With a 10 s warmup, the local 30 s 640 × 360 flight recorded 1,792
+callback intervals, p95 16.7 ms and max 33.4 ms. Peak Wasm memory was
+9,764,864 bytes. Jump draw p95 was 11.6 ms. The full 1280 × 720 host
+with autopilot recorded 1,567 intervals, p95 33.4 ms and max 83.2 ms
+during concurrent test work. These are browser callbacks on the
+development host. Device performance and frame presentation remain unverified.
+
+## WATT source checks
+
+`npm run lint:source` invokes strict source-only style checks before
+composition. The release compiler stays pinned. `npm run test:source`
+exercises eight real CLI cases, including a different name at the same
+count, a new rule on an old name, an anonymous export, a truncated
+report, an unsupported compiler, a line shift and removal of a resolved
+entry. A compiler probe first verifies both required diagnostics.
+
+The 110-module baseline for this feature started at 907 missing
+contracts and 106 inline test findings. The first two passes retired
+230 findings. At 73fe4a5, 20 modules are clean and 683 documentation
+and 100 inline test findings remain. A diagnostic may overlap a
+different rule on the same function. The [course](../tests/course.mjs),
+[flotilla](../tests/flotilla.mjs) and [orbital](../tests/orbits.mjs)
+suites exercise stateful exports through real transitions. Keep their
+remaining inline findings visible for review.
+
 ## Sites v28
 
 On 2026-12-22 a clean archive of a81fe07 passed npm test. Packaging
@@ -632,6 +683,10 @@ tank cannot plot that round trip. A tank with 126 can. Equal spans at
 normal and accelerated time gave identical saves. Reopening on the other
 side of a burn retained the debit. Forged epochs, duplicate flight modes
 and permits for the rock failed without replacing the active save.
+For the 900 kg Rook the independent two-body calculation gives 29 and
+28 fuel units. One combined rounding would give 56 instead of 57.
+A tank of 113 cannot leave. Starting at 114, both legs finish with zero
+fuel remaining at Home. Each receipt loaded over a live 1,000 kg Cutter.
 The [independent timing sweep](../tests/transfer.mjs) covers 2,548 relative
 phase classes. Maximum residuals were 1.340 m and 0.01209 m/s.
 
@@ -689,13 +744,13 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,869/4,872 selected statement lines across
-  39 files in build `57208cf5afb5b611`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,875/4,878 selected statement lines across
+  39 files in build `f685af8d58321b4d`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 103 files, 65 programs reached 14,454/14,458 selected statement
+  Across 104 files, 66 programs reached 14,558/14,562 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
@@ -715,16 +770,16 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
-| sim | 324/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
+| sim | 329/329 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
 | frontier | 99/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 91/91 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 93/93 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 119/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 151/151 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 182/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
 | calendar | 186/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 86/86 | charter checks one-time reactivation, early and late replacement and revenue. Migration rejects malformed pins. |
 | refit | 153/153 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
-| shipyard | 190/190 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| shipyard | 192/192 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
 | dispatch | 56/56 | Alert, capture, missed patrol, surrender, return, bad clock and wrong jurisdiction. |
 | intercept | 18/18 | Both lanes, warning thresholds, 3D burns and expiry. |
 | customs | 45/45 | Confirmation, decline, missing shipment, enlistment, warrant, payment and return. |
@@ -744,7 +799,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | siteworks | 219/219 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
 | clearance | 78/78 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 278/280 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| lander | 282/284 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 222/222 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |

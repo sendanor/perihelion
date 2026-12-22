@@ -1,0 +1,28 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(interface $Lark
+  (func $schedule (param i32 i32 i32 i32 i32 i32) (result i32)))
+
+(test-suite $LarkEdges
+  (target $Lark)
+  ;; Unknown bands must be rejected even when a return is due.
+  (test $schedule (args 1 32 900 60 2900 0) (expect -1))
+  (test $schedule (args 1 32 900 60 3400 3) (expect -1))
+  (test $schedule (args 1 32 5400 19 2900 0) (expect -1))
+
+  ;; Both time and charge can force a return inside a valid window.
+  (test $schedule (args 1 32 5399 60 3000 1) (expect 1))
+  (test $schedule (args 1 32 5400 60 3000 1) (expect 2))
+  (test $schedule (args 1 32 900 19 3400 2) (expect 2))
+  (test $schedule (args 1 32 900 20 3400 2) (expect 1))
+
+  ;; Track 3200 belongs to both bands. Neither window wraps below zero.
+  (test $schedule (args 1 32 900 60 2699 1) (expect 0))
+  (test $schedule (args 1 32 900 60 2700 1) (expect 1))
+  (test $schedule (args 1 32 900 60 3200 1) (expect 1))
+  (test $schedule (args 1 32 900 60 3201 1) (expect 0))
+  (test $schedule (args 1 32 900 60 3199 2) (expect 0))
+  (test $schedule (args 1 32 900 60 3200 2) (expect 1))
+  (test $schedule (args 1 32 900 60 3700 2) (expect 1))
+  (test $schedule (args 1 32 900 60 3701 2) (expect 0)))

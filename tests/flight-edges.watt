@@ -1,0 +1,20 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(interface $Flight
+  (func $stop (param f64 f64) (result f64))
+  (func $cruise (param f64 f64) (result f64)))
+
+(test-suite $FlightEdges
+  (target $Flight)
+  ;; Zero speed is valid. Zero braking authority is not.
+  (test $stop (args 0 5) (expect 0))
+  (test $stop (args 0 0) (expect -1))
+
+  ;; At 5 m/s², range limits speed up to 8 m. The braking curve takes
+  ;; over until the 120 m/s limit at 1,800 m.
+  (test $cruise (args 2 5) (expect 2))
+  (test $cruise (args 8 5) (expect 8))
+  (test $cruise (args 50 5) (expect 20))
+  (test $cruise (args 1250 5) (expect 100))
+  (test $cruise (args 1800 5) (expect 120)))

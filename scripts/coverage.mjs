@@ -46,7 +46,7 @@ for(const file of files){
   const path=root+'/src/'+file+'.watt'
   writeFileSync(path,measure(file,readFileSync(path,'utf8')))
 }
-for(const file of ['flight','controller','samples','ephemeris','transfer']){
+for(const file of ['flight','controller','samples','ephemeris','transfer','gravity']){
   const path='build/'+file+'.json'
   execFileSync(env.WATT,['test','src/'+file+'.watt','--coverage','--report',path],{cwd:root,env,stdio:'inherit'})
   console.log(file,JSON.parse(readFileSync(root+'/'+path)).run.coverage)
@@ -55,7 +55,7 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(ids.size)
-for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','ascent','descent','footprint']){
+for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','underground','traces','icewalk','sitepreview','beacons','clearance','freeflight','shipyard','intercept','register','fitters','customs','orbits','ascent','descent','footprint']){
   run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs'),...(name==='shipyard'?['--fixtures']:[])],{env:{...env,ASCENT_WASM:'build/game.wasm',DESCENT_WASM:'build/game.wasm',FOOTPRINT_WASM:'build/game.wasm',LINE_COUNT:String(ids.size)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,ids.size)

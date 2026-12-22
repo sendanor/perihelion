@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {existsSync,mkdirSync,readFileSync} from 'node:fs'
 
-// These two kernels have no host imports. Reopen compiled bytes for cold
+// These kernels have no host imports. Reopen compiled bytes for cold
 // tests, including a WATTLE build supplied by the environment.
 export async function orbitalModule(name,external){
   const output=external || 'build/'+name+'.wasm'

@@ -66,9 +66,12 @@ if (process.argv.includes('--test')) {
     watt('lint', file, '--strict');
   }
 }
+// Canonical origin for the static HTML and the share button.
+const site = 'https://sunwake.quest';
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
-for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js']) {
-  copyFileSync('web/' + name, 'dist/' + name);
+for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js', 'sunwake-eclipse.png', 'sunwake-square.png']) {
+  if (name === 'index.html') writeFileSync('dist/' + name, readFileSync('web/' + name, 'utf8').replaceAll('__SITE__',site));
+  else copyFileSync('web/' + name, 'dist/' + name);
   version.update(readFileSync('dist/' + name));
 }
 const worker = readFileSync('web/sw.js', 'utf8');

@@ -109,7 +109,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     active=enabled;
     document.body.classList.toggle('phone',enabled);
     deck.hidden=!enabled;
-    canvas.setAttribute('aria-label',enabled?'Sunwake. Drag the sky to steer in flight.':desktopLabel);
+    canvas.setAttribute('aria-label',enabled?'Sunwake Quest. Drag the sky to steer in flight.':desktopLabel);
     last='';
     if(!active) {deck.replaceChildren();delete shell.dataset.mode}
   }
@@ -154,7 +154,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     note=node('div','brief');
     controls=node('div','choices');
     if(s===0){
-      const brand=node('h1','brand','SUNWAKE');
+      const brand=node('h1','brand','SUNWAKE ');
+      brand.append(node('em','','QUEST'));
       brand.append(node('span','','Echoes of the Ring'));
       deck.append(brand,controls,note);
     } else {

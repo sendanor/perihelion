@@ -5,7 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#030619">
   <link rel="stylesheet" href="./touch.css">
-  <title>Sunwake · Echoes of the Ring</title>
+  <title>Sunwake Quest · 3D spaceflight game by Sendanor</title>
+  <meta name="description" content="Fly through a solar eclipse, dock at Kestrel Mill and trace a strange signal beyond the rings. Play Sunwake Quest in your browser with touch or keyboard.">
+  <meta name="author" content="Sendanor">
+  <meta name="copyright" content="© 2026 Sendanor · info@sendanor.fi">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="__SITE__/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sunwake Quest">
+  <meta property="og:title" content="Sunwake Quest · Echoes of the Ring">
+  <meta property="og:description" content="Five cells. A silent mill. A signal in the moon’s shadow. Fly the rings in this 3D space adventure by Sendanor.">
+  <meta property="og:url" content="__SITE__/">
+  <meta property="og:image" content="__SITE__/sunwake-eclipse.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sunwake Quest. A solar eclipse lights up Kestrel Mill and the rings of a giant planet.">
+  <meta property="og:image" content="__SITE__/sunwake-square.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="800">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="Sunwake Quest. Ships fly past an eclipsed sun.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sunwake Quest · Echoes of the Ring">
+  <meta name="twitter:description" content="Cross the eclipse and chase a mysterious signal in a 3D space adventure for mobile and desktop.">
+  <meta name="twitter:image" content="__SITE__/sunwake-eclipse.png">
+  <meta name="twitter:image:alt" content="Sunwake Quest. A solar eclipse beside Kestrel Mill and a ringed planet.">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Sunwake Quest",
+      "url": "__SITE__/",
+      "image": ["__SITE__/sunwake-eclipse.png", "__SITE__/sunwake-square.png"],
+      "description": "Fly through an eclipse, deliver five catalyst cells to Kestrel Mill and follow a repeating signal across the rings.",
+      "genre": ["Space flight simulation", "Adventure"],
+      "gamePlatform": "Web browser",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "author": {"@type": "Organization", "name": "Sendanor", "email": "info@sendanor.fi"},
+      "copyrightHolder": {"@type": "Organization", "name": "Sendanor"},
+      "copyrightYear": 2026
+    }
+  </script>
   <link rel="icon" href="data:,">
   <style>
     body { margin: 0; height: 100vh; height: 100dvh; display: grid; place-items: center;
@@ -19,11 +61,16 @@
 <body>
   <main id="shell">
     <div id="view">
-      <canvas width="640" height="360" aria-label="Sunwake. Use arrow keys to navigate, Enter to select and Escape to pause."></canvas>
+      <canvas width="640" height="360" aria-label="Sunwake Quest. Use arrow keys to navigate, Enter to select and Escape to pause.">Play Sunwake Quest, a first-person 3D spaceflight game built in WATT by Sendanor. Pilot a ship through an eclipse to restart Kestrel Mill.</canvas>
     </div>
     <section id="deck" aria-label="Touch controls" hidden></section>
   </main>
-  <div id="status" role="status">Loading Sunwake…</div>
+  <div id="status" role="status">Loading Sunwake Quest…</div>
+  <footer id="credits" hidden>
+    <div>© 2026 Sendanor <a href="mailto:info@sendanor.fi">info@sendanor.fi</a></div>
+    <button type="button" id="share" aria-live="polite">Share game</button>
+    <a id="copy" href="__SITE__/" hidden>__SITE__/</a>
+  </footer>
   <input type="file" hidden>
   <script type="module" src="./host.js"></script>
 </body>

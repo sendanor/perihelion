@@ -39,7 +39,7 @@
   (data (i32.const 38980) "MAIN MENU\00")
   (data (i32.const 38990) "IRIS / AURI\00")
   (data (i32.const 39002) "MARA / HUMAN\00")
-  (data (i32.const 39015) "SUNWAKE\00")
+  (data (i32.const 7111450) "SUNWAKE QUEST\00")
   (data (i32.const 39023) "FLIGHT JOURNAL\00")
   (data (i32.const 39038) "SPARES\00")
   (data (i32.const 39045) "CREDITS\00")
@@ -183,8 +183,8 @@
   ;; the researcher is visible until the authorized independent observation.
   (func $page (param $tile i32) (param $name i32) (param $title i32)
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
-    (call $type (i32.const 26) (i32.const 20) (i32.const 39015) (; SUNWAKE ;) (i32.const 2) (i32.const 12) (global.get $white))
-    (call $text (i32.const 143) (i32.const 24) (i32.const 39023) (; FLIGHT JOURNAL ;) (global.get $gold))
+    (call $type (i32.const 26) (i32.const 20) (i32.const 7111450) (; SUNWAKE QUEST ;) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $text (i32.const 202) (i32.const 24) (i32.const 39023) (; FLIGHT JOURNAL ;) (global.get $gold))
     (call $text (i32.const 436) (i32.const 24) (i32.const 39038) (; SPARES ;) (global.get $ice))
     (call $number (i32.const 481) (i32.const 24) (i32.load (global.get $voy_spares)) (global.get $white))
     (call $text (i32.const 505) (i32.const 24) (i32.const 39045) (; CREDITS ;) (global.get $ice))
@@ -325,7 +325,7 @@
   (data (i32.const 42595) "RETURN TO KESTREL   /   12 MORE YEARS\00")
   (data (i32.const 42633) "KEEP FLYING\00")
   (data (i32.const 42645) "MAIN MENU\00")
-  (data (i32.const 42655) "SUNWAKE  /  THE END\00")
+  (data (i32.const 7111400) "SUNWAKE QUEST  /  THE END\00")
   (data (i32.const 42675) "KESTREL  /  RETURN PASSAGE\00")
   (data (i32.const 42702) "LYRA  /  OUTBOUND PASSAGE\00")
   (data (i32.const 42728) "WORLD YEARS\00")
@@ -386,7 +386,7 @@
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2)) (then (call $option (i32.const 42595) (; RETURN TO KESTREL   /   12 MORE YEARS ;) (i32.const 72))))
     (call $option (i32.const 42633) (; KEEP FLYING ;) (i32.const 52))
     (call $option (i32.const 42645) (; MAIN MENU ;) (i32.const 7))
-    (call $text (i32.const 26) (i32.const 310) (i32.const 42655) (; SUNWAKE  /  THE END ;) (global.get $mint)))
+    (call $text (i32.const 26) (i32.const 310) (i32.const 7111400) (; SUNWAKE QUEST  /  THE END ;) (global.get $mint)))
 
   (func $passage
     (call $jump (select (i32.load (global.get $voy_warpTime)) (i32.const 210) (global.get $motion)))

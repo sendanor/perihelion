@@ -6,6 +6,38 @@ const status = document.querySelector('#status');
 const screen = canvas.getContext('2d', { alpha: false });
 const picker = document.querySelector('input[type=file]');
 const asset = path => new URL(path, import.meta.url);
+// Keep save identity stable across title changes.
+const credits = document.querySelector('#credits');
+const share = document.querySelector('#share');
+const copy = document.querySelector('#copy');
+let resetShare;
+share.onclick = async event => {
+  if (event.detail) share.blur();
+  const url = document.querySelector('link[rel=canonical]').href;
+  copy.hidden = true;
+  if (navigator.share) {
+    try {
+      await navigator.share({title:'Sunwake Quest',url});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    share.textContent = 'Link copied';
+    clearTimeout(resetShare);
+    resetShare = setTimeout(() => { share.textContent = 'Share game'; }, 2200);
+  } catch {
+    copy.hidden = false;
+  }
+};
+function showCredits() {
+  const visible = [0,2,4].includes(game.scene.value);
+  const target = document.body.classList.contains('phone') ? document.querySelector('#deck') : document.body;
+  if (visible && credits.parentNode !== target) target.append(credits);
+  if (credits.hidden === visible) credits.hidden = !visible;
+}
 const slot = 'sunwake.flight';
 const tick = 1000 / 60;
 let game, staging, pixels, audio, previous, elapsed = 0;
@@ -53,6 +85,17 @@ function present() {
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
     screen.letterSpacing = (scale === 4 ? 8 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
     const text = decoder.decode(labels.subarray(i+16, i+16+count));
+    if (scale === 4) {
+      // The title crosses the luminous edge of the planet.
+      screen.save();
+      screen.lineJoin = 'round';
+      screen.strokeStyle = '#091123c9';
+      screen.lineWidth = 6;
+      screen.shadowColor = '#020713';
+      screen.shadowBlur = 17;
+      screen.strokeText(text, x, y + 61, pitch * count * 2);
+      screen.restore();
+    }
     screen.fillText(text, x, y + (scale === 4 ? 61 : 14 * scale), pitch * count * 2);
   }
 }
@@ -205,6 +248,7 @@ const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
 function bind() {
   window.onkeydown = event => {
+    if (credits.contains(event.target) && ['Enter','Space'].includes(event.code)) return;
     const id = bindings[event.code];
     if (!id || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && id === 12)) return;
     event.preventDefault();
@@ -262,6 +306,7 @@ function draw(now) {
     if (!deck || deck.due(now)) {
       game.frame(now);
       deck?.render();
+      showCredits();
       if (!deck?.hidden()) present();
     }
   }
@@ -302,6 +347,6 @@ async function start() {
 }
 
 start().catch(error => {
-  status.textContent = 'Could not load Sunwake. Reconnect and reload in a WebAssembly browser.';
+  status.textContent = 'Could not load Sunwake Quest. Reconnect and reload in a WebAssembly browser.';
   console.error(error);
 });

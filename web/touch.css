@@ -50,7 +50,7 @@ body.phone {
   display:flex;flex-direction:column; background:transparent;padding:5dvh 6vw 3dvh;
 }
 .phone .brand {
-  text-align:center; font:italic 950 min(13.5vw,68px)/1 system-ui,sans-serif;
+  text-align:center; font:italic 950 min(9.9vw,68px)/1 system-ui,sans-serif;
   letter-spacing:.03em; text-shadow:0 3px 18px #041229; margin:0 auto auto;
 }
 .phone .brand span {display:block; text-transform:uppercase;color:#ffd392;
@@ -132,7 +132,7 @@ body.phone {
   .phone #deck {width:39%;height:100%;padding:12px}
   .phone #shell[data-mode=home] {background:linear-gradient(90deg,#030916ed,transparent 74%),url(title.png) center/cover}
   .phone #shell[data-mode=home] #deck {padding:4dvh 0 2dvh 5vw;width:45%}
-  .phone .brand {font-size:min(6.6vw,14dvh)}
+  .phone .brand {font-size:min(4.5vw,12dvh)}
   .phone .brand span {font-size:10px}
   .phone #shell[data-mode=home] .choices {margin-top:10px;gap:5px}
   .phone #shell[data-mode=home] button {min-height:44px;padding:7px}
@@ -188,4 +188,28 @@ body.phone {
   .phone .readings b {font-size:14px}
   .phone .readings div {font-size:10px}
   .phone .gauges {font-size:10px}
+}
+
+.phone .brand em {color:#ffb05b}
+#credits:not([hidden]) {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;
+  color:#cee1ef;font:500 14px/1.4 system-ui,sans-serif;text-align:center;
+}
+body:not(.phone) #credits {
+  position:absolute;bottom:max(2vh,calc(50dvh - 26vw));right:max(2vw,calc(50vw - 85dvh));
+  background:#030a18dc;border-radius:12px;padding:5px 6px 5px 14px;max-width:60vw;
+}
+#credits a {color:#90e6eb;text-underline-offset:3px}
+#credits div a {display:block}
+#copy {flex-basis:100%;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#share {
+  min-height:44px;background:#102435;color:#fff;cursor:pointer;
+  border:1px solid #3e607b;border-radius:9px;padding:9px 13px;font:650 14px system-ui,sans-serif;
+}
+#share:hover,#share:active {background:#235070}
+.phone #credits {margin-top:14px;flex-shrink:0}
+.phone #credits div {font-size:13px}
+.phone #share {font-size:12px}
+@media (orientation:landscape) {
+  .phone #shell[data-mode=home] #credits {position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));background:#030a18dc;border-radius:10px;padding:5px;max-width:42vw}
 }

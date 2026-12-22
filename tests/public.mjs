@@ -12,7 +12,7 @@ try {
   page.on('pageerror', e=>errors.push(e.message))
   page.on('requestfailed', r=>{
     const url=new URL(r.url())
-    if(url.origin==='https://sunwake.jheusala.chatgpt.site' && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+    if(url.origin==='https://sunwake.quest' && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
       errors.push(url.pathname+' '+r.failure()?.errorText)
   })
   page.on('console', c=>{
@@ -22,7 +22,7 @@ try {
     await page.waitForSelector('#status',{state:'hidden'})
     await page.waitForTimeout(300)
   }
-  await page.goto('https://sunwake.jheusala.chatgpt.site/')
+  await page.goto('https://sunwake.quest/')
   await ready()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))

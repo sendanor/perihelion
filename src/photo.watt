@@ -45,7 +45,7 @@
   (data (i32.const 7111100) "SAVE PNG   ENTER\00")
   (data (i32.const 7111150) "RECENTER\00")
   (data (i32.const 7111200) "BACK    ESC\00")
-  (data (i32.const 7111250) "SUNWAKE    /    STILL CAMERA\00")
+  (data (i32.const 7111250) "SUNWAKE QUEST    /    STILL CAMERA\00")
   (data (i32.const 7111300) "SHIP TIME HELD\00")
 
   ;; Presentation only. Never write the ship angles or consume a tick.

@@ -21,13 +21,15 @@
 
   ;; A repeating pass at the uncrewed freighter. Derive each sample from
   ;; time so a staged record cannot move the drone to an easier position.
-  (func $duel_target (param $tick i32) (param $axis i32) (result f64)
+  (distinct $DuelTick i32)
+  (distinct $AxisOffset i32)
+  (func $duel_target (param $tick $DuelTick) (param $axis $AxisOffset) (result f64)
     (local $a i32) (local $s f64) (local $c f64)
-    (local.set $a (i32.div_u (i32.mul (local.get $tick) (i32.const 2048)) (i32.const 5)))
+    (local.set $a (i32.div_u (i32.mul (unwrap $DuelTick (local.get $tick)) (i32.const 2048)) (i32.const 5)))
     (call $steer_pair (local.get $a)) local.set $c local.set $s
-    (if (i32.eqz (local.get $axis))
+    (if (i32.eqz (unwrap $AxisOffset (local.get $axis)))
       (then (return (f64.add (f64.const 245) (f64.mul (f64.const 30) (local.get $c))))))
-    (if (i32.eq (local.get $axis) (i32.const 8))
+    (if (i32.eq (unwrap $AxisOffset (local.get $axis)) (i32.const 8))
       (then (return (f64.mul (f64.const 72) (local.get $c)))))
     (f64.mul (f64.const -35) (f64.sub (f64.mul (local.get $c) (local.get $c)) (f64.mul (local.get $s) (local.get $s)))))
 
@@ -35,7 +37,7 @@
     (local $i i32)
     (call $duel_put (i32.const 4) (local.get $tick))
     (loop $axis
-      (f64.store offset=104 (i32.add (global.get $duel) (local.get $i)) (call $duel_target (local.get $tick) (local.get $i)))
+      (f64.store offset=104 (i32.add (global.get $duel) (local.get $i)) (call $duel_target (wrap $DuelTick (local.get $tick)) (wrap $AxisOffset (local.get $i))))
       (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24)))))
 
   ;; The guide counter lives in the yard extension, 40 bytes before
@@ -296,7 +298,7 @@
       (local.set $q (i32.add (local.get $p) (local.get $i)))
       (if (i32.eqz (f64.le (f64.abs (f64.load offset=56 (local.get $q))) (f64.const 10000))) (then (return (i32.const 0))))
       (if (i32.eqz (f64.le (f64.abs (f64.load offset=80 (local.get $q))) (f64.const 600))) (then (return (i32.const 0))))
-      (if (f64.ne (f64.load offset=104 (local.get $q)) (call $duel_target (local.get $tick) (local.get $i))) (then (return (i32.const 0))))
+      (if (f64.ne (f64.load offset=104 (local.get $q)) (call $duel_target (wrap $DuelTick (local.get $tick)) (wrap $AxisOffset (local.get $i)))) (then (return (i32.const 0))))
       (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24))))
     (i32.const 1))
 )

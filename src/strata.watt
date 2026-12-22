@@ -1,0 +1,152 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; p points to a 512-byte site. Surface works own the pad and completed
+  ;; prefix. Only deep_place writes +388 count and +392..455 ordered pairs
+  ;; [cell,kind]. +389..391 and unused pairs stay zero for old saves.
+  ;; Cells 0..63 follow the surface grid. Add 64 for the second level.
+  (memory (export "memory") 1 1)
+
+  ;; Ore surcharge. Coast ice opens into a broad gallery over a diagonal
+  ;; fissure. The narrow Cape seam turns across the ridge at depth.
+  (func $deep_rock (export "deep_rock") (param $site i32) (param $cell i32) (result i32)
+    (test $ice_gallery (args 1 27) (expect 0))
+    (test $ridge (args 2 28) (expect 1))
+    (test $deep_seam (args 2 100) (expect 0))
+    (test $bedrock (args 1 120) (expect 2))
+    (local $x i32) (local $y i32) (local $open i32)
+    (local.set $x (i32.and (local.get $cell) (i32.const 7)))
+    (local.set $y (i32.and (i32.shr_u (local.get $cell) (i32.const 3)) (i32.const 7)))
+    (if (i32.lt_u (local.get $cell) (i32.const 64))
+      (then
+        (local.set $open (select
+          (i32.or (i32.eq (local.get $y) (i32.const 3))
+            (i32.and (i32.eq (local.get $x) (i32.const 4))
+              (i32.lt_u (i32.sub (local.get $y) (i32.const 1)) (i32.const 5))))
+          (i32.eq (local.get $x) (i32.add (i32.const 2) (i32.shr_u (local.get $y) (i32.const 1))))
+          (i32.eq (local.get $site) (i32.const 1))))
+        (return (i32.eqz (local.get $open)))))
+    (local.set $open (select
+      (i32.le_u (i32.sub (local.get $y) (local.get $x)) (i32.const 1))
+      (i32.eq (i32.add (local.get $y) (i32.shr_u (local.get $x) (i32.const 1))) (i32.const 6))
+      (i32.eq (local.get $site) (i32.const 1))))
+    (select (i32.const 0) (i32.const 2) (local.get $open)))
+
+  ;; Installed ore for one shaft, corridor, generator, store or lab.
+  (func $deep_cost (export "deep_cost") (param $site i32) (param $cell i32) (param $kind i32) (result i32)
+    (test $open_lab (args 1 29 5) (expect 3))
+    (test $cut_corridor (args 1 120 2) (expect 3))
+    (i32.add (call $deep_rock (local.get $site) (local.get $cell))
+      (select (i32.const 1) (i32.add (i32.const 2) (i32.eq (local.get $kind) (i32.const 5)))
+        (i32.eq (local.get $kind) (i32.const 2)))))
+
+  (func $deep_pair (param $p i32) (param $i i32) (result i32)
+    (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 1))))
+
+  ;; Zero denotes an empty cell. Reject an oversized prefix before scanning.
+  (func $deep_kind (export "deep_kind") (param $p i32) (param $cell i32) (result i32)
+    (local $n i32) (local $a i32)
+    (local.set $n (i32.load8_u offset=388 (local.get $p)))
+    (if (i32.gt_u (local.get $n) (i32.const 32)) (then (return (i32.const 0))))
+    (block $end (loop $next
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $a (call $deep_pair (local.get $p) (local.get $n)))
+      (if (i32.eq (i32.load8_u offset=392 (local.get $a)) (local.get $cell))
+        (then (return (i32.load8_u offset=393 (local.get $a)))))
+      (br $next)))
+    (i32.const 0))
+
+  ;; Shared edges only. Keep both row and level on an east-west step,
+  ;; and the same level on a north-south step.
+  (func $deep_edge (param $a i32) (param $b i32) (result i32)
+    (local $d i32) (local $bits i32)
+    (local.set $bits (i32.xor (local.get $a) (local.get $b)))
+    (local.set $d (select (i32.sub (local.get $a) (local.get $b)) (i32.sub (local.get $b) (local.get $a))
+      (i32.gt_u (local.get $a) (local.get $b))))
+    (i32.or
+      (i32.and (i32.eq (local.get $d) (i32.const 1)) (i32.lt_u (local.get $bits) (i32.const 8)))
+      (i32.and (i32.eq (local.get $d) (i32.const 8)) (i32.lt_u (local.get $bits) (i32.const 64)))))
+
+  ;; During import only prior pairs may support the next room. Never write
+  ;; temporary counts into the candidate or use the live site as scratch.
+  (func $deep_prefix (param $p i32) (param $cell i32) (param $kind i32) (param $n i32) (result i32)
+    (local $a i32) (local $other i32) (local $type i32) (local $linked i32)
+    (if (i32.or (i32.ge_u (local.get $cell) (i32.const 128))
+                (i32.ge_u (i32.sub (local.get $kind) (i32.const 1)) (i32.const 5)))
+      (then (return (i32.const 1))))
+    (if (i32.ge_u (local.get $n) (i32.const 32)) (then (return (i32.const 5))))
+    (if (i32.and (i32.eq (local.get $kind) (i32.const 1)) (i32.lt_u (local.get $cell) (i32.const 64)))
+      (then
+        (local.set $linked (i32.and (i32.ne (i32.load8_u offset=295 (local.get $p)) (i32.const 0))
+          (i32.and (i32.eq (i32.load8_u offset=298 (local.get $p)) (local.get $cell))
+                   (i32.eq (i32.load8_u (i32.add (local.get $p) (local.get $cell))) (i32.const 1)))))))
+    (block $end (loop $next
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $a (call $deep_pair (local.get $p) (local.get $n)))
+      (local.set $other (i32.load8_u offset=392 (local.get $a)))
+      (local.set $type (i32.load8_u offset=393 (local.get $a)))
+      (if (i32.eq (local.get $other) (local.get $cell)) (then (return (i32.const 2))))
+      (br_if $next (i32.gt_u (local.get $type) (i32.const 2)))
+      (if (i32.eq (local.get $kind) (i32.const 1))
+        (then
+          (if (i32.eq (i32.add (local.get $other) (i32.const 64)) (local.get $cell))
+            (then (local.set $linked (i32.const 1)))))
+        (else
+          (if (i32.and (call $deep_edge (local.get $cell) (local.get $other))
+                (i32.or (i32.eq (local.get $kind) (i32.const 2)) (i32.eq (local.get $type) (i32.const 2))))
+            (then (local.set $linked (i32.const 1))))))
+      (br $next)))
+    (select (i32.const 0) (select (i32.const 3) (i32.const 4) (i32.eq (local.get $kind) (i32.const 1)))
+      (local.get $linked)))
+
+  ;; Read-only preview. 0 valid, 1 bounds, 2 occupied, 3 no vertical access,
+  ;; 4 no lateral access, 5 full. The caller owns affordability and payment.
+  (func $deep_check (export "deep_check") (param $p i32) (param $cell i32) (param $kind i32) (result i32)
+    (test $outside (args 0 128 1) (expect 1))
+    (call $deep_prefix (local.get $p) (local.get $cell) (local.get $kind) (i32.load8_u offset=388 (local.get $p))))
+
+  (func $deep_place (export "deep_place") (param $p i32) (param $cell i32) (param $kind i32) (result i32)
+    (local $n i32) (local $a i32) (local $code i32)
+    (local.set $code (call $deep_check (local.get $p) (local.get $cell) (local.get $kind)))
+    (if (local.get $code) (then (return (local.get $code))))
+    (local.set $n (i32.load8_u offset=388 (local.get $p)))
+    (local.set $a (call $deep_pair (local.get $p) (local.get $n)))
+    (i32.store8 offset=392 (local.get $a) (local.get $cell))
+    (i32.store8 offset=393 (local.get $a) (local.get $kind))
+    (i32.store8 offset=388 (local.get $p) (i32.add (local.get $n) (i32.const 1)))
+    (i32.const 0))
+
+  ;; One iff the surface-anchored build order and all spare bytes are valid.
+  (func $deep_valid (export "deep_valid") (param $p i32) (result i32)
+    (local $i i32) (local $n i32) (local $a i32)
+    (local.set $n (i32.load offset=388 (local.get $p)))
+    (if (i32.gt_u (local.get $n) (i32.const 32)) (then (return (i32.const 0))))
+    (loop $next
+      (local.set $a (call $deep_pair (local.get $p) (local.get $i)))
+      (if (i32.lt_u (local.get $i) (local.get $n))
+        (then
+          (if (call $deep_prefix (local.get $p) (i32.load8_u offset=392 (local.get $a))
+                     (i32.load8_u offset=393 (local.get $a)) (local.get $i))
+            (then (return (i32.const 0)))))
+        (else
+          (if (i32.load16_u offset=392 (local.get $a)) (then (return (i32.const 0))))))
+      (br_if $next (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 32))))
+    (i32.const 1))
+
+  ;; Sum committed ore on a validated site. Include rock under each room.
+  (func $deep_spent (export "deep_spent") (param $p i32) (param $site i32) (result i32)
+    (local $n i32) (local $a i32) (local $sum i32)
+    (local.set $n (i32.load8_u offset=388 (local.get $p)))
+    (if (i32.gt_u (local.get $n) (i32.const 32)) (then (return (i32.const 0))))
+    (block $end (loop $next
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $a (call $deep_pair (local.get $p) (local.get $n)))
+      (local.set $sum (i32.add (local.get $sum) (call $deep_cost (local.get $site)
+        (i32.load8_u offset=392 (local.get $a)) (i32.load8_u offset=393 (local.get $a)))))
+      (br $next)))
+    (local.get $sum))
+)

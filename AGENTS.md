@@ -1208,7 +1208,13 @@ summarizes the G01 connected career checks.
   agree. Check the refusal label separately. Run tests/view-browser.mjs
   with --repeat-escape or --timing for the two diagnostics.
 
-### Mixed release protection · c83a85738cae57d5
+### Sites v26 · Mixed release protection · c83a85738cae57d5
+
+- Verified both public origins from 1aca065. During future upgrades,
+  keep a test profile on the preceding version with a real delivery.
+  Check the save before resuming the simulation, all eight cache URLs,
+  HTML release markers online and offline and the fullscreen handler.
+  A fresh install alone will miss a previously contaminated cache.
 
 - Build the site as a unit. The worker expects Fetch integrity metadata
   for seven files and a matching marker on the page. The source template

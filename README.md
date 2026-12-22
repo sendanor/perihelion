@@ -13,8 +13,9 @@ Listen for a repeating signal. You can finish the job without investigating it.
 
 [Sites v25](docs/verification.md#sites-v25) includes the ship registry,
 local Kite service, surface warrants, in-flight patrols, underground labs,
-Flare Watch and the Icefall expedition. Close older game tabs and reopen
-the game online to let the offline copy update.
+Flare Watch and the Icefall expedition. [Version 26](docs/verification.md#sites-v26)
+checks that the offline files belong to the same release. Open the game
+online to fetch the update, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 

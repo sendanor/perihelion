@@ -452,6 +452,31 @@ two tabs to close and preserved the exact save and unrelated cache.
 This protects offline installations. A first online visit can still
 see a transient mismatch while a hosting provider rolls out the files.
 
+## Sites v26
+
+Published 2026-12-22 from 1aca065, build `c83a85738cae57d5`. Sites
+reported success. The clean native archive passed npm test and reproduced
+all 13 distribution files. Both [Sunwake](https://sunwake.quest/) and the
+[original Site](https://sunwake.jheusala.chatgpt.site/) served the 12
+non-HTML files byte for byte. The host added its own script to HTML.
+
+Chrome 159 upgraded a v25 delivery at each origin. After closing the last
+tab, each origin had one v26 cache with eight entries. Seven file digests
+matched, and the HTML release marker matched online and offline.
+Save version, phase, port, cargo (five cells) and spent cells survived
+offline resume. Both flights opened View offline. Separate QA runs
+upgraded a clean v25, a cache with v24 host code and a cache with both
+v24 host and Wasm. Each preserved the final save bytes across restart.
+[Fresh sessions](../tests/public.mjs) and [sharing checks](../tests/sharing.mjs)
+passed on both origins, including the sitemap and both previews. The
+provider's injected network check logs a disconnected request offline.
+The game itself started, resumed and had no page errors.
+
+The same local distribution also passed the full offline Icefall
+[touch round trip](../tests/icewalk-browser.mjs) from a parked rover,
+including restart in orbit, landing and seismic data delivery, and the
+desktop recovery route.
+
 ## F05a Orbital predictions
 
 The [ephemeris](../src/ephemeris.watt) uses the polar plane of the

@@ -33,6 +33,9 @@ you can [track and follow passing ships](#ship-contacts). Traffic keeps
 moving even when Ambient Motion is off. In the
 [cabin build](docs/verification.md#development-build-7e5300b5994925dc),
 a pressure breach or loss of electrical power puts the crew on bottled air.
+The [weather build](docs/verification.md#development-build-977a67fbe28d135c)
+adds [departure forecasts](#choose-your-weather) and changing conditions
+between orbit and the ground.
 
 ## Free flight
 
@@ -363,7 +366,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes twenty WATT coverage minimums and checks that adding an
+`npm test` includes 21 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -450,7 +453,12 @@ node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs
 node tests/landing.mjs --fixtures
+node tests/weather.mjs --fixtures
+node tests/weather-browser.mjs
+node tests/weather-browser.mjs --fly
 node tests/base.mjs --fixtures
+node tests/weather-browser.mjs --bases
+node tests/weather-profile.mjs --bench
 node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
 node tests/tower.mjs --fixtures
@@ -525,6 +533,9 @@ IMPACT_WASM="$disk/files/impact.wasm" node tests/impact.mjs
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test salvo.watt --coverage
 "$WATT" disk put "$disk" lifesupport.watt src/lifesupport.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test lifesupport.watt --coverage
+"$WATT" disk put "$disk" weather.watt src/weather.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build weather.watt weather.wasm
+WEATHER_WASM="$disk/files/weather.wasm" node tests/climate.mjs
 "$WATT" disk put "$disk" flyby.watt src/flyby.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build flyby.watt flyby.wasm
 FLYBY_WASM="$disk/files/flyby.wasm" node tests/flyby.mjs
@@ -621,6 +632,24 @@ display append `?display=classic` to the URL.
 
 Run `node tests/charter.mjs --fixture` before `node tests/frontier-browser.mjs`.
 This generates a pre-charter save and imports it through Chrome while offline.
+
+## Choose your weather
+
+In the development build, open **Frontier → Survey sites → Lander**
+after your first delivery. Select **Preview Cape**, then tap **Depart Now**
+twice or press **T** twice. This previews a departure 20 minutes later.
+Look for **At pad** and compare the arrival weather with **Preview Coast**.
+Try another window if you want to avoid the front. Back cancels the wait.
+Choosing a launch commits the delay to the local weather clock.
+
+The forecast uses a guided approach. A hand-flown route can arrive earlier
+or later. On the way down, the readout follows the ground below you. A gust
+can change the heat and propellant you need. Lightning below 1,200 m
+returns time to 1×. Switch sites or abort if conditions deteriorate.
+In the rover you see local conditions even if you leave the ship behind.
+To suppress flashes, switch **Ambient Motion** off in Settings.
+
+![A storm over Cape from the rover](docs/cape-storm.png)
 
 ## Land and build an outpost
 

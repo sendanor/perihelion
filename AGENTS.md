@@ -1553,6 +1553,21 @@ summarizes the G01 connected career checks.
   lightning and mist as well as fires and lava. Follow WX01–WX03. Preserve
   local geography, clock, consequences and warnings across scales. Keep
   harmful flashes out of reduced-motion mode and offer visual cues when muted.
+- WX01 uses weather.watt on both the CLI and WATTLE. Copy it with all
+  gameImports. Drive optical effects from wx_time, including the first
+  frame after landing. A wall clock can replay lightning on a cold restore.
+- Display wind speed as the length of the tangent vector. Keep its signed
+  components for motion. Sample under the actual vehicle or inspection
+  camera. In tests compare the field after the rover drives away from the
+  parked lander and crosses a front, then again after boarding.
+- The extension word at lander +180 tracks prior local weather ticks modulo
+  144000. Prior saves start at zero. Advance the clock during surface work,
+  never during archive inspection. Use a private tick for every forecast.
+  Keep frame and preview tests byte-exact. For timed actions compare the
+  predicted clock and the complete resealed save.
+- Run node tests/weather.mjs --fixtures before the offline weather browser
+  tests. Check all four phone layouts before tapping, including the forecast
+  at the top of the brief. Run the full touch approach with --fly.
 
 ### Ship life support
 
@@ -1684,7 +1699,7 @@ summarizes the G01 connected career checks.
 ### Regression gates for combined builds
 
 - Keep the low-reserve launch, relay catalog and deck history probes in the
-  ledger build. Verify the four probe exports are absent in the public game.
+  ledger build. Verify the probe exports are absent in the public game.
   Both statement diagnostics now reject any missed line. Do not equate
   this selected subset with branch coverage or WATT's own line contract.
 - On the flight deck, a projected impact takes priority over brake margin.

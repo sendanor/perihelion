@@ -527,6 +527,95 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 977a67fbe28d135c
+
+Local weather reached the playable home world in `05a58f2`. The current
+game uses the [same field](../src/weather.watt) in the lander globe,
+pass prediction, descent and vehicle readouts. [Surface optics](../src/stormlens.watt)
+use local intensity, signed wind and the simulation tick for fog,
+clouds, precipitation and lightning. [Choose a departure](../README.md#choose-your-weather)
+on the globe to compare two approaches before committing the delay.
+
+**Prediction and flight.** The first cargo delivery in
+[the weather replay](../tests/weather.mjs) reached the berth at tick
+4,551. The table gives the measured values at the end of the guided
+approach. The game rounds the displayed cost up, and the time, heat
+and surface wind to the nearest whole unit. Real players may spend
+different amounts of time in the cockpit before opening the planner.
+
+| Departure | Pad | Arrival | Wind m/s | Ticks | Used m/s | Peak heat |
+|---|---|---|---:|---:|---:|---:|
+| Now | Coast | Clear | 0 | 3,368 | 220.170 | 78.613 |
+| Now | Cape | Clear | 0 | 4,157 | 209.962 | 120.003 |
+| +20 min | Coast | Snow | 9 | 3,368 | 220.721 | 61.216 |
+| +20 min | Cape | Lightning | 19 | 4,157 | 211.229 | 81.249 |
+
+Both other windows were calm. All eight forecasts matched the flights.
+The accelerated storm runs returned the same packed saves after cold
+loads as uninterrupted normal time. The 1× safety check runs after each
+tick below 1,200 m in lightning. Guidance and manual steering share the
+relative air velocity for heat and drag. The ground speed still decides
+whether the gear can survive contact.
+
+**On the ground.** The rover crossed a rain boundary at weather tick
+82,061 with intensity 779 at the wheels and 791 at the parked ship.
+Checking both drives against an independent calculation at 56,000
+positions caught the difference. The test also boards the ship again.
+Reduced motion suppresses flashes and moving precipitation while keeping
+the same warning, wind and 32-tick vehicle record. Local inspection in
+[the construction test](../tests/base.mjs) advances weather, archival
+inspection preserves the saved clock.
+
+**Prior saves.** [The optional replay](../tests/weather-profile.mjs)
+read 19 real landing saves from the cabin build. All 19 packed records,
+the central 640 × 236 view and the HD layer matched the older Wasm.
+The two former return flights still touched down on ticks 45,996 and
+47,044 with 109.961 and 112.231 m/s left. Driving before the ascent
+now consumes local weather time. That route reaches Cape in mist with
+112.152 m/s left. A saved time outside 0…143,999 is rejected.
+
+**Browser and packaging.** Chrome 159 ran [the offline checks](../tests/weather-browser.mjs)
+on desktop and on 320 × 568 and 390 × 844 touch displays in both
+orientations. The test checks the forecast before scrolling and measures
+the visible button bounds before tapping. At 390 × 844 a muted pilot
+chose the delayed Cape approach and flew to touchdown without a fixture
+swap. Time returned to 1× in lightning. The pilot entered the rover and boarded the ship again. The separate inspection pass opened both completed
+bases on every display. The [update tests](../tests/update.mjs) checked
+invalid downloads, two live tabs, offline reopening and save recovery
+from the cabin package. These tests use a local server.
+
+**Compiler checks.** WATT 6604aca and WATTLE returned identical bytes in
+all five units and the linked game. The unit test counts were 114, 75,
+108, 34 and 57. All 21 WATTLE line requirements rejected an extra unrun
+statement. The standalone weather kernel reached 27/27 and the isolated
+descent suite reached 130/130. The linked binary is 386,517 bytes with
+SHA-256 `996d3fd37804ee77c95f57ab1385109c55d55562c2e6d5bef1029f5f850aa57d`.
+The original-source lint gate accepted 147 modules, 69 clean, with
+588 missing documentation and 99 missing inline test findings still
+tracked by name. No new exceptions were added.
+
+**Optical cost.** With other builds active, the paired Node replay above
+used the same pose for a front and a calm clock. It alternated 40 warmups
+and 80 timed HD touch frames per state. Values below are milliseconds
+for the Wasm frame call alone. Repeat on idle reference hardware before
+setting a mobile frame budget.
+
+| View | Calm median | Front median | Calm p95 | Front p95 |
+|---|---:|---:|---:|---:|
+| Coast approach | 17.42 | 18.67 | 33.76 | 48.65 |
+| Cape approach | 13.62 | 14.55 | 25.71 | 26.05 |
+| Coast rover | 21.97 | 25.74 | 32.46 | 34.01 |
+| Cape rover | 25.18 | 28.46 | 34.78 | 40.19 |
+
+**Scope.** [Four profile comparisons](../tests/climate.mjs) covered
+144,000 ticks each at the same coordinates. The counts with nonzero
+intensity were 0 airless, 15,977 dry, 47,952 maritime and 59,940 wet.
+Only the maritime profile is connected to these landings. The delay
+advances local weather only. The precipitation renderer approximates
+local down near the two polar sites. Free equatorial landings, shared
+visibility limits in routing, other playable climates, fire and lava
+remain open in [the roadmap](../PLAN.md#regional-weather-and-surface-hazards).
+
 ## Development build 7e5300b5994925dc
 
 The [life support rules](../src/lifesupport.watt) through `39588bb` apply to

@@ -1,7 +1,7 @@
 // Mixed input in the first flight. --pole reloads a +90° approach flown by Wasm.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {snapshot} from './game-io.mjs'
+import {continueSave,snapshot} from './game-io.mjs'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -73,7 +73,8 @@ async function polarLabels(){
       const top=c.top+74*c.height/360, left=c.left+275*c.width/640
       const bar=document.querySelector('.viewtools').getBoundingClientRect()
       const full=document.querySelector('#fullscreen').getBoundingClientRect()
-      return {brackets:[cyan(299,95,7,8),cyan(335,95,7,8)],label:cyan(284,78,72,8),
+      const y=c.left+299*c.width/640<bar.right?Math.max(95,1+Math.ceil((bar.bottom-c.top)*360/c.height)):95
+      return {brackets:[cyan(299,y,7,8),cyan(335,y,7,8)],label:cyan(284,y-17,72,8),
         covered:bar.right>left && bar.bottom>top,fullWidth:full.width,fullHeight:full.height}
     })
     await page.screenshot({path:'build/polar-'+width+'-'+mode+'.png'})
@@ -95,6 +96,65 @@ async function polarLabels(){
   assert.ok(hidden && visible)
   console.log('PASS polar port name and brackets,',hidden,'overlaps and',visible,'clear labels')
 }
+// Run tests/lock.mjs --fixtures first. Aim PIPER at each upper control.
+async function piperLabels(){
+  await page.addInitScript(()=>localStorage.setItem('sunwake.flight',sessionStorage.getItem('saved')))
+  for(const yaw of [0,13]){
+    const g=new WebAssembly.Instance(new WebAssembly.Module(
+      readFileSync(process.env.GAME_WASM||'build/game.wasm'))).exports
+    continueSave(g,readFileSync('build/contact-window.sav'))
+    g.touchUI.value=1
+    for(const [ticks,mask] of [[yaw,1],[25,0],[20,32],[25,0]])
+      for(let i=0;i<ticks;i++)g.update(mask)
+    g.key(26);g.frame(54);g.touch_action(69,1192)
+    assert.equal(g.lock_lane(),1)
+    await page.evaluate(data=>sessionStorage.setItem('saved',data),Buffer.from(snapshot(g)).toString('base64'))
+    await page.reload()
+    await page.waitForSelector('#status',{state:'hidden'})
+    await tap('#deck [data-action="1"]')
+    await page.waitForSelector('.task button')
+    async function check(mode,hidden=true){
+      await page.waitForTimeout(140)
+      const result=await page.evaluate(yaw=>{
+        const canvas=document.querySelector('#view canvas')
+        const c=canvas.getBoundingClientRect()
+        const ctx=canvas.getContext('2d')
+        function gold(x,y,w,h){
+          const rgba=ctx.getImageData(2*x,2*y,2*w,2*h).data
+          let count=0
+          for(let i=0;i<rgba.length;i+=4)
+            if(rgba[i]>150 && rgba[i+1]>105 && rgba[i+2]<150)count++
+          return count
+        }
+        // Both approaches stay pinned to the upper edge. Search for both
+        // gold corners strictly below the obstructing DOM element.
+        const button=document.querySelector(yaw?'.task button':'#fullscreen').getBoundingClientRect()
+        const y=Math.max(95,Math.ceil(360*(button.bottom-c.top)/c.height))
+        const x=yaw?422:315
+        return {height:button.height,brackets:[gold(x-24,y,10,9),gold(x+14,y,10,9)],
+          label:gold(x-25,y-18,50,10)}
+      },yaw)
+      await page.screenshot({path:'build/piper-'+yaw+'-'+mode+'.png'})
+      assert.ok(!hidden || result.height>=44)
+      assert.ok(result.brackets.every(n=>n>10),JSON.stringify(result))
+      assert.equal(result.label>40,!hidden,mode+' '+JSON.stringify(result))
+      assert.match(await page.locator('[data-action="1121"]').innerText(),/PIPER 02/)
+      assert.match(await page.locator('#patrol').innerText(),yaw?/↗ Up right/:/↑ Up/)
+    }
+    await check('normal')
+    if(yaw){
+      // Change only the signal footprint. No camera, viewport or scene change.
+      const sheet=await page.addStyleTag({content:'.task {display:none!important}'})
+      await check('clear',false)
+      await sheet.evaluate(el=>el.remove())
+      await check('restored')
+    }
+    await tap('.lens')
+    await check('wide')
+    await tap('.lens')
+  }
+  console.log('PASS offline PIPER brackets and direction below Fullscreen and the live signal')
+}
 try{
   await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
   await page.waitForSelector('#status',{state:'hidden'})
@@ -102,6 +162,9 @@ try{
   await page.context().setOffline(true)
   if(process.argv.includes('--pole')){
     await polarLabels()
+    assert.deepEqual(errors,[])
+  }else if(process.argv.includes('--piper')){
+    await piperLabels()
     assert.deepEqual(errors,[])
   }else await mixedHolds()
 }finally{await browser.close()}

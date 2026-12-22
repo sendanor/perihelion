@@ -132,20 +132,43 @@
     (call $box (local.get $left) (i32.sub (local.get $y) (i32.const 13)) (i32.const 7) (i32.const 1) (local.get $c))
     (call $box (local.get $left) (i32.add (local.get $y) (i32.const 13)) (i32.const 7) (i32.const 1) (local.get $c)))
 
-  ;; Project the port and the independent velocity marker into the cockpit.
-  (func $targetLabel (param $u i32) (param $v i32) (param $ptr i32) (param $color i32)
+  ;; Unsaved phone control bounds in logical canvas pixels. The flight
+  ;; strip repeats the name and direction when the cockpit label is hidden.
+  (global $toolbar_right (export "toolbar_right") (mut i32) (i32.const 0))
+  (global $toolbar_bottom (export "toolbar_bottom") (mut i32) (i32.const 0))
+  (global $task_left (export "task_left") (mut i32) (i32.const 640))
+  (global $task_bottom (export "task_bottom") (mut i32) (i32.const 0))
+
+  ;; @param u Horizontal cockpit pixel at the centre of a port or ship marker.
+  ;; @param half Horizontal extent on either side in logical pixels.
+  ;; @returns {i32} First clear row below both intersecting controls, zero on desktop.
+  (func $target_floor (param $u i32) (param $half i32) (result i32)
+    (local $left i32) (local $right i32)
+    (if (i32.eqz (global.get $touchUI)) (then (return (i32.const 0))))
+    (local.set $left (select (global.get $toolbar_bottom) (i32.const 0)
+      (i32.lt_s (i32.sub (local.get $u) (local.get $half)) (global.get $toolbar_right))))
+    (local.set $right (select (global.get $task_bottom) (i32.const 0)
+      (i32.ge_s (i32.add (local.get $u) (local.get $half)) (global.get $task_left))))
+    (select (local.get $right) (local.get $left) (i32.gt_s (local.get $right) (local.get $left))))
+
+  ;; Draw both brackets below the controls. Leave the direction and
+  ;; picking coordinates at the real projection, even for an edge cue.
+  (func $targetLabel (param $u i32) (param $v i32) (param $gap i32) (param $ptr i32) (param $color i32)
     (local $half i32) (local $n i32)
+    (local.set $v (call $clamp (local.get $v)
+      (i32.add (call $target_floor (local.get $u) (local.get $gap)) (i32.const 14)) (i32.const 234)))
+    (call $bracket (i32.sub (local.get $u) (local.get $gap)) (local.get $v) (i32.const -1) (local.get $color))
+    (call $bracket (i32.add (local.get $u) (local.get $gap)) (local.get $v) (i32.const 1) (local.get $color))
+    ;; A closing patrol also takes priority over a duplicate label.
+    (if (i32.or (call $dispatch_level)
+      (i32.lt_s (i32.sub (local.get $v) (i32.const 34)) (call $target_floor (local.get $u) (i32.const 45))))
+      (then return))
     (loop $measure
       (local.set $n (i32.add (local.get $n) (i32.const 1)))
       (br_if $measure (i32.load8_u (i32.add (local.get $ptr) (local.get $n)))))
     (local.set $half (i32.mul (local.get $n) (i32.const 3)))
     (call $panel (i32.sub (local.get $u) (i32.const 45)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 90) (i32.const 14))
     (call $text (i32.sub (local.get $u) (local.get $half)) (i32.sub (local.get $v) (i32.const 30)) (local.get $ptr) (local.get $color)))
-
-  ;; Unsaved upper-left toolbar bounds in logical canvas pixels. The
-  ;; phone strip carries the full port name even when this label is hidden.
-  (global $toolbar_right (export "toolbar_right") (mut i32) (i32.const 0))
-  (global $toolbar_bottom (export "toolbar_bottom") (mut i32) (i32.const 0))
 
   ;; Update the shared phone direction and draw the port on the current camera axes.
   (func $guide_port
@@ -170,15 +193,8 @@
     (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
     (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 219)))
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $behind)))
-    (call $bracket (i32.sub (local.get $u) (i32.const 21)) (local.get $v) (i32.const -1) (local.get $color))
-    (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))
-    ;; Preserve the brackets. Omit only the duplicate label when its
-    ;; upper-left corner would overlap the toolbar or a patrol is closing.
-    (if (i32.eqz (i32.or (call $dispatch_level)
-      (i32.and (global.get $touchUI)
-        (i32.and (i32.lt_s (i32.sub (local.get $u) (i32.const 45)) (global.get $toolbar_right))
-          (i32.lt_s (i32.sub (local.get $v) (i32.const 34)) (global.get $toolbar_bottom))))))
-      (then (call $targetLabel (local.get $u) (local.get $v) (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color)))))
+    (call $targetLabel (local.get $u) (local.get $v) (i32.const 21)
+      (select (i32.const 20224) (; PORT AFT ;) (call $destination) (local.get $behind)) (local.get $color)))
 
   (func $guidance
     (local $px f64) (local $py f64) (local $u i32) (local $v i32)

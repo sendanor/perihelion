@@ -1,0 +1,135 @@
+// Matched gameplay views for the M03 visual review. Use --capture to
+// present the HD layers in Chrome without the host's label pass.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
+function expedition(cape){
+  const g=new WebAssembly.Instance(code).exports
+  const mem=new Uint8Array(g.memory.buffer)
+  const word=offset=>new DataView(mem.buffer).getUint32(offset,true)
+  const save=()=>mem.slice(5440000,5440000+g.pack())
+  const frames=[]
+  function view(name){
+    const before=save()
+    g.frame(160)
+    assert.deepEqual(save(),before,name+' must be read only')
+    if(process.argv.includes('--bench')){
+      const times=[]
+      for(let i=0;i<180;i++){
+        const start=performance.now()
+        g.frame(160+16*i)
+        if(i>=60)times.push(performance.now()-start)
+      }
+      console.log(cape?'Cape':'Coast',name,'p95',times.sort((a,b)=>a-b)[113].toFixed(2))
+      assert.deepEqual(save(),before)
+      g.frame(160)
+    }
+    const width=g.film_width.value
+    const base=Buffer.from(mem.slice(65536,65536+640*360*4))
+    const layer=Buffer.from(mem.slice(112*65536,112*65536+width*472*4))
+    frames.push({name,base,layer,width})
+  }
+  function act(...ids){
+    for(const id of ids){
+      g.frame(160)
+      const offered=Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+      assert.ok(offered.includes(id),'missing '+id+' in '+g.scene.value+' with '+offered)
+      g.touch_action(g.scene.value,id)
+    }
+  }
+  function tick(n,keys=0){while(n-->0)g.update(keys)}
+  g.hd.value=1
+  g.boot(0)
+  for(const key of [1,1,1,1,7]){g.frame(0);g.key(key)}
+  tick(7500)
+  assert.equal(word(44),2)
+  g.key(1)
+  tick(180)
+  g.key(19)
+  act(101,111,114,115,930,cape?932:931)
+  tick(4500)
+  act(938,950)
+  g.key(6)
+  act(950)
+  g.key(3)
+  act(953,950)
+  g.key(4)
+  g.key(6)
+  act(954,950)
+  g.key(5)
+  g.key(4)
+  act(955,950,957)
+  tick(600)
+  const site=cape?7103072:7102560
+  assert.deepEqual([...mem.slice(site+298,site+303)],[27,28,36,29,20])
+  assert.equal(g.ore(),2)
+  view('construction')
+  act(949,936)
+  tick(4200)
+  act(937,930,cape?932:931)
+  const position=new Float64Array(mem.buffer,7102304,3)
+  for(let n=0;n<4500 && Math.hypot(...position)>10130;n++)g.update(0)
+  assert.equal(word(7102304+120),1)
+  view('approach')
+  tick(4500)
+  act(980)
+  view('operations')
+  act(1001)
+  view('wide')
+  act(1004)
+  view('close')
+  tick(20,2)
+  view('turn')
+  g.key(2)
+  act(949,970)
+  view('rover')
+  tick(30,2)
+  view('bearing')
+  return frames
+}
+const left=expedition(false),right=expedition(true)
+for(let i=0;i<left.length;i++){
+  const a=left[i],b=right[i]
+  assert.equal(a.name,b.name)
+  // Compare only the central scene. The labels are separate WATT runs.
+  const region=f=>f.base.subarray(80*2560,240*2560)
+  const same=region(a).equals(region(b)) && a.layer.equals(b.layer)
+  console.log(a.name,same?'identical':'different',a.width,b.width)
+  if(!process.argv.includes('--baseline'))assert.ok(!same,a.name)
+  if(['rover','wide'].includes(a.name)){
+    for(const frames of [left,right]){
+      const current=frames[i+(a.name==='wide'?1:0)]
+      const turn=frames[i+(a.name==='wide'?2:1)]
+      assert.ok(!region(current).equals(region(turn)),a.name+' camera')
+    }
+  }
+}
+if(process.argv.includes('--capture')){
+  const {chromium}=createRequire(import.meta.url)('playwright')
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:left.length*230}})
+    await page.setContent('<style>body{margin:0;background:#040910}canvas{display:block}</style><canvas width="1280" height="'+left.length*230+'"></canvas>')
+    for(const [col,frames] of [left,right].entries()){
+      for(const [row,f] of frames.entries()){
+        await page.evaluate(({col,row,base,layer,width})=>{
+          const pixels=(encoded,w,h)=>{
+            const bytes=Uint8ClampedArray.from(atob(encoded),c=>c.charCodeAt(0))
+            const c=document.createElement('canvas')
+            c.width=w
+            c.height=h
+            c.getContext('2d').putImageData(new ImageData(bytes,w,h),0,0)
+            return c
+          }
+          const ctx=document.querySelector('canvas').getContext('2d')
+          const x=col*640,y=row*230
+          ctx.drawImage(pixels(base,640,360),0,45,640,222,x,y,640,222)
+          if(width)ctx.drawImage(pixels(layer,width,472),0,10,width,444,x,y,width/2,222)
+        },{col,row,base:f.base.toString('base64'),width:f.width,layer:f.layer.toString('base64')})
+      }
+    }
+    await page.screenshot({path:'build/regions.png'})
+  }finally{await browser.close()}
+}

@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
-function expedition(cape){
-  const g=new WebAssembly.Instance(code).exports
+function expedition(cape,module=code){
+  const g=new WebAssembly.Instance(module).exports
   const mem=new Uint8Array(g.memory.buffer)
   const word=offset=>new DataView(mem.buffer).getUint32(offset,true)
   const save=()=>mem.slice(5440000,5440000+g.pack())
@@ -29,7 +29,7 @@ function expedition(cape){
     const width=g.film_width.value
     const base=Buffer.from(mem.slice(65536,65536+640*360*4))
     const layer=Buffer.from(mem.slice(112*65536,112*65536+width*472*4))
-    frames.push({name,base,layer,width})
+    frames.push({name,base,layer,width,checkpoint:before})
   }
   function act(...ids){
     for(const id of ids){
@@ -70,7 +70,7 @@ function expedition(cape){
   tick(4200)
   act(937,930,cape?932:931)
   const position=new Float64Array(mem.buffer,7102304,3)
-  for(let n=0;n<4500 && Math.hypot(...position)>10130;n++)g.update(0)
+  for(let n=0;n<4500 && Math.hypot(...position)>10270;n++)g.update(0)
   assert.equal(word(7102304+120),1)
   view('approach')
   tick(4500)
@@ -90,6 +90,18 @@ function expedition(cape){
   return frames
 }
 const left=expedition(false),right=expedition(true)
+if(process.env.COMPARE_WASM){
+  const prior=new WebAssembly.Module(readFileSync(process.env.COMPARE_WASM))
+  for(const [cape,frames] of [[false,left],[true,right]]){
+    const previous=expedition(cape,prior)
+    for(const [i,current] of frames.entries()){
+      assert.ok(current.base.equals(previous[i].base),current.name+' pixels')
+      assert.ok(current.layer.equals(previous[i].layer),current.name+' geometry')
+      assert.deepEqual(current.checkpoint,previous[i].checkpoint,current.name+' save')
+    }
+  }
+  console.log('PASS matching region frames, geometry and saves in both builds')
+}
 for(let i=0;i<left.length;i++){
   const a=left[i],b=right[i]
   assert.equal(a.name,b.name)
@@ -114,7 +126,7 @@ if(process.argv.includes('--capture')){
     await page.setContent('<style>body{margin:0;background:#040910}canvas{display:block}</style><canvas width="1280" height="'+left.length*230+'"></canvas>')
     for(const [col,frames] of [left,right].entries()){
       for(const [row,f] of frames.entries()){
-        await page.evaluate(({col,row,base,layer,width})=>{
+        await page.evaluate(({col,row,base,layer,width,name})=>{
           const pixels=(encoded,w,h)=>{
             const bytes=Uint8ClampedArray.from(atob(encoded),c=>c.charCodeAt(0))
             const c=document.createElement('canvas')
@@ -125,9 +137,13 @@ if(process.argv.includes('--capture')){
           }
           const ctx=document.querySelector('canvas').getContext('2d')
           const x=col*640,y=row*230
-          ctx.drawImage(pixels(base,640,360),0,45,640,222,x,y,640,222)
+          const image=pixels(base,640,360)
+          // Isolate each miniature from the desktop command panel.
+          if(name==='construction')ctx.drawImage(image,0,45,400,240,x+135,y,370,222)
+          else if(name==='operations')ctx.drawImage(image,0,42,316,210,x+154,y,332,222)
+          else ctx.drawImage(image,0,45,640,222,x,y,640,222)
           if(width)ctx.drawImage(pixels(layer,width,472),0,10,width,444,x,y,width/2,222)
-        },{col,row,base:f.base.toString('base64'),width:f.width,layer:f.layer.toString('base64')})
+        },{col,row,name:f.name,base:f.base.toString('base64'),width:f.width,layer:f.layer.toString('base64')})
       }
     }
     await page.screenshot({path:'build/regions.png'})

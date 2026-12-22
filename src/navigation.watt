@@ -65,6 +65,7 @@
     (global.set $io (i32.const 1)))
   ;; Clear departure tick, initial tank and contact for replanning. Preserve direction and surveys.
   (func $nav_reset
+    (global.set $salvo (i32.const 0))
     (i32.store offset=16 (global.get $nav) (i32.const 0))
     (i32.store offset=20 (global.get $nav) (i32.const 0))
     (i32.store offset=36 (global.get $nav) (i32.const 0))

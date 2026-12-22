@@ -35,6 +35,7 @@
   (func $land_file (param $east i32) (result i32)
     (local $eta i32)
     (if (i32.eqz (local.tee $eta (call $land_aim (local.get $east)))) (then (return (i32.const 0))))
+    (call $wing_recall)
     (call $tower_plan)
     ;; Final approach has priority. The safe trial may begin outside
     ;; the 16 m site radius yet still arrive before a normal reply.
@@ -329,6 +330,7 @@
     ;; Bound a lost craft to the local rescue service's operating radius.
     (if (f64.gt (call $length (global.get $position)) (f64.const 22000))
       (then (call $land_stage_set (i32.const 5))))
+    (if (i32.eq (call $landing) (i32.const 1)) (then (call $wing_tick)))
     ;; Only a new physical touchdown survives both rescue checks.
     (if (i32.eq (call $landing) (i32.const 3))
       (then (call $tower_arrive (local.get $stage)))))
@@ -340,7 +342,7 @@
   (data (i32.const 7143100) "RETURN TO SITE\00")
   (data (i32.const 7143200) "MANUAL RE-ENTRY\00")
   (data (i32.const 7143300) "ORBIT SECURE   /   COASTING ABOVE THE ATMOSPHERE\00")
-  (data (i32.const 7331040) "SILENT SKIPS CLEARANCE. TAP RADIO TO ASK.\00")
+  (data (i32.const 7331040) "SILENT RISKS FIRE. TAP RADIO TO ASK.\00")
   (data (i32.const 7331000) "SILENT  /  MANUAL\00")
   (data (i32.const 7120000) "LANDER\00")
   (data (i32.const 7120100) "COAST  /  AUTO\00")
@@ -378,7 +380,7 @@
   (data (i32.const 7123500) "R LIFTS   Q DESCENDS   WASD STEERS\00")
   (data (i32.const 7123600) "SITE BEYOND HORIZON   /   WAIT OR ABORT\00")
   (data (i32.const 7123700) "ORE ABOARD\00")
-  (data (i32.const 7123800) "SILENT SKIPS CLEARANCE. L FOR RADIO.\00")
+  (data (i32.const 7123800) "SILENT RISKS FIRE. L FOR RADIO.\00")
   (data (i32.const 7123900) "FINISHED MODULES\00")
   (data (i32.const 7124000) "STEER TO TAKE OVER. TAP AUTO TO RESUME.\00")
   (data (i32.const 7124100) "LANDER   /   800 DV\00")
@@ -452,6 +454,7 @@
     (local $s i32) (local $label i32)
     (local.set $s (call $landing))
     (call $landscape)
+    (if (call $wing_zone) (then (call $wing_draw (call $wing_zone) (call $wing_age))))
     (call $panel (i32.const 0) (i32.const 297) (i32.const 640) (i32.const 63))
     (if (i32.le_u (local.get $s) (i32.const 2))
       (then (call $air_glass (i32.eq (local.get $s) (i32.const 2))

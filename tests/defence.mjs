@@ -48,6 +48,10 @@ function reject(offset,value){
 // A registered Cutter with just the field shield, no prior damage.
 const shield=bytes=>edit(edit(bytes,3584,16),3588,1)
 function wing(zone,age){
+  const before=snapshot(g)
+  g.hd.value=1
+  g.frame(age)
+  assert.deepEqual(snapshot(g),before,'rendering the pursuit changed the save')
   assert.deepEqual([g.wing_zone(),g.wing_age()],[zone,age],'interceptors in district '+zone)
 }
 function hull(power,damage){
@@ -132,6 +136,29 @@ for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,300
   cold()
   tick(1)
   wing(zone,180)
+  reject(4052,zone)
+  const fired=snapshot(g)
+  for(const wait of [0,90]){
+    cold(fired)
+    // Well outside the fast grant envelope. Allow the same patrol to
+    // disengage, then arrive just before or after actual clearance.
+    position(zone===3?x:x-54,y,0.12,-0.5)
+    act(1131,zone===3?1135:1134)
+    assert.equal(g.tower_wait(),90)
+    wing(0,0)
+    cold()
+    reject(4052,zone===1?2:1)
+    if(wait){
+      position(x,y,60)
+      tick(wait)
+      assert.equal(g.tower_wait(),0)
+    }
+    land()
+    cold()
+    hull(left,1)
+    record(wait?0:zone)
+  }
+  cold(fired)
   hull(left,1)
   record()
   cold()
@@ -241,6 +268,8 @@ for(const [port,cost,damage] of [[0,3000,1],[2,6000,0]]){
     assert.equal(g.tower_strikes(),0)
     assert.equal(g.funds(),wallet-1)
     const receipt=snapshot(g)
+    g.frame(15)
+    g.frame(16)
     g.touch_action(64,1130)
     assert.deepEqual(snapshot(g),receipt,'duplicate force dock')
     cold()

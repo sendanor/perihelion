@@ -51,6 +51,7 @@
 
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
+    (global.set $salvo (i32.const 0))
     (if (i32.or (i32.eq (local.get $to) (i32.const 64)) (i32.eq (global.get $scene) (i32.const 64)))
       (then (call $berth_reset)))
     (if (i32.or (i32.eq (local.get $to) (i32.const 65)) (i32.eq (global.get $scene) (i32.const 65)))
@@ -102,12 +103,15 @@
   ;; Execute the context key according to the current contract and flight leg.
   ;; @param force One only for a confirmed, addressed override.
   (func $context (param $force i32)
-    (local $old i32) (local $place i32)
+    (local $old i32) (local $place i32) (local $gun i32)
     (if (call $course_idle) (then (call $message (i32.const 7291440)) return))
     (local.set $old (i32.load (global.get $sim_phase))) (local.set $place (i32.load (global.get $sim_port)))
     (if (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (i32.eqz (call $flying))) (then (if (call $system_id) (then (call $frontier_open (i32.const 23))) (else (call $voy_open))) return))
     (if (local.get $force)
-      (then (call $sim_dock (i32.const 2)))
+      (then
+        (if (i32.eq (call $berth_admit (i32.const 2)) (i32.const 3))
+          (then (local.set $gun (call $port_gun))))
+        (call $sim_dock (i32.const 2)))
       (else
         (if (i32.and (call $flying) (call $dock_ready)) (then
           (if (i32.eq (call $berth_admit (i32.const 1)) (i32.const 2))
@@ -119,6 +123,9 @@
       (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))
     (if (i32.ne (local.get $place) (i32.load (global.get $sim_port)))
       (then (global.set $cue (i32.const 4)) (global.set $tilt (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $timeout (i32.const 0))))
+    ;; Settlement services the incoming hull. Apply new fire damage afterwards.
+    (if (i32.and (i32.ne (local.get $gun) (i32.const 0)) (i32.eqz (call $flying)))
+      (then (call $battery_fire (local.get $gun))))
     (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))
     (global.set $io (i32.const 1)))
 
@@ -421,6 +428,8 @@
           (i32.mul (i32.const 12) (i32.sub (i32.and (i32.shr_u (local.get $keys) (i32.const 1)) (i32.const 1)) (i32.and (local.get $keys) (i32.const 1))))) (i32.const 2500) (i32.const 7500)))
         (global.set $tilt (call $clamp (i32.add (global.get $tilt)
           (i32.sub (i32.and (i32.shr_u (local.get $keys) (i32.const 3)) (i32.const 1)) (i32.and (i32.shr_u (local.get $keys) (i32.const 2)) (i32.const 1)))) (i32.const -100) (i32.const 100)))))
+    (if (global.get $salvo) (then
+      (global.set $salvo (i32.sub (global.get $salvo) (i32.const 1)))))
     (if (i32.eq (global.get $scene) (i32.const 63)) (then (call $nav_tick) return))
     (if (i32.eq (global.get $scene) (i32.const 56)) (then (call $rig_tick (local.get $keys)) return))
     (if (i32.eq (global.get $scene) (i32.const 62))
@@ -709,6 +718,7 @@
     (if (i32.eq (global.get $scene) (i32.const 1))
       (then
         (call $space (select (i32.load (i32.const 0)) (i32.const 0) (global.get $motion)))
+        (call $battery_flash)
         ;; On phones the berth copy reflows below the unobstructed view.
         (if (i32.and (global.get $touchUI) (i32.eqz (call $flying)))
           (then (memory.copy (i32.const 5636096) (i32.const 167936) (i32.const 604160))))

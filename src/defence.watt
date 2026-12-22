@@ -1,0 +1,128 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Only the pursuit is saved. The battery flash is cosmetic. Power and
+  ;; hull damage already belong to the ship and survive a cold restart.
+  (global $wing i32 (i32.const 7104044))
+  (global $salvo (mut i32) (i32.const 0))
+  (global $emitter (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Haven protects the ring with cannon. Kestrel uses ion fire.
+  (func $port_gun (result i32)
+    (select (i32.const 2) (i32.const 1) (i32.eq (call $course_port) (i32.const 3))))
+
+  ;; @returns {i32} Nacre and Home have ion batteries. Vesper has no gun.
+  (func $orbital_gun (result i32)
+    (i32.lt_u (call $nav_target) (i32.const 2)))
+
+  ;; @returns {i32} A fitted field shield absorbs hull damage and halves energy loss.
+  (func $screened (result i32)
+    (i32.eq (call $rig_part (i32.load (global.get $rig)) (i32.const 4)) (i32.const 1)))
+
+  ;; @param kind Ion battery 1, cannon or single interceptor 2, paired interceptors 3.
+  ;; @param shield Field shield fitted, 0 or 1.
+  ;; @returns {i32} Charge removed in units of one ten-thousandth of a full cell.
+  (func $salvo_cost (export "salvo_cost") (param $kind i32) (param $shield i32) (result i32)
+    (test $ion (args 1 0) (expect 6000))
+    (test $single (args 2 0) (expect 3000))
+    (test $pair (args 3 0) (expect 6000))
+    (test $screened_pair (args 3 1) (expect 3000))
+    (test $screened_cannon (args 2 1) (expect 1500))
+    (i32.shr_u (select (i32.const 3000) (i32.const 6000) (i32.eq (local.get $kind) (i32.const 2))) (local.get $shield)))
+
+  ;; @param kind Installed battery or deployed flight. Never spend the return fuel.
+  (func $defence_hit (param $kind i32)
+    (local $left i32)
+    (local.set $left (i32.sub (i32.load (global.get $sim_power)) (call $salvo_cost (local.get $kind) (call $screened))))
+    (i32.store (global.get $sim_power) (select (local.get $left) (i32.const 0) (i32.gt_s (local.get $left) (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $kind) (i32.const 1)) (i32.eqz (call $screened)))
+      (then (call $rig_put (i32.const 8) (i32.const 1))))
+    (global.set $cue (i32.const 6))
+    (call $rig_save))
+
+  ;; @param kind Station weapon. Only called for an actual forced entry at an armed port.
+  (func $battery_fire (param $kind i32)
+    (global.set $emitter (local.get $kind))
+    (global.set $salvo (i32.const 90))
+    (call $defence_hit (local.get $kind)))
+
+  ;; Display the flash for 1.5 s of scene time. Redrawing cannot apply an impact.
+  (func $battery_flash
+    (if (global.get $salvo)
+      (then (call $battery_draw (global.get $emitter) (i32.sub (i32.const 90) (global.get $salvo))))))
+
+  ;; @returns {i32} District currently intercepting the lander, or zero.
+  (func $wing_zone (export "wing_zone") (result i32)
+    (test $peace (args) (expect 0))
+    (i32.load (global.get $wing)))
+
+  ;; @returns {i32} Pursuit ticks at 60 Hz. Hold formation after four seconds.
+  (func $wing_age (export "wing_age") (result i32)
+    (test $no_pursuit (args) (expect 0))
+    (i32.load offset=4 (global.get $wing)))
+
+  ;; Preserve one shot per continuous incursion even if the patrol stands
+  ;; down for a late request. The reply may arrive after touchdown.
+  (func $wing_recall
+    (if (i32.ge_u (call $wing_age) (i32.const 180))
+      (then (i32.store offset=8 (global.get $wing) (call $wing_zone))))
+    (i64.store (global.get $wing) (i64.const 0)))
+
+  ;; Clear the patrol and any earlier shot on departure, rescue or landing.
+  (func $wing_clear
+    (i32.store offset=8 (global.get $wing) (i32.const 0))
+    (i64.store (global.get $wing) (i64.const 0)))
+
+  ;; @param zone District at the time of the shot. Cape has a paired patrol.
+  (func $wing_fire (param $zone i32)
+    (call $defence_hit (select (i32.const 3) (i32.const 2) (i32.eq (local.get $zone) (i32.const 2)))))
+
+  ;; Manual intrusions only. Give a pilot three seconds to request clearance,
+  ;; climb or abort. Respond once to a sustained incursion in the same district.
+  (func $wing_tick
+    (local $zone i32) (local $age i32)
+    (if (f64.gt (call $length (global.get $position)) (f64.const 10150))
+      (then (call $wing_clear) return))
+    (local.set $zone (call $tower_below))
+    (if (i32.eq (local.get $zone) (i32.load offset=8 (global.get $wing))) (then return))
+    (i32.store offset=8 (global.get $wing) (i32.const 0))
+    (if (i32.or (i32.load (global.get $automatic)) (i32.eq (local.get $zone) (call $tower_permit)))
+      (then (call $wing_clear) return))
+    (if (i32.eq (local.get $zone) (call $wing_zone)) (then (local.set $age (call $wing_age))))
+    (if (i32.eq (local.get $age) (i32.const 240)) (then return))
+    (local.set $age (i32.add (local.get $age) (i32.const 1)))
+    (i32.store (global.get $wing) (local.get $zone))
+    (i32.store offset=4 (global.get $wing) (local.get $age))
+    (if (i32.eq (local.get $age) (i32.const 1))
+      (then (global.set $cue (i32.const 7)) (global.set $io (i32.const 1))))
+    (if (i32.eq (local.get $age) (i32.const 180)) (then (call $wing_fire (local.get $zone)))))
+
+  ;; @param zone Actual violation after hazard resolution. A last-metre breach
+  ;; draws fire on touchdown unless this patrol already fired during the descent.
+  (func $wing_contact (param $zone i32)
+    (if (i32.and (i32.ne (local.get $zone) (i32.const 0)) (i32.ne (local.get $zone) (i32.load offset=8 (global.get $wing))))
+      (then (if (i32.or (i32.ne (local.get $zone) (call $wing_zone)) (i32.lt_u (call $wing_age) (i32.const 180)))
+        (then (call $wing_fire (local.get $zone)))))))
+
+  ;; @param p Start of the candidate v6 extension, never live state.
+  ;; @returns {i32} Accept a live patrol or a recalled shot in the same airspace, never both.
+  (func $wing_valid (param $p i32) (result i32)
+    (local $zone i32) (local $age i32) (local $ship i32) (local $address i32) (local $fired i32)
+    (local.set $zone (i32.load offset=4044 (local.get $p)))
+    (local.set $age (i32.load offset=4048 (local.get $p)))
+    (local.set $fired (i32.load offset=4052 (local.get $p)))
+    (if (i32.eqz (i32.or (local.get $zone) (local.get $fired))) (then (return (i32.eqz (local.get $age)))))
+    (local.set $ship (i32.add (local.get $p) (i32.const 2304)))
+    (local.set $address (i32.load offset=4024 (local.get $p)))
+    (if (i32.or (i32.ne (i32.load offset=120 (local.get $ship)) (i32.const 1))
+        (f64.gt (call $length (local.get $ship)) (f64.const 10150))) (then (return (i32.const 0))))
+    (if (local.get $fired)
+      (then (return (i32.and (i32.eqz (i32.or (local.get $zone) (local.get $age)))
+        (i32.eq (local.get $fired) (call $under_ship (local.get $ship)))))))
+    (if (i32.or (i32.gt_u (i32.sub (local.get $age) (i32.const 1)) (i32.const 239))
+        (i32.load offset=112 (local.get $ship))) (then (return (i32.const 0))))
+    (if (i32.ne (local.get $zone) (call $under_ship (local.get $ship))) (then (return (i32.const 0))))
+    (i32.ne (local.get $zone) (select (i32.and (local.get $address) (i32.const 3))
+      (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $ship)) (f64.const 1500))) (local.get $address))))
+)

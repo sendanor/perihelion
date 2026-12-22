@@ -26,8 +26,13 @@
   ;; @returns {i32} District directly below in the same polar projection as the field map.
   (func $tower_below (export "tower_below") (result i32)
     (test $no_local_tower_at_origin (args) (expect 3))
-    (call $surface_under (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
-      (f64.load offset=16 (global.get $position))))
+    (call $under_ship (global.get $position)))
+
+  ;; @param p Planet-centred position in metres, either live or staged.
+  ;; @returns {i32} Surface authority vertically below the ship.
+  (func $under_ship (param $p i32) (result i32)
+    (call $surface_under (f64.load (local.get $p)) (f64.load offset=8 (local.get $p))
+      (f64.load offset=16 (local.get $p))))
 
   ;; @returns {i32} Requested district, zero if released or not yet filed.
   (func $tower_permit (export "tower_permit") (result i32)
@@ -85,6 +90,7 @@
 
   ;; End the channel, leaving citations independent of the current journey.
   (func $tower_close
+    (call $wing_clear)
     (i64.store (global.get $tower_log) (i64.const 0))
     (call $tower_reset))
 
@@ -93,6 +99,7 @@
   ;; Expedite a final call within the 16 m capture envelope of the requested pad.
   (func $tower_file (param $district i32) (param $reply i32)
     (local $delay i32)
+    (if (i32.eq (local.get $district) (call $wing_zone)) (then (call $wing_recall)))
     (if (local.get $district)
       (then (if (i32.or (i32.ne (local.get $district) (call $tower_target))
           (f64.gt (call $land_range) (f64.const 16)))
@@ -125,6 +132,7 @@
     (local $place i32)
     (local.set $place (call $surface_breach (local.get $prior) (call $landing)
       (call $tower_zone (global.get $position)) (call $tower_grant) (i32.const 0)))
+    (call $wing_contact (local.get $place))
     (call $tower_close)
     (i32.store offset=16 (global.get $tower_log) (local.get $place))
     (if (local.get $place) (then (call $cite (i32.add (global.get $tower_log) (i32.const 8))))))

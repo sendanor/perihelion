@@ -1039,6 +1039,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         landingTime.classList.toggle('fast',!label.endsWith('1'));
       }
     }
+    // A changed helm command must be relabelled in the same render that
+    // publishes the revision to pointerdown. Never expose an old Brake
+    // with the new Sample or Unload revision during telemetry throttling.
+    const helmChanged=mode==='landing' && shownSite!==game.site_epoch.value;
     shownSite=game.site_epoch.value;
     // Boarding can change the destination without changing action IDs.
     // Read the live WATT slot even when the deck was reused.
@@ -1051,7 +1055,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===62)controls.querySelector('[data-action="1092"]').classList.toggle('primary',!!game.ice_open.value);
     if(s===69)return;
     if(s===66)aidImage.putImageData(pixels,-350,-95,350,95,248,146);
-    if(!changed && now<readAt)return;
+    if(!changed && !helmChanged && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);

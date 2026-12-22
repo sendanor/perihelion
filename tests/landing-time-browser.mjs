@@ -55,10 +55,25 @@ async function open(mobile){
       assert.equal(await credits(),balance)
       await shot('rover-'+name+'-'+width)
       if(process.argv.includes('--stop')){
+        // Inspect the first painted stop, before the next 80 ms
+        // telemetry refresh. A later locator read can miss a stale Brake.
+        await page.evaluate(()=>{
+          window.firstRoverStop=null
+          const observer=new MutationObserver(()=>{
+            if(!document.querySelector('.feedback[data-kind="Blocked"]'))return
+            window.firstRoverStop=[
+              document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase(),
+              document.querySelector('.landing-data b')?.textContent.trim()
+            ]
+            observer.disconnect()
+          })
+          observer.observe(document.querySelector('#shell'),{subtree:true,attributes:true,childList:true})
+        })
         await page.keyboard.down('w')
         const notice=page.locator('.feedback[data-kind="Blocked"]')
         try{
           await notice.waitFor()
+          assert.deepEqual(await page.evaluate(()=>window.firstRoverStop),[name,'0'])
           await wait(400)
           assert.match(await notice.innerText(),name==='unload'?/LANDER STOP/:/ROCK STOP/)
           assert.equal((await primary.innerText()).trim().toLowerCase(),name)

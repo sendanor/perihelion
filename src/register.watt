@@ -74,8 +74,8 @@
     (block $done
       (if (i32.eqz (call $title_other)) (then
         (if (i32.ne (local.get $id) (i32.const 1041)) (then return))
-        (if (i32.lt_u (call $ore) (i32.const 6)) (then (global.set $warning (i32.const 6979400)) return))
-        (if (i32.eqz (call $spend (i32.const 4))) (then (global.set $warning (i32.const 6979500)) return))
+        (if (i32.lt_u (call $ore) (i32.const 6)) (then (call $panel_result (global.get $blocked) (i32.const 6979400)) return))
+        (if (i32.eqz (call $spend (i32.const 4))) (then (call $panel_result (global.get $blocked) (i32.const 6979500)) return))
         (call $use_ore (i32.const 6))
         (i32.store offset=4 (global.get $book) (i32.const 1))
         (i32.store offset=8 (global.get $book) (i32.load (global.get $sim_port)))
@@ -97,13 +97,13 @@
           (local.set $note (i32.const 6992300)))
         (else
           (if (i32.ne (local.get $id) (i32.const 1045)) (then return))
-          (if (i32.eqz (call $spend (i32.const 4))) (then (global.set $warning (i32.const 6979500)) return))
+          (if (i32.eqz (call $spend (i32.const 4))) (then (call $panel_result (global.get $blocked) (i32.const 6979500)) return))
           (i32.store offset=4 (global.get $book) (i32.const 1))
           (local.set $note (i32.const 6992400))))
       (call $refit_inc (i32.const 7103884))
       (i32.store offset=108 (global.get $book) (call $year)))
     (global.set $offer (i32.const 0))
-    (global.set $warning (local.get $note))
+    (call $panel_result (global.get $success) (local.get $note))
     (global.set $cue (i32.const 3))
     (call $rig_save))
 

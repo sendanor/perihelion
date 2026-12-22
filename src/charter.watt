@@ -29,7 +29,7 @@
   (data (i32.const 63750) "MINE FOUR ORE FIRST. DOCK AT KESTREL TO SEND.\00")
   (data (i32.const 63800) "THE SECOND SHIFT\00")
   (data (i32.const 63820) "TAKE FREIGHT TO HAVEN AND CHECK BACK HERE.\00")
-  (data (i32.const 63870) "OPEN SITES TO EARN CREDITS AND SUPPLY RESEARCH.\00")
+  (data (i32.const 63870) "MINE ORE IN SURVEY SITES TO FUND RESEARCH.\00")
   (data (i32.const 63920) "FURNACE / OFFLINE\00")
   (data (i32.const 63940) "MILL REPORT / B\00")
   (data (i32.const 63960) "ECHO COMPASS / 2600-3000 M\00")
@@ -97,10 +97,11 @@
                 (if (i32.and (i32.eq (i32.load (global.get $shortfall)) (i32.const 3)) (i32.ge_u (call $ore) (i32.const 4)))
                   (then
                     (call $use_ore (i32.const 4))
+                    (call $panel_result (global.get $success) (i32.const 63650))
                     (call $stamp (global.get $stockTick))
                     (i32.store (global.get $shortfall) (i32.const 4))
                     (global.set $cue (i32.const 3)))
-                  (else (global.set $warning (i32.const 63750))))))))))
+                  (else (call $panel_result (global.get $blocked) (i32.const 63750))))))))))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 16)) (i32.eq (local.get $id) (i32.const 106)))
       (then (call $frontier_open (i32.const 22)) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 17)) (i32.eq (local.get $id) (i32.const 107)))
@@ -144,7 +145,7 @@
     (if (i32.ge_u (i32.load (global.get $shortfall)) (i32.const 3))
       (then (call $text (i32.const 23) (i32.const 286) (i32.const 64190) (global.get $ice))
         (call $number (i32.const 225) (i32.const 286) (i32.div_u (i32.load (global.get $stopTick)) (i32.const 60)) (global.get $white))))
-    (call $text (i32.const 339) (i32.const 286) (select (global.get $warning) (i32.const 63870) (global.get $warning)) (global.get $gold)))
+    (call $panel_note (i32.const 320) (i32.const 286) (global.get $advice) (i32.const 63870)))
 
   (func $frontier_draw
     (local $s i32)

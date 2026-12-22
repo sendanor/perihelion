@@ -42,6 +42,28 @@ function offered() {
   assert.deepEqual(save(),before,'drawing must preserve flight and mission records')
   return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
 }
+// Poison every reused glyph tag. Only one notice may survive a redraw.
+// Check the same game-provided message in the native deck and desktop pass.
+function receipt(kind,expected){
+  const before=save()
+  g.hd.value=1
+  const heap=new Uint8Array(g.memory.buffer)
+  for(const mobile of [0,1]){
+    g.touchUI.value=mobile
+    for(let i=0;i<512;i++)heap[5308416+128*i+15]=255
+    g.frame(100)
+    const tagged=[]
+    for(let i=0;i<g.runsDrawn.value;i++){
+      const p=5308416+128*i
+      if(heap[p+15])tagged.push([heap[p+15],Buffer.from(heap.subarray(p+16,p+16+heap[p+14])).toString()])
+    }
+    assert.equal(tagged.length,1)
+    assert.equal(tagged[0][0],kind)
+    assert.match(tagged[0][1],expected)
+    assert.deepEqual(save(),before)
+  }
+  g.touchUI.value=g.hd.value=0
+}
 function act(id) {
   const choices=offered()
   assert.ok(choices.includes(id),'action '+id+' absent in scene '+g.scene.value+' with '+choices)
@@ -106,6 +128,7 @@ act(1014)
 assert.equal(g.ore(),0)
 assert.equal(g.funds(),2)
 reject(1016)
+receipt(3,/MINE ORE FIRST/)
 reload(berth)
 g.key(19)
 for(const id of [101,111,114,115])act(id)
@@ -324,10 +347,12 @@ design()
 const untouched=save()
 for(const id of [1012,1013,1014])act(id)
 reject(1016)
+receipt(4,/POWER OVERLOAD/)
 act(1011)
 reject(1016)
 act(1017)
 reject(1016)
+receipt(1,/ALREADY INSTALLED/)
 assert.deepEqual(save(),untouched)
 
 // Fit one pulse to a Rook. The old kit and new gear both contribute
@@ -336,6 +361,7 @@ reload(rook)
 design()
 act(1014)
 act(1016)
+receipt(2,/BUILT/)
 assert.equal(g.ore(),11)
 assert.equal(g.funds(),0)
 assert.equal(rig(0),64)

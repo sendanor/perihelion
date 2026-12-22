@@ -46,11 +46,11 @@
     (if (i32.or (i32.eqz (call $at_home_port)) (i32.eqz (local.get $id))) (then return))
     (if (i32.ne (local.get $id) (call $fit_offer)) (then return))
     (if (i32.eq (local.get $id) (i32.const 1052))
-      (then (if (i32.eqz (call $spend (i32.const 1))) (then (global.set $warning (i32.const 7043000)) return))))
+      (then (if (i32.eqz (call $spend (i32.const 1))) (then (call $panel_result (global.get $blocked) (i32.const 7043000)) return))))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1053)) (i32.const 2))
       (then
         (local.set $cost (i32.sub (i32.const 1056) (local.get $id)))
-        (if (i32.gt_u (local.get $cost) (call $ore)) (then (global.set $warning (i32.const 7043100)) return))
+        (if (i32.gt_u (local.get $cost) (call $ore)) (then (call $panel_result (global.get $blocked) (i32.const 7043100)) return))
         (call $use_ore (local.get $cost))))
     (if (i32.lt_u (local.get $id) (i32.const 1054)) (then (call $refit_inc (global.get $fit_stage))))
     (if (i32.eq (local.get $id) (i32.const 1054))
@@ -58,7 +58,7 @@
         (i32.store (global.get $fit_made) (i32.add (i32.load (global.get $fit_made)) (i32.const 2)))))
     (if (i32.eq (local.get $id) (i32.const 1055)) (then (call $fit_arrive)))
     (call $go (i32.const 59))
-    (global.set $warning (i32.add (i32.const 7043200) (i32.mul (i32.sub (local.get $id) (i32.const 1051)) (i32.const 100))))
+    (call $panel_result (global.get $success) (i32.add (i32.const 7043200) (i32.mul (i32.sub (local.get $id) (i32.const 1051)) (i32.const 100))))
     (call $rig_save))
 
   (data (i32.const 7041500) "KITE WORKSHOP\00")
@@ -99,8 +99,7 @@
     (call $number (i32.const 436) (i32.const 121) (i32.load (global.get $fit_jobs)) (global.get $mint))
     (call $text (i32.const 34) (i32.const 172) (i32.const 7043700) (global.get $white))
     (call $text (i32.const 34) (i32.const 196) (i32.const 7043800) (global.get $white))
-    (call $text (i32.const 34) (i32.const 220) (i32.const 7043900) (global.get $ice))
-    (if (global.get $warning) (then (call $text (i32.const 34) (i32.const 270) (global.get $warning) (global.get $gold))))
+    (call $panel_note (i32.const 34) (i32.const 240) (global.get $advice) (i32.const 7043900))
     (local.set $id (call $fit_offer))
     (if (local.get $id) (then
       (call $button (i32.const 18) (i32.const 315) (i32.const 310)

@@ -17,13 +17,17 @@ function expedition(cape,module=code){
     g.frame(160)
     assert.deepEqual(save(),before,name+' must be read only')
     if(process.argv.includes('--bench')){
-      const times=[]
+      const times=[],cpu=[]
       for(let i=0;i<180;i++){
-        const start=performance.now()
+        const usage=process.cpuUsage(),start=performance.now()
         g.frame(160+16*i)
-        if(i>=60)times.push(performance.now()-start)
+        if(i>=60){
+          times.push(performance.now()-start)
+          cpu.push(process.cpuUsage(usage).user/1000)
+        }
       }
-      console.log(cape?'Cape':'Coast',name,'p95',times.sort((a,b)=>a-b)[113].toFixed(2))
+      const p95=samples=>samples.sort((a,b)=>a-b)[113].toFixed(2)
+      console.log(cape?'Cape':'Coast',name,'p95 ms',p95(times),'user CPU',p95(cpu))
       assert.deepEqual(save(),before)
       g.frame(160)
     }
@@ -109,22 +113,40 @@ function expedition(cape,module=code){
   g.key(2)
   act(949,970)
   view('rover')
+  // Revisit the same world direction after a full turn. Weather may
+  // advance, but the three terrain profiles must return to the same heights.
+  if(process.argv.includes('--turn')){
+    const profile=()=>new Float32Array(mem.buffer,6988000,960).slice()
+    const origin=profile()
+    for(let i=1;i<=180;i++){
+      tick(1,1)
+      g.frame(160)
+      const ranges=profile()
+      assert.ok(ranges.every(Number.isFinite))
+      if(i<180)assert.notDeepEqual(ranges,origin)
+      else assert.deepEqual(ranges,origin)
+    }
+    console.log('PASS 360 degree profile',cape?'Cape':'Coast')
+  }
   tick(30,2)
   view('bearing')
   return frames
 }
 const left=expedition(false),right=expedition(true)
 if(process.env.COMPARE_WASM){
+  const checkImages=!process.argv.includes('--state-only')
   const prior=new WebAssembly.Module(readFileSync(process.env.COMPARE_WASM))
   for(const [cape,frames] of [[false,left],[true,right]]){
     const previous=expedition(cape,prior)
     for(const [i,current] of frames.entries()){
-      assert.ok(current.base.equals(previous[i].base),current.name+' pixels')
-      assert.ok(current.layer.equals(previous[i].layer),current.name+' geometry')
+      if(checkImages){
+        assert.ok(current.base.equals(previous[i].base),current.name+' pixels')
+        assert.ok(current.layer.equals(previous[i].layer),current.name+' geometry')
+      }
       assert.deepEqual(current.checkpoint,previous[i].checkpoint,current.name+' save')
     }
   }
-  console.log('PASS matching region frames, geometry and saves in both builds')
+  console.log(checkImages?'PASS matching region frames, geometry and saves in both builds':'PASS matching regional saves only')
 }
 for(let i=0;i<left.length;i++){
   const a=left[i],b=right[i]

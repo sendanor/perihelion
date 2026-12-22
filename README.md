@@ -31,7 +31,7 @@ let you plan a second landing from the orbit you actually reached.
 In the [home traffic build](docs/verification.md#development-build-c60adf7f98c265a1),
 you can [track and follow passing ships](#ship-contacts). Traffic keeps
 moving even when Ambient Motion is off. In the
-[cabin build](docs/verification.md#development-build-bbefcd029d4a0a0e),
+[cabin build](docs/verification.md#development-build-d5983839bb877622),
 a pressure breach or loss of electrical power puts the crew on bottled air.
 
 ## Free flight
@@ -134,7 +134,9 @@ intercept. The radio pauses flight while you decide.
 - **Hull leak** — Dock for repairs or call Finch in the home corridor.
   Keep enough time for both the intercept and the three-second patch.
 - **Suit only** — The suits seal and propulsion shuts down. You can
-  still steer, use the radio and accept repairs. If help cannot reach
+  still steer, use the radio and accept repairs. If only power failed,
+  let the blower restart. Release the drive controls before pressing
+  thrust or brake again. If help cannot reach
   you, choose **Pause → Rescue Tug**. The tug refills the air bottle
   and tank. You still need to seal the hull.
 
@@ -399,7 +401,11 @@ and `node tests/mayday-browser.mjs` to test the playable service.
 For emergency air, run `node tests/course.mjs --fixtures` and
 `node tests/life.mjs --fixtures` first. Then use
 `node tests/life-browser.mjs` and `node tests/mayday-browser.mjs --repair`
-to exercise the phone HUD, offline workshop rendezvous and return of thrust.
+to exercise the phone HUD, blower restart under held controls, offline
+workshop rendezvous and return of thrust. For a touch-only round trip
+from a clean profile, run `node tests/crew-flight-browser.mjs`. It starts
+offline, delivers the first cargo, signs Nia and Tavi at Kestrel and
+requests a berth after resuming the return flight.
 `node tests/impact.mjs` checks station and moving-ship contacts separately.
 
 The isolated [home traffic rules](src/traffic.watt) exercise addressed

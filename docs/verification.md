@@ -527,13 +527,13 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Development build bbefcd029d4a0a0e
+## Development build d5983839bb877622
 
-The [life support rules](../src/lifesupport.watt) in `a3ccab4` apply to
+The [life support rules](../src/lifesupport.watt) through `39588bb` apply to
 the active ship in the 60 Hz flight corridor. This local build is packaged
-against 05645fe9e7124300. Its 380,976-byte game has SHA-256
-`40f4e584b02f4228e01154b899140a07360150fdbc4ab97defdb17f2114b1773`.
-The active assets and worker total 1,243,067 gzip bytes.
+against 05645fe9e7124300. Its 381,096-byte game has SHA-256
+`cba0b320e62e9753d5c4c91da4825f872d36253d89f1b960753ace11aaa0db61`.
+The active assets and worker total 1,243,176 gzip bytes.
 
 **Endurance.** [The ship tests](../tests/life.mjs) fly for an hour with
 an empty tank and an intact cabin. A 20 m/s backstop strike breaches the
@@ -542,6 +542,15 @@ Wisp specialists use it in 3,600. The reserve survives loading at the
 last tick. A 20-year colony advance leaves it unchanged. A valid earlier
 campaign clears an imported deficit. Malformed air records, contradictory
 isolation states and broken nested checksums leave the live save intact.
+
+**Blower restart.** With three crew, a prolonged burn from Kestrel
+reached tick 9,695 with no power or bottled air and an intact hull.
+In the first build, a held drive key spent the first four units the
+blower needed to restart. Delaying the drive by only one tick caused
+repeated isolation. The [regression](../tests/life.mjs) now checks the
+recharge from 119 to 120 and holds the command through recovery.
+In Chrome offline, thrust and brake each left 7,526 fuel and 205 power
+at tick 9,900. Releasing and pressing again consumed propellant.
 
 **Guidance.** The first three-person low-charge trial exhausted the
 bottle and left the craft drifting into the port. Both guidance and
@@ -568,6 +577,14 @@ Mayday at 320 × 568 and 390 × 844 in both orientations.
 The systems outside this corridor still need continuous vehicle and
 habitat handoffs. Mayday currently shows a live reserve estimate to
 the pilot. Remote dispatch does not yet rank rescuers by endurance.
+
+**Fresh career.** [The touch-only flight](../tests/crew-flight-browser.mjs)
+started offline with a blank Chrome profile. The pilot delivered cargo at
+Kestrel Mill and signed Nia and Tavi. After an offline reload on the way
+back and rotation from portrait to landscape, the HUD still reported
+three crew. Guidance reached Haven with no permit and waited for the
+pilot's radio request. [The arrival view](crew-arrival.png) shows zero
+range and speed, a working air loop and the request prompt.
 
 **Local upgrade.** The 17-file package retained the active dependencies
 of 05645fe9e7124300. Chrome 159 checked that both open predecessor tabs

@@ -1568,6 +1568,11 @@ summarizes the G01 connected career checks.
   Settle approved repair before drawing oxygen on the same tick. The last
   breath can coincide with a real drive pulse. Once isolated, release
   automatic modes and preserve inertia, steering, calls and manual recovery.
+  Check the bottle at the start of a tick. Battery charging can cross
+  the blower threshold before propulsion runs. A held drive key must
+  remain inactive through recovery until released. Clear this input
+  state on restore. Distinguish an electrical restart from a pressure
+  leak with the same advice code on desktop and phone.
 - Manual thrust can discharge the blower circuit. Reserve its last 120
   units during assisted flight. Use the same typed electrical headroom
   in live guidance, passage prediction and candidate validation. A crew

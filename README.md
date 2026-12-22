@@ -258,6 +258,10 @@ in **The Reach → Long Baseline**. You cannot yet place a base on the
 terrain, excavate your own rooms or assemble a station in orbit.
 See [the roadmap](PLAN.md) for construction and expedition plans.
 
+Developers can run `node scripts/build.mjs --surface` to compile and test
+the [descent and layout prototypes](docs/surface.md). These run separately
+from the public game and never open or write a pilot save.
+
 In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
 has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit

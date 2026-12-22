@@ -704,3 +704,24 @@ summarizes the G01 connected career checks.
   Use original designs. Keep underground expansion compatible with this layout.
 - Ask future design questions directly in the chat in Finnish when needed.
   The separate question widget was invisible to the creator.
+
+### Surface experiments · 98ab8cc
+
+- Run `node scripts/build.mjs --surface` for the two isolated modules and
+  `npm test` for the campaign. Flight and site experiments both use memory
+  starting at zero. Keep them separate until their records are assigned
+  real campaign addresses and save validation. The released module still
+  hashes to fa26f546168123a3a703f0594fdc60606d20ec3c7276ae0f2fc53ba716a81c74.
+- With gravity evaluated only at tick start, a coast gained about 12 m
+  over one orbit. Averaging the old and new gravity acceleration keeps
+  altitude error under 1 mm in this test. At 60 Hz three approaches
+  landed within 5 cm at 1.027–1.086 m/s. The controller knows a smooth
+  sphere and the target. It cannot yet clear intervening terrain.
+- For WATTLE copy flight.watt, descent.watt and footprint.watt to the
+  disk. Run guest build and test for the last two. Point DESCENT_WASM
+  and FOOTPRINT_WASM at those objects when running the Node tests.
+  Both suites passed with WATT 0.1.0 and in WATTLE. Descent matched
+  byte for byte at 1,868 bytes. Standalone footprint was 908 bytes
+  native and 1,003 in WATTLE. The guest has padded lengths and repeated
+  signatures. Compare the same behavior and layout bytes on both paths.
+  All 4,096 pad and corridor pairs passed. See [surface notes](docs/surface.md).

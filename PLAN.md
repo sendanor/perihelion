@@ -67,6 +67,13 @@ experience grind, quiz, real-time wait or online service.
 
 ## Next playable releases
 
+**Engine prototypes, outside the released game.** [Descent](tests/descent.mjs)
+tests three target choices on a smooth sphere, continuous entry, a mid-air
+handoff and a hard landing. [Footprints](tests/footprint.mjs) tests two
+ways to address the same plots and checks paths, terrain and exclusions.
+The [surface notes](docs/surface.md) describe the first proposed build.
+F01–F02b stay open until the player can fly and build in the campaign.
+
 - [ ] **F01 · Open · Continuous 3D descent.** Fly by hand from orbit through the atmosphere to touchdown and back to orbit. Keep the cockpit, position, velocity, clock and visible landmarks continuous as terrain detail changes. No loading screen, scripted cut, menu jump or required autopilot. Save during entry and resume the same trajectory offline.
 - [ ] **F01a · Open · Choose the autopilot destination.** Select either of two surveyed sites on the globe. Preview slope, surface, energy, access, approach cost and risk. Follow the selected site to touchdown under the same thrust, braking, drag, fuel, heat and contact limits as manual flight. Retarget, override, resume or abort safely. Reject unsafe pads. Compare both routes by keyboard and touch.
 - [ ] **F01b · Open · Get out on the ground.** Derive terrain and rover coordinates from the same planet and landing position. Drive to a sample and return to the ship where it landed. Compare direct driving, waypoints and a delegated order. Revisit after unloading and verify the same terrain and changes. See 007 and 093.

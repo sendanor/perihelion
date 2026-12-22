@@ -527,6 +527,44 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Local defense trials
+
+The [interception suite](../tests/defence.mjs) starts with the first
+delivery. It uses controlled positions and velocities for boundary cases
+and the real flight update for pursuit, contact and recovery. It tests
+three districts, the last warning tick, a late call before and after the
+reply, a hard landing, departure, a field shield, empty charge, malformed
+imports, both station weapons and the 90-tick flash. A cold load after
+a late call still remembers who fired. The [orbital suite](../tests/orbits.mjs)
+checks ion drain against an unarmed Vesper entry. These responses use
+the local installation and approach stage. They do not model free-roaming
+fighter AI or a projectile hit probability.
+
+[Chrome 159](../tests/tower-browser.mjs) exercised keyboard and touch
+controls offline. At 320×568, 568×320, 390×844 and 844×390 the player
+could request local clearance before fire, wait through a volley, read
+a berth warning and confirm entry. A portrait capture revealed a fighter
+under the View control. The tighter formation now keeps both aircraft
+visible on the approach and at [impact](interceptors.png).
+
+Run `node tests/defence.mjs --fixtures` and
+`node tests/defence-render.mjs /path/to/v32` after packaging. The
+[paired comparison](../tests/defence-render.mjs) alternates two game
+instances over 240 identical Cape flight ticks. All 14 lander doubles
+matched on every tick, and rendering left both saves unchanged.
+These Node 24 timings include the whole Wasm frame without browser
+presentation. The first 30 frames are excluded.
+
+| View | v32 median / p95 in ms | With two interceptors |
+| --- | --- | --- |
+| Touch | 13.79 / 16.74 | 13.88 / 17.18 |
+| Desktop | 13.83 / 15.84 | 14.05 / 16.32 |
+
+These are single runs on a shared machine. They do not establish a
+physical handset frame budget. Separately, Chrome's 30-second cockpit
+run recorded 1,800 intervals, p95 16.8 ms, peak Wasm memory 9,764,864
+bytes and jump drawing p95 12.5 ms.
+
 ## Sites v32
 
 On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
@@ -837,7 +875,8 @@ radio and surface district modules added no findings. Documenting
 the lander removed 15 more. The five surface radio and citation modules
 were clean on arrival. After documenting water and relief, 35 of the 120
 v32 modules were clean. The standalone radio path adds one more clean
-module. The remaining counts are 641 missing contracts and 100 missing
+module. Both defense modules also pass, giving 38 clean modules out of
+123. The remaining counts are 641 missing contracts and 100 missing
 inline tests.
 
 After sharing the [test transport](../tests/game-io.mjs), all 19 course
@@ -1044,15 +1083,15 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,912/4,915 selected statement lines across
-  39 files in build `ec702816bd6a623a`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,916/4,919 selected statement lines across
+  39 files in build `727556088013f744`. It inserts hit bytes in a separate
   five-unit build. Three units previously exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used seven separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
   Six units exhausted the pinned compiler budget during test extraction.
-  Across 112 files, 70 programs reached 14,911/14,915 selected statement
-  lines. See `build/full-lines/coverage.json`. The earlier underground
+  Across 114 files, 71 programs reached 15,073/15,077 selected statement
+  lines. The defense rules reached 55/55 and the renderer 73/73. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
   The bounded site check added one.
@@ -1073,7 +1112,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | --- | --- | --- |
 | sim | 340/340 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
 | frontier | 99/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 96/96 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 97/97 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 119/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 151/151 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 182/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
@@ -1100,7 +1139,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | siteworks | 219/219 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 46/46 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
 | clearance | 79/79 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 302/304 | Import a berth, pause, retarget, return, visit the second site test a silent launch and reject malformed trajectories. |
+| lander | 305/307 | Import a berth, pause, retarget, return, visit the second site test a silent launch and reject malformed trajectories. |
 | trail | 222/222 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |

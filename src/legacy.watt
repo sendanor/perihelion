@@ -10,6 +10,7 @@
   (global $lamp i32 (i32.const 3744))
   (global $backup i32 (i32.const 3748))
   (global $legacyOpen (mut i32) (i32.const 0))
+  ;; @returns {i32} Campaign year plus one. Zero means no event on record.
   (func $stamp_year (result i32) (i32.add (call $year) (i32.const 1)))
   (func $battery (param $stamp i32) (param $date i32) (result i32)
     (if (i32.eqz (local.get $stamp)) (then (return (i32.const 0))))

@@ -87,7 +87,6 @@
   (global $bell_result i32 (i32.const 5164))
   (global $bell_page (mut i32) (i32.const 0))
 
-  (func $bell_date (result i32) (i32.add (call $year) (i32.const 1)))
   ;; Route closes in the first year. A recall takes a year to arrive.
   ;; An order received at the decision boundary precedes the reroute.
   ;; Only the third-year return conveys the result and releases escrow.
@@ -119,20 +118,20 @@
       (then
         (if (i32.lt_u (i32.sub (local.get $x) (i32.const 1000)) (i32.const 500))
           (then
-            (i32.store (global.get $bell_light) (call $bell_date))
+            (i32.store (global.get $bell_light) (call $stamp_year))
             (call $message (i32.const 5390000) (; WISP / A STEADY PULSE. TWO MODELS FIT. ;))
             (global.set $io (i32.const 1))))
         return))
     (if (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 2)) (i32.eqz (i32.load (global.get $bell_switch)))) (then return))
     (if (i32.lt_u (i32.sub (local.get $x) (i32.const 4000)) (i32.const 500))
       (then
-        (i32.store (global.get $bell_field) (call $bell_date))
+        (i32.store (global.get $bell_field) (call $stamp_year))
         (call $message (i32.const 5390039) (; FIELD LOCK. OPEN CREW AT BERTH. ;))
         (global.set $io (i32.const 1)))))
 
   (func $bell_handover (result i32)
     (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 1))
-      (i32.and (i32.ge_u (call $bell_date) (i32.add (i32.load (global.get $bell_signed)) (i32.const 20)))
+      (i32.and (i32.ge_u (call $stamp_year) (i32.add (i32.load (global.get $bell_signed)) (i32.const 20)))
         (i32.eqz (i32.or (i32.load (global.get $bell_leave)) (i32.load (global.get $bell_chair)))))))
 
   (func $crew_act (export "crew_act") (param $id i32)
@@ -147,7 +146,7 @@
         (if (i32.eq (local.get $id) (i32.const 330))
           (then (if (i32.eqz (call $spend (i32.const 1))) (then (global.set $warning (i32.const 5390071) (; ONE CREDIT NEEDED. SOLO IS FREE. ;)) return))))
         (i32.store (global.get $bell_team) (i32.sub (local.get $id) (i32.const 329)))
-        (i32.store (global.get $bell_signed) (call $bell_date)) return))
+        (i32.store (global.get $bell_signed) (call $stamp_year)) return))
     (if (i32.eq (local.get $id) (i32.const 332))
       (then
         (if (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 2)) (i32.ne (i32.load (global.get $bell_light)) (i32.const 0)))
@@ -162,12 +161,12 @@
     (if (i32.and (i32.eq (local.get $id) (i32.const 336)) (call $bell_handover))
       (then
         (if (i32.eq (global.get $bell_page) (i32.const 2))
-          (then (i32.store (global.get $bell_chair) (call $bell_date)) (global.set $bell_page (i32.const 0)))) return))
+          (then (i32.store (global.get $bell_chair) (call $stamp_year)) (global.set $bell_page (i32.const 0)))) return))
     (if (i32.eq (local.get $id) (i32.const 337))
       (then
         (if (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 1)) (i32.ne (i32.load (global.get $bell_release)) (i32.const 0)))
           (then (if (i32.eqz (i32.or (i32.load (global.get $bell_leave)) (i32.load (global.get $bell_chair))))
-            (then (i32.store (global.get $bell_leave) (call $bell_date)))))) return))
+            (then (i32.store (global.get $bell_leave) (call $stamp_year)))))) return))
     (if (i32.eq (local.get $id) (i32.const 340))
       (then (global.set $warning (i32.const 5390104) (; KIO REFUSES. HER SHIP EARNS A COPY TOO. ;)) return))
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 341)) (i32.const 1))
@@ -176,12 +175,12 @@
         (local.set $v (i32.sub (local.get $id) (i32.const 340)))
         (if (i32.eqz (call $spend (local.get $v))) (then (global.set $warning (i32.const 5390144) (; RESERVE THE FULL CAP BEFORE DISPATCH. ;)) return))
         (i32.store (global.get $bell_cap) (local.get $v))
-        (i32.store (global.get $bell_launch) (call $bell_date)) return))
+        (i32.store (global.get $bell_launch) (call $stamp_year)) return))
     (if (i32.eq (local.get $id) (i32.const 343))
       (then
         (if (i32.or (i32.eqz (i32.load (global.get $bell_launch))) (i32.load (global.get $bell_recall))) (then return))
-        (if (i32.le_u (call $bell_date) (i32.add (i32.load (global.get $bell_launch)) (i32.const 1)))
-          (then (i32.store (global.get $bell_recall) (call $bell_date)))))))
+        (if (i32.le_u (call $stamp_year) (i32.add (i32.load (global.get $bell_launch)) (i32.const 1)))
+          (then (i32.store (global.get $bell_recall) (call $stamp_year)))))))
 
   (func $crew_valid (export "crew_valid") (param $p i32) (param $year i32) (result i32)
     (local $team i32) (local $signed i32) (local $leave i32) (local $chair i32)
@@ -370,7 +369,7 @@
     (call $bell_badge (local.get $now))
     (if (i32.eq (i32.load (global.get $bell_team)) (i32.const 1))
       (then
-        (local.set $elapsed (i32.sub (select (i32.load (global.get $bell_leave)) (call $bell_date)
+        (local.set $elapsed (i32.sub (select (i32.load (global.get $bell_leave)) (call $stamp_year)
           (i32.load (global.get $bell_leave))) (i32.load (global.get $bell_signed))))
         (call $text (i32.const 30) (i32.const 218) (i32.const 5392198) (; YEARS TOGETHER ;) (global.get $ice))
         (call $number (i32.const 163) (i32.const 218) (local.get $elapsed) (global.get $gold))

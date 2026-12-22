@@ -1,5 +1,6 @@
 // Two owners. Trade the original Kite at Haven, fly the second ship,
 // then recover the first with the same equipment, damage and service due.
+import {snapshot, importSave, continueSave, actionIds} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -11,36 +12,67 @@ const word = p => new DataView(g.memory.buffer).getUint32(p,true)
 const rig = offset => word(7103584+offset)
 const register = offset => word(7103780+offset)
 const scene = expected => assert.equal(g.scene.value,expected,'current scene')
-const save = () => new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
-function load(bytes) {
-  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
-  return g.unpack(bytes.length)
-}
+const save = () => snapshot(g)
 function reload(bytes=save()) {
   g=fresh()
-  assert.equal(load(bytes),1,'can transfer to another pilot profile')
-  g.boot(1)
-  g.frame(0)
-  g.key(1)
+  continueSave(g,bytes,'can transfer to another pilot profile')
   assert.deepEqual(save(),bytes,'resuming must preserve all records')
 }
 function fixture(name) {
   if(process.argv.includes('--fixtures'))writeFileSync('build/register-'+name+'.sav',save())
 }
 // Reseal the outer envelope so rejection must come from the staged records.
-function invalid(offset,value) {
-  const prior=save(), bytes=prior.slice(), data=new DataView(bytes.buffer)
+function edited(prior,changes) {
+  const bytes=prior.slice(), data=new DataView(bytes.buffer)
   assert.equal(bytes[28],6)
-  data.setUint32(bytes.length-4100+3780+offset,value,true)
+  for(const [offset,value] of changes)data.setUint32(bytes.length-4100+3780+offset,value,true)
   reseal(bytes)
-  assert.equal(load(bytes),0,'reject registry+'+offset+' = '+value)
+  return bytes
+}
+function reject(changes) {
+  const prior=save()
+  assert.equal(importSave(g,edited(prior,changes)),0,'reject registry edits '+JSON.stringify(changes))
   assert.deepEqual(save(),prior,'failed import must be atomic')
+}
+function invalid(offset,value) {
+  reject([[offset,value]])
+}
+// Both hulls have completed legs. Keep the port present and the title
+// change count even so only an impossible date can reject each record.
+function journalDates(petrel) {
+  const original=save(), peregrine=petrel===56?88:56
+  assert.equal(register(0),Number(petrel===56))
+  assert.equal(register(12),2)
+  assert.equal(g.year(),4)
+  assert.ok(register(petrel+4) && register(peregrine+4))
+  const changes=(log,entries)=>entries.map(([offset,value])=>[log+offset,value])
+  function accepted(log,entries) {
+    const bytes=edited(original,changes(log,entries)), other=fresh()
+    continueSave(other,bytes,'accept journal '+log+' '+JSON.stringify(entries))
+    assert.deepEqual(snapshot(other),bytes,'preserve dates across a cold import')
+  }
+  // Last port and title use raw years. Rescue, fit and repair use year + 1.
+  function events(year) {
+    return [[8,year],[12,year+1],[16,2],[20,year],[24,year+1],[0,1],[28,year+1]]
+  }
+  accepted(peregrine,events(0))
+  accepted(petrel,events(2))
+  accepted(petrel,events(4))
+  accepted(petrel,[[4,0],[8,0],[12,0],[16,0],[20,0],[24,0],[0,0],[28,0]])
+  for(const year of [0,1,5]){
+    const stamp=year+1
+    for(const entries of [[[8,year]], [[12,stamp]], [[16,2],[20,year]], [[24,stamp]], [[0,1],[28,stamp]]]){
+      reject(changes(petrel,entries))
+    }
+  }
+  reject(changes(petrel,[[4,0],[8,2]]))
+  reject(changes(petrel,[[16,0],[20,2]]))
 }
 function offered() {
   const before=save()
   g.frame(160)
   assert.deepEqual(save(),before,'drawing must preserve flight and mission records')
-  return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+  return actionIds(g)
 }
 function act(id) {
   const choices=offered()
@@ -191,6 +223,7 @@ function trade(origin) {
   assert.equal(g.funds(),4)
   assert.equal(g.ore(),23)
   assert.deepEqual(fields(0,4),[0,1,0,2])
+  reject([[112,1],[88,1],[116,1]]) // Fit and repair in year zero on the new Petrel.
   assert.deepEqual(activeGear(),original)
   const petrel=storedGear()
   assert.equal(petrel[0],0)
@@ -210,6 +243,7 @@ function trade(origin) {
   act(1042)
   scene(58)
   assert.equal(register(0),1)
+  reject([[80,1],[56,1],[84,1]]) // Same edit after boarding the Petrel.
   assert.deepEqual(storedGear(),original)
   assert.deepEqual(activeGear(),petrel)
   assert.deepEqual(fields(88,8),history)
@@ -292,6 +326,7 @@ function recover(sold,restart) {
   assert.equal(g.funds(),balance-4)
   assert.equal(register(4),1)
   unavailable(1045)
+  if(!restart)journalDates(56)
   if(restart){
     reload()
     inspect()
@@ -299,6 +334,7 @@ function recover(sold,restart) {
   act(1042)
   scene(58)
   assert.equal(register(0),0)
+  if(!restart)journalDates(88)
   assert.deepEqual(activeGear(),original)
   assert.equal(g.refit_thrust(),3360)
   assert.equal(g.refit_mass(),820)
@@ -408,4 +444,4 @@ for(const origin of [0,1]){
     remoteLogs(uninterrupted)
   }
 }
-console.log('PASS both pilots, construction, swap, sale, repurchase, maintenance and shared job limits')
+console.log('PASS both pilots, journal dates, construction, swap, sale, repurchase, maintenance and shared job limits')

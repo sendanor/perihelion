@@ -132,7 +132,11 @@
       (call $berth_permitted (call $berth_status))) (i32.const 7291660) (call $course_hold)) (global.get $gold)))
 
   ;; Populate the fixed cockpit bands and action table for pointer and phone controls.
-  (func $hud
+  (func $hud (call $flight_header (i32.const 0)))
+
+  ;; @param risk Imminent station strike, or zero outside cockpit flight.
+  ;; Do not advertise safe braking to an already passed docking plane.
+  (func $flight_header (param $risk i32)
     (call $deck (i32.const 0) (i32.const 39))
     (call $box (i32.const 0) (i32.const 39) (i32.const 640) (i32.const 1) (global.get $edge))
     (call $text (i32.const 14) (i32.const 9) (call $destination) (global.get $gold))
@@ -148,14 +152,17 @@
       (else (call $number (i32.const 118) (i32.const 23) (i32.trunc_sat_f64_u (call $range)) (global.get $white))))
     (call $text (i32.const 194) (i32.const 9) (i32.const 17620) (; REL M/S ;) (global.get $ice))
     (call $number (i32.const 194) (i32.const 23) (i32.trunc_sat_f64_u (call $speed)) (global.get $white))
-    (call $text (i32.const 262) (i32.const 9) (i32.const 17628) (; BRAKE MARGIN ;) (global.get $ice))
-    (if (call $course_idle)
-      (then (call $text (i32.const 262) (i32.const 23) (i32.const 7291430) (global.get $ice)))
-      (else (call $brake_status)))
+    (if (local.get $risk)
+      (then
+        (call $text (i32.const 262) (i32.const 9) (i32.const 7336460) (global.get $orange))
+        (call $text (i32.const 262) (i32.const 23) (global.get $alarm_bearing) (global.get $orange)))
+      (else
+        (call $text (i32.const 262) (i32.const 9) (i32.const 17628) (; BRAKE MARGIN ;) (global.get $ice))
+        (if (call $course_idle)
+          (then (call $text (i32.const 262) (i32.const 23) (i32.const 7291430) (global.get $ice)))
+          (else (call $brake_status)))))
     (call $heading_strip))
 
-  ;; TODO: Warn by sight and sound before predicted contact. Show the obstacle, time and braking
-  ;; advice even when the margin to the port is positive but the tunnel end is still ahead.
   ;; At a berth or within the capture envelope, replace stopping distance with physical status.
   (func $brake_status
     (if (i32.or (i32.eqz (call $flying)) (call $dock_ready))
@@ -249,6 +256,7 @@
 
   ;; Draw guidance over the camera. Omit target-only controls during free drift.
   (func $flightView
+    (local $risk i32)
     (call $canopy)
     (call $guidance)
     (call $panel (i32.const 12) (i32.const 273) (i32.const 97) (i32.const 20))
@@ -263,13 +271,17 @@
         (call $panel (i32.const 66) (i32.const 51) (i32.const 207) (i32.const 21))
         (call $base_receipt (i32.const 76) (i32.const 58))))))
     (call $panel (i32.const 144) (i32.const 273) (i32.const 352) (i32.const 20))
-    (if (call $dispatch_level)
-      (then (call $text (i32.const 158) (i32.const 280)
-        (select (i32.const 7048540) (i32.const 7048480) (i32.eq (call $dispatch_level) (i32.const 2))) (global.get $gold)))
-      (else (if (global.get $timeout)
-      (then (call $text (i32.const 158) (i32.const 280) (global.get $notice) (global.get $gold)))
-      (else (call $pilot_note)))))
-    (call $hud)
+    (if (local.tee $risk (call $impact_prediction))
+      (then (call $alarm_draw (local.get $risk)))
+      (else
+        (if (call $dispatch_level)
+          (then (call $text (i32.const 158) (i32.const 280)
+            (select (i32.const 7048540) (i32.const 7048480) (i32.eq (call $dispatch_level) (i32.const 2))) (global.get $gold)))
+          (else (if (global.get $timeout)
+          (then (call $text (i32.const 158) (i32.const 280) (global.get $notice) (global.get $gold)))
+          (else (call $pilot_note)))))))
+    (global.set $alarm_time (select (i32.shr_u (local.get $risk) (i32.const 2)) (i32.const -1) (local.get $risk)))
+    (call $flight_header (local.get $risk))
     (call $berth_band)
     (call $button (i32.const 12) (i32.const 328) (i32.const 39) (i32.const 18759) (; < A ;) (i32.const 30) (i32.const 0))
     (call $button (i32.const 55) (i32.const 328) (i32.const 74) (i32.const 18763) (; THRUST W ;) (i32.const 32) (i32.const 0))

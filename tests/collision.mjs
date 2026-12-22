@@ -41,6 +41,18 @@ function checkPrediction(port,tenths,side){
   assert.deepEqual(snapshot(g),before)
 }
 
+function lines(){
+  g.hd.value=1
+  const before=snapshot(g)
+  g.frame(1)
+  g.frame(2)
+  assert.deepEqual(snapshot(g),before)
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return Buffer.from(g.memory.buffer,p+16,view().getUint8(p+14)).toString().trim()
+  })
+}
+
 g.boot(0)
 for(const k of [1,1,1,1]){g.frame(0);g.key(k)}
 const start=snapshot(g)
@@ -125,6 +137,23 @@ cold(free)
 setMotion(5594,0,0,15,0,0)
 checkPrediction(1,100,3)
 fixture('idle')
+assert.ok(lines().includes('IMPACT'))
+assert.equal(g.alarm_time.value,100)
+assert.equal(g.sound(),1,'drawing a warning never plays it')
+tick(1)
+assert.equal(g.sound(),8)
+until(()=>g.impact_tenths()===31)
+assert.equal(g.sound(),0)
+until(()=>g.impact_tenths()===30)
+assert.equal(g.sound(),8,'second alert when three seconds remain')
+tick(8)
+assert.equal(g.sound(),0)
+assert.ok(g.margin()>0,'past the selected docking plane')
+assert.ok(!lines().includes('BRAKE MARGIN'))
+assert.ok(lines().includes('KESTREL MILL'))
+assert.ok(lines().includes('BRAKE OR TURN'))
+cold(free)
+setMotion(5594,0,0,15,0,0)
 for(const [yaw,pitch,roll,side] of [[0,0,0,0],[90,0,0,1],[270,0,0,2],[180,0,0,3],
     [0,80,0,4],[0,-80,0,5],[90,0,90,5],[90,0,270,4]]){
   put(96,yaw)
@@ -149,8 +178,15 @@ assert.equal(g.course_idle(),1)
 cold(imminent)
 g.key(10)
 assert.equal(g.warp.value,2)
-tick(25)
-assert.equal(g.warp.value,1)
+g.sound()
+tick(1)
+assert.equal(g.warp.value,1,'an imminent collision interrupts double speed')
+assert.equal(g.sound(),8)
+assert.equal(word(0),new DataView(imminent.buffer).getUint32(0,true)+1)
+tick(48)
+assert.equal(g.sound(),0,'steady warning must not repeat')
+tick(1)
+assert.equal(g.sound(),6,'separate impact sound')
 assert.deepEqual(snapshot(g),struck)
 cold(struck)
 console.log('PASS ten-second boundary, body-frame bearing, pause, 2x and targetless free flight')
@@ -328,6 +364,11 @@ for(const armed of [false,true])for(const speed of [2,2.01,11.99,12,1000]){
   const funds=g.funds()
   tick(1)
   const loss=speed<=2?0:Math.floor(Math.min(8000,speed*100)/(armed?2:1))
+  const outcome=speed<=2?'CONTACT / REBOUND':armed?'IMPACT / SHIELDS HIT':
+    speed>=12?'IMPACT / HULL DAMAGE':'IMPACT / POWER LOSS'
+  const display=lines()
+  assert.ok(display.includes(outcome),display.join(' '))
+  assert.equal(g.alarm_time.value,-1)
   assert.equal(word(108),10000-loss)
   assert.equal(word(104),loss>>1)
   almost(real(80),speed/4)

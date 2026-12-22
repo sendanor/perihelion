@@ -159,10 +159,6 @@
   (func $impact_at (param $x f64) (param $plane f64) (result i32)
     (f64.lt (f64.abs (f64.sub (local.get $x) (local.get $plane))) (f64.const 0.000001)))
 
-  ;; @param port Endpoint that the hull physically touched, independent of any reservation.
-  ;; @param closing Normal speed in m/s before bounce. Feedback owns no physics.
-  (func $impact_feedback (param $port i32) (param $closing f64))
-
   ;; @param port Actual contact port.
   ;; @param closing Speed into the surface, in m/s. A brush up to 2 m/s
   ;; is harmless. Harder contact consumes charge and heats the power plant.
@@ -184,7 +180,7 @@
           (call $rig_save)))))
     (global.set $warp (i32.const 1))
     (global.set $io (i32.const 1))
-    (call $impact_feedback (local.get $port) (local.get $closing)))
+    (call $alarm_hit (local.get $closing)))
 
   ;; @param v Address of one live velocity component, m/s.
   ;; @param n Component of the unit normal along that world axis.

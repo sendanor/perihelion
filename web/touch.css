@@ -149,6 +149,7 @@ body.phone {
 }
 .phone .notice {grid-area:note;background:#112236;color:#ecf5ff;font-size:13px;border-block:1px solid #35516c}
 .phone #shell[data-mode=flight] .notice {align-content:stretch}
+.phone #patrol.alert {line-height:1.15}
 .phone #patrol {display:grid;align-content:center;align-self:stretch}
 .phone .notice:has(.alert) {color:#ffe0b6;background:#462410;border-color:#ff904c;font-weight:700}
 .phone .notice:has(.target) {
@@ -730,7 +731,7 @@ dialog.panorama {
 /* Berth radio shares the flight strip with the current target. Keep the
    advisory visible even when the channel has a permit to report. */
 .phone .notice:has(.berth-radio:not([hidden])) {
-  grid-template-columns:clamp(94px,31%,145px) minmax(0,1fr) clamp(70px,22%,100px);
+  grid-template-columns:clamp(102px,31%,145px) minmax(0,1fr) clamp(70px,22%,100px);
   font-size:11px;padding-inline:4px;gap:4px
 }
 .phone .berth-radio {

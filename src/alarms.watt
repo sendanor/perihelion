@@ -1,0 +1,79 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The alarm is presentation state. Restoring a flight recomputes its
+  ;; first projected contact and never replays damage from the last tick.
+  (global $alert_port (mut i32) (i32.const 0))
+  (global $alert_band (mut i32) (i32.const 0))
+  ;; Latest flight frame only. A nonnegative countdown publishes the three
+  ;; immutable label pointers to the touch strip. No strings are parsed.
+  (global $alarm_time (export "alarm_time") (mut i32) (i32.const -1))
+  (global $alarm_name (export "alarm_name") (mut i32) (i32.const 0))
+  (global $alarm_bearing (export "alarm_bearing") (mut i32) (i32.const 0))
+  (global $alarm_action (export "alarm_action") (mut i32) (i32.const 0))
+  (data (i32.const 7336400) "AHEAD\00")
+  (data (i32.const 7336410) "LEFT\00")
+  (data (i32.const 7336420) "RIGHT\00")
+  (data (i32.const 7336430) "AFT\00")
+  (data (i32.const 7336440) "ABOVE\00")
+  (data (i32.const 7336450) "BELOW\00")
+  (data (i32.const 7336460) "IMPACT\00")
+  (data (i32.const 7336470) ".\00")
+  (data (i32.const 7336480) "S\00")
+  (data (i32.const 7336490) "BRAKE OR TURN\00")
+  (data (i32.const 7336510) "NO FUEL\00")
+  (data (i32.const 7336530) "CONTACT / REBOUND\00")
+  (data (i32.const 7336570) "IMPACT / POWER LOSS\00")
+  (data (i32.const 7336610) "IMPACT / HULL DAMAGE\00")
+  (data (i32.const 7336650) "IMPACT / SHIELDS HIT\00")
+
+  ;; Announce first threat and crossing three seconds once per approach.
+  ;; Do not advance from rendering or sound polling. Pause retains the latch.
+  (func $alarm_tick
+    (local $p i32) (local $port i32) (local $urgent i32)
+    (local.set $p (call $impact_prediction))
+    (local.set $port (i32.and (local.get $p) (i32.const 3)))
+    (local.set $urgent (i32.le_u (local.get $p) (i32.const 123)))
+    (if (local.get $port) (then
+      (if (i32.or (i32.ne (local.get $port) (global.get $alert_port))
+            (i32.gt_u (local.get $urgent) (global.get $alert_band))) (then
+        (global.set $cue (i32.const 8))
+        (global.set $warp (i32.const 1))))))
+    (global.set $alert_port (local.get $port))
+    (global.set $alert_band (local.get $urgent)))
+
+  ;; @param closing Normal speed at impact in metres per second.
+  (func $alarm_hit (param $closing f64)
+    (local $label i32)
+    (local.set $label (i32.const 7336530))
+    (if (f64.gt (local.get $closing) (f64.const 2)) (then
+      (local.set $label (select (i32.const 7336650)
+        (select (i32.const 7336610) (i32.const 7336570)
+          (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (f64.ge (local.get $closing) (f64.const 12))))
+        (call $screened)))))
+    (call $message (local.get $label))
+    (global.set $cue (i32.const 6))
+    (global.set $warp (i32.const 1)))
+
+  ;; @param prediction Positive station code in the low two bits, then
+  ;; tenths to first contact. The phone reflows the same six text fields.
+  (func $alarm_draw (param $prediction i32)
+    (local $t i32) (local $x i32)
+    (local.set $t (i32.shr_u (local.get $prediction) (i32.const 2)))
+    (local.set $x (select (i32.const 362) (i32.const 356) (i32.eq (local.get $t) (i32.const 100))))
+    (call $plate (i32.const 144) (i32.const 273) (i32.const 352) (i32.const 20) (i32.const 0xff10204a))
+    (call $box (i32.const 144) (i32.const 273) (i32.const 4) (i32.const 20) (global.get $orange))
+    (call $text (i32.const 154) (i32.const 280) (i32.const 7336460) (global.get $orange))
+    (global.set $alarm_name (select (call $farPort) (call $nearPort)
+      (i32.eq (i32.and (local.get $prediction) (i32.const 3)) (i32.const 1))))
+    (global.set $alarm_bearing (i32.add (i32.const 7336400) (i32.mul (call $impact_side) (i32.const 10))))
+    (global.set $alarm_action (select (i32.const 7336490) (i32.const 7336510) (i32.load (global.get $sim_fuel))))
+    (call $text (i32.const 200) (i32.const 280) (global.get $alarm_name) (global.get $white))
+    (call $text (i32.const 306) (i32.const 280) (global.get $alarm_bearing) (global.get $white))
+    (call $number (i32.const 350) (i32.const 280) (i32.div_u (local.get $t) (i32.const 10)) (global.get $gold))
+    (call $text (local.get $x) (i32.const 280) (i32.const 7336470) (global.get $gold))
+    (call $number (i32.add (local.get $x) (i32.const 6)) (i32.const 280) (i32.rem_u (local.get $t) (i32.const 10)) (global.get $gold))
+    (call $text (i32.add (local.get $x) (i32.const 12)) (i32.const 280) (i32.const 7336480) (global.get $gold))
+    (call $text (i32.const 400) (i32.const 280) (global.get $alarm_action) (global.get $white)))
+)

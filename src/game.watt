@@ -97,6 +97,7 @@
 
   ;; Clear the old voyage before starting a fresh career.
   (func $newFlight
+    (global.set $alert_port (i32.const 0))
     (call $voy_reset (i32.const 0))
     (call $init (global.get $variant))
     (global.set $warp (i32.const 1)) (global.set $hasSave (i32.const 1)) (global.set $io (i32.const 1)) (global.set $deferred (i32.const 0)) (global.set $tilt (i32.const 0)) (global.set $timeout (i32.const 0))
@@ -456,6 +457,7 @@
       (local.set $flyingBefore (call $flying))
       (local.set $signal (i32.load (global.get $sim_pulse)))
       (call $step (i32.or (global.get $touch) (local.get $keys)))
+      (call $alarm_tick)
       (call $voy_tick)
       (call $frontier_tick)
       (if (call $flying)

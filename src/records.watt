@@ -78,7 +78,7 @@
     (i32.store (global.get $sim_power) (i32.const 10000))
     (i32.store (global.get $sim_heat) (i32.const 0)))
 
-  ;; TODO: Route Mayday through a reachable radio link. Quote a nearby base, ETA and fee before dispatch, then resume the tow across saves and charge once.
+  ;; TODO: Deliver only the accepted service. Recheck supplies and preserve the job across reloads without repeating the transfer or fee.
   (func $rescue
     (if (i32.eqz (call $flying)) (then return))
     (call $shore) (call $steer_clear)
@@ -131,6 +131,7 @@
     (call $number (i32.const 339) (i32.const 316) (select (call $credits) (i32.const 0) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))) (global.get $gold))
     (call $button (i32.const 427) (i32.const 308) (i32.const 175) (i32.const 44141) (; BACK TO SHIP ;) (i32.const 52) (i32.const 0)))
 
+  ;; TODO: Offer only what the responder can provide. Quote on-site repair, refuelling or a tow to a named nearby base separately, with time, price and a decline option.
   (func $towView
     (call $dialog (i32.const 44154) (; CALL A RESCUE TUG? ;))
     (call $text (i32.const 157) (i32.const 121) (i32.const 44173) (; RETURN TO YOUR LAUNCH POINT WITH A FULL TANK. ;) (global.get $white))
@@ -147,6 +148,7 @@
     (call $button (i32.const 499) (i32.const 328) (i32.const 127) (i32.const 44313) (; SHIP RECORD J ;) (i32.const 80) (i32.const 0)))
   (func $offlineStatus
     (call $text (i32.const 45) (i32.const 330) (select (i32.const 44327) (; OFFLINE READY ;) (i32.const 44341) (; ONLINE ONLY ;) (global.get $cacheReady)) (select (global.get $mint) (global.get $ice) (global.get $cacheReady))))
+  ;; TODO: Send Mayday over a reachable radio link. Neither the call nor the responder's arrival authorizes work or payment.
   (func $pauseTools
     (if (i32.and (call $flying) (i32.eqz (global.get $warning)))
       (then (call $button (i32.const 157) (i32.const 272) (i32.const 326) (i32.const 44353) (; RESCUE TUG   /   RETURN TO LAUNCH ;) (i32.const 82) (i32.const 0)))

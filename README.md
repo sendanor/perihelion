@@ -545,7 +545,8 @@ a trip back from your rover incurs no charge.
 
 ## Local defenses
 
-Read the weapon warning before choosing **Force Dock**. If you have
+In [v33](docs/verification.md#sites-v33), read the weapon warning before
+choosing **Force Dock**. If you have
 clearance, dock normally. If you prefer to wait, the autopilot can hold
 outside an unassigned berth.
 

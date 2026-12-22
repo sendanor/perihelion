@@ -527,6 +527,34 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v33
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`727556088013f744`. A clean archive of 24db9f7 passed `npm test` and
+matched all 15 files packaged against v32. Only the host and game needed
+additional compatibility copies. The four WATTLE units passed 62, 95,
+65 and 25 embedded tests and produced the identical 347,060-byte game.
+The active host is `host.5144b8d325ac88c6.js`. The Wasm SHA-256 is
+`ee9fa3817f04a3ede8cd5ae260859076f0df7dc8c75df6af726cffce89482f34`.
+The page, worker and active dependencies total 1,475,879 bytes, or
+1,219,928 with gzip level 9 on non-PNG files, up 1,518 compressed
+bytes from v32 before headers and hosting additions.
+
+[Local defense trials](#local-defense-trials) cover phone framing,
+flight and timing. Chrome 159 passed the two-tab update from v32, bad
+HTTP 200 responses and offline restart. Generate the landing, course
+and tower fixtures with e14b899 and its shipped Wasm to repeat the
+legacy check. All 21 v32 saves continued byte for byte on both decks.
+Two unlicensed finals then incurred exactly one response each and
+reloaded at the new balance, charge and hull condition.
+
+Both live origins passed two complete file comparisons allowing for the
+Sites challenge script in HTML. Chrome 159 checked the active worker,
+art, share payload and resume. A v32 profile with five cargo units also
+returned to both origins offline after activation, with identical ship
+fields and one eight-entry game cache per origin.
+
 ## Local defense trials
 
 The [interception suite](../tests/defence.mjs) starts with the first
@@ -1089,14 +1117,14 @@ standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
 - `npm run coverage` reached 4,916/4,919 selected statement lines across
-  39 files in build `727556088013f744`. It inserts hit bytes in a separate
+  39 files in build `8b2edc9096e5594d`. It inserts hit bytes in a separate
   five-unit build. Three units previously exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used seven separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
   Six units exhausted the pinned compiler budget during test extraction.
-  Across 114 files, 71 programs reached 15,073/15,077 selected statement
-  lines. The defense rules reached 55/55 and the renderer 73/73. See `build/full-lines/coverage.json`. The earlier underground
+  Across 114 files, 71 programs reached 15,074/15,078 selected statement
+  lines. The defense rules reached 55/55 and the renderer 74/74. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
   The bounded site check added one.

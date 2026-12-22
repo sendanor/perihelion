@@ -1497,3 +1497,10 @@ summarizes the G01 connected career checks.
 - Run `node tests/defence.mjs --fixtures` followed by
   `node tests/tower-browser.mjs --defence`. Retain the ordinary tower
   suite and the independent unarmed Vesper comparison in orbits.mjs.
+
+### Sites v33 · 727556088013f744
+
+- Both public origins [passed](docs/verification.md#sites-v33). Use v33
+  as predecessor for the framing correction. The active runtime retained
+  both old and new games and hosts in the deployment. Each settled
+  service worker cache must still have only eight entries.

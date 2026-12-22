@@ -26,6 +26,22 @@ function load(code,bytes,touch){
   assert.deepEqual(snapshot(g),bytes)
   return g
 }
+// Ground geometry is resolved before this foreground pass. The closest
+// patrol vertex is always more than 150 model units away. A rock using
+// meter depth would win the same pixel if it leaked into the flight.
+function silhouette(g,touch){
+  const z=new Float32Array(g.memory.buffer,2097152+40*2560,236*640)
+  let left=640,right=0,near=0
+  for(let i=0;i<z.length;i++){
+    if(z[i]<=0)continue
+    near=Math.max(near,z[i])
+    left=Math.min(left,i%640)
+    right=Math.max(right,i%640)
+  }
+  assert.ok(left<320&&right>320,'both interceptors must be visible')
+  assert.ok(near<1/150,'terrain pierced the foreground at tick '+g.wing_age())
+  if(touch)assert.ok(left>=251&&right<389,'compact wing extents '+[left,right])
+}
 function stats(values){
   values.sort((a,b)=>a-b)
   const percentile=p=>+values[Math.ceil(values.length*p)-1].toFixed(2)
@@ -42,6 +58,7 @@ for(const touch of [1,0]){
       const start=performance.now()
       g.frame(i)
       const elapsed=performance.now()-start
+      if(j===0)silhouette(g,touch)
       assert.deepEqual(snapshot(g),state,'drawing advanced the campaign')
       if(i>=30)times[j].push(elapsed)
       g.update(0)

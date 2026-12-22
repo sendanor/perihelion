@@ -1,3 +1,4 @@
+import {checkLines} from '../scripts/check-lines.mjs'
 // An explicit map, independent of either probe representation. Two
 // statements on line 5 must share an ID and both need a probe.
 import assert from 'node:assert/strict'
@@ -35,3 +36,10 @@ assert.throws(()=>meter.measure('first',source),/Already measured/)
 assert.throws(()=>meter.measure('bad',')'),/Unexpected/)
 assert.throws(()=>meter.measure('bad','(func'),/Unclosed/)
 console.log('PASS source lines, nested control bodies, escaped text, duplicate hits and module boundaries')
+
+// Negative controls for both diagnostic runners, including a former exception.
+checkLines({lander:{missed:[],covered:2,total:2}})
+assert.throws(()=>checkLines({}),/No measured modules/)
+assert.throws(()=>checkLines({lander:{missed:[193],covered:1,total:2}}),/lander.watt untested lines 193/)
+assert.throws(()=>checkLines({echo:{missed:[],covered:1,total:2}}),/echo.watt statement count/)
+console.log('PASS missed lines, inconsistent counts and an empty report fail the coverage gate')

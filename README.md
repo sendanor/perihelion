@@ -241,7 +241,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes thirteen WATT coverage minimums and checks that adding an
+`npm test` includes fourteen WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
@@ -266,7 +266,10 @@ shadows across three circular orbits. Run `node tests/transfer.mjs` to
 compare two launch windows per orbit. Run `node tests/orbits.mjs` for
 twelve game flights. After `node tests/landing.mjs --fixtures`, run
 `node tests/orbits-browser.mjs` against the local server. The separate
-`node tests/gravity.mjs` experiment measures six moving-moon passes.
+`node tests/gravity.mjs` experiment measures six moving-moon passes. The [Mayday radio
+experiment](src/radiopath.watt) tests direct links, blocked paths and a
+moving relay with `node tests/radiopath.mjs`. These two experiments are
+outside the playable build. For a rescue, use **Pause → Rescue Tug**.
 
 The isolated [home traffic rules](src/traffic.watt) exercise addressed
 berth requests, expiration and manual override with `node tests/traffic.mjs`.
@@ -373,6 +376,9 @@ TRANSFER_WASM="$disk/files/transfer.wasm" node tests/transfer.mjs
 TRAFFIC_WASM="$disk/files/traffic.wasm" node tests/traffic.mjs
 "$WATT" disk put "$disk" jurisdiction.watt src/jurisdiction.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build jurisdiction.watt jurisdiction.wasm
+"$WATT" disk put "$disk" radiopath.watt src/radiopath.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build radiopath.watt radiopath.wasm
+RADIOPATH_WASM="$disk/files/radiopath.wasm" node tests/radiopath.mjs
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
   part=${unit%.wasm}

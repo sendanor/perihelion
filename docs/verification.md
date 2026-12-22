@@ -799,9 +799,10 @@ the three Base Ops modules were also clean. That left 25 clean modules,
 658 documentation findings and 100 inline test findings. The corridor
 radio and surface district modules added no findings. Documenting
 the lander removed 15 more. The five surface radio and citation modules
-were clean on arrival. After documenting water and relief, 35 of 120
-modules are clean. The remaining counts are 641 missing contracts and
-100 missing inline tests.
+were clean on arrival. After documenting water and relief, 35 of the 120
+v32 modules were clean. The standalone radio path adds one more clean
+module. The remaining counts are 641 missing contracts and 100 missing
+inline tests.
 
 After sharing the [test transport](../tests/game-io.mjs), all 19 course
 and landing saves and the individual hit bitmaps from course, berth,
@@ -947,17 +948,34 @@ reproduced the final state exactly. Campaign transfer, preview, collision
 and save integration are pending. The playable chart still assumes one
 primary body.
 
+## Mayday radio experiment
+
+[Radio path](../src/radiopath.watt) tests one body at a time against the
+line between two antennas. The caller supplies simultaneous coordinates,
+checks all intervening bodies and passes the weaker radio range for each
+leg. The [independent comparison](../tests/radiopath.mjs) solves a quadratic
+for sphere crossings. It agrees in both directions for 1,024 cases.
+A surface contact is valid unless the signal crosses the interior.
+All 27 combinations of three link statuses prefer a clear direct path,
+otherwise require both legs via the relay.
+
+In a test with endpoints 40 m apart, a 10 m sphere blocks direct
+contact. At 14 m above the centre the repeater clears both horizons
+for nine ticks at 1 m per tick. The first blocked tick remains in range.
+Cold restart during contact reproduces acquisition and loss. This test
+does not exercise the cockpit or deliver a rescue service.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 24/24 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the thirteen units.
-They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant.
+WATTLE rejected one extra unexecuted statement in each of the fourteen units.
+They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant and a body radius distinct from a radio range.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes
 104 for key 1, 71 for key 307, 54 for −1, 0 for 0 and 41 for 306.

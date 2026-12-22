@@ -1444,3 +1444,15 @@ summarizes the G01 connected career checks.
 - The AT03 experiment and lander comments left all 17 files unchanged.
   The source gate now tracks 115 modules, 30 clean, with 643 missing
   contracts and 100 inline test findings.
+
+### AT04 · Mayday
+
+- Keep radio visibility independent of a service order. Supply both
+  antenna positions in the same frame at the same tick. Test each solid
+  body on the finite segment. Range and body radius have different WATT
+  types. A blocked link is still blocked inside the transmitter's range.
+- Register imported libraries and isolated experiments in
+  [modules.mjs](scripts/modules.mjs). Only the former go into the release
+  compiler. Run isolated rules with their own deterministic WATT limits.
+  Keep a separate geometric oracle and repeat the cold relay crossing
+  when moving this logic into the game.

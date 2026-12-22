@@ -4,6 +4,7 @@
 (module
   ;; A survey camera, never an entity in the pilot file. Orbit a completed
   ;; plot, including when a remote report is open from the opposite coast.
+  (global $lens_scale (export "lens_scale") (mut f32) (f32.const 1))
   (global $lens_yaw (mut i32) (i32.const 0))
   (global $lens_radius (mut i32) (i32.const 0))
   (global $lens_order (mut i32) (i32.const 0))
@@ -16,6 +17,21 @@
   (data (i32.const 7143560) "WIDE VIEW\00")
   (data (i32.const 7143600) "DRAG TO ORBIT AND ZOOM\00")
   (data (i32.const 7143640) "OF\00")
+
+  ;; Scale the 280 px focal length for the visible inspection viewport.
+  ;; The host can only widen this lens. A missing or invalid size uses 1.
+  ;; @param drive 0 for flight, 1 for rover, 2 for inspection
+  ;; @param scale Visible width relative to the reference frame
+  ;; @returns Focal ratio from 0.2 to 1, always 1 outside inspection
+  (func $lens_factor (export "lens_factor") (param $drive i32) (param $scale f32) (result f32)
+    (test $normal_flight (args 0 0.5) (expect 1))
+    (test $normal_rover (args 1 0.5) (expect 1))
+    (test $portrait (args 2 0.5) (expect 0.5))
+    (test $zero_width (args 2 0) (expect 1))
+    (test $narrow (args 2 0.125) (expect 0.2))
+    (test $wide (args 2 1.25) (expect 1))
+    (select (f32.max (f32.const 0.2) (f32.min (local.get $scale) (f32.const 1))) (f32.const 1)
+      (i32.and (i32.eq (local.get $drive) (i32.const 2)) (f32.gt (local.get $scale) (f32.const 0)))))
 
   (func $lens_go (param $s i32)
     (local $p i32)

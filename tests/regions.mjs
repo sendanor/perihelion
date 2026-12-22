@@ -31,6 +31,29 @@ function expedition(cape,module=code){
     const base=Buffer.from(mem.slice(65536,65536+640*360*4))
     const layer=Buffer.from(mem.slice(112*65536,112*65536+width*472*4))
     frames.push({name,base,layer,width,checkpoint:before})
+    if(name==='wide' && g.lens_scale){
+      const pixels=()=>Buffer.from(mem.buffer,65536,base.length)
+      for(const ratio of [.2,.5,.75]){
+        g.lens_scale.value=ratio
+        g.frame(160)
+        assert.ok(!base.equals(pixels()),'inspector responds to focal ratio')
+        const first=Buffer.from(pixels())
+        g.frame(160)
+        assert.ok(first.equals(pixels()),'projection independent of last frame')
+        assert.deepEqual(save(),before)
+      }
+      for(const ratio of [0,-1,NaN,Infinity,1]){
+        g.lens_scale.value=ratio
+        g.frame(160)
+        assert.ok(base.equals(pixels()),'default lens for invalid or full width')
+      }
+    }
+    if(name==='rover' && g.lens_scale){
+      g.lens_scale.value=.4
+      g.frame(160)
+      assert.ok(base.equals(Buffer.from(mem.buffer,65536,base.length)),'rover keeps its own projection')
+      g.lens_scale.value=1
+    }
   }
   function act(...ids){
     for(const id of ids){

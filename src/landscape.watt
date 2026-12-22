@@ -2,6 +2,9 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Radians per pixel at the centre, also used to place contact shadows.
+  ;; Set on every terrain pass, including the first after leaving Inspect.
+  (global $ray_pitch (mut f32) (f32.const 0.003571429))
   ;; A seamless 4 km relief field, stored as unsigned height and sunlight.
   ;; The same tile supplies land cover and whitecaps at different scales.
   ;; Terrain cache at 7160000..7291071. Footprint shadow maps and camera
@@ -510,6 +513,8 @@
     (call $land_render (i32.const 1) (local.get $x) (local.get $y) (local.get $co) (local.get $si)
       (local.get $sx) (local.get $sy) (local.get $spent)))
 
+  ;; Cast terrain rays, then render the meshes and their shadows into
+  ;; the same depth buffer. All three passes share one focal length.
   (func $land_render (param $drive i32) (param $rx f32) (param $ry f32) (param $co f32) (param $si f32)
     (param $sx f32) (param $sy f32) (param $spent i32)
     (local $ey f32) (local $inv f32) (local $buffer i32)
@@ -521,6 +526,10 @@
     (local $fx f32) (local $fy f32) (local $fz f32) (local $k f32) (local $w f32) (local $t f32)
     (local $rim f32) (local $fade f32) (local $d f32) (local $air f32) (local $sun f32) (local $limb f32) (local $depth f32)
     (local $fine i32) (local $row i32) (local $col i32) (local $p i32) (local $paint i32)
+    (local $scale f32) (local $axis f32)
+    (local.set $scale (call $lens_factor (local.get $drive) (global.get $lens_scale)))
+    (local.set $axis (f32.mul (f32.const 0.875) (local.get $scale)))
+    (global.set $ray_pitch (f32.div (f32.const 0.003571429) (local.get $scale)))
     (call $land_prepare)
     (call $land_shadows (i32.const 7102560) (i32.const 7291072))
     (call $land_shadows (i32.const 7103072) (i32.const 7291136))
@@ -591,9 +600,9 @@
     (memory.fill (i32.const 2179072) (i32.const 0) (i32.const 732160))
     (if (f32.lt (local.get $alt) (f32.const 112)) (then
       (call $sky_profile (local.get $x) (local.get $y) (local.get $alt)
-        (local.get $ex) (local.get $ey) (local.get $hx) (local.get $hy) (local.get $c))))
+        (local.get $ex) (local.get $ey) (local.get $hx) (local.get $hy) (f32.div (local.get $c) (local.get $scale)))))
     (loop $rows
-      (local.set $v (f32.mul (f32.sub (f32.convert_i32_s (local.get $row)) (f32.const 180)) (f32.const 0.003571429)))
+      (local.set $v (f32.mul (f32.sub (f32.convert_i32_s (local.get $row)) (f32.const 180)) (global.get $ray_pitch)))
       (local.set $f (f32.sub (local.get $c) (f32.mul (local.get $e) (local.get $v))))
       (local.set $b (f32.add (local.get $e) (f32.mul (local.get $c) (local.get $v))))
       (local.set $fx (f32.sub (f32.mul (local.get $f) (local.get $ex)) (f32.mul (local.get $b) (local.get $nx))))
@@ -601,7 +610,7 @@
       (local.set $fz (f32.sub (f32.mul (local.get $f) (local.get $ez)) (f32.mul (local.get $b) (local.get $nz))))
       (local.set $col (i32.const 0))
       (loop $columns
-        (local.set $u (f32.mul (f32.sub (f32.convert_i32_s (local.get $col)) (f32.const 320)) (f32.const 0.003571429)))
+        (local.set $u (f32.mul (f32.sub (f32.convert_i32_s (local.get $col)) (f32.const 320)) (global.get $ray_pitch)))
         (local.set $dx (f32.add (local.get $fx) (f32.mul (local.get $u) (local.get $hx))))
         (local.set $dy (f32.add (local.get $fy) (f32.mul (local.get $u) (local.get $hy))))
         (local.set $dz (f32.add (local.get $fz) (f32.mul (local.get $u) (local.get $hz))))
@@ -714,7 +723,7 @@
         (select (i32.const 1) (i32.const 2) (local.get $fine)))) (i32.const 360))))
     (memory.copy (i32.sub (local.get $p) (i32.const 2560)) (i32.sub (local.get $p) (i32.const 5120)) (i32.const 2560))
 
-    ;; Match the 280 px scene focal length with the model pass.
+    ;; Match the scaled 280 px scene focal length with the model pass.
     (global.set $sample_x (f32.const 320)) (global.set $sample_y (f32.const 180))
     (global.set $model_light (i32.const 256))
     (global.set $model_face (i32.const 0))
@@ -723,12 +732,12 @@
     (call $land_axis (i32.const 20000) (f32.sub (f32.mul (local.get $c) (local.get $ex)) (f32.mul (local.get $e) (local.get $nx)))
       (f32.sub (f32.mul (local.get $c) (local.get $ey)) (f32.mul (local.get $e) (local.get $ny)))
       (f32.sub (f32.mul (local.get $c) (local.get $ez)) (f32.mul (local.get $e) (local.get $nz))))
-    (call $land_axis (i32.const 20024) (f32.mul (f32.const 0.875) (local.get $hx))
-      (f32.mul (f32.const 0.875) (local.get $hy)) (f32.mul (f32.const 0.875) (local.get $hz)))
+    (call $land_axis (i32.const 20024) (f32.mul (local.get $axis) (local.get $hx))
+      (f32.mul (local.get $axis) (local.get $hy)) (f32.mul (local.get $axis) (local.get $hz)))
     (call $land_axis (i32.const 20048)
-      (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ex)) (f32.mul (local.get $c) (local.get $nx))))
-      (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ey)) (f32.mul (local.get $c) (local.get $ny))))
-      (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ez)) (f32.mul (local.get $c) (local.get $nz)))))
+      (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ex)) (f32.mul (local.get $c) (local.get $nx))))
+      (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ey)) (f32.mul (local.get $c) (local.get $ny))))
+      (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ez)) (f32.mul (local.get $c) (local.get $nz)))))
     (call $land_site (local.get $drive) (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
     (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
     (if (local.get $drive) (then

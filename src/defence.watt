@@ -20,6 +20,8 @@
   (func $screened (result i32)
     (i32.eq (call $rig_part (i32.load (global.get $rig)) (i32.const 4)) (i32.const 1)))
 
+  (import-source "salvo.watt" "salvo_cost" (func $weapon_drain (param i32 i32) (result i32)))
+
   ;; @param kind Ion battery 1, cannon or single interceptor 2, paired interceptors 3.
   ;; @param shield Field shield fitted, 0 or 1.
   ;; @returns {i32} Charge removed in units of one ten-thousandth of a full cell.
@@ -30,7 +32,7 @@
     (test $screened_ion (args 1 1) (expect 3000))
     (test $screened_pair (args 3 1) (expect 3000))
     (test $screened_cannon (args 2 1) (expect 1500))
-    (i32.shr_u (select (i32.const 3000) (i32.const 6000) (i32.eq (local.get $kind) (i32.const 2))) (local.get $shield)))
+    (call $weapon_drain (local.get $kind) (local.get $shield)))
 
   ;; @param kind Installed battery or deployed flight. Never spend the return fuel.
   (func $defence_hit (param $kind i32)

@@ -28,10 +28,10 @@ function check(path,status,failure,total=18){
 }
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:35,impact:159,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
+for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':116})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk){
+  if(disk || name==='salvo'){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -102,3 +102,13 @@ assert.notEqual(mixed,pathSource)
 writeFileSync('build/wrong-radio-range.watt',mixed)
 assert.match(check('build/wrong-radio-range.watt',2),/TYPE_MISMATCH/)
 console.log('PASS body radius cannot serve as radio range')
+
+
+// Swap both typed arguments at the real bridge. Wasm erases the units at export.
+const salvo=readFileSync('src/salvo.watt','utf8')
+const exchange=salvo.replace('(wrap $Weapon (local.get $kind)) (wrap $Shield (local.get $shield))',
+  '(wrap $Shield (local.get $shield)) (wrap $Weapon (local.get $kind))')
+assert.notEqual(exchange,salvo)
+writeFileSync('build/wrong-salvo.watt',exchange)
+assert.match(check('build/wrong-salvo.watt',2),/TYPE_MISMATCH/)
+console.log('PASS swapping station weapon and shield rejected before execution')

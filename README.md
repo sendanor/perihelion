@@ -294,10 +294,10 @@ stay stable.
 
 ## Verification
 
-`npm test` includes fourteen WATT coverage minimums and checks that adding an
+`npm test` includes sixteen WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
-lists the four statements still unreachable in the current game.
+describes the ledger-only tests that now exercise all four former exceptions.
 
 Check each original module with `npm run lint:source`. Use a separate
 `SOURCE_WATT` CLI that supports `lint --style --source-only --strict`
@@ -438,6 +438,8 @@ RADIOPATH_WASM="$disk/files/radiopath.wasm" node tests/radiopath.mjs
 "$WATT" disk put "$disk" impact.watt src/impact.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build impact.watt impact.wasm
 IMPACT_WASM="$disk/files/impact.wasm" node tests/impact.mjs
+"$WATT" disk put "$disk" salvo.watt src/salvo.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test salvo.watt --coverage
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
   part=${unit%.wasm}

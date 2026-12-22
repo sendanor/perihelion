@@ -1,0 +1,28 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
+
+(module
+  (distinct $Weapon i32)
+  (distinct $Shield i32)
+
+  ;; @param kind Ion or twin fire costs twice the charge of a single cannon.
+  ;; @param shield Fitted field shield, one for half loss and zero otherwise.
+  ;; @returns {i32} Charge spent, measured in 1/10000 of a full cell.
+  (func $drain (param $kind $Weapon) (param $shield $Shield) (result i32)
+    (i32.shr_u (select (i32.const 3000) (i32.const 6000)
+      (i32.eq (unwrap $Weapon (local.get $kind)) (i32.const 2)))
+      (unwrap $Shield (local.get $shield))))
+
+  ;; @param kind Ion battery 1, cannon or single interceptor 2, paired interceptors 3.
+  ;; @param shield Field shield fitted, 0 or 1.
+  ;; @returns {i32} Charge removed in units of one ten-thousandth of a full cell.
+  (func $salvo_cost (export "salvo_cost") (param $kind i32) (param $shield i32) (result i32)
+    (test $ion (args 1 0) (expect 6000))
+    (test $single (args 2 0) (expect 3000))
+    (test $pair (args 3 0) (expect 6000))
+    (test $screened_ion (args 1 1) (expect 3000))
+    (test $screened_pair (args 3 1) (expect 3000))
+    (test $screened_cannon (args 2 1) (expect 1500))
+    (call $drain (wrap $Weapon (local.get $kind)) (wrap $Shield (local.get $shield))))
+)

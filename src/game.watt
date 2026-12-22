@@ -207,7 +207,7 @@
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
   (func $key (export "key") (param $id i32)
-    (if (i32.ge_u (global.get $scene) (i32.const 51))
+    (if (i32.lt_u (i32.sub (global.get $scene) (i32.const 51)) (i32.const 2))
       (then
         (if (i32.eq (local.get $id) (i32.const 2))
           (then (call $bug_do (select (i32.const 979) (i32.const 939) (i32.eq (global.get $scene) (i32.const 52)))) return))
@@ -516,6 +516,7 @@
     (if (i32.eq (global.get $scene) (i32.const 50)) (then (call $works_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 51)) (then (call $bug_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 52)) (then (call $bug_map) return))
+    (if (i32.eq (global.get $scene) (i32.const 53)) (then (call $base_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 47)) (then (call $photo_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 27)) (then (call $veil_passage) return))
     (if (i32.ge_u (global.get $scene) (i32.const 16)) (then (call $frontier_draw) return))

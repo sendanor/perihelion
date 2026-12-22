@@ -527,6 +527,55 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build bbefcd029d4a0a0e
+
+The [life support rules](../src/lifesupport.watt) in `a3ccab4` apply to
+the active ship in the 60 Hz flight corridor. This local build is packaged
+against 05645fe9e7124300. Its 380,976-byte game has SHA-256
+`40f4e584b02f4228e01154b899140a07360150fdbc4ab97defdb17f2114b1773`.
+The active assets and worker total 1,243,067 gzip bytes.
+
+**Endurance.** [The ship tests](../tests/life.mjs) fly for an hour with
+an empty tank and an intact cabin. A 20 m/s backstop strike breaches the
+hull. A solo pilot uses the bottle in 10,800 ticks. The pilot and both
+Wisp specialists use it in 3,600. The reserve survives loading at the
+last tick. A 20-year colony advance leaves it unchanged. A valid earlier
+campaign clears an imported deficit. Malformed air records, contradictory
+isolation states and broken nested checksums leave the live save intact.
+
+**Guidance.** The first three-person low-charge trial exhausted the
+bottle and left the craft drifting into the port. Both guidance and
+formation prediction now leave 120 units for the blower. Four starting
+charge levels across both directions passed with a cold load during each
+approach. A crew hired through the Base panel reached Haven in 6,076
+ticks from 4,752 charge. At 120 charge, the berth slot expired at 7,290
+ticks before readiness at 7,656. Guidance held until the pilot renewed.
+The early IBIS pursuit uses 3,216 fuel in 4,116 ticks. Its final impulse
+leaves exactly 120 charge. [Berth tests](../tests/berth.mjs) distinguish
+two stranded ships. One exhausts the bottle after cannon damage, the
+other drains propellant with short burns. Both recover at zero credits.
+
+**Rescue.** A Finch repair costs one kit and one credit. With 179, 180 or
+181 ticks left when ordered, the repair worked once after a cold restore.
+Service on the last tick keeps the crew out of suits. With one tick less,
+the drive locks first. The [offline replay](../tests/mayday-browser.mjs)
+uses a real file import, keyboard and touch, reloads during pursuit,
+checks the accepted repair against stock and hull history, and verifies
+the return of working controls. [Phone layouts](../tests/life-browser.mjs)
+cover the healthy, leaking and isolated cockpit in Controls, View and
+Mayday at 320 × 568 and 390 × 844 in both orientations.
+
+The systems outside this corridor still need continuous vehicle and
+habitat handoffs. Mayday currently shows a live reserve estimate to
+the pilot. Remote dispatch does not yet rank rescuers by endurance.
+
+**Local upgrade.** The 17-file package retained the active dependencies
+of 05645fe9e7124300. Chrome 159 checked that both open predecessor tabs
+kept working, the latest saved delivery survived, and the replacement
+started offline. A missing file, old JavaScript, old Wasm and stale HTML
+could not enter the new cache. The launch, offline return and sharing
+checks used the local release. The public deployment remains v34.
+
 ## Development build 05645fe9e7124300
 
 The Base Ops phone update at `929637b` keeps the same 379,090-byte
@@ -610,7 +659,8 @@ for five units and the linked game. The units passed 93, 76, 108, 30 and
 47 tests (354 total). All 19 WATTLE coverage controls rejected an extra
 unexecuted line. The selected diagnostic measured 5,081/5,081 statement
 lines in 39 files. The full diagnostic measured 16,463/16,463 in 129 files
-from 77 programs. These counts apply to selected executable lines and
+from 77 programs **with tests at `2ab62cd` or later**. The earlier test
+revision missed three executable lines. These counts apply to selected executable lines and
 do not establish branch completeness or completion of the design.
 
 The separate [renderer comparison](../tests/traffic-frames.mjs) found

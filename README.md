@@ -30,7 +30,9 @@ feedback, rotating maps, accelerated descent and the orbital view are in
 let you plan a second landing from the orbit you actually reached.
 In the [home traffic build](docs/verification.md#development-build-c60adf7f98c265a1),
 you can [track and follow passing ships](#ship-contacts). Traffic keeps
-moving even when Ambient Motion is off.
+moving even when Ambient Motion is off. In the
+[cabin build](docs/verification.md#development-build-bbefcd029d4a0a0e),
+a pressure breach or loss of electrical power puts the crew on bottled air.
 
 ## Free flight
 
@@ -112,6 +114,34 @@ unshielded hit can also leave hull damage. A rejected docking request by
 itself causes no collision. The station core, rings and passing ships have collision
 surfaces. A moving ship can strike you while you are stopped. Follow
 **Turn + Thrust** to clear its path. Rotating struts and tow paths remain open.
+
+## Life support
+
+**Air loop OK** means the scrubbers have power and the cabin holds
+pressure. The crew can keep breathing even if the drive tank is empty.
+When Nia and Tavi join you, the second scrubber draws more current.
+Autopilot and Match keep enough power for the blowers. The longer trip
+can outlast an early berth request. If **Radio** says **Expired**, open
+the channel with **L** and request another slot.
+
+A warning in the cockpit gives the fault, remaining air in seconds and a
+way to recover. Open **Mayday** to compare reserve with the time to
+intercept. The radio pauses flight while you decide.
+
+[See the cockpit warning on a phone](docs/cabin.png).
+
+- **No power** — Release thrust and coast to let the bus recharge.
+- **Hull leak** — Dock for repairs or call Finch in the home corridor.
+  Keep enough time for both the intercept and the three-second patch.
+- **Suit only** — The suits seal and propulsion shuts down. You can
+  still steer, use the radio and accept repairs. If help cannot reach
+  you, choose **Pause → Rescue Tug**. The tug refills the air bottle
+  and tank. You still need to seal the hull.
+
+A full bottle lasts 180 seconds alone or 60 seconds with both specialists.
+A working recycler refills it gradually. A dock replenishes it immediately.
+These rules apply to corridor flight. The separate lander and orbital
+transfer still use their own systems.
 
 ## Mayday
 
@@ -331,7 +361,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes nineteen WATT coverage minimums and checks that adding an
+`npm test` includes twenty WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -366,6 +396,10 @@ twelve game flights. After `node tests/landing.mjs --fixtures`, run
 library](src/radiopath.watt) tests direct links, blocked paths and a
 moving relay with `node tests/radiopath.mjs`. Run `node tests/mayday.mjs --fixtures`
 and `node tests/mayday-browser.mjs` to test the playable service.
+For emergency air, run `node tests/course.mjs --fixtures` and
+`node tests/life.mjs --fixtures` first. Then use
+`node tests/life-browser.mjs` and `node tests/mayday-browser.mjs --repair`
+to exercise the phone HUD, offline workshop rendezvous and return of thrust.
 `node tests/impact.mjs` checks station and moving-ship contacts separately.
 
 The isolated [home traffic rules](src/traffic.watt) exercise addressed
@@ -483,6 +517,8 @@ RADIOPATH_WASM="$disk/files/radiopath.wasm" node tests/radiopath.mjs
 IMPACT_WASM="$disk/files/impact.wasm" node tests/impact.mjs
 "$WATT" disk put "$disk" salvo.watt src/salvo.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test salvo.watt --coverage
+"$WATT" disk put "$disk" lifesupport.watt src/lifesupport.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm test lifesupport.watt --coverage
 "$WATT" disk put "$disk" flyby.watt src/flyby.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build flyby.watt flyby.wasm
 FLYBY_WASM="$disk/files/flyby.wasm" node tests/flyby.mjs
@@ -498,6 +534,7 @@ node scripts/link.mjs build/guest.wasm build/game.link.json "$@"
 cmp build/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
 JURISDICTION_WASM="$disk/files/jurisdiction.wasm" GAME_WASM=build/guest.wasm node tests/jurisdiction.mjs
+GAME_WASM=build/guest.wasm node tests/life.mjs
 GAME_WASM=build/guest.wasm node tests/berth.mjs
 GAME_WASM=build/guest.wasm node tests/tower.mjs
 GAME_WASM=build/guest.wasm node tests/tower-save.mjs

@@ -1466,12 +1466,12 @@ summarizes the G01 connected career checks.
 - The optional v7 trailer wraps v3 through v6 after the first distress
   call or inventory use. Keep the original inner version at trailer +64
   and check both checksums before promotion. Preserve the live 64 bytes
-  at 7333800 and the browser limit of 9684 bytes. Do not initialize a
+  at 7333800. The v7 limit is 9684 bytes inside the optional v8 wrapper. Do not initialize a
   charter to store a first-flight rescue. Keep import boundary tests on
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
   Use five retail, six selected and ten full-coverage parts for this build.
-  Copy radiopath.watt, impact.watt, salvo.watt and flyby.watt into WATTLE alongside the other game imports.
+  Copy all gameImports from scripts/modules.mjs to WATTLE, including lifesupport.watt.
 
 ### Survey selection and the cost of focus
 
@@ -1561,6 +1561,32 @@ summarizes the G01 connected career checks.
   Model a fault on the ship clock. Do not equate empty propellant with
   lost air, or substitute colony trade and seed-cargo cooling. Show
   endurance alongside Mayday ETA, including on mobile.
+- During corridor flight, count the pilot and both signed Wisp specialists
+  until they leave. Kio uses her own craft. A full bottle holds 10,800
+  person-ticks. Count down once per 60 Hz simulation tick. A radio menu,
+  a render, a pause and colony calendar changes never consume this stock.
+  Settle approved repair before drawing oxygen on the same tick. The last
+  breath can coincide with a real drive pulse. Once isolated, release
+  automatic modes and preserve inertia, steering, calls and manual recovery.
+- Manual thrust can discharge the blower circuit. Reserve its last 120
+  units during assisted flight. Use the same typed electrical headroom
+  in live guidance, passage prediction and candidate validation. A crew
+  on a low bus can take longer to reach the port than the life of a berth
+  slot. Show expiry and wait for an explicit renewal. A three-person low
+  charge run is in tests/life.mjs. A reliable dry-tank test uses short
+  burns with enough coast to recharge or the crew may run out of air first.
+- The optional v8 file appends 12 bytes to a v3..7 campaign with a nonzero
+  air deficit. Store missing person-ticks, inner version and outer checksum
+  in that order. The browser accepts at most 9696 bytes. Reject debt above
+  capacity and full isolation with automatic control or no physical cause.
+  Validate the nested flight and aid record before changing live state.
+  A valid previous file clears any prior debt. Avoid putting a direct
+  unpack test into a compiler unit that would pull in all validators.
+  Use the linked adversarial imports and check atomicity after each failure.
+- Keep the 100% limit in lifesupport.watt and its negative controls. Check
+  the flight and pause screens in both phone orientations. Explicitly style
+  disabled axis buttons. The switch row's disabled rule does not reach them.
+  Keep LS01 and LS02 partial pending continuous transfers and remote rescue.
 
 ### Flight continuity and controls
 

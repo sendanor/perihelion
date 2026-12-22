@@ -403,6 +403,36 @@ The separate
 the signal, five cells, guild access and offline resume. Physical phone
 and complete career testing remain open under M01.
 
+For a short local comparison, `node tests/view-browser.mjs --timing`
+uses a one-second warmup followed by five seconds in each layout at
+390×844. On Chrome 159 the p95 callback interval in Controls and View
+was 16.8 ms in flight, 33.4 ms in the rover and 16.7 ms at the store.
+This is one emulation run with a concurrent build. It measures browser
+callbacks, not unique displayed frames or physical phone performance.
+
+## Sites v25
+
+Published 2026-12-22 from 9d09bdd. Sites reported a successful public
+deployment of `4bbc5e28607d9fcc`. Immediately afterwards, probes of
+[sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) briefly
+returned a mix of v24 and v25 files. R07 tracks this update risk.
+
+After propagation, all 12 non-HTML files matched the clean build on
+both origins, including the 319,976-byte Wasm. Sites adds its own
+script to HTML. With scripts disabled, [sharing](../tests/sharing.mjs)
+verified the canonical URL, license, author, both preview images,
+structured data, crawler rules and sitemap. The simulated share action
+carried the public link only.
+
+Before rollout Chrome 159 stored a v24 delivery with five cells at each
+origin. After updating and closing the last old tab, both games started
+offline with only their new release cache. All seven non-HTML cache
+entries matched the build. The restored save version, phase, port,
+cargo and spent cells agreed. Both ships undocked and opened View
+without a network connection. The simulation clock advances on resume,
+so this comparison intentionally covers the specified fields.
+
 ## F05a Orbital predictions
 
 The [ephemeris](../src/ephemeris.watt) uses the polar plane of the

@@ -26,6 +26,27 @@ async function run(phone){
   const size=async(width,height)=>{await page.setViewportSize({width,height});await wait(300)}
   const full=async yes=>page.waitForFunction(flag=>!!document.fullscreenElement===flag,yes)
   const view=()=>page.locator('#view').boundingBox()
+  // Browser callbacks include layout and host work. They do not prove
+  // unique frames (the static base panel deliberately redraws less often).
+  async function timing(width,scene,name,mode){
+    if(!process.argv.includes('--timing') || width!==390 || ![1,51,62].includes(scene))return
+    const result=await page.evaluate(async()=>{
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+      const warm=await frame()
+      while((await frame())-warm<1000){}
+      const start=await frame(),intervals=[]
+      let current=start
+      while(current-start<5000){
+        const now=await frame()
+        intervals.push(now-current)
+        current=now
+      }
+      intervals.sort((a,b)=>a-b)
+      return [intervals.length,intervals[Math.ceil(intervals.length*.95)-1],intervals.at(-1)]
+    })
+    assert.equal(await page.locator('#shell').getAttribute('data-page'),String(scene))
+    console.log('callbacks',name,mode,...result.map(v=>+v.toFixed(2)))
+  }
   async function checkProbe(){
     // The amber lamp belongs to the mounted instrument. Both sides of
     // its casing must stay inside the phone crop, even on a tall screen.
@@ -104,9 +125,11 @@ async function run(phone){
       await page.waitForSelector('#shell[data-page="'+scene+'"]')
       for(const [width,height] of sizes){
         await size(width,height)
+        await timing(width,scene,name,'controls')
         const before=await view()
         if(scene===62)await checkProbe()
         await tap('.focus-view')
+        await timing(width,scene,name,'view')
         await snap(name+'-'+width)
         const after=await view()
         if(scene===62)await checkProbe()

@@ -1,19 +1,19 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) reviewed here is `0142af0fc11277e9`
-on 2026-12-22. Two founders can restore the mill, follow or decline a
+[public release](https://sunwake.quest/) is Sites v25, build `4bbc5e28607d9fcc`,
+verified on 2026-12-22. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Tested locally** on 2026-12-22, build `4bbc5e28607d9fcc` includes the
+**New in v25** are the
 [registry and workshop](README.md#ship-registry-and-kite-workshop) and
 [home patrols](README.md#patrols-and-ground-warrants), plus two levels of
 [underground construction](README.md#build-beneath-the-ice),
 [Flare Watch](README.md#flare-watch), the
 [Icefall expedition](README.md#icefall-expedition) and
-[expanded mobile views](README.md#play-by-touch). Publication is pending.
+[expanded mobile views](README.md#play-by-touch).
 The checklist below tracks the develop branch.
 
 **Can I play without weapons?** Yes. Open **Frontier → Shipyard → Build Ship / Contracts**
@@ -324,7 +324,8 @@ apply only to the versions measured. Use the [build instructions](README.md).
 - [x] **R03 · Performance baseline.** After 10 s warmup, reset, coast 15 s and thrust 15 s. Record interval count, p95 and peak allocated Wasm memory. Measure the busiest new scene separately. Keep peak memory ≤32 MiB and report compressed initial assets against the 2 MiB target. Separate callback timing from presented frames.
 - [x] **R04 · Test coverage.** Map each critical physics, save and economy rule to a positive and negative test. Report measured line coverage where tooling permits, target 95% for physics and economy, and identify any unmeasured paths. See `perihelion-verification-performance`.
 - [x] **R05 · Release records.** Update controls, save compatibility and build instructions in README. Record measurements, WATT limitations and reusable lessons in AGENTS.md. Keep this checklist accurate and commit finished changes in small steps on `develop`.
-- [ ] **R06 · Public release, repeat for each playable version.** Verified through v24. Icefall and the regional detail update are pending. Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
+- [x] **R06 · Public release, repeat for each playable version.** [Verified through v25](docs/verification.md#sites-v25). Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
+- [ ] **R07 · Open · Reject mixed updates.** Reproduce the brief v25 transition with a new worker and an older successful HTTP 200 response for Wasm or host code. Verify that only a complete matching set activates, the old game remains playable offline and a retry installs the matching release after both tabs close. Allow Sites to insert its own HTML script. Preserve unrelated caches and the player's save.
 
 ## Studies and optional devices
 

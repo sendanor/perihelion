@@ -11,10 +11,10 @@ The furnace at Kestrel Mill has gone cold. You have the five catalyst cells
 that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
 Listen for a repeating signal. You can finish the job without investigating it.
 
-The public game is currently on Sites v24. The ship registry, local Kite
-service, surface warrants, in-flight patrols, underground labs, Flare Watch
-and the Icefall expedition are available on develop. The new small-screen
-controls and browser fullscreen are also in that build.
+[Sites v25](docs/verification.md#sites-v25) includes the ship registry,
+local Kite service, surface warrants, in-flight patrols, underground labs,
+Flare Watch and the Icefall expedition. Close older game tabs and reopen
+the game online to let the offline copy update.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
@@ -23,12 +23,11 @@ controls and browser fullscreen are also in that build.
 Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
 Drag the stick or the sky while holding **Thrust** or **Brake** with your
 other thumb. Tap **Autopilot** to let the ship fly and dock. Steer to take
-over. Rotate to landscape for the eclipse, or use **Wide** in portrait
-(**Full view** in Sites v24).
+over. Rotate to landscape for the eclipse, or use **Wide** in portrait.
 Tap **Repeating pulse** to investigate. At Kestrel tap **Transfer cargo**.
 The flight journal and Frontier open after the mill restarts.
 
-**More room on a phone.** In the develop build, tap **View** in flight,
+**More room on a phone.** Tap **View** in flight,
 on approach, in the rover, in Base Ops or in Icefall. You can still steer
 by dragging the scene. In the rover, drag up or down to drive or reverse.
 **Controls** restores the full panel, including reports and the cave map.
@@ -206,6 +205,7 @@ node tests/icewalk.mjs --fixtures
 node tests/icewalk-browser.mjs --round-trip
 node tests/view-browser.mjs
 node tests/view-browser.mjs --repeat-escape
+node tests/view-browser.mjs --timing
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs

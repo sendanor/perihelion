@@ -1194,6 +1194,20 @@ summarizes the G01 connected career checks.
   reach row 235 at full speed. Keep thrust and brake clear of both
   columns after scaling the portrait canvas.
 
+### Sites v25 · 4bbc5e28607d9fcc
+
+- Public on both addresses from 9d09bdd. The creator authorized Sunwake
+  QA to publish stable versions. Coordinate each release with QA and
+  avoid overlapping deployments. Check the actual served build, worker
+  and offline start even after Sites reports success.
+- A fresh request briefly returned v24 Wasm beside a v25 worker. Recheck
+  both origins until stable. R07 covers the mixed HTTP 200 case. With
+  a v24 five-cell save on both origins, Chrome restored cargo offline
+  after the upgrade, undocked and opened View.
+- When exiting fullscreen, wait for the element and button label to
+  agree. Check the refusal label separately. Run tests/view-browser.mjs
+  with --repeat-escape or --timing for the two diagnostics.
+
 ### Orbital navigation · round 043
 
 - The small ephemeris.watt experiment uses unsigned 60 Hz ticks. Reduce

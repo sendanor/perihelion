@@ -38,9 +38,28 @@
     (f64.store offset=8 (local.get $p) (local.get $y))
     (f64.store offset=16 (local.get $p) (local.get $z)))
 
+  ;; Weather is sampled anew at the start of each physical and forecast
+  ;; step. Wind is transient and never occupies the saved FlightState.
+  (global $wind_x (mut f64) (f64.const 0))
+  (global $wind_y (mut f64) (f64.const 0))
+  (global $wind_z (mut f64) (f64.const 0))
+
+  ;; @param x Surface air velocity along planetary X in m/s.
+  ;; @param y Surface air velocity along planetary Y in m/s.
+  ;; @param z Surface air velocity along planetary Z in m/s.
+  ;; Non-finite or faster than 1000 m/s keeps the last valid observation.
+  (func $set_wind (export "set_wind") (param $x f64) (param $y f64) (param $z f64)
+    (local $valid i32)
+    (local.set $valid (f64.le (f64.add (call $sq (local.get $x))
+      (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))) (f64.const 1000000)))
+    (global.set $wind_x (select (local.get $x) (global.get $wind_x) (local.get $valid)))
+    (global.set $wind_y (select (local.get $y) (global.get $wind_y) (local.get $valid)))
+    (global.set $wind_z (select (local.get $z) (global.get $wind_z) (local.get $valid))))
+
   (func $orbit (export "orbit")
     ;; Tangential speed sqrt(mu / r) at 2 km. No atmospheric drag here.
     (local $v f64)
+    (call $set_wind (f64.const 0) (f64.const 0) (f64.const 0))
     (memory.fill (global.get $position) (i32.const 0) (sizeof $FlightState))
     (call $xyz (global.get $position) (f64.const -3360) (f64.const 0) (f64.const 11520))
     (local.set $v (f64.sqrt (f64.const 12500)))
@@ -69,19 +88,39 @@
   (func $manual (export "manual")
     (i32.store (global.get $automatic) (i32.const 0)))
 
+  ;; @param h Height in metres above the reference sphere.
+  ;; @returns {f64} Fraction of ground wind reaching the vehicle.
+  ;; The 1.2 km layer has a linear wind profile and quadratic density.
+  (func $wind_fraction (export "wind_fraction") (param $h f64) (result f64)
+    (test $below_ground (args -1) (expect 1))
+    (test $halfway (args 600) (expect 0.5))
+    (test $upper_edge (args 1200) (expect 0))
+    (test $above_layer (args 1201) (expect 0))
+    (f64.max (f64.const 0) (f64.min (f64.const 1)
+      (f64.sub (f64.const 1) (f64.div (local.get $h) (f64.const 1200))))))
+
   ;; Density and its derivative approach zero at the outer boundary.
   (func $air (export "air") (param $h f64) (result f64)
     (test (args 1201) (expect 0))
     (test (args 1200) (expect 0))
     (test (args 600) (expect 0.25))
     (test (args 0) (expect 1))
-    (call $sq (f64.max (f64.const 0) (f64.min (f64.const 1)
-      (f64.sub (f64.const 1) (f64.div (local.get $h) (f64.const 1200)))))))
+    (call $sq (call $wind_fraction (local.get $h))))
+
+  ;; @param i Byte offset of X, Y or Z, respectively 0, 8 or 16.
+  ;; @param fraction Wind profile at the start of the tick.
+  ;; @returns {f64} Air-relative velocity component in m/s. Integrate
+  ;; position, pilot input and contact speed in the ground frame.
+  (func $air_component (param $i i32) (param $fraction f64) (result f64)
+    (f64.sub (f64.load (i32.add (global.get $velocity) (local.get $i)))
+      (f64.mul (local.get $fraction) (select (global.get $wind_x)
+        (select (global.get $wind_y) (global.get $wind_z) (i32.eq (local.get $i) (i32.const 8)))
+        (i32.eqz (local.get $i))))))
 
   ;; Return the environmental acceleration component for one axis.
-  (func $external (param $i i32) (param $gravity f64) (param $drag f64) (result f64)
+  (func $external (param $i i32) (param $gravity f64) (param $drag f64) (param $fraction f64) (result f64)
     (f64.add (f64.mul (local.get $gravity) (f64.load (i32.add (global.get $position) (local.get $i))))
-      (f64.mul (local.get $drag) (f64.load offset=24 (i32.add (global.get $position) (local.get $i))))))
+      (f64.mul (local.get $drag) (call $air_component (local.get $i) (local.get $fraction)))))
 
   (func $gravity_at (param $r f64) (result f64)
     (f64.div (f64.const -150000000) (f64.mul (local.get $r) (call $sq (local.get $r)))))
@@ -89,7 +128,7 @@
   ;; Project the target onto the current tangent plane. Retain clearance
   ;; proportional to lateral error, then flare to a 0.4 m/s final approach.
   ;; Guidance only requests acceleration. The integrator enforces the limits.
-  (func $guide (param $r f64) (param $gravity f64) (param $drag f64)
+  (func $guide (param $r f64) (param $gravity f64) (param $drag f64) (param $fraction f64)
     (local $i i32) (local $along f64) (local $d f64) (local $gain f64)
     (local $h f64) (local $sink f64) (local $radial f64) (local $goal f64)
     (local.set $along (f64.div (call $descent_dot (global.get $position) (global.get $target)) (local.get $r)))
@@ -114,24 +153,28 @@
         (f64.mul (local.get $radial) (f64.load (i32.add (global.get $position) (local.get $i))))))
       (f64.store offset=72 (i32.add (global.get $position) (local.get $i))
         (f64.sub (f64.mul (f64.const 1.8) (f64.sub (local.get $goal) (f64.load offset=24 (i32.add (global.get $position) (local.get $i)))))
-          (call $external (local.get $i) (local.get $gravity) (local.get $drag))))
+          (call $external (local.get $i) (local.get $gravity) (local.get $drag) (local.get $fraction))))
       (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24)))))
   ;; Manual commands use the same inertial axes and m/s² as guidance.
   ;; Return 0 flying, 1 soft touchdown, 2 hard contact, -1 invalid command.
   ;; The terminal record retains velocity at contact for the flight report.
   (func $tick (export "tick") (param $x f64) (param $y f64) (param $z f64) (result i32)
     (local $i i32) (local $r f64) (local $gravity f64) (local $drag f64)
+    (local $fraction f64)
     (local $v f64) (local $next f64) (local $force f64) (local $limit f64) (local $scale f64)
     (local $oldX f64) (local $oldY f64) (local $oldZ f64) (local $newGravity f64)
     (if (i32.load (global.get $contact)) (then (return (i32.load (global.get $contact)))))
     (local.set $r (call $length (global.get $position)))
     (if (f64.lt (local.get $r) (f64.const 10000)) (then (return (i32.const -1))))
-    (local.set $v (call $length (global.get $velocity)))
+    (local.set $fraction (call $wind_fraction (f64.sub (local.get $r) (f64.const 10000))))
+    (local.set $v (f64.sqrt (f64.add (call $sq (call $air_component (i32.const 0) (local.get $fraction)))
+      (f64.add (call $sq (call $air_component (i32.const 8) (local.get $fraction)))
+        (call $sq (call $air_component (i32.const 16) (local.get $fraction)))))))
     (local.set $gravity (call $gravity_at (local.get $r)))
     (local.set $drag (f64.mul (f64.const -0.00012)
-      (f64.mul (local.get $v) (call $air (f64.sub (local.get $r) (f64.const 10000))))))
+      (f64.mul (local.get $v) (call $sq (local.get $fraction)))))
     (if (i32.load (global.get $automatic))
-      (then (call $guide (local.get $r) (local.get $gravity) (local.get $drag)))
+      (then (call $guide (local.get $r) (local.get $gravity) (local.get $drag) (local.get $fraction)))
       (else
         (if (i32.eqz (f64.le (f64.add (call $sq (local.get $x))
           (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))) (f64.const 1000000)))
@@ -156,7 +199,7 @@
     (loop $axis
       (local.set $v (f64.load offset=24 (i32.add (global.get $position) (local.get $i))))
       (local.set $next (f64.add (local.get $v)
-        (f64.div (f64.add (call $external (local.get $i) (local.get $gravity) (local.get $drag))
+        (f64.div (f64.add (call $external (local.get $i) (local.get $gravity) (local.get $drag) (local.get $fraction))
           (f64.mul (local.get $scale) (f64.load offset=72 (i32.add (global.get $position) (local.get $i))))) (f64.const 60))))
       (f64.store (i32.add (global.get $position) (local.get $i)) (call $drift (f64.load (i32.add (global.get $position) (local.get $i))) (local.get $v) (local.get $next)))
       (f64.store offset=24 (i32.add (global.get $position) (local.get $i)) (local.get $next))

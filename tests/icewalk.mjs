@@ -198,16 +198,42 @@ at(19,3)
 assert.equal(g.deep_kind(coast,19),0,'a bore alone supplies no module')
 walk(left,forward)
 at(20,0)
+// Exclude every text row and the minimap. Measure the physical instrument
+// against the same cabinets before installation and after retrieval.
+function probeImage(){
+  const pixels=image()
+  const rows=[]
+  for(let y=81;y<256;y++) rows.push(pixels.subarray(((y-55)*640+130)*4,((y-55)*640+285)*4))
+  return Buffer.concat(rows)
+}
+function changes(a,b){
+  let count=0
+  for(let i=0;i<a.length;i+=4){
+    if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>72)count++
+  }
+  return count
+}
+const emptyMount=probeImage()
+walk(left)
+const north=image()
+walk(right)
 act(1097)
 kit(1)
+const listening=probeImage()
+assert.ok(changes(emptyMount,listening)>3000,'instrument visible against the east cabinets')
+walk(left)
+assert.deepEqual(image(),north,'the instrument stays fixed when turning away')
+walk(right)
 reject(1097,'one instrument cannot be stored twice')
 act(1098)
 kit(0)
+assert.deepEqual(probeImage(),emptyMount,'packing removes the sensor')
 assert.equal(g.funds(),balance,'retrieving before launch earns nothing')
 act(1097)
 reload()
 at(20,0)
 kit(1)
+assert.deepEqual(probeImage(),listening,'cold restart preserves the instrument')
 fixture('stored')
 invalidByte(170,0,1,28,29,65)
 invalidByte(171,0,5,255)
@@ -259,7 +285,11 @@ at(19,3)
 reject(1098,'cannot collect from a corridor next to the store')
 walk(left,forward)
 at(20,0)
+const recorded=probeImage()
+assert.ok(changes(emptyMount,recorded)>3000,'recorded instrument still mounted')
+assert.ok(changes(listening,recorded)>500,'different glow after takeoff')
 act(1098)
+assert.deepEqual(probeImage(),emptyMount,'retrieval clears the mount')
 reload()
 at(20,0)
 kit(3)

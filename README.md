@@ -82,6 +82,12 @@ This works in the home corridor. The first delivery and journeys through
 the gate have fixed destinations. The fuel warning checks whether you
 can brake at your current speed. Keep fuel for accelerating and turning.
 
+In the [local cockpit preview](docs/verification.md#cockpit-preview-f98fd76ea252b0a7),
+**Port · ← Aft left** means the station is behind your left shoulder.
+Drag left until the brackets return. The cue follows your bank. If you
+use a keyboard with a touchscreen, release the steering or engine key
+before tapping **View**, **Wide**, **Look** or **Fullscreen**.
+
 ## Ship contacts
 
 After your first delivery, leave Kestrel Mill or Haven in **Free Flight**.
@@ -443,6 +449,7 @@ npx playwright install chromium
 node tests/replay.mjs --browser
 node tests/campaign.mjs --browser
 node tests/browser.mjs
+node tests/helm-browser.mjs
 node tests/manual.mjs
 node tests/expedition.mjs --outbound
 node tests/expedition.mjs --resume

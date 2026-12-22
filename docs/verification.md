@@ -527,6 +527,34 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Cockpit preview f98fd76ea252b0a7
+
+Tested e08a8d0 with WATT 6604aca. All five WATTLE parts and the linked
+389,995-byte game matched the native build byte for byte. All 408 inline
+tests passed in WATTLE. The linked guest passed the camera, steering and
+lock suites. The last full campaign and coverage figures below belong
+to the previous build.
+
+- [Helm](../tests/helm-browser.mjs) in Chrome 159 offline turned away
+  from Kestrel using one finger. The port cue remained visible in ten
+  combinations of phone size and camera crop. At 320×568, 568×320,
+  390×844 and 844×390 the view stayed put and speed increased through
+  the attempted changes with W held. D guarded Wide in both portraits.
+  Fresh taps after release, browser exit, blur, orientation cancellation
+  and an unrelated T command also worked. These are emulated devices.
+- [Steering](../tests/steering.mjs) checks both sides, both poles, diagonal
+  bearings, a half roll and the docking axis at 0.09 m. [Lock](../tests/lock.mjs)
+  checks two three-frame PIPER passes with a cold restore on the middle
+  tick and a switch between berths. On 18100afd009d32a8 these checks
+  failed at 45 degrees and tick 16,393. Both passed here alongside
+  camera, linked asset and distribution checks.
+- [Defence](../tests/defence.mjs), berth and tower tests replayed cannon
+  and ion strikes, shield absorption, protected funds, lawful entry,
+  patrols and cold saves. Both Coast and Cape passed the landing suite.
+  Chrome kept the range visible across twelve overflight views.
+
+![Kestrel behind the left shoulder in View](port-aft.png)
+
 ## Development build 18100afd009d32a8
 
 A clean archive of 137ae13 passed npm test with WATT 6604aca, including

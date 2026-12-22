@@ -63,6 +63,11 @@ absolute paths, agent conversations or machine credentials.
   requires gravity from all physical bodies, especially passing moons.
   Apply the same mass-dependent 3D field to prediction and flight. Validate
   GR01 and GR02 separately from the original one-primary transfer model.
+- Keep manual steering and engine holds continuous when touch and keyboard
+  are combined. View, Wide, Look and Fullscreen use the same guard. Verify
+  browser exit, blur and rotation in tests/helm-browser.mjs. Use signed
+  camera depth for reticles. A projected coordinate of -4096 is possible
+  for a forward contact. Keep hazard and radio cues ahead of directions.
 - Keep every new game action usable without a keyboard. Test thumb reach,
   simultaneous contacts, pointer cancellation, rotation and offline resume.
   Keep WATT authoritative for actions, steering curves and simulation ticks.

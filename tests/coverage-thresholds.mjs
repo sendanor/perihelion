@@ -88,6 +88,16 @@ const reticle=isolate('reticle',pure('lockglass',['lock_band'])+
   fixtureFunction('camera','eye_clipped',[
     ['eye','0',1],['just_inside','0.000999',1],['visible_boundary','0.001',0]
   ]))
+// The menu uses the original five operation constants. Give each return
+// its own measured row in this test copy so a skipped case loses a hit.
+const controls=readFileSync('src/trail.watt','utf8').split(/\r?\n/)
+  .filter(line=>/^\s*\(global \$rover_(stop|board|sample|unload|enter) /.test(line))
+assert.equal(controls.length,5)
+const roverLabels=isolate('rover-label',pure('trail',[],['RoverAction'])+controls.join('\n')+'\n'+
+  fixtureFunction('trailhud','bug_label',[
+    ['brake',0,7132020],['board',1,7132040],['sample',2,7132060],
+    ['unload',3,7132080],['cave',4,7005060],['unknown',5,7132020],['negative',-1,7132020]
+  ]).replaceAll(' (then (return','\n      (then (return'))
 const obstacle=isolate('obstacle',pure('trail',['rover_enters'],['RoverRadius']))
 const duration=isolate('duration',pure('siteworks',['works_ticks'],['ModuleOre','WorkTicks']))
 const journal=isolate('journal',pure('register',['book_year_valid','book_stamp_valid'],
@@ -108,10 +118,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -148,6 +158,15 @@ writeFileSync('build/optics-shifted.watt',shifted)
 check('build/optics-shifted.watt',1,'polar_weight@south_blend',16)
 console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
 
+const missingCave=roverLabels.replace(/.*\(test \$cave .*\n/,'')
+assert.notEqual(missingCave,roverLabels)
+writeFileSync('build/rover-no-cave.watt',missingCave)
+assert.match(check('build/rover-no-cave.watt',1),/FAIL coverage 9\/10/)
+const wrongCave=roverLabels.replace('(i32.const 7005060)','(i32.const 7132040)')
+assert.notEqual(wrongCave,roverLabels)
+writeFileSync('build/rover-wrong-cave.watt',wrongCave)
+check('build/rover-wrong-cave.watt',1,'bug_label@cave',10)
+console.log('PASS missing cave use and incorrect boarding hint rejected')
 const wrongTangent=obstacle.replace('(f64.lt ','(f64.le ')
 assert.notEqual(wrongTangent,obstacle)
 writeFileSync('build/obstacle-wrong.watt',wrongTangent)

@@ -40,6 +40,14 @@ async function inspect(stage){
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height})
     await page.waitForTimeout(200)
+    if(stage==='locked' || stage==='compact'){
+      const clue=page.locator('#patrol')
+      assert.match(await clue.innerText(),/Aft (left|right)/)
+      assert.ok(await clue.evaluate(el=>{
+        const r=el.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
+      }))
+    }
     await page.screenshot({path:'build/contact-'+stage+'-'+width+'.png'})
     await checkDeck()
   }

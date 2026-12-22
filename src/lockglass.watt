@@ -7,6 +7,22 @@
   ;; The render target is not part of any saved state.
   (global $blips i32 (i32.const 7126800))
 
+  ;; Current frame only. The phone crop can hide the actual reticle.
+  ;; The 3×3 grid runs from upper left (0) to lower right (8).
+  ;; Aft left and right are separate to avoid aiming at a reflected point.
+  (global $lock_turn (export "lock_turn") (mut i32) (i32.const 4))
+
+  ;; @param pixel Projected X or Y in logical cockpit pixels.
+  ;; @param centre Optical centre along this axis.
+  ;; @returns {i32} Lower side, inside the brackets or higher side.
+  (func $lock_band (export "lock_band") (param $pixel i32) (param $centre i32) (result i32)
+    (test $turn_left (args 297 320) (expect 0))
+    (test $turn_left_edge (args 298 320) (expect 1))
+    (test $turn_bottom_edge (args 180 158) (expect 1))
+    (test $turn_below (args 181 158) (expect 2))
+    (i32.add (i32.ge_s (local.get $pixel) (i32.sub (local.get $centre) (i32.const 22)))
+      (i32.gt_s (local.get $pixel) (i32.add (local.get $centre) (i32.const 22)))))
+
   ;; @param id Identity that was projected in the last cockpit frame.
   ;; @param u Horizontal position, including points beyond the left/right edge.
   ;; @param v Vertical position. A negative sentinel means behind the eye.
@@ -19,6 +35,11 @@
           (call $lane_delta (call $lock_lane) (i32.const 1)) (call $lane_delta (call $lock_lane) (i32.const 2)))
         (f64.const 0))))
       (local.set $v (i32.const 158))))
+    (global.set $lock_turn
+      (select (select (i32.const 9) (i32.const 10) (i32.lt_s (local.get $u) (i32.const 320)))
+        (i32.add (call $lock_band (local.get $u) (i32.const 320))
+          (i32.mul (i32.const 3) (call $lock_band (local.get $v) (i32.const 158))))
+        (local.get $behind)))
     (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
     (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 234)))
     (call $bracket (i32.sub (local.get $u) (i32.const 22)) (local.get $v) (i32.const -1) (global.get $gold))

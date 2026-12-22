@@ -731,6 +731,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     helm.append(pad,roll,engines);
     deck.append(telemetry,note,gauges,info,task,helm,controls);
   }
+  // The actual marker can fall outside a zoomed phone view. Mirror its
+  // cockpit-relative direction without using world yaw or moving a hit area.
+  const shipDirection=['↖ Up left','↑ Up','↗ Up right','← Left','Ahead','Right →',
+    '↙ Down left','↓ Down','↘ Down right','← Aft left','Aft right →'];
   function flightStatus(runs) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
@@ -799,7 +803,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const hint=!level && game.aid_stage() && status?status.replace('MAYDAY Y','MAYDAY').replace('Y TO CANCEL','MAYDAY TO CANCEL'):approach && permit===1?'Aligned · Awaiting clearance':
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
     const trackingHint=tracking && !game.aid_stage() && !extra?
-      (game.follow_matched()?'Speed matched':auto?'Following':reachable?'Tap Autopilot':'Out of reach'):hint;
+      shipDirection[game.lock_turn.value]+'\n'+
+        (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':'Out of reach'):hint;
     setText(advice,danger || (level?alert:trackingHint));
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){

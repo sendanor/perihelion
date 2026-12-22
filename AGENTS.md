@@ -1437,7 +1437,7 @@ summarizes the G01 connected career checks.
 
 ### Sites v31 · 85f4a3498b116013
 
-- Use the verified v31 package as the next predecessor. Both public
+- Use the verified v31 package as the v32 predecessor. Both public
   origins [passed](docs/verification.md#sites-v31) after propagation.
   Check every file more than once. One successful pass can be followed
   by a stale edge serving HTML at a new dependency URL.
@@ -1456,3 +1456,13 @@ summarizes the G01 connected career checks.
   compiler. Run isolated rules with their own deterministic WATT limits.
   Keep a separate geometric oracle and repeat the cold relay crossing
   when moving this logic into the game.
+
+### Sites v32 · ec702816bd6a623a
+
+- Both public origins [passed](docs/verification.md#sites-v32). Preserve
+  v32 as predecessor when packaging the next version. Check the original
+  origin too, including a real v31 to v32 saved game after going offline.
+- Do not infer the installed version from a successful deployment status.
+  Compare each path and retry during propagation. Recheck after the first
+  full match. Load old saves through the file picker. An outgoing page
+  can replace a staged localStorage value with its own last autosave.

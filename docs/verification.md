@@ -527,6 +527,42 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Sites v32
+
+On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/) served
+`ec702816bd6a623a`. A clean archive of e14b899 passed `npm test` and
+matched the 17 files packaged against v31. Four WATTLE units passed 240
+embedded checks and linked to the identical 343,847-byte game. The active
+host is `host.d2644c00e08675f2.js`. The Wasm SHA-256 is
+`250d2e21132068080840c9019512b9ddff0d7f0a719303b4548b2956dcd8f567`.
+The page, worker and active dependencies total 1,472,602 bytes, or
+1,218,410 with gzip level 9 on non-PNG files, up 2,411 compressed
+bytes from v31 before headers and hosting additions.
+
+[Surface jurisdiction](#surface-jurisdiction) includes the approach and
+contact tests. Local Chrome 159 passed the two-tab update from v31,
+wrong HTTP 200 responses, offline restart, keyboard and touch checks.
+With ten seconds of warmup, fifteen seconds of coast and fifteen of
+thrust, the cockpit recorded 1,799 callback intervals, p95 16.7 ms and
+peak Wasm memory of 9,764,864 bytes. Jump draw p95 was 11.2 ms.
+The [far hemisphere comparison](#far-hemisphere) covers landing scenes.
+
+The first two live checks returned unexpected bytes at the new Wasm URL.
+After about 25 seconds both sites matched all 17 files, allowing only the
+host challenge in HTML. A second full comparison passed. Both origins
+passed Chrome startup, sharing previews, sitemap and offline checks.
+In a profile previously used for v31, both origins kept the pilot and
+five cargo cells after updating, closing the page and reopening offline.
+All seven non-HTML cache entries matched their hashes. The host challenge
+could not connect offline. The primary site also passed the
+[surface radio playthrough](../tests/tower-browser.mjs), including the
+silent Cape launch and a held control across a Coast to Cape round trip.
+
+The standalone radio experiment in 85c2af8 reproduced the same package
+after a second clean `npm test`. Both coverage reports and the game and
+ledger binaries for each diagnostic remained byte-identical.
+
 ## Sites v31
 
 On 2026-12-22 both [sunwake.quest](https://sunwake.quest/) and the

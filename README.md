@@ -517,7 +517,7 @@ find the same outcrops on the ground.
 
 ## Surface radio
 
-Press **L** in flight or tap **Radio**. The flight pauses while you
+In [v32](docs/verification.md#sites-v32), press **L** during descent or tap **Radio**. The flight pauses while you
 listen. The first lines are other traffic. **Direct** identifies the
 tower and your ship. **Reply Only** acknowledges the call. To get
 clearance, choose **Request Coast** or **Request Cape** if a request

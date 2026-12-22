@@ -186,3 +186,28 @@ In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
 has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit
 keeps your ship's identity and history.
+
+## Crossing the Veil
+
+After the first delivery, open **B → The Veil** at Kestrel. This adds a v5
+extension to the save. You can still import v2, v3 and v4 saves.
+
+- **Scan** the direct path before boarding. Gate fuel is separate from the
+  fuel in your ship. Leave 25 units for the return. The detour takes an extra
+  year and misses both survey buoys. Carry a parcel for a larger payment.
+- In **Observations**, predict the next pulse. Fly direct to Pell. Hold the
+  approach line or engage **F**. The guild pays for a usable result even
+  when it rules out your prediction.
+- Press **Enter** at the orbital station. Try **Pell Radio** and listen
+  again on a later trip. Check which readings the local operators agree
+  to share. How will the instruments work when you leave?
+- Open **Crew** before going to Wisp. Bring specialists or go alone and
+  switch instruments between trips. You can also give Kio a spending limit
+  and let her chart a route while you fly elsewhere.
+- **New Sky** steps through seeded system coordinates. **Last World**
+  recalls the most recent round trip. The worlds share three kinds of
+  surface and a local flight corridor. Named systems have their own stories.
+
+Run `node tests/veil.mjs` for the connected career. The offline Chrome check
+is `node tests/veil-browser.mjs` with the same berth fixture as above.
+

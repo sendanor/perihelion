@@ -48,6 +48,11 @@ absolute paths, agent conversations or machine credentials.
   deployment succeeded and verify the live game. Documentation-only commits
   and unpublished experiments do not constitute a new playable version.
   Use Chrome to inspect visuals and test real input, storage and offline behavior.
+- The creator wants optional radio exchanges between stations and ships.
+  Normally request docking and inhabited landing clearance. Keep physical
+  readiness independent, allow a deliberate breach and apply its visible
+  consequence once on arrival. Silence or diversion alone is legal.
+  Preserve rescue and peaceful routes. Follow C01–C03 in PLAN.md.
 - Keep every new game action usable without a keyboard. Test thumb reach,
   simultaneous contacts, pointer cancellation, rotation and offline resume.
   Keep WATT authoritative for actions, steering curves and simulation ticks.

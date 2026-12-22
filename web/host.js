@@ -1,3 +1,5 @@
+import { touchDeck } from './touch.js';
+let deck;
 // The module owns all simulation, controls, UI, drawing and save validation.
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
@@ -38,6 +40,7 @@ function present() {
   layer.putImageData(pixels, 0, 0);
   screen.drawImage(scene, 0, 0, canvas.width, canvas.height);
   compositeGeometry(game.film_width.value);
+  if (deck?.berth()) return;
   const labels = new Uint8Array(game.memory.buffer, 81 * 65536, 65536);
   const words = new Int32Array(labels.buffer, labels.byteOffset, 16384);
   const end = game.runsDrawn.value * 128;
@@ -195,6 +198,7 @@ let tapped = 0;
 function release() {
   held.clear();
   tapped = 0;
+  deck?.release();
   game.pointer(0, 0, 2);
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
@@ -216,6 +220,7 @@ function bind() {
   window.onblur = release;
   canvas.oncontextmenu = event => event.preventDefault();
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {
+    if (deck?.steer(event)) return;
     if (!event.isPrimary) return;
     const state = event.type === 'pointerdown' ? 1 : event.type === 'pointermove' ? 0 : 2;
     if (state === 1) {
@@ -248,14 +253,17 @@ function draw(now) {
     for (const code of held) keys |= axes[bindings[code]];
     while (elapsed >= tick) {
       // Preserve a quick tap between frames for exactly one simulation tick.
-      game.update(keys | tapped);
+      game.update(keys | tapped | (deck?.axes() || 0));
       tapped = 0;
       outputs();
       elapsed -= tick;
     }
     streamScore();
-    game.frame(now);
-    present();
+    if (!deck || deck.due(now)) {
+      game.frame(now);
+      deck?.render();
+      if (!deck?.hidden()) present();
+    }
   }
   requestAnimationFrame(draw);
 }
@@ -287,6 +295,7 @@ async function start() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs);
   bind();
   status.hidden = true;
   requestAnimationFrame(draw);

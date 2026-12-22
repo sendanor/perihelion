@@ -1,0 +1,283 @@
+// Mobile presentation of WATT's current controls. No mission decisions or
+// save mutations here. Transient contacts feed the same physics as key holds.
+const decode = new TextDecoder();
+const node = (tag, cls, label='') => {
+  const item=document.createElement(tag);
+  item.className=cls;
+  item.textContent=label;
+  return item;
+};
+function caption(s) {
+  return s.replace(/\s+\/?\s*(ENTER|ESC|TAB|J|E|V|B)$/,'').trim().replace(/\s+/g,' ');
+}
+function setText(el, value) {
+  if(el.textContent!==value) el.textContent=value;
+}
+
+export function touchDeck(game, canvas, unlock, outputs) {
+  const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
+  const bytes=new Uint8Array(game.memory.buffer);
+  const words=new Int32Array(bytes.buffer);
+  const word=p=>words[p>>2];
+  const screen=()=>game.scene.value;
+  const flying=()=>screen()===1 && (word(44)&1);
+  const contacts=new Map();
+  const desktopLabel=canvas.getAttribute('aria-label');
+  let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
+  let note, controls, telemetry, gauges, info, task, pad, thumb;
+  const actions=new Map();
+  const labels=new Map();
+  const textAt=p=>{
+    if(!labels.has(p)) labels.set(p,decode.decode(bytes.subarray(p,bytes.indexOf(0,p))));
+    return labels.get(p);
+  };
+  function button(label, fn, cls='') {
+    const b=node('button',cls,label);
+    b.type='button';
+    b.onclick=()=>{unlock();fn();outputs();drawnAt=-Infinity};
+    return b;
+  }
+  function command(id,label,cls='') {
+    const s=screen();
+    const b=button(label,()=>game.touch_action(s,id),cls);
+    b.dataset.action=String(id);
+    return b;
+  }
+  function shortcut(id,label,cls='') {
+    return button(label,()=>game.key(id),cls);
+  }
+  function neutral() {
+    stick=null;
+    game.touch_stick(0,0);
+    if(thumb) thumb.style.transform='';
+    pad?.classList.remove('held');
+  }
+  function release() {
+    for(const {el} of contacts.values()) el.classList.remove('held');
+    contacts.clear();
+    mask=pulse=0;
+    neutral();
+  }
+  function hold(label, bits, style) {
+    const b=node('button','axis '+style,label);
+    b.type='button';
+    b.onpointerdown=e=>{
+      if(!flying()||e.button!==0) return;
+      e.preventDefault();
+      unlock();
+      b.setPointerCapture(e.pointerId);
+      contacts.set(e.pointerId,{bits,el:b});
+      mask|=bits;
+      pulse|=bits;
+      b.classList.add('held');
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+      if(!contacts.delete(e.pointerId)) return;
+      mask=0;
+      for(const c of contacts.values()) mask|=c.bits;
+      if(!(mask&bits)) b.classList.remove('held');
+    };
+    return b;
+  }
+  function steer(e) {
+    if(!active || screen()!==1) return false;
+    if(!flying()) return true;
+    if(e.type==='pointerdown' && !stick && e.button===0) {
+      unlock();
+      const el=e.currentTarget, r=el.getBoundingClientRect();
+      stick={id:e.pointerId,x:el===pad?r.left+r.width/2:e.clientX,
+        y:el===pad?r.top+r.height/2:e.clientY,radius:el===pad?r.width*.38:60};
+      el.setPointerCapture(e.pointerId);
+      pad.classList.add('held');
+    }
+    if(stick?.id!==e.pointerId) return true;
+    if(e.type!=='pointerdown' && e.type!=='pointermove') {neutral();return true}
+    let dx=(e.clientX-stick.x)/stick.radius, dy=(e.clientY-stick.y)/stick.radius;
+    const length=Math.max(1,Math.hypot(dx,dy));
+    dx/=length;dy/=length;
+    game.touch_stick(Math.round(60*dx),Math.round(60*dy));
+    thumb.style.transform='translate('+dx*96+'%,'+dy*96+'%)';
+    return true;
+  }
+  canvas.addEventListener('lostpointercapture',e=>{if(stick?.id===e.pointerId)neutral()});
+  function layout() {
+    const enabled=(navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches)
+      && (Math.min(innerWidth,innerHeight)<=600 || Math.max(innerWidth,innerHeight)<=1100);
+    release();
+    game.pointer(0,0,2);
+    game.touchUI.value=Number(enabled);
+    active=enabled;
+    document.body.classList.toggle('phone',enabled);
+    deck.hidden=!enabled;
+    canvas.setAttribute('aria-label',enabled?'Sunwake. Drag the sky to steer in flight.':desktopLabel);
+    last='';
+    if(!active) {deck.replaceChildren();delete shell.dataset.mode}
+  }
+  window.addEventListener('resize',layout);
+  window.addEventListener('orientationchange',layout);
+  layout();
+
+  // Read only the glyphs WATT authorized for this frame. There is no
+  // hidden briefing data in the DOM. Omit labels already on native buttons.
+  function lines() {
+    const runs=[];
+    for(let i=0;i<game.runsDrawn.value;i++){
+      const p=5308416+i*128;
+      const t=decode.decode(bytes.subarray(p+16,p+16+bytes[p+14])).trim();
+      if(t)runs.push({x:word(p),y:word(p+4),size:bytes[p+12],t});
+    }
+    return runs;
+  }
+  function scanActions(){
+    actions.clear();
+    for(let i=0;i<game.actionCount.value;i++){
+      const p=10000+i*20;
+      actions.set(word(p+16),textAt(word(10640+i*4)));
+    }
+  }
+  function briefing(s,runs) {
+    if(s===3) return 'Tap a job to accept it, then undock. Autopilot flies and docks for you. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
+    if(s===5) return 'Drag the moon across the sun.';
+    if(s===47) return 'Drag to frame your shot. Time is paused.';
+    if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
+      .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
+    const used=new Set([...actions.values()].map(t=>t.trim()));
+    const rows=[];
+    for(const r of runs.filter(r=>!used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
+      const prev=rows.at(-1);
+      if(prev && r.y-prev.y<5)prev.t+='   '+r.t;
+      else rows.push({...r});
+    }
+    return rows.map(r=>r.t).join('\n').replace(/ WITH E AT /g,' IN FLIGHT AT ').replace('WITH E AS','IN FLIGHT AS');
+  }
+  function buildPanel(s) {
+    note=node('div','brief');
+    controls=node('div','choices');
+    if(s===0){
+      const brand=node('h1','brand','SUNWAKE');
+      brand.append(node('span','','Echoes of the Ring'));
+      deck.append(brand,controls,note);
+    } else {
+      if(s===9)note.textContent='Choose your pilot';
+      deck.append(note,controls);
+    }
+    for(const [id,title] of actions){
+      const label=caption(title);
+      const primary=s===1?[15,99].includes(id):s===47?id===1:
+        s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
+      const b=command(id,label,primary?'primary':'');
+      if(s===9){
+        b.prepend(node('span','portrait'));
+        b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
+      }
+      controls.append(b);
+    }
+    if(s===9)controls.append(shortcut(2,'Back','back'));
+    if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
+    if(s===1){
+      if(!actions.has(80))controls.append(shortcut(18,'Ship record'));
+      controls.append(shortcut(20,'Photo mode'));
+    }
+    if(s>=16 && s<=46 && !actions.has(100) && s!==27)controls.append(shortcut(2,'Back'));
+    if(s>=16 && s<=46 && s!==27){
+      // Long reports remain available at phone text size without displacing actions.
+      const detail=node('details','report');
+      detail.append(node('summary','','Read full report'),note);
+      deck.prepend(detail);
+    }
+  }
+  function buildFlight(){
+    telemetry=node('div','readings');
+    for(const label of ['Range m','Speed m/s','Margin m','Heading']){
+      const field=node('div','',label);
+      field.append(node('b',''));
+      telemetry.append(field);
+    }
+    telemetry.append(shortcut(2,'Pause'));
+    note=node('div','notice');
+    task=node('div','task');
+    gauges=node('div','gauges');
+    info=node('div','angles');
+    controls=node('div','switches');
+    controls.append(command(16,'Autopilot'),command(17,'Match'),command(18,'Coast'),
+      command(19,'Time ×1'),command(20,'Map'),command(15,'Dock'),shortcut(18,'Log'),shortcut(20,'Photo'));
+    const helm=node('div','helm');
+    pad=node('div','pad');
+    thumb=node('div','thumb');
+    pad.setAttribute('aria-label','Drag to steer');
+    pad.append(thumb);
+    pad.onpointerdown=pad.onpointermove=pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=steer;
+    const roll=node('div','roll');
+    roll.append(hold('↶ Roll',64,'roll-l'),hold('Roll ↷',128,'roll-r'));
+    const engines=node('div','engines');
+    engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
+    helm.append(pad,roll,engines);
+    const lens=button(shell.classList.contains('wide')?'Close up':'Full view',()=>{
+      lens.textContent=shell.classList.toggle('wide')?'Close up':'Full view';
+    },'lens');
+    deck.append(telemetry,note,gauges,info,task,helm,controls,lens);
+  }
+  function flightStatus(runs) {
+    const values=[Math.trunc(game.range()),Math.trunc(game.speed()),Math.trunc(game.margin()),word(96)+'°'];
+    for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
+    telemetry.children[2].classList.toggle('warn',values[2]<0);
+    const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
+    const ready=runs.some(r=>r.t==='READY');
+    for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
+      controls.children[i].setAttribute('aria-pressed',String(on));
+    setText(controls.children[3],fast?'Time ×2':'Time ×1');
+    setText(gauges,'Fuel '+Math.floor(word(100)/100)+'%   Heat '+Math.floor(word(104)/100)+'%   Power '+Math.floor(word(108)/100)+'%');
+    setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°');
+    const status=runs.find(r=>r.x===158 && r.y===280)?.t;
+    const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':'Drag to steer · Hold thrust or brake';
+    const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
+    const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
+    setText(note,(runs.find(r=>r.x===14&&r.y===9)?.t||'')+'  /  '+msg);
+    const event=[585,77,21].find(id=>actions.has(id));
+    if(String(event)!==task.dataset.event){
+      task.replaceChildren();
+      task.dataset.event=String(event);
+      if(event)task.append(command(event,'','primary'));
+    }
+    if(event)setText(task.firstChild,caption(actions.get(event)));
+  }
+  function render(){
+    if(!active)return;
+    const s=screen();
+    mode=flying()?'flight':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
+      s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
+    scanActions();
+    const key=mode==='flight'?mode:s+'|'+[...actions].join('|');
+    const changed=key!==last;
+    const now=performance.now();
+    if(changed){
+      const prev=shell.dataset.page;
+      release();
+      deck.replaceChildren();
+      shell.dataset.mode=mode;
+      shell.dataset.page=String(s);
+      if(mode==='flight')buildFlight();
+      else buildPanel(s);
+      if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
+      last=key;
+    }
+    if(!changed && now<readAt)return;
+    readAt=now+80;
+    if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
+    else if(mode==='flight')flightStatus(lines());
+    else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
+  }
+  // Throttle idle raster work independently of fixed-rate simulation and sound.
+  function due(now) {
+    if(!active)return true;
+    const s=screen();
+    const interval=flying()||s===5||s===11||s===27||s===47?16:s===1?32:80;
+    if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
+    drawnAt=now;
+    return true;
+  }
+  return {render,release,steer,due,
+    hidden:()=>active && ['home','pilots','dialog'].includes(mode),
+    berth:()=>active && screen()===1 && !flying(),
+    axes(){const value=mask|pulse;pulse=0;return value}};
+}

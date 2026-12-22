@@ -25,27 +25,33 @@ try {
     const canvas=page.locator('canvas')
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:4173/')
     await page.waitForSelector('#status',{state:'hidden',timeout:12000})
-    const b=await canvas.boundingBox()
+    const b=await (mobile?page.locator('#shell'):canvas).boundingBox()
+    const touch=async id=>{
+      await page.locator('#deck [data-action="'+id+'"]').tap()
+      await wait(160)
+    }
     assert.ok(b.x>=-1 && b.y>=-1 && b.x+b.width<=viewport.width+1 && b.y+b.height<=viewport.height+1)
     const tap=async (x,y)=>{
       await page.touchscreen.tap(b.x+b.width*x/640,b.y+b.height*y/360)
       await wait(160)
     }
     await wait(400)
-    await tap(105,265)
     if(mobile){
-      await tap(240,120)
-      await tap(240,120)
-      await tap(240,149)
+      await touch(4)
+      await touch(10)
+      await touch(10)
+      await touch(12)
       await page.screenshot({path:'build/view-muted.png'})
-    }
+    } else await tap(105,265)
     for (const [i,[name,buffer]] of saves.entries()){
       if(i){
-        await page.keyboard.press('Escape')
+        if(mobile)await page.getByRole('button',{name:'Pause'}).tap()
+        else await page.keyboard.press('Escape')
         await wait(250)
       }
-      const [picker]=await Promise.all([page.waitForEvent('filechooser',{timeout:4500}),i?tap(393,202):tap(285,204)])
+      const [picker]=await Promise.all([page.waitForEvent('filechooser',{timeout:4500}),mobile?touch(9):i?tap(393,202):tap(285,204)])
       await picker.setFiles({name:name+'.sav',mimeType:'application/octet-stream',buffer})
+      if(mobile)await page.waitForSelector('#shell[data-mode="flight"]')
       await wait(260)
       await page.screenshot({path:'build/view-'+(mobile?'phone-':'')+name+'.png'})
     }

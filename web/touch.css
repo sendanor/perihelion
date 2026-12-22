@@ -1,0 +1,191 @@
+/* The cockpit is the viewport. Keep every game action inside the safe area. */
+body.phone {
+  --gold:#ffaf58; --ice:#a6c4df; --glow:#7bf4ed;
+  display:block; justify-items:stretch; overflow:hidden; background:#050b15; color:#f6f7f5;
+  font:500 15px/1.35 system-ui,sans-serif; -webkit-text-size-adjust:100%;
+  overscroll-behavior:none; user-select:none; -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.phone *, .phone *::before {box-sizing:border-box}
+.phone #shell {
+  width:100%; min-width:0; height:100vh; height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display:flex; flex-direction:column; position:relative; isolation:isolate;
+}
+.phone #status {inset:45% 0 auto;z-index:5}
+.phone #view {display:grid;place-items:center;position:relative;overflow:hidden;flex:none}
+.phone canvas {display:block;width:100%;height:auto;max-height:42dvh;object-fit:contain}
+.phone #deck {
+  padding:14px clamp(14px,4vw,25px) 18px; min-height:0;
+  overflow:auto; flex:auto; overscroll-behavior:contain;
+  background:linear-gradient(#101f31,#060e1a 72%);
+}
+.phone button,.phone summary {
+  font:650 14px/1.2 system-ui,sans-serif;letter-spacing:.025em;
+  text-transform:uppercase; min-width:0;min-height:48px;
+  padding:10px 12px;color:#eff8ff;border:1px solid #35516c;border-radius:10px;
+  background:linear-gradient(#1b334d,#112236);touch-action:manipulation;
+  box-shadow:inset 0 1px 0 #ffffff0f,0 3px 6px #0002;
+}
+.phone button.primary,.phone button[aria-pressed=true] {
+  color:#211008; border-color:#ffbf78; background:linear-gradient(#ffbd6f,#ff8939);
+  box-shadow:inset 0 1px #ffda9f,0 3px 19px #e6772424;
+}
+.phone button:active,.phone button.held {background:#9df6fb;color:#05131c;transform:translateY(1px)}
+.phone .choices {display:grid;gap:8px}
+.phone .brief {font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;color:#c9deef;margin:0 auto 15px;max-width:38em}
+.phone .brief:empty {display:none}
+.phone .brief::first-line {color:var(--gold);font-weight:750;letter-spacing:.055em}
+.phone .report {margin-bottom:10px}
+.phone summary {cursor:pointer;color:var(--glow);line-height:26px}
+.phone .report .brief {margin-top:12px}
+.phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) #view {display:none}
+.phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) {
+  background:linear-gradient(#030a1852,#050b15e8 70%),url(title.png) 80% 45%/cover;
+}
+.phone #shell[data-mode=home] {
+  background:linear-gradient(#02091899,transparent 30%,#040c18c7 64%,#040a13 95%),url(title.png) 82% top/auto 75% no-repeat;
+}
+.phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) #deck {
+  display:flex;flex-direction:column; background:transparent;padding:5dvh 6vw 3dvh;
+}
+.phone .brand {
+  text-align:center; font:italic 950 min(13.5vw,68px)/1 system-ui,sans-serif;
+  letter-spacing:.03em; text-shadow:0 3px 18px #041229; margin:0 auto auto;
+}
+.phone .brand span {display:block; text-transform:uppercase;color:#ffd392;
+  font:650 12px/2 system-ui,sans-serif;letter-spacing:.34em}
+.phone #shell[data-mode=home] .brief {
+  text-align:center;color:var(--glow);margin:14px 0 0;
+  font-size:12px;text-transform:uppercase;letter-spacing:.14em;
+}
+.phone #shell[data-mode=home] .brief::first-line {color:inherit}
+.phone #shell[data-mode=home] .choices {width:min(100%,400px);margin:20px auto 0}
+.phone #shell[data-mode=home] button {min-height:52px;font-size:15px}
+.phone #shell[data-mode=pilots] .brief {font-size:22px;margin-top:auto}
+.phone #shell[data-mode=pilots] .choices {grid-template-columns:repeat(2,minmax(0,1fr));margin:8px auto auto;width:100%;gap:12px}
+.phone #shell[data-mode=pilots] button:not(.back) {padding:0 0 20px;overflow:hidden}
+.phone .portrait {display:block;aspect-ratio:1;background:url(portraits.png) 0 0/200%;margin-bottom:16px}
+.phone [data-action="51"] .portrait {background-position:100% 0}
+.phone .choices small {display:block;text-transform:none;color:var(--ice);margin:9px 5px 0;font-weight:500;min-height:2.5em}
+.phone .choices .primary small {color:#261e19}
+.phone .back {grid-column:1/-1}
+.phone #shell[data-mode=dialog] #deck {background:#061020d9}
+.phone #shell[data-mode=dialog] .brief {margin:auto auto 20px;font-size:16px;max-width:480px}
+.phone #shell[data-mode=dialog] .choices {margin:0 auto auto;width:min(100%,480px)}
+.phone #shell[data-mode=berth] .choices,.phone #shell[data-mode=photo] .choices {grid-template-columns:1fr 1fr}
+.phone #shell[data-mode=berth] .primary,.phone #shell[data-mode=photo] .primary {grid-column:1/-1}
+.phone #shell[data-mode=berth] .brief {line-height:1.6}
+.phone #shell[data-mode=passage] #deck {display:none}
+.phone #shell[data-mode=passage] #view {height:100%}
+.phone #shell[data-mode=passage] canvas {max-height:100%}
+.phone #shell:is([data-mode=berth],[data-mode=flight]) #view {height:29%; container-type:size}
+.phone #shell:is([data-mode=berth],[data-mode=flight]) canvas {
+  position:absolute; width:max(100%,275cqh); max-height:none;
+  top:50%;left:50%;transform:translate(-50%,-43.89%);touch-action:none;
+}
+.phone #shell[data-mode=berth] canvas {width:max(155%,275cqh);transform:translate(-66%,-43.89%)}
+.phone .lens {grid-area:view;z-index:1;place-self:start;margin:7px;min-height:44px;background:#0b1c2ed9;font-size:12px}
+.phone #shell[data-mode=flight].wide #view {height:min(100%,36vw);align-self:center}
+.phone #shell[data-mode=flight] {
+  display:grid;grid-template-areas:"read" "view" "note" "gauges" "angles" "helm" "actions";
+  grid-template-rows:55px minmax(0,1fr) 40px 23px 20px min(25dvh,185px) auto;
+  background:linear-gradient(#0b182a,#040b15);
+}
+.phone #shell[data-mode=flight] #view {grid-area:view;height:100%}
+.phone #shell[data-mode=flight] #deck {display:contents}
+.phone .readings {grid-area:read;display:flex;align-items:center;justify-content:space-between;padding:0 10px}
+.phone .readings div {font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--ice)}
+.phone .readings b {display:block;font-size:17px;font-variant-numeric:tabular-nums;color:white}
+.phone .readings .warn b {color:#ff915d}
+.phone .readings button {min-height:44px}
+.phone .notice,.phone .gauges,.phone .angles {
+  display:grid;align-content:center;text-align:center;padding:0 8px;white-space:pre-wrap;
+  line-height:1.25;color:var(--ice);font-size:12px;font-variant-numeric:tabular-nums;
+}
+.phone .notice {grid-area:note;background:#112236;color:#ecf5ff;font-size:13px;border-block:1px solid #35516c}
+.phone .gauges {grid-area:gauges;color:var(--glow)}
+.phone .angles {grid-area:angles}
+.phone .task {grid-area:view;align-self:start;justify-self:end;z-index:1;margin:7px;max-width:62%}
+.phone .task button {min-height:44px;font-size:12px}
+.phone .switches {grid-area:actions;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 10px}
+.phone .switches button {font-size:clamp(10px,2.9vw,13px);padding:4px;min-height:46px}
+.phone .helm {grid-area:helm;display:flex;justify-content:space-evenly;align-items:center;gap:8px;padding:8px 10px}
+.phone .pad {
+  height:min(96%,36vw);aspect-ratio:1;display:grid;place-items:center;border:1px solid #527894;
+  border-radius:50%;touch-action:none;flex:none;box-shadow:0 0 0 4px #203651, inset 0 0 22px #0009;
+  background:linear-gradient(90deg,transparent 49%,#48738b 50%,transparent 51%),
+    linear-gradient(transparent 49%,#48738b 50%,transparent 51%),radial-gradient(#1c3e56,#0d1e34);
+}
+.phone .thumb {width:34%;aspect-ratio:1;border:2px solid #7ec9e9;border-radius:50%;background:radial-gradient(at 40% 15%,#4a7592,#132a40);pointer-events:none}
+.phone .held .thumb {background:#65ddeb;box-shadow:0 0 22px #5feaff88}
+.phone .engines,.phone .roll {display:grid;gap:7px;flex:1;max-width:170px;height:95%;min-width:0}
+.phone .roll {max-width:105px}
+.phone .axis {touch-action:none;font-size:13px;padding:3px;min-height:44px}
+.phone .thrust {border-color:#57d3d5;color:#8ef7f7;background:linear-gradient(#1b5460,#103844)}
+.phone .brake {color:#ffbd86;border-color:#ac6642}
+@media (orientation:landscape) {
+  .phone #shell {flex-direction:row}
+  .phone #view {width:61%;align-self:center}
+  .phone canvas {max-height:100dvh}
+  .phone #shell[data-mode=passage] #view {width:100%}
+  .phone #deck {width:39%;height:100%;padding:12px}
+  .phone #shell[data-mode=home] {background:linear-gradient(90deg,#030916ed,transparent 74%),url(title.png) center/cover}
+  .phone #shell[data-mode=home] #deck {padding:4dvh 0 2dvh 5vw;width:45%}
+  .phone .brand {font-size:min(6.6vw,14dvh)}
+  .phone .brand span {font-size:10px}
+  .phone #shell[data-mode=home] .choices {margin-top:10px;gap:5px}
+  .phone #shell[data-mode=home] button {min-height:44px;padding:7px}
+  .phone #shell[data-mode=home] .brief {margin-top:6px}
+  .phone #shell:is([data-mode=pilots],[data-mode=dialog]) #deck {width:100%;padding:8px 5vw}
+  .phone #shell[data-mode=pilots] .choices {width:min(90%,105dvh);margin:auto;gap:6px}
+  .phone #shell[data-mode=pilots] .brief {margin:2px auto 6px;font-size:17px}
+  .phone #shell[data-mode=pilots] button:not(.back) {padding-bottom:4px}
+  .phone .portrait {margin-bottom:4px}
+  .phone .choices small {margin-top:4px;min-height:1.2em}
+  .phone #shell[data-mode=dialog] .choices {grid-template-columns:1fr 1fr}
+  .phone #shell[data-mode=dialog] .brief {font-size:14px}
+  .phone #shell[data-mode=berth] #view {height:100%;width:52%}
+  .phone #shell[data-mode=berth] #deck {width:48%}
+  .phone #shell[data-mode=flight] {
+    grid-template-areas:"read read" "view view" "note gauges" "actions actions";
+    grid-template-columns:1.1fr 1fr;grid-template-rows:50px minmax(0,1fr) 32px 54px;
+  }
+  .phone #shell[data-mode=flight] #view {width:100%}
+  .phone .readings {padding:0 12px}
+  .phone .readings div {font-size:11px}
+  .phone .readings b {display:inline;margin-left:6px}
+  .phone .lens {display:none}
+  .phone #shell[data-mode=flight].wide #view {height:100%}
+  .phone .angles {grid-area:gauges;align-self:end;font-size:11px}
+  .phone .gauges {align-self:start}
+  .phone .notice {font-size:11px}
+  .phone .gauges {font-size:11px}
+  .phone .helm {grid-area:view;align-self:end;height:clamp(112px,calc(100% - 52px),154px);padding:8px 14px;justify-content:space-between;pointer-events:none;z-index:1}
+  .phone .helm>* {pointer-events:auto}
+  .phone .pad {height:min(32dvh,120px);opacity:.83}
+  .phone .roll,.phone .engines {max-width:min(13vw,108px);height:100%}
+  .phone .roll {margin-left:auto;max-width:74px}
+  .phone .axis {background-color:#0a1a28;opacity:.88;font-size:12px}
+  .phone .switches {grid-template-columns:repeat(8,1fr);padding:2px 8px 6px}
+  .phone .switches button {font-size:clamp(10px,1.4vw,13px)}
+  .phone .task {z-index:2}
+}
+
+@media (max-width:365px) {
+  .phone .readings {padding:0 6px}
+  .phone .readings div {font-size:9px}
+  .phone .readings button {font-size:12px;padding:7px}
+  .phone .switches {gap:4px;padding-inline:5px}
+  .phone .axis {font-size:11px}
+  .phone .notice {font-size:12px}
+  .phone .task {max-width:60%}
+  .phone .task button {font-size:11px;padding:6px}
+}
+@media (orientation:landscape) and (max-width:700px) {
+  .phone .switches {gap:3px;padding-inline:4px}
+  .phone .switches button {padding:2px;font-size:10px}
+  .phone .readings b {font-size:14px}
+  .phone .readings div {font-size:10px}
+  .phone .gauges {font-size:10px}
+}

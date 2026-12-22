@@ -67,7 +67,7 @@ if (process.argv.includes('--test')) {
   }
 }
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
-for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js']) {
+for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js']) {
   copyFileSync('web/' + name, 'dist/' + name);
   version.update(readFileSync('dist/' + name));
 }

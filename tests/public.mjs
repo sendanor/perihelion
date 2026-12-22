@@ -12,7 +12,7 @@ try {
   page.on('pageerror', e=>errors.push(e.message))
   page.on('requestfailed', r=>{
     const url=new URL(r.url())
-    if(url.origin==='https://sunwake.jheusala.chatgpt.site' && ['/','/host.js','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+    if(url.origin==='https://sunwake.jheusala.chatgpt.site' && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
       errors.push(url.pathname+' '+r.failure()?.errorText)
   })
   page.on('console', c=>{
@@ -28,7 +28,7 @@ try {
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
   const local=readFileSync('dist/game.wasm')
   assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
-  for(const name of ['sw.js','host.js','title.png','portraits.png']){
+  for(const name of ['sw.js','host.js','touch.js','touch.css','title.png','portraits.png']){
     const digest=await page.evaluate(async path=>{
       const response=await fetch('./'+path)
       const bytes=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())

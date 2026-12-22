@@ -55,6 +55,85 @@
     (if (i64.lt_u (local.get $age) (i64.const 90)) (then (return (i32.const 1))))
     (select (i32.const 2) (i32.const 3) (i64.lt_u (local.get $age) (i64.const 7290))))
 
+  ;; The channel word binds bits 0..2 to one ship and destination.
+  ;; Bit 3 records a reply and bit 4 records a separate berth request.
+  ;; Silence is all zeros. Never store a warning or override in this word.
+  ;; @param port Active approach or zero outside the corridor.
+  ;; @param ship Active register ID.
+  ;; @param word Candidate channel word. No other bits are defined.
+  ;; @param sent Nonnegative 60 Hz tick of the request, zero without a request.
+  ;; @param now Current simulation tick from the same snapshot.
+  ;; @returns {i32} Permission state 0..3, or -1 for an inconsistent record.
+  (func $traffic_status (export "traffic_status") (param $port i32) (param $ship i32)
+      (param $word i32) (param $sent i64) (param $now i64) (result i32)
+    (test $legacy_silence (args 0 0 0 0 0) (expect 0))
+    (test $reply_only (args 1 0 9 0 90) (expect 0))
+    (test $reply_with_clock (args 1 0 9 1 90) (expect -1))
+    (test $orphan_clock (args 0 0 0 1 90) (expect -1))
+    (test $wrong_hull (args 1 0 21 0 90) (expect -1))
+    (test $future (args 1 0 17 2 1) (expect -1))
+    (test $negative (args 1 0 17 -1 1) (expect -1))
+    (test $no_history (args 1 0 1 0 90) (expect -1))
+    (test $reserved_flag (args 1 0 49 1 91) (expect -1))
+    (test $no_addressee (args 0 0 16 0 90) (expect -1))
+    (test $waiting (args 1 0 17 0 89) (expect 1))
+    (test $answered_and_clear (args 3 1 31 1 91) (expect 2))
+    (test $expired (args 3 0 19 1 7291) (expect 3))
+    (local $address i32)
+    (if (i64.lt_s (local.get $now) (local.get $sent)) (then (return (i32.const -1))))
+    (if (i64.lt_s (local.get $sent) (i64.const 0)) (then (return (i32.const -1))))
+    (if (i32.eqz (i32.and (local.get $word) (i32.const 16))) (then
+      (if (i64.ne (local.get $sent) (i64.const 0)) (then (return (i32.const -1))))
+      (if (i32.eqz (local.get $word)) (then (return (i32.const 0))))))
+    (local.set $address (call $recipient (local.get $port) (local.get $ship)))
+    (if (i32.eqz (local.get $address)) (then (return (i32.const -1))))
+    (if (i32.ne (i32.and (local.get $word) (i32.const 7)) (local.get $address)) (then (return (i32.const -1))))
+    (if (i32.gt_u (local.get $word) (i32.const 31)) (then (return (i32.const -1))))
+    (if (i32.eqz (i32.and (local.get $word) (i32.const 24))) (then (return (i32.const -1))))
+    (if (i32.eqz (i32.and (local.get $word) (i32.const 16))) (then (return (i32.const 0))))
+    (call $permission (local.get $port) (local.get $ship) (local.get $address)
+      (i64.sub (local.get $now) (local.get $sent))))
+
+  ;; @param port Current approach. Clear contact before switching courses.
+  ;; @param ship Current register ID.
+  ;; @param word Active channel word.
+  ;; @param sent Request tick. A reply must leave this value untouched.
+  ;; @param now Current 60 Hz tick, also the new stamp on accepted request.
+  ;; @param shown Address on the last rendered control. Discard on closing or changing course.
+  ;; @param action 1 acknowledge, 2 request or renew after expiry, 3 cancel and clear stamp.
+  ;; @returns {i32} New word, or -1 to leave both fields unchanged, including on repeated input.
+  (func $traffic_action (export "traffic_action") (param $port i32) (param $ship i32)
+      (param $word i32) (param $sent i64) (param $now i64) (param $shown i32) (param $action i32) (result i32)
+    (test $reply (args 1 0 0 0 1 1 1) (expect 9))
+    (test $request (args 3 0 0 0 1 3 2) (expect 19))
+    (test $late_reply (args 1 1 21 1 91 5 1) (expect 29))
+    (test $duplicate_reply (args 1 1 29 1 91 5 1) (expect -1))
+    (test $duplicate_request (args 1 0 17 1 1 1 2) (expect -1))
+    (test $renew (args 1 0 25 1 7291 1 2) (expect 25))
+    (test $already_cancelled (args 3 1 0 0 91 7 3) (expect -1))
+    (test $cancel (args 3 1 31 1 91 7 3) (expect 0))
+    (test $stale_screen (args 3 0 0 0 91 1 2) (expect -1))
+    (test $silent (args 3 0 0 0 91 3 0) (expect -1))
+    (test $no_target (args 0 0 0 0 91 0 2) (expect -1))
+    (test $bad_channel (args 3 0 17 0 91 3 1) (expect -1))
+    (local $status i32) (local $bound i32)
+    (if (i32.eqz (local.get $shown)) (then (return (i32.const -1))))
+    (if (i32.ne (local.get $shown) (call $recipient (local.get $port) (local.get $ship)))
+      (then (return (i32.const -1))))
+    (local.set $status (call $traffic_status (local.get $port) (local.get $ship)
+      (local.get $word) (local.get $sent) (local.get $now)))
+    (if (i32.lt_s (local.get $status) (i32.const 0)) (then (return (i32.const -1))))
+    (local.set $bound (i32.or (local.get $word) (local.get $shown)))
+    (if (i32.eq (local.get $action) (i32.const 1)) (then
+      (if (i32.and (local.get $word) (i32.const 8)) (then (return (i32.const -1))))
+      (return (i32.or (local.get $bound) (i32.const 8)))))
+    (if (i32.eq (local.get $action) (i32.const 2)) (then
+      (if (i32.or (i32.eqz (local.get $status)) (i32.eq (local.get $status) (i32.const 3)))
+        (then (return (i32.or (local.get $bound) (i32.const 16)))))))
+    (if (i32.eq (local.get $action) (i32.const 3)) (then
+      (return (select (i32.const 0) (i32.const -1) (local.get $word)))))
+    (i32.const -1))
+
   ;; @param ready Physical capture envelope, independent of any exchange.
   ;; @param status Current permission for the active address, recomputed at contact.
   ;; @param command 0 guidance, 1 manual attempt, 2 explicit confirmation for this address.

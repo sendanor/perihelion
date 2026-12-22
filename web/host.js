@@ -62,22 +62,6 @@ share.onclick = async event => {
     copy.hidden = false;
   }
 };
-// Translate the phone toolbar to cockpit pixels after a layout change.
-// The canvas can be wider than the viewport and shifted vertically.
-function observeToolbar() {
-  const toolbar = document.querySelector('.viewtools');
-  const observer = new ResizeObserver(() => {
-    if (!deck.flightTools()) return;
-    const rect = canvas.getBoundingClientRect();
-    const tools = toolbar.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    game.toolbar_right.value = Math.ceil(640 * (tools.right - rect.left) / rect.width);
-    game.toolbar_bottom.value = Math.ceil(360 * (tools.bottom - rect.top) / rect.height);
-  });
-  observer.observe(canvas);
-  observer.observe(canvas.parentElement);
-  observer.observe(toolbar);
-}
 function showCredits() {
   const visible = [0,2,4].includes(game.scene.value);
   // One browser control moves between the footer and live touch toolbar.
@@ -432,10 +416,7 @@ async function start() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
-  if (hd) {
-    deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
-    observeToolbar();
-  }
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
   bind();
   status.hidden = true;
   requestAnimationFrame(draw);

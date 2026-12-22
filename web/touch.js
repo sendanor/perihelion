@@ -561,7 +561,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   let visibleHalf=320;
   const cropObserver=new ResizeObserver(()=>{
     if(canvas.clientWidth)visibleHalf=320*Math.min(1,canvas.parentElement.clientWidth/canvas.clientWidth);
+    if(!active || mode!=='flight')return;
+    // Keep the entire upper edge of a cropped reticle clear of live buttons.
+    // The optional signal can appear or disappear without a viewport resize.
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width || !rect.height)return;
+    const bar=tools.getBoundingClientRect(),event=task.getBoundingClientRect();
+    game.toolbar_right.value=Math.ceil(640*(bar.right-rect.left)/rect.width);
+    game.toolbar_bottom.value=Math.ceil(360*(bar.bottom-rect.top)/rect.height);
+    game.task_left.value=event.width?Math.floor(640*(event.left-rect.left)/rect.width):640;
+    game.task_bottom.value=event.height?Math.ceil(360*(event.bottom-rect.top)/rect.height):0;
   });
+  cropObserver.observe(tools);
   cropObserver.observe(canvas);
   cropObserver.observe(canvas.parentElement);
   function rangeStatus(){
@@ -842,7 +853,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     radio=command(1124,'','berth-radio');
     traffic=command(1190,'Contacts','berth-radio ships');
     note.append(destination,lock,advice,radio,traffic);
+    if(task)cropObserver.unobserve(task);
     task=node('div','task');
+    cropObserver.observe(task);
     const instruments=node('div','instruments');
     gauges=node('div','gauges');
     info=node('div','angles');

@@ -64,11 +64,8 @@
     (global.set $lock_turn (call $reticle_turn (local.get $u) (local.get $v) (local.get $behind)))
     (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
     (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 234)))
-    (call $bracket (i32.sub (local.get $u) (i32.const 22)) (local.get $v) (i32.const -1) (global.get $gold))
-    (call $bracket (i32.add (local.get $u) (i32.const 22)) (local.get $v) (i32.const 1) (global.get $gold))
-    (if (i32.eqz (call $dispatch_level)) (then
-      (call $targetLabel (local.get $u) (local.get $v)
-        (select (i32.const 7126100) (call $passage_label (local.get $id)) (local.get $behind)) (global.get $gold)))))
+    (call $targetLabel (local.get $u) (local.get $v) (i32.const 22)
+      (select (i32.const 7126100) (call $passage_label (local.get $id)) (local.get $behind)) (global.get $gold)))
 
   ;; @param lane Traffic slot projected on the current camera basis.
   ;; @param p Destination in the display-only blip buffer.

@@ -33,7 +33,7 @@
   (data (i32.const 7335010) "HULL PATCH  /  1 KIT  /  1 CR  /  3 SEC\00")
   (data (i32.const 7335060) "NO FUEL AVAILABLE OR TANK FULL\00")
   (data (i32.const 7335110) "NO DAMAGE, SPARE KIT OR FREE CREDIT\00")
-  (data (i32.const 7335160) "CHOOSE A SHIP OR RETURN TO FLIGHT\00")
+  (data (i32.const 7335160) "RETURN TO FLIGHT OR CHANGE SHIP\00")
   (data (i32.const 7335210) "CANCEL SERVICE\00")
   (data (i32.const 7335240) "UNITS\00")
   (data (i32.const 7335270) "TOW SEC\00")
@@ -50,6 +50,41 @@
   (data (i32.const 7335850) "REPLY RECEIVED / RESCUER INBOUND\00")
   (data (i32.const 7335900) "ALONGSIDE / MAYDAY Y FOR OPTIONS\00")
   (data (i32.const 7336050) "PAUSE > RESCUE TUG FOR RECOVERY\00")
+
+  (data (i32.const 7336100) "NO INTERCEPT ON THIS VECTOR\00")
+  (data (i32.const 7336200) "FUEL EMPTY. Y FOR MAYDAY.\00")
+  (data (i32.const 7336250) "CLOSE REPORT TO CALL AGAIN\00")
+
+  ;; @returns {i32} Whole seconds until contact if coasting, including
+  ;; radio latency. Propagate the relative vector at 60 Hz with the same
+  ;; 10 m pursuit step as the responder. Zero means no intercept in time.
+  (func $aid_eta (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $r f64) (local $t i32)
+    (local $delay i32) (local $limit i32) (local $age i32)
+    (local.set $age (i32.load offset=12 (global.get $aid)))
+    (local.set $delay (select (i32.sub (i32.const 60) (local.get $age)) (i32.const 0)
+      (i32.lt_u (call $aid_stage) (i32.const 2))))
+    (local.set $limit (i32.sub (i32.add (i32.const 3600) (local.get $delay))
+      (select (local.get $age) (i32.const 0) (i32.eq (call $aid_stage) (i32.const 2)))))
+    (local.set $x (f64.sub (f64.load (global.get $sim_x))
+      (select (f64.load offset=16 (global.get $aid)) (call $aid_origin) (call $aid_stage))))
+    (local.set $y (f64.sub (f64.load (global.get $sim_y)) (f64.load offset=24 (global.get $aid))))
+    (local.set $z (f64.sub (f64.load (global.get $sim_z)) (f64.load offset=32 (global.get $aid))))
+    (loop $predict
+      (local.set $t (i32.add (local.get $t) (i32.const 1)))
+      (local.set $x (f64.add (local.get $x) (f64.div (f64.load (global.get $sim_vx)) (f64.const 60))))
+      (local.set $y (f64.add (local.get $y) (f64.div (f64.load (global.get $sim_vy)) (f64.const 60))))
+      (local.set $z (f64.add (local.get $z) (f64.div (f64.load (global.get $sim_vz)) (f64.const 60))))
+      (if (i32.gt_u (local.get $t) (local.get $delay)) (then
+        (local.set $r (call $sim_length (local.get $x) (local.get $y) (local.get $z)))
+        (if (f64.le (local.get $r) (f64.const 10))
+          (then (return (i32.div_u (i32.add (local.get $t) (i32.const 59)) (i32.const 60)))))
+        (local.set $r (f64.sub (f64.const 1) (f64.div (f64.const 10) (local.get $r))))
+        (local.set $x (f64.mul (local.get $x) (local.get $r)))
+        (local.set $y (f64.mul (local.get $y) (local.get $r)))
+        (local.set $z (f64.mul (local.get $z) (local.get $r)))))
+      (br_if $predict (i32.lt_u (local.get $t) (local.get $limit))))
+    (i32.const 0))
 
   ;; @returns {i32} Display row for the current channel stage.
   (func $aid_status (result i32)
@@ -110,7 +145,7 @@
 
   ;; Draw the paused rescue channel. Only commands and fixed ticks change the call.
   (func $aid_draw
-    (local $s i32) (local $k i32) (local $link i32) (local $d i32)
+    (local $s i32) (local $k i32) (local $link i32) (local $d i32) (local $eta i32)
     (local.set $s (call $aid_stage))
     (local.set $k (call $aid_ship))
     (local.set $link (call $aid_link))
@@ -132,8 +167,12 @@
         (call $aid_terms (local.get $k) (select (global.get $aid_quote) (i32.load offset=40 (global.get $aid))
           (i32.eq (local.get $s) (i32.const 3)))))
       (else
-        (call $aid_read (i32.const 133) (i32.const 7334650) (i32.trunc_sat_f64_u (f64.ceil
-          (f64.div (call $aid_distance) (f64.const 600)))))
+        (local.set $eta (call $aid_eta))
+        (if (i32.gt_u (local.get $s) (i32.const 5))
+          (then (call $text (i32.const 55) (i32.const 133) (i32.const 7336250) (global.get $ice)))
+          (else (if (local.get $eta)
+            (then (call $aid_read (i32.const 133) (i32.const 7334650) (local.get $eta)))
+            (else (call $text (i32.const 55) (i32.const 133) (i32.const 7336100) (global.get $orange))))))
         (call $aid_read (i32.const 151) (i32.const 7334710)
           (select (i32.load offset=60 (global.get $aid)) (i32.load (global.get $sim_fuel)) (local.get $s)))
         (call $aid_read (i32.const 170) (i32.const 7334690)

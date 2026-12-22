@@ -319,7 +319,7 @@ establish the 95% target.
 ### Kestrel Charter · 2026-12-22 UTC
 
 The full design remains the active goal. PLAN.md gives its acceptance checks
-including G01, V01 and all 100 round references. Judge completion by observable
+including G01, G02, V01 and all 100 round references. Judge completion by observable
 behavior. In particular, keep the first adventure, the full game, exploratory
 comparisons and external playtest results distinct. The creator asked for
 modern visuals in WATT. Compare screenshots and frame timings after each change.
@@ -579,7 +579,7 @@ built the same 203,773-byte linked Wasm. Its SHA-256 is
 `bc382158654cbeee63147c30b25c50b86adcfefe63591d0df612e5f60dd0e37b`.
 Run npm test, node tests/studies.mjs, npm run coverage and the browser
 commands in README. The current [verification ledger](docs/verification.md)
-summarizes the whole-game acceptance checks.
+summarizes the G01 connected career checks.
 
 - G01. Both founders kept the five Reach records on a round trip through
   Tern and Pell, surveyed the coast, restarted the mill, visited Lume and
@@ -666,3 +666,28 @@ summarizes the whole-game acceptance checks.
   including the exact Wasm, offline resume and shipped license. The system
   views passed on sunwake.quest at 1280 × 720 and 844 × 390. Keep the
   campaign saves as test inputs and regenerate them when the schema changes.
+
+## Cookbook scope review · 2026-12-22
+
+- The previous checklist overstated completion. G01 passed for connected
+  careers. [G02](PLAN.md#completion-goals) remains open for the full game.
+  Keep the 100 round statuses in PLAN.md. Keep the numerical checks and
+  recipe names in [the index](docs/round-checks.md). Preserve earlier
+  comparisons when expanding scope. Never mark a round complete solely
+  because a fixture uses the same nouns as the design.
+- This review matched 136 distinct Perihelion slugs to the tagged revisions.
+  The Sunwake camera technique is separate. All 23 module test files linked
+  by Done rounds passed against the Meridian build. Round 099 links to
+  recorded evidence. Counted 40 Done, 53 Partial, five Decision and two
+  Study. These are historical figures. Update the live totals in PLAN.md
+  when a status changes. Verify one ordered entry and matching index heading
+  per round, the linked evidence and each open acceptance criterion.
+- A permit, a fixed drill, a workshop and a booked observatory answer
+  different questions. For F01–F06, test one site identity from globe to
+  ground, an actual pilot-selected footprint, resource debits, work while
+  absent and return after a fresh offline import. Test staff, stock and
+  observation permissions on the same facility. Keep independent play
+  available. Seamless descent is a separate experiment.
+- Keep S01–S04 tied to their [protocols](docs/studies.md). S05 records
+  an earlier proposed economy benchmark without a fixture. The public
+  game runs on ChatGPT Sites and needs no dedicated hardware to host it.

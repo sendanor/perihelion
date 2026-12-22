@@ -213,7 +213,8 @@ There is no runtime AI or external asset service.
 - [Voyage](src/voyage.watt), [journal](src/journal.watt), [receiver](src/receiver.watt)
   and [records](src/records.watt) connect the campaign to the flight simulation.
   The [jump](src/jump.watt) is a real-time procedural effect.
-- See [PLAN.md](PLAN.md) for acceptance criteria and [AGENTS.md](AGENTS.md)
+- See [the full roadmap](PLAN.md) for playable scope and remaining work,
+  [the Cookbook index](docs/round-checks.md) for the original checks and [AGENTS.md](AGENTS.md)
   for design sources, playtest goals, engineering
   lessons and WATT development feedback.
 

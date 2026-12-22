@@ -112,9 +112,27 @@ for (const year of [10,11]) {
   assert.equal(at(44),year===10?5:6)
   if (year===11) refuse(435)
 }
-g=fresh()
-g.advance(986)
-refuse(432)
+for(const year of [985,986]) {
+  g=fresh()
+  g.advance(year)
+  act(431)
+  const before=state()
+  g.hd.value=1
+  g.beacon_draw(600)
+  assert.deepEqual(state(),before)
+  const note=Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return Buffer.from(g.memory.buffer,p+16,memory().getUint8(p+14)).toString()
+  }).join(' ')
+  if(year===985) {
+    assert.match(note,/SIGN THE NOTE/)
+    act(432,4)
+  } else {
+    assert.match(note,/NEW NOTES CLOSED AFTER YEAR 985/)
+    assert.doesNotMatch(note,/SIGN THE NOTE/)
+    refuse(432)
+  }
+}
 
 for (const cache of [0,1]) {
   g=fresh()

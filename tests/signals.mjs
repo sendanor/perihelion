@@ -182,6 +182,7 @@ for (const year of [989,990]) {
     g.advance(10)
     act(711,3)
   } else {
+    assert.match(inbox(), /TOO LATE FOR A TEN-YEAR RUN/)
     refuse(700)
     act(699,1)
   }

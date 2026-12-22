@@ -137,6 +137,7 @@ for (const backup of [0,1]) {
   assert.equal(at(40),backup?60:40)
   assert.equal(at(44),41)
   corrupt(40,0)
+  corrupt(40,41) // Neither the fit nor the doubled observation.
   corrupt(44,42)
   refuse(668-backup)
   act(669,-1)
@@ -174,5 +175,6 @@ for (const backup of [0,1]) {
 
 g=fresh()
 g.advance(999)
+assert.match(lines(),/TOO LATE FOR DELIVERY WITHIN THE CHARTER/)
 refuse(660)
 console.log('PASS Lume receipt order, independent histories, fading key, two models and two dust surveys')

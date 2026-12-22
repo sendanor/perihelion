@@ -26,6 +26,16 @@ const draw = () => {
   g.bulletin_draw(1420)
   assert.deepEqual(state(),before)
 }
+const headlines = () => {
+  g.hd.value=1
+  g.runsDrawn.value=0
+  draw()
+  g.hd.value=0
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return new TextDecoder().decode(new Uint8Array(g.memory.buffer,p+16,mem().getUint8(p+14)))
+  })
+}
 const reject = (offset,bad) => {
   const old = word(offset)
   put(7680+offset,bad)
@@ -78,6 +88,8 @@ editions(0,0) // Keeping the reading private does not open the follow-up.
 sample(4900)
 assert.equal(word(4),0)
 dock(1)
+assert.match(headlines().join(' '),/PUBLISH AT WISP.*ISSUE 01 OPENS THE FAR RECEIVER/)
+editions(0,0)
 act(490)
 act(492)
 dock(0)
@@ -118,16 +130,9 @@ reload()
 g.advance(1)
 dock(0)
 assert.equal(g.press_offer(),3)
-g.hd.value=1
-g.runsDrawn.value=0
-draw()
-const lines=Array.from({length:g.runsDrawn.value},(_,i)=>{
-  const p=5308416+128*i
-  return new TextDecoder().decode(new Uint8Array(g.memory.buffer,p+16,mem().getUint8(p+14)))
-})
+const lines=headlines()
 assert(lines.some(s=>s.includes("CORRECTION IN TRANSIT")))
 assert(!lines.some(s=>s.includes("DOCK AT WISP TO PUBLISH")))
-g.hd.value=0
 const unpaid = new Uint8Array(g.memory.buffer,0,8192).slice()
 act(490,3)
 act(490)

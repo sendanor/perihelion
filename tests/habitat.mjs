@@ -65,12 +65,14 @@ for (const [path, plan] of [[1, 1], [1, 2], [2, 3]]) {
     act(402)
     draw()
     assert.equal(word(8), 1)
+    corrupt(12, plan) // No water plan before all three construction stages.
     assert.equal(g.habitat_valid(base, 1), 0)
     if (path === 1) { act(402); act(402) }
     else { g.advance(2); reject(404) }
     assert.equal(word(8), 3)
     draw()
     reject(402)
+    corrupt(12, 4)
     act(402 + plan)
     reject(403)
     for (let day = 1; day < 8; day++) {

@@ -121,6 +121,7 @@ for (const iris of [0, 1]) {
       reject(730)
       act(724)
       corrupt(8, 1799)
+      corrupt(12, g.year() + 2) // Seal dated beyond the current year.
       reject(726)
       act(725)
       reject(730)
@@ -160,6 +161,9 @@ for (const iris of [0, 1]) {
     reject(729)
     reject(730)
     reject(728)
+    put(4096, 0) // The dated receipt survives departure from Pell.
+    check()
+    assert.equal(word(24), g.year() + 1)
     assert.equal(read(2604), iris)
     assert.equal(g.funds(), balance + (route >= 3 ? 3 : 2))
     assert.deepEqual(new Uint8Array(g.memory.buffer, 5632, 512), license)

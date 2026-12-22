@@ -28,8 +28,11 @@ const reload = () => {
 }
 const draw = () => {
   const record = bytes().slice()
+  g.actionCount.value=0
   g.boundary_draw(3560)
   assert.deepEqual(bytes(),record)
+  return Array.from({length:g.actionCount.value},(_,i)=>view().getUint32(10016+20*i,true))
+    .filter(id=>id===631 || id===632)
 }
 const corrupt = (offset,n) => {
   const p = base+4096
@@ -89,6 +92,8 @@ for (const route of [1,2]) {
   refuse(632)
   act(636)
   put(3208,-2)
+  assert.equal(g.funds(),0)
+  assert.deepEqual(draw(),[])
   refuse(631)
   refuse(632)
   put(3208,0)
@@ -165,6 +170,7 @@ for (const route of [1,2]) {
 g=fresh()
 g.advance(997)
 act(630)
+assert.deepEqual(draw(),[632]) // Only the two-year probe can return in time.
 refuse(631)
 act(632,-2)
 act(633)

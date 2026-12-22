@@ -34,6 +34,18 @@ const refuse = id => {
   assert.deepEqual(state(),before)
   assert.equal(g.funds(),funds)
 }
+const warning = (id,text) => {
+  refuse(id)
+  g.hd.value=1
+  g.runsDrawn.value=0
+  check(g.relic_stage())
+  const lines=Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return Buffer.from(g.memory.buffer,p+16,mem().getUint8(p+14)).toString()
+  })
+  assert.ok(lines.some(line=>line.startsWith(text)),text)
+  g.hd.value=0
+}
 const act = (id,stage) => {g.relic_act(id);check(stage)}
 const reject = (offset,bad) => {
   const was = word(offset)
@@ -66,10 +78,10 @@ sample(2,3500)
 check(1)
 refuse(461)
 put(44,2)
-refuse(460)
+warning(460,'NO RADIO PORT')
 refuse(463)
 act(461,2)
-refuse(462)
+warning(462,'CALIBRATION FAILED')
 act(463,3)
 assert.equal(word(44),rom)
 assert.equal(word(48),rom)
@@ -80,7 +92,7 @@ refuse(464)
 put(4096,2)
 const start = snapshot()
 put(3208,-g.funds())
-refuse(465)
+warning(465,'RETURN WITH 1 CR')
 
 for (const kg of [2,6]) {
   restore(start)
@@ -90,8 +102,8 @@ for (const kg of [2,6]) {
   reject(52,3)
   assert.equal(g.funds(),funds-1)
   refuse(464)
-  refuse(466)
-  refuse(467)
+  warning(466,'OVERLOAD')
+  warning(467,'OVERHEAT')
   act(468,5)
   assert.equal(g.funds(),funds+(kg === 2 ? 1 : 3))
   refuse(468)

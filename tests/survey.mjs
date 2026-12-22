@@ -63,6 +63,12 @@ for(const id of [1,2]) {
   for(const plan of [300,301]){
     g=fresh()
     act(plan)
+    const forecast=fields().slice()
+    act(303)
+    reload()
+    assert.equal(word(4632),1)
+    act(303)
+    assert.deepEqual(fields(),forecast)
     const credit=g.funds()
     act(plan===300?301:300)
     assert.equal(word(4608),plan===300?35:42)

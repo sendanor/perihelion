@@ -26,6 +26,21 @@ export function overflight(fresh,climb,cape,reference){
     g.touch_action(g.scene.value,id)
     assert.deepEqual(pose(),before,'command moved the craft '+id)
   }
+  // The touchscreen uses the same physical range as the desktop marker,
+  // even when the view is too narrow to show the pad itself.
+  function checkRange(){
+    const a=flight(g)
+    const metres=Math.round(Math.hypot(a[0]-a[6],a[1]-a[7],a[2]-a[8]))
+    const before=snapshot(g)
+    for(const mode of [0,1]){
+      g.touchUI.value=mode
+      g.frame(200)
+      assert.equal(g.padMetres.value,metres)
+      assert(g.padX.value>=49 && g.padX.value<=591)
+      assert.deepEqual(snapshot(g),before)
+    }
+    g.touchUI.value=+cape
+  }
   const time=()=>cape?act(1180):g.key(10)
   const plan=()=>{act(937);act(930)}
   function unchanged(bytes){
@@ -59,6 +74,7 @@ export function overflight(fresh,climb,cape,reference){
   const begin=tick(g)
   const stock=flight(g)[12]
   load(order)
+  checkRange()
   time();time();time()
   advance(3)
   assert.equal(tick(g)-begin,90,'32x must stop on the exact reply')
@@ -77,6 +93,7 @@ export function overflight(fresh,climb,cape,reference){
   assert.equal(tick(g),begin+delay)
   assert.equal(flight(g)[12],stock)
   assert.equal(automatic(g),1)
+  checkRange()
   assert.equal(g.pass_left(),0)
   advance(1)
   assert.equal(tick(g),begin+delay+1,'1x at ignition')
@@ -84,6 +101,8 @@ export function overflight(fresh,climb,cape,reference){
   load(snapshot(g))
   advance((cape?4695:4847)-1500)
   assert.equal(stage(g),3)
+  g.frame(200)
+  assert.equal(g.padX.value,0,'touchdown clears marker')
   assert.deepEqual(snapshot(g),reference,'same touchdown as manually timed burn')
   load(order)
   for(const [offset,value] of [[2480,1],[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){

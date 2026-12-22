@@ -442,7 +442,26 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   shell.append(tools);
   // Inspect the last presented frame. Use a modal scroll area so a pan
   // cannot steer, spend ore or touch any of the live buttons underneath.
-  let panorama,landingTime;
+  let panorama,landingTime,rangeBadge;
+  // The scene is centred, but portrait layouts crop the sides of the
+  // 640-unit projection. Measure only when layout changes, never per frame.
+  let visibleHalf=320;
+  const cropObserver=new ResizeObserver(()=>{
+    if(canvas.clientWidth)visibleHalf=320*Math.min(1,canvas.parentElement.clientWidth/canvas.clientWidth);
+  });
+  cropObserver.observe(canvas);
+  cropObserver.observe(canvas.parentElement);
+  function rangeStatus(){
+    const x=game.padX.value;
+    rangeBadge.hidden=!x;
+    if(!x)return;
+    const metres=game.padMetres.value;
+    const offset=x-320;
+    const side=Math.abs(offset)+18<=visibleHalf?'':offset<0?'left':'right';
+    if(rangeBadge.dataset.side!==side)rangeBadge.dataset.side=side;
+    setText(rangeBadge,(side==='left'?'◀ ':side===''?'Range ':'')+metres+' m'+(side==='right'?' ▶':''));
+    rangeBadge.setAttribute('aria-label','Landing site '+side+', '+metres+' metres');
+  }
   function inspect(s){
     if(stick || contacts.size || panorama?.open || s!==screen())return;
     release();
@@ -478,7 +497,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   });
   function viewTools(s,reset){
     tools.replaceChildren();
-    landingTime=null;
+    landingTime=rangeBadge=null;
     if(reset)shell.classList.remove('scenic','wide');
     if(!['flight','landing'].includes(mode) && ![53,62].includes(s))return;
     const sync=()=>{
@@ -514,7 +533,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(mode==='flight' || mode==='landing')tools.append(wide);
     if(s===49 && piloting()){
       landingTime=command(1180,'','landing-time');
-      tools.append(landingTime);
+      rangeBadge=node('span','pad-range');
+      rangeBadge.hidden=true;
+      tools.append(rangeBadge,landingTime);
     }
     sync();
   }
@@ -538,6 +559,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     deck.append(telemetry,note,helm,controls);
   }
   function landingStatus(runs){
+    if(rangeBadge)rangeStatus();
     // All displayed values come from the current cockpit. Refresh labels
     // in place so taking manual control never drops a held stick.
     const fields=[16,130,252,380,500,640];

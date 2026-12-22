@@ -1,4 +1,5 @@
 // Run node tests/landing.mjs --fixtures before this offline cockpit check.
+import {continueSave,snapshot} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
@@ -21,11 +22,11 @@ async function open(touch){
   const tap=async id=>{await button(id).tap();await wait(170)}
   const press=async key=>{await page.keyboard.press(key);await wait(130)}
   const shot=async label=>page.screenshot({path:'build/pass-'+page.viewportSize().width+'-'+label+'.png'})
-  const start=async()=>{
+  const start=async(save=hold)=>{
     // Let pagehide finish the prior flight before replacing the fixture.
     await page.reload()
     await page.waitForSelector('#status',{state:'hidden'})
-    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),hold)
+    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),save)
     await page.reload()
     await page.waitForSelector('#status',{state:'hidden'})
     if(touch)await tap(1)
@@ -66,7 +67,49 @@ async function open(touch){
     await shot('landed')
     console.log('PASS offline arrival',touch?'touch':'keyboard',east?'Cape':'Coast')
   }
-  if(touch){
+  if(touch && process.argv.includes('--range')){
+    const code=new WebAssembly.Module(readFileSync('build/game.wasm'))
+    for(const [width,height,site,ticks] of [[320,568,932,1],[390,844,931,8100],[390,844,932,36000]]){
+      const game=new WebAssembly.Instance(code).exports
+      continueSave(game,new Uint8Array(Buffer.from(hold,'base64')))
+      for(const id of [937,930,site]){
+        game.frame(0)
+        game.touch_action(game.scene.value,id)
+      }
+      for(let t=0;t<ticks;t++)game.update(0)
+      await page.setViewportSize({width,height})
+      await start(Buffer.from(snapshot(game)).toString('base64'))
+      const badge=page.locator('.pad-range')
+      const inspect=async name=>{
+        await check(name+'-'+ticks)
+        const {side,text,fits}=await badge.evaluate(b=>{
+          const rect=b.getBoundingClientRect()
+          return {side:b.dataset.side,text:b.innerText,fits:rect.width>40 && rect.x>=0 &&
+            rect.right<=innerWidth && b.scrollWidth<=b.clientWidth+1 &&
+            rect.right<=document.querySelector('.landing-time').getBoundingClientRect().left}
+        })
+        console.log('Range',width,ticks,name,text)
+        assert.ok(fits)
+        assert.match(text,side==='left'?/^◀ \d+ m$/:side==='right'?/^\d+ m ▶$/:/^Range \d+ m$/)
+        return side
+      }
+      const normal=await inspect('normal')
+      if(ticks!==36000)assert.equal(normal,site===931?'left':'right')
+      await page.locator('.focus-view').tap()
+      await wait(180)
+      assert.equal(await inspect('view'),site===931?'left':'right')
+      assert.match(await badge.innerText(),/\d+ m/)
+      await page.locator('.focus-view').tap()
+      await wait(180)
+      await page.locator('.lens').tap()
+      await wait(180)
+      assert.equal(await inspect('wide'),'')
+      await page.locator('.lens').tap()
+      await wait(180)
+      // A moving pad can cross the edge while the tools are being checked.
+      await inspect('return')
+    }
+  }else if(touch){
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height})
       await start()

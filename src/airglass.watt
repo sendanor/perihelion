@@ -2,6 +2,10 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Per-frame display values. Zero X means no approach marker. Otherwise
+  ;; X is its centre on the 640-unit projection, range is rounded metres.
+  (global $pad_x (export "padX") (mut i32) (i32.const 0))
+  (global $pad_metres (export "padMetres") (mut i32) (i32.const 0))
   (data (i32.const 7144100) "DOWN M/S\00")
   (data (i32.const 7144120) "UP M/S\00")
   (data (i32.const 7144140) "TRACK M/S\00")
@@ -66,12 +70,17 @@
             (local.set $v (call $clamp (local.get $v) (i32.const 85) (i32.const 262)))))
         (call $bracket (i32.sub (local.get $u) (i32.const 18)) (local.get $v) (i32.const -1) (local.get $c))
         (call $bracket (i32.add (local.get $u) (i32.const 18)) (local.get $v) (i32.const 1) (local.get $c))
+        (global.set $pad_x (local.get $u))
+        (global.set $pad_metres (i32.trunc_sat_f64_u (f64.nearest (call $land_range))))
+        ;; On touch the readout sits between the view and time controls.
+        ;; Only the brackets stay in the croppable portion of the scene.
+        (if (global.get $touchUI) (then return))
         (local.set $v (i32.sub (local.get $v) (i32.const 31)))
         (call $panel (i32.sub (local.get $u) (i32.const 44)) (local.get $v) (i32.const 88) (i32.const 15))
         (local.set $v (i32.add (local.get $v) (i32.const 4)))
         (call $text (i32.sub (local.get $u) (i32.const 38)) (local.get $v) (i32.const 7144160) (local.get $c))
         (call $number (i32.add (local.get $u) (i32.const 11)) (local.get $v)
-          (i32.trunc_sat_f64_u (f64.nearest (call $land_range))) (global.get $white)))
+          (global.get $pad_metres) (global.get $white)))
       (else
         (if (i32.or (i32.gt_u (i32.sub (local.get $u) (i32.const 14)) (i32.const 612))
                     (i32.gt_u (i32.sub (local.get $v) (i32.const 57)) (i32.const 210)))

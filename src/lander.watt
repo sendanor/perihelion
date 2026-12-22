@@ -548,6 +548,7 @@
   (func $land_draw
     (local $s i32) (local $label i32)
     (local.set $s (call $landing))
+    (global.set $pad_x (i32.const 0))
     (call $landscape)
     (if (call $wing_zone) (then (call $wing_draw (call $wing_zone) (call $wing_age))))
     (call $panel (i32.const 0) (i32.const 297) (i32.const 640) (i32.const 63))

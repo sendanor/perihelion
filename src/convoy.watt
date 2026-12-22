@@ -1,0 +1,235 @@
+(module
+  ;; One dispatch table represents the shipment at both ports. One berth
+  ;; opens in years 2, 10, 18... for one year. Its manifest moves in four
+  ;; years. A radio notice in year three cannot move cargo, and payment
+  ;; must wait for the signed receipt in year five.
+  (global $convoy_base i32 (i32.const 3584))
+
+  (func $convoy_init
+    (memory.fill (global.get $convoy_base) (i32.const 0) (i32.const 128)))
+
+  (func $convoy_count (result i32) (i32.load (global.get $convoy_base)))
+
+  ;; Last launch is zero before the first departure.
+  (func $convoy_last (param $p i32) (result i32)
+    (i32.load (i32.add (local.get $p) (i32.shl (i32.load (local.get $p)) (i32.const 2)))))
+
+  (func $convoy_paid (result i32) (i32.load offset=24 (global.get $convoy_base)))
+
+  (func $convoy_window (export "convoy_window") (param $y i32) (result i32)
+    (test (args 1) (expect 2))
+    (test (args 2) (expect 2))
+    (test (args 3) (expect 10))
+    (test (args 994) (expect 994))
+    (test (args 995) (expect 1002))
+    (i32.add (local.get $y) (i32.and (i32.sub (i32.const 2) (local.get $y)) (i32.const 7))))
+
+  ;; A paid count is the checkpoint for exactly-once settlement. Earlier
+  ;; launches must have settled because the window interval exceeds five.
+  (func $convoy_valid (export "convoy_valid") (param $p i32) (param $year i32) (result i32)
+    (local $i i32) (local $date i32) (local $last i32) (local $n i32)
+    (local.set $n (i32.load (local.get $p)))
+    (if (i32.gt_u (local.get $n) (i32.const 5)) (then (return (i32.const 0))))
+    (loop $slot
+      (local.set $date (i32.load offset=4 (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))))
+      (if (i32.lt_u (local.get $i) (local.get $n))
+        (then
+          (if (i32.or (i32.le_u (local.get $date) (local.get $last)) (i32.gt_u (local.get $date) (local.get $year))) (then (return (i32.const 0))))
+          (if (i32.or (i32.gt_u (local.get $date) (i32.const 994)) (i32.ne (call $convoy_window (local.get $date)) (local.get $date))) (then (return (i32.const 0))))
+          (local.set $last (local.get $date)))
+        (else (if (local.get $date) (then (return (i32.const 0))))))
+      (br_if $slot (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 5))))
+    (local.set $i (i32.const 28))
+    (loop $reserved
+      (if (i32.load (i32.add (local.get $p) (local.get $i))) (then (return (i32.const 0))))
+      (br_if $reserved (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 128))))
+    (i32.eq (i32.load offset=24 (local.get $p))
+      (i32.sub (local.get $n) (i32.and (i32.ne (local.get $last) (i32.const 0))
+        (i32.lt_u (i32.sub (local.get $year) (local.get $last)) (i32.const 5))))))
+
+  ;; Physical stock at source (0), in transit (1), and at destination (2).
+  ;; Display the last confirmed balance instead of the remote inventory.
+  (func $convoy_stock (export "convoy_stock") (param $location i32) (result i32)
+    (local $sent i32) (local $moving i32)
+    (local.set $sent (i32.mul (i32.const 20) (call $convoy_count)))
+    (if (i32.eqz (local.get $location)) (then (return (i32.sub (i32.const 100) (local.get $sent)))))
+    (if (i32.and (i32.ne (local.get $sent) (i32.const 0))
+          (i32.lt_u (i32.sub (call $year) (call $convoy_last (global.get $convoy_base))) (i32.const 4)))
+      (then (local.set $moving (i32.const 20))))
+    (select (local.get $moving) (i32.add (i32.const 10) (i32.sub (local.get $sent) (local.get $moving))) (i32.eq (local.get $location) (i32.const 1))))
+
+  (func $convoy_time (param $old i32) (param $new i32)
+    (local $receipt i32)
+    (if (i32.eq (call $convoy_paid) (call $convoy_count)) (then return))
+    (local.set $receipt (i32.add (call $convoy_last (global.get $convoy_base)) (i32.const 5)))
+    (if (i32.and (i32.lt_u (local.get $old) (local.get $receipt)) (i32.ge_u (local.get $new) (local.get $receipt)))
+      (then
+        (i32.store offset=24 (global.get $convoy_base) (call $convoy_count))
+        (call $earn (i32.const 4)))))
+
+  (func $convoy_open (result i32)
+    (i32.and (i32.lt_u (call $convoy_count) (i32.const 5))
+      (i32.and (i32.eq (call $convoy_count) (call $convoy_paid))
+        (i32.and (i32.le_u (call $year) (i32.const 994)) (i32.eq (call $year) (call $convoy_window (call $year)))))))
+
+  (func $convoy_act (export "convoy_act") (param $id i32)
+    (if (i32.eq (local.get $id) (i32.const 181)) (then (call $frontier_open (i32.const 20)) return))
+    (if (i32.or (i32.ne (local.get $id) (i32.const 180)) (i32.eqz (call $convoy_open))) (then return))
+    (if (i32.eqz (call $spend (i32.const 1))) (then return))
+    (i32.store offset=4 (i32.add (global.get $convoy_base) (i32.shl (call $convoy_count) (i32.const 2))) (call $year))
+    (i32.store (global.get $convoy_base) (i32.add (call $convoy_count) (i32.const 1)))
+    (global.set $cue (i32.const 4)))
+
+
+  ;; The left gas giant and the lit hemisphere of the cold colony face
+  ;; each other. The ephemeris changes their height only on a year boundary.
+  (func $convoy_body (param $cx i32) (param $cy i32) (param $cold i32)
+    (local $x i32) (local $y i32) (local $u f32) (local $v f32)
+    (local $d f32) (local $light f32) (local $surface f32) (local $rim f32)
+    (local.set $y (i32.const -39))
+    (loop $row
+      (local.set $v (f32.convert_i32_s (local.get $y)))
+      (local.set $x (i32.const -39))
+      (loop $col
+        (local.set $u (f32.convert_i32_s (local.get $x)))
+        (if (local.get $cold) (then (local.set $u (f32.neg (local.get $u)))))
+        (local.set $d (f32.add (f32.mul (local.get $u) (local.get $u)) (f32.mul (local.get $v) (local.get $v))))
+        (if (f32.lt (local.get $d) (f32.const 1521))
+          (then
+            (local.set $surface (f32.sqrt (f32.max (f32.const 0) (f32.sub (f32.const 729) (local.get $d)))))
+            (if (f32.gt (local.get $surface) (f32.const 0))
+              (then
+                (local.set $rim (f32.max (f32.const 0) (f32.sub (f32.const 144) (f32.mul (local.get $surface) (f32.const 14)))))
+                (local.set $light (f32.add (local.get $rim)
+                  (f32.mul (f32.max (f32.const 0)
+                    (f32.add (f32.sub (local.get $u) (f32.mul (f32.const 0.4) (local.get $v))) (f32.mul (local.get $surface) (f32.const 0.32))))
+                    (f32.add (f32.const 4) (f32.mul (f32.const 5)
+                      (call $planet_noise (f32.mul (local.get $u) (select (f32.const 0.14) (f32.const 0.03) (local.get $cold)))
+                        (f32.add (f32.mul (local.get $v) (f32.const 0.45)) (f32.mul (f32.const 0.07) (local.get $surface))))))))))
+              (else
+                (local.set $rim (f32.const 0))
+                (local.set $light (f32.div (f32.const 1150) (f32.add (f32.const 12) (f32.sub (local.get $d) (f32.const 729)))))))
+            (call $pixel (i32.add (local.get $cx) (local.get $x)) (i32.add (local.get $cy) (local.get $y))
+              (call $planet_rgb
+                (f32.add (f32.const 6) (f32.mul (local.get $light) (select (f32.const 0.3) (f32.const 1.4) (local.get $cold))))
+                (f32.add (f32.const 12) (f32.mul (local.get $light) (f32.const 0.83)))
+                (f32.add (f32.const 25) (f32.mul (local.get $light) (select (f32.const 1.5) (f32.const 0.38) (local.get $cold))))))))
+        (br_if $col (i32.lt_s (local.tee $x (i32.add (local.get $x) (i32.const 1))) (i32.const 40))))
+      (br_if $row (i32.lt_s (local.tee $y (i32.add (local.get $y) (i32.const 1))) (i32.const 40)))))
+
+  ;; The plotted craft is a prediction from the departure manifest. The
+  ;; dotted radio path runs ahead of the four-year material transit.
+  (func $convoy_map (param $now i32) (param $elapsed i32)
+    (local $i i32) (local $x i32) (local $y i32) (local $slope i32)
+    (local $pulse i32) (local $curve i32) (local $ship i32) (local $col i32)
+    (if (global.get $motion) (then (local.set $pulse (i32.div_u (local.get $now) (i32.const 45)))))
+    (local.set $slope (i32.trunc_f64_s (f64.mul (f64.const 12)
+      (call $sim_sine (i32.rem_u (i32.add (i32.const 270) (i32.mul (call $year) (i32.const 45))) (i32.const 360))))))
+    (call $panel (i32.const 20) (i32.const 43) (i32.const 600) (i32.const 139))
+    (loop $star
+      (local.set $x (i32.add (i32.const 27) (i32.rem_u (i32.mul (local.get $i) (i32.const 733)) (i32.const 585))))
+      (local.set $y (i32.add (i32.const 66) (i32.shr_u (i32.mul (call $sky_noise (local.get $i)) (i32.const 91)) (i32.const 8))))
+      (call $pixel (local.get $x) (local.get $y)
+        (call $sky_dim (global.get $ice) (i32.add (i32.const 33) (i32.and (local.get $i) (i32.const 127)))))
+      (br_if $star (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 191))))
+    (call $convoy_body (i32.const 94) (i32.add (i32.const 115) (local.get $slope)) (i32.const 0))
+    (call $convoy_body (i32.const 546) (i32.sub (i32.const 115) (local.get $slope)) (i32.const 1))
+    (local.set $ship (i32.mul (i32.const 92) (call $clamp (local.get $elapsed) (i32.const 0) (i32.const 4))))
+    (local.set $i (i32.const 0))
+    (loop $path
+      (local.set $x (i32.add (i32.const 136) (local.get $i)))
+      (local.set $curve (i32.div_u (i32.mul (local.get $i) (i32.sub (i32.const 368) (local.get $i))) (i32.const 1128)))
+      (local.set $y (i32.add (i32.const 115)
+        (i32.div_s (i32.mul (local.get $slope) (i32.sub (i32.const 184) (local.get $i))) (i32.const 184))))
+      (if (i32.lt_u (i32.and (i32.sub (local.get $i) (local.get $pulse)) (i32.const 7)) (i32.const 2))
+        (then (call $pixel (local.get $x) (i32.add (local.get $y) (local.get $curve))
+          (select (global.get $cyan) (global.get $edge) (i32.lt_u (local.get $elapsed) (i32.const 3))))))
+      (local.set $y (i32.sub (local.get $y) (local.get $curve)))
+      (local.set $col (select (global.get $gold) (global.get $edge)
+        (i32.and (i32.lt_u (local.get $elapsed) (i32.const 5)) (i32.le_u (local.get $i) (local.get $ship)))))
+      (call $pixel (local.get $x) (local.get $y) (local.get $col))
+      (call $pixel (local.get $x) (i32.add (local.get $y) (i32.const 1)) (call $sky_dim (local.get $col) (i32.const 115)))
+      (if (i32.eqz (i32.rem_u (local.get $i) (i32.const 92)))
+        (then
+          (call $plate (i32.sub (local.get $x) (i32.const 6)) (i32.sub (local.get $y) (i32.const 6)) (i32.const 13) (i32.const 13) (local.get $col))
+          (call $plate (i32.sub (local.get $x) (i32.const 5)) (i32.sub (local.get $y) (i32.const 5)) (i32.const 11) (i32.const 11) (global.get $ink))
+          (if (i32.and (i32.eq (local.get $i) (local.get $ship)) (i32.lt_u (local.get $elapsed) (i32.const 5)))
+            (then
+              (call $box (i32.sub (local.get $x) (i32.const 6)) (i32.sub (local.get $y) (i32.const 1)) (i32.const 11) (i32.const 3) (global.get $white))
+              (call $box (i32.sub (local.get $x) (i32.const 2)) (i32.sub (local.get $y) (i32.const 4)) (i32.const 3) (i32.const 9) (global.get $orange))))))
+      (br_if $path (i32.le_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 368)))))
+
+  (data (i32.const 55000) "KESTREL  /  CARGO\00")
+  (data (i32.const 55018) "AURIGA  /  REPORTED\00")
+  (data (i32.const 55038) "SHIP TRACK  /  PREDICTION\00")
+  (data (i32.const 55064) "RADIO  /  3 YEARS\00")
+  (data (i32.const 55082) "DEPARTURES\00")
+  (data (i32.const 55093) "/ 5\00")
+  (data (i32.const 55097) "REPORT YEAR\00")
+  (data (i32.const 55109) "WATER FOR AURIGA   /   20 PER LOAD   /   1 CR TO SEND   /   4 CR ON RECEIPT\00")
+  (data (i32.const 55185) "OPEN THIS YEAR\00")
+  (data (i32.const 55200) "NEXT WINDOW  /  YEAR\00")
+  (data (i32.const 55221) "NO MORE DEPARTURES\00")
+  (data (i32.const 55240) "FLIGHT  4 YEARS    /    RECEIPT  1 YEAR LATER\00")
+  (data (i32.const 55286) "NOTICE IN FLIGHT. HOLD SEALED.\00")
+  (data (i32.const 55317) "NOTICE DUE. CARGO STILL EN ROUTE.\00")
+  (data (i32.const 55351) "ARRIVAL DUE. AWAITING PROOF.\00")
+  (data (i32.const 55380) "SENT\00")
+  (data (i32.const 55385) "ETA\00")
+  (data (i32.const 55389) "RECEIPT\00")
+  (data (i32.const 55397) "SIGNED  +4 CR   /   ALL FIVE CISTERNS FILLED. AURIGA HAS ITS WATER RESERVE.\00")
+  (data (i32.const 55473) "SIGNED  +4 CR   /   AURIGA CONFIRMS DELIVERY.\00")
+  (data (i32.const 55519) "CHARTER A FREIGHTER. THE WINDOW OPENS FOR ONE YEAR EVERY EIGHT YEARS.\00")
+  (data (i32.const 55589) "DISPATCH 20 WATER   /   1 CR\00")
+  (data (i32.const 55618) "NEED 1 CR. TRY MINING OR FREIGHT.\00")
+  (data (i32.const 55652) "OPEN CALENDAR\00")
+
+  (func $convoy_draw (export "convoy_draw") (param $now i32)
+    (local $date i32) (local $age i32) (local $next i32)
+    (local.set $date (call $convoy_last (global.get $convoy_base)))
+    (local.set $age (select (i32.sub (call $year) (local.get $date)) (i32.const 5) (local.get $date)))
+    (local.set $next (call $convoy_window (i32.add (call $year) (i32.eq (call $year) (local.get $date)))))
+    (call $convoy_map (local.get $now) (local.get $age))
+    (call $text (i32.const 38) (i32.const 54) (i32.const 55000) (; KESTREL  /  CARGO ;) (global.get $gold))
+    (call $number (i32.const 152) (i32.const 54) (call $convoy_stock (i32.const 0)) (global.get $white))
+    (call $text (i32.const 464) (i32.const 54) (i32.const 55018) (; AURIGA  /  REPORTED ;) (global.get $cyan))
+    (call $number (i32.const 584) (i32.const 54) (i32.add (i32.const 10) (i32.mul (i32.const 20) (call $convoy_paid))) (global.get $white))
+    (call $text (i32.const 239) (i32.const 54) (i32.const 55038) (; SHIP TRACK  /  PREDICTION ;) (global.get $gold))
+    (call $text (i32.const 269) (i32.const 162) (i32.const 55064) (; RADIO  /  3 YEARS ;) (global.get $cyan))
+    (call $text (i32.const 38) (i32.const 162) (i32.const 55082) (; DEPARTURES ;) (global.get $ice))
+    (call $number (i32.const 106) (i32.const 162) (call $convoy_count) (global.get $white))
+    (call $text (i32.const 119) (i32.const 162) (i32.const 55093) (; / 5 ;) (global.get $ice))
+    (call $text (i32.const 464) (i32.const 162) (i32.const 55097) (; REPORT YEAR ;) (global.get $ice))
+    (call $number (i32.const 584) (i32.const 162)
+      (select (i32.add (i32.const 4) (i32.load (i32.add (global.get $convoy_base) (i32.shl (call $convoy_paid) (i32.const 2))))) (i32.const 0) (call $convoy_paid))
+      (global.get $white))
+
+    (call $text (i32.const 30) (i32.const 196) (i32.const 55109) (; WATER FOR AURIGA   /   20 PER LOAD   /   1 CR TO SEND   /   4 CR ON RECEIPT ;) (global.get $white))
+    (if (i32.and (i32.lt_u (local.get $next) (i32.const 995)) (i32.lt_u (call $convoy_count) (i32.const 5)))
+      (then
+        (call $text (i32.const 30) (i32.const 215) (select (i32.const 55185) (; OPEN THIS YEAR ;) (i32.const 55200) (; NEXT WINDOW  /  YEAR ;) (call $convoy_open)) (global.get $gold))
+        (call $number (i32.const 164) (i32.const 215) (local.get $next) (global.get $gold)))
+      (else (call $text (i32.const 30) (i32.const 215) (i32.const 55221) (; NO MORE DEPARTURES ;) (global.get $ice))))
+    (call $text (i32.const 221) (i32.const 215) (i32.const 55240) (; FLIGHT  4 YEARS    /    RECEIPT  1 YEAR LATER ;) (global.get $ice))
+    (if (i32.lt_u (local.get $age) (i32.const 5))
+      (then
+        (call $text (i32.const 30) (i32.const 241)
+          (select (i32.const 55286) (; NOTICE IN FLIGHT. HOLD SEALED. ;) (select (i32.const 55317) (; NOTICE DUE. CARGO STILL EN ROUTE. ;) (i32.const 55351) (; ARRIVAL DUE. AWAITING PROOF. ;) (i32.eq (local.get $age) (i32.const 3))) (i32.lt_u (local.get $age) (i32.const 3))) (global.get $cyan))
+        (call $text (i32.const 308) (i32.const 241) (i32.const 55380) (; SENT ;) (global.get $ice))
+        (call $number (i32.const 344) (i32.const 241) (local.get $date) (global.get $white))
+        (call $text (i32.const 394) (i32.const 241) (i32.const 55385) (; ETA ;) (global.get $ice))
+        (call $number (i32.const 424) (i32.const 241) (i32.add (local.get $date) (i32.const 4)) (global.get $gold))
+        (call $text (i32.const 468) (i32.const 241) (i32.const 55389) (; RECEIPT ;) (global.get $ice))
+        (call $number (i32.const 533) (i32.const 241) (i32.add (local.get $date) (i32.const 5)) (global.get $mint)))
+      (else
+        (call $text (i32.const 30) (i32.const 241)
+          (select (i32.const 55397) (; SIGNED  +4 CR   /   ALL FIVE CISTERNS FILLED. AURIGA HAS ITS WATER RESERVE. ;)
+            (select (i32.const 55473) (; SIGNED  +4 CR   /   AURIGA CONFIRMS DELIVERY. ;) (i32.const 55519) (; CHARTER A FREIGHTER. THE WINDOW OPENS FOR ONE YEAR EVERY EIGHT YEARS. ;) (call $convoy_paid))
+            (i32.eq (call $convoy_paid) (i32.const 5))) (global.get $mint))))
+    (if (call $convoy_open)
+      (then
+        (if (call $funds)
+          (then (call $button (i32.const 30) (i32.const 271) (i32.const 269) (i32.const 55589) (; DISPATCH 20 WATER   /   1 CR ;) (i32.const 180) (i32.const 0)))
+          (else (call $text (i32.const 30) (i32.const 279) (i32.const 55618) (; NEED 1 CR. TRY MINING OR FREIGHT. ;) (global.get $orange))))))
+    (call $button (i32.const 320) (i32.const 271) (i32.const 290) (i32.const 55652) (; OPEN CALENDAR ;) (i32.const 181) (i32.const 0)))
+)

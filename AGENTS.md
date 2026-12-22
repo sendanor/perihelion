@@ -1458,7 +1458,33 @@ summarizes the G01 connected career checks.
   [modules.mjs](scripts/modules.mjs). Only the former go into the release
   compiler. Run isolated rules with their own deterministic WATT limits.
   Keep a separate geometric oracle and repeat the cold relay crossing
-  when moving this logic into the game.
+  whenever moving the relay or either radio endpoint.
+- Scene 66 is paused. Use Y or 1139 in the home corridor. Only 1144
+  accepts a fresh order. Never debit or move the player on transmission,
+  reply or arrival. Preserve the separate recovery route and the distinction
+  between a 24 m mooring, landing authority and a completed job.
+- The optional v7 trailer wraps v3 through v6 after the first distress
+  call or inventory use. Keep the original inner version at trailer +64
+  and check both checksums before promotion. Preserve the live 64 bytes
+  at 7333800 and the browser limit of 9684 bytes. Do not initialize a
+  charter to store a first-flight rescue. Keep import boundary tests on
+  the linked game. Inlining unpack includes every validator in one unit
+  and exceeded the 131069-token limit with the full statement probes.
+  Use four retail, five selected and eight full-coverage parts for this build.
+  Copy radiopath.watt into WATTLE alongside the other game imports.
+
+### Flight continuity and controls
+
+- The creator wants controls relative to the cockpit even when inverted
+  or crossing a pole. Check input by projecting vectors, including photo pan.
+  Keep target choice and fullscreen discoverable on phones.
+- Follow FL01–FL06. Predict and resolve real contact against the same
+  physical geometry. Warn by sound and sight before contact. Test passing,
+  separating, high-speed and previously overlapping trajectories.
+- A pilot can lock visible ships, asteroids, planets and local landmarks.
+  Keep lock, guidance, permission and capture separate. Preserve a visible,
+  continuous vehicle state between systems, through orbit and down to
+  the selected landing site. Never use a cut as evidence of that flight.
 
 ### Sites v32 · ec702816bd6a623a
 

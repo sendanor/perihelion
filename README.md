@@ -59,6 +59,29 @@ This works in the home corridor. The first delivery and journeys through
 the gate have fixed destinations. The fuel warning checks whether you
 can brake at your current speed. Keep fuel for accelerating and turning.
 
+## Mayday
+
+In flight between Haven and Kestrel, press **Y** or tap **Mayday**.
+This works even on your first delivery, with an empty tank or offline.
+**Next Ship** cycles through three responders. Check the estimated
+arrival time for your current drift. **Send Mayday** calls the selected
+ship. Resume flight to let it catch up. Open the channel again when
+the ship comes alongside.
+
+| Ship | Help after you accept | Cost |
+| --- | --- | --- |
+| Jade | Tow to a mooring 24 m from the named port. You keep your cargo and fuel. | Free |
+| Mist | Transfer up to 1,500 units of drive fuel in three seconds, subject to depot stock and a total allocation of 3,000 units. | Free |
+| Finch | Use its one repair kit to patch a damaged hull in three seconds. | 1 available credit |
+
+A call or arrival never places an order. You can wait, end the call,
+decline by leaving the channel without accepting, or cancel unfinished
+work. If you see **Radio Shadow**, fly clear or wait for the Kite relay
+and try again. **Pause → Rescue Tug** remains a separate recovery
+option if you cannot get help. It returns you to your departure point
+with a full tank. An ordinary Mayday tow leaves you outside the dock.
+Ask for a berth before entering if you need clearance.
+
 ## Orbital flight
 
 In [v28](docs/verification.md#sites-v28), after the first delivery, open **Frontier → Survey Sites → Lander → Orbital Paths**.
@@ -269,9 +292,10 @@ compare two launch windows per orbit. Run `node tests/orbits.mjs` for
 twelve game flights. After `node tests/landing.mjs --fixtures`, run
 `node tests/orbits-browser.mjs` against the local server. The separate
 `node tests/gravity.mjs` experiment measures six moving-moon passes. The [Mayday radio
-experiment](src/radiopath.watt) tests direct links, blocked paths and a
-moving relay with `node tests/radiopath.mjs`. These two experiments are
-outside the playable build. For a rescue, use **Pause → Rescue Tug**.
+library](src/radiopath.watt) tests direct links, blocked paths and a
+moving relay with `node tests/radiopath.mjs`. Run `node tests/mayday.mjs --fixtures`
+and `node tests/mayday-browser.mjs` to test the playable service.
+`node tests/impact.mjs` checks station and moving-ship contacts separately.
 
 The isolated [home traffic rules](src/traffic.watt) exercise addressed
 berth requests, expiration and manual override with `node tests/traffic.mjs`.

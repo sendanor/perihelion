@@ -202,17 +202,24 @@
     (if (i32.eq (local.get $id) (i32.const 25)) (then (global.set $deferred (i32.const 1)) (call $go (i32.const 1))))
     (if (i32.ge_u (local.get $id) (i32.const 30)) (then (global.set $touch (i32.shl (i32.const 1) (i32.sub (local.get $id) (i32.const 30)))))))
 
+  ;; @param id Stable action ID on the most recently drawn page.
+  ;; @returns {i32} Its visible focus index, or -1 if unavailable. Hidden
+  ;; survey sites leave no gap in the current page's command table.
+  (func $action_index (param $id i32) (result i32)
+    (local $i i32)
+    (block $end (loop $next
+      (br_if $end (i32.ge_u (local.get $i) (global.get $count)))
+      (if (i32.eq (i32.load offset=10016 (i32.mul (local.get $i) (i32.const 20))) (local.get $id))
+        (then (return (local.get $i))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next)))
+    (i32.const -1))
+
   ;; The mobile deck shares the visible action list with canvas and keyboard.
   ;; Recheck each action on activation. A deferred tap must not buy an item
   ;; that has disappeared, or trigger the next item at the same position.
   (func $touch_action (export "touch_action") (param $s i32) (param $id i32)
-    (local $i i32)
     (if (i32.or (global.get $globe_hold) (i32.ne (global.get $scene) (local.get $s))) (then return))
-    (block $end (loop $next
-      (br_if $end (i32.ge_u (local.get $i) (global.get $count)))
-      (if (i32.eq (i32.load offset=10016 (i32.mul (local.get $i) (i32.const 20))) (local.get $id))
-        (then (call $act (local.get $id)) return))
-      (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $next))))
+    (if (i32.ge_s (call $action_index (local.get $id)) (i32.const 0)) (then (call $act (local.get $id)))))
   ;; @param dx Horizontal displacement in logical pixels relative to the touch origin.
   ;; @param dy Vertical displacement. Only a live helm consumes the pair.
   (func $touch_stick (export "touch_stick") (param $dx i32) (param $dy i32)

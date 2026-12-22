@@ -137,11 +137,20 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
       const cx=x+(w>>1),cy=y+(h>>1)
       point(cx,cy,1)
       point(cx,cy,2)
-      if(scene===17)assert.equal(g.site(),id-110,'label '+id+' at '+cx+','+cy)
-      else{
-        frame()
-        assert.match(text(),id===994?/MANUAL.*COAST/:/MANUAL.*CAPE/)
+      frame()
+      const chosen=snapshot(g)
+      const samePreview=()=>{
+        assert.equal(g.scene.value,scene)
+        if(scene===17)assert.equal(g.site(),id-110,'label '+id+' at '+cx+','+cy)
+        else assert.match(text(),id===994?/MANUAL.*COAST/:/MANUAL.*CAPE/)
       }
+      samePreview()
+      // The focused action follows the visible slot. Sites on the far
+      // hemisphere have no slot and must not shift Enter onto a purchase.
+      g.key(1)
+      frame()
+      samePreview()
+      assert.deepEqual(snapshot(g),chosen,'Enter changed the selected site or spent resources')
     }
     return boxes.length
   }

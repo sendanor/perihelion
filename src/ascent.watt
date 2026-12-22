@@ -1,0 +1,100 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Begin a launch from the surface, or reverse a descent in free flight.
+  ;; The 120-byte flight record already contains every input needed on reload.
+  (func $ascend (export "ascend") (result i32)
+    (local $scale f64)
+    (if (i32.or (i32.gt_u (i32.load (global.get $contact)) (i32.const 1))
+                (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
+      (then (return (i32.const 0))))
+    (if (i32.load (global.get $contact))
+      (then
+        ;; Release the landing gear just clear of floating-point contact.
+        ;; Contact velocity records the impact. A parked ship is stationary.
+        (local.set $scale (f64.div (f64.const 10000.00001) (call $length (global.get $position))))
+        (call $xyz (global.get $position)
+          (f64.mul (local.get $scale) (f64.load (global.get $position)))
+          (f64.mul (local.get $scale) (f64.load offset=8 (global.get $position)))
+          (f64.mul (local.get $scale) (f64.load offset=16 (global.get $position))))
+        (call $xyz (global.get $velocity) (f64.const 0) (f64.const 0) (f64.const 0))
+        (i32.store (global.get $contact) (i32.const 0))))
+    (call $manual)
+    (i32.const 1))
+
+  ;; Symmetric speed envelope around the 2 km orbit. Reserve 3 m/s² for
+  ;; radial braking, with a gentler approach over the final few metres.
+  (func $climb_rate (export "climb_rate") (param $error f64) (result f64)
+    (test (args 2000) (expect 70))
+    (test (args -150) (expect -30))
+    (test (args 1) (expect 0.75))
+    (test (args 0) (expect 0))
+    (f64.copysign
+      (f64.min (f64.const 70)
+        (f64.min (f64.mul (f64.const 0.75) (f64.abs (local.get $error)))
+          (f64.sqrt (f64.mul (f64.const 6) (f64.abs (local.get $error))))))
+      (local.get $error)))
+
+  ;; Build the inertial thrust from a radial command and a tangential one.
+  ;; Preserve the current orbital plane. From rest, depart eastward.
+  (func $climb (export "climb") (result i32)
+    (local $r f64) (local $vr f64) (local $vt f64) (local $fraction f64)
+    (local $tx f64) (local $ty f64) (local $tz f64) (local $len f64)
+    (local $error f64) (local $goal f64) (local $radial f64) (local $lateral f64)
+    (if (i32.or (i32.load (global.get $contact))
+                (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
+      (then (return (i32.const 2))))
+    (local.set $r (call $length (global.get $position)))
+    (local.set $vr (f64.div (call $descent_dot (global.get $position) (global.get $velocity)) (local.get $r)))
+    (local.set $fraction (f64.div (local.get $vr) (local.get $r)))
+    (local.set $tx (f64.sub (f64.load (global.get $velocity))
+      (f64.mul (local.get $fraction) (f64.load (global.get $position)))))
+    (local.set $ty (f64.sub (f64.load offset=8 (global.get $velocity))
+      (f64.mul (local.get $fraction) (f64.load offset=8 (global.get $position)))))
+    (local.set $tz (f64.sub (f64.load offset=16 (global.get $velocity))
+      (f64.mul (local.get $fraction) (f64.load offset=16 (global.get $position)))))
+    (local.set $vt (f64.sqrt (f64.add (call $sq (local.get $tx))
+      (f64.add (call $sq (local.get $ty)) (call $sq (local.get $tz))))))
+    (local.set $len (local.get $vt))
+    (if (f64.lt (local.get $vt) (f64.const 0.001))
+      (then
+        (local.set $tx (f64.load offset=16 (global.get $position)))
+        (local.set $ty (f64.const 0))
+        (local.set $tz (f64.neg (f64.load (global.get $position))))
+        (local.set $len (f64.sqrt (f64.add (call $sq (local.get $tx)) (call $sq (local.get $tz)))))
+        (if (f64.lt (local.get $len) (f64.const 0.001))
+          (then (local.set $tx (f64.const 1)) (local.set $tz (f64.const 0)) (local.set $len (f64.const 1))))))
+
+    ;; Pitch over as air thins. Circular speed is sqrt(mu / 12000).
+    (local.set $goal (f64.mul (f64.sqrt (f64.const 12500))
+      (f64.min (f64.const 1) (f64.div (f64.sub (local.get $r) (f64.const 9990)) (f64.const 1600)))))
+    (local.set $error (f64.sub (f64.const 12000) (local.get $r)))
+    (if (i32.and (f64.lt (f64.abs (local.get $error)) (f64.const 0.01))
+          (i32.and (f64.lt (f64.abs (local.get $vr)) (f64.const 0.001))
+            (f64.lt (f64.abs (f64.sub (local.get $goal) (local.get $vt))) (f64.const 0.001))))
+      (then (return (i32.const 1))))
+
+    ;; Compensate gravity only to the extent still needed at this speed.
+    ;; Limit lateral correction first to keep thrust for an abort near ground.
+    (local.set $radial (f64.sub
+      (f64.div (f64.sub
+        (f64.min (f64.const 7) (f64.max (f64.const -7)
+          (f64.mul (f64.const 2) (f64.sub (call $climb_rate (local.get $error)) (local.get $vr)))))
+        (f64.div (call $sq (local.get $vt)) (local.get $r))) (local.get $r))
+      (call $gravity_at (local.get $r))))
+    (local.set $lateral (f64.div
+      (f64.min (f64.const 5) (f64.max (f64.const -5)
+        (f64.mul (f64.const 2) (f64.sub (local.get $goal) (local.get $vt)))))
+      (local.get $len)))
+    (call $manual)
+    (if (call $tick
+        (f64.add (f64.mul (local.get $radial) (f64.load (global.get $position)))
+          (f64.mul (local.get $lateral) (local.get $tx)))
+        (f64.add (f64.mul (local.get $radial) (f64.load offset=8 (global.get $position)))
+          (f64.mul (local.get $lateral) (local.get $ty)))
+        (f64.add (f64.mul (local.get $radial) (f64.load offset=16 (global.get $position)))
+          (f64.mul (local.get $lateral) (local.get $tz))))
+      (then (return (i32.const 2))))
+    (select (i32.const 0) (i32.const 2)
+      (f64.gt (f64.load (global.get $reserve)) (f64.const 0)))))

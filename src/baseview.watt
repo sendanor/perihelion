@@ -252,7 +252,7 @@
       (if (i32.eq (local.get $pass) (i32.const 1)) (then
         (global.set $model_face (i32.const 0))
         (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
-        (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))))
+        (call $clear_view_depth)))
       (local.set $i (i32.const 0))
       (loop $tiles
         (local.set $t (i32.load8_u offset=298 (i32.add (local.get $p) (local.get $i))))

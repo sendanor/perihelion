@@ -244,7 +244,7 @@
     (global.set $model_light (i32.const 256))
     (global.set $model_face (i32.const 0))
     (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
-    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
+    (call $clear_view_depth)
     (call $box (i32.const 0) (i32.const 38) (i32.const 402) (i32.const 278) (global.get $ink))
     (global.set $gv_preview (select (i32.const -1) (local.get $tile) (call $foot_check (local.get $tile) (local.get $kind))))
     (loop $plots

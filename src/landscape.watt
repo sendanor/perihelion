@@ -411,7 +411,7 @@
         (f32.const 100000000))
       (then return))
     (local.set $sx (f32.div (local.get $east) (local.get $h))) (local.set $sy (f32.div (local.get $north) (local.get $h)))
-    (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
+    (call $save_view_axes)
     (call $land_level (i32.const 20000) (local.get $sx) (local.get $sy))
     (call $land_level (i32.const 20024) (local.get $sx) (local.get $sy))
     (call $land_level (i32.const 20048) (local.get $sx) (local.get $sy))
@@ -479,7 +479,7 @@
       (call $hab_module (local.get $site) (local.get $tile) (local.get $kind))
       (local.set $n (i32.add (local.get $n) (i32.const 1)))
       (br $plots)))
-    (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72)))
+    (call $restore_view_axes))
 
   (func $land_axis (param $ptr i32) (param $x f32) (param $y f32) (param $z f32)
     (f64.store (local.get $ptr) (f64.promote_f32 (local.get $x)))
@@ -970,7 +970,7 @@
     (local $dx f32) (local $dy f32)
     (local.set $dx (f32.div (local.get $x) (local.get $z)))
     (local.set $dy (f32.div (local.get $y) (local.get $z)))
-    (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
+    (call $save_view_axes)
     (call $land_level (i32.const 20000) (local.get $dx) (local.get $dy))
     (call $land_level (i32.const 20024) (local.get $dx) (local.get $dy))
     (call $land_level (i32.const 20048) (local.get $dx) (local.get $dy))
@@ -985,5 +985,5 @@
     (if (i32.eqz (call $cape))
       (then
         (call $gate_at_coast (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy))))
-    (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72)))
+    (call $restore_view_axes))
 )

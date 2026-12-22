@@ -20,6 +20,11 @@
   (global $model_light (mut i32) (i32.const 256))
   (global $model_time (mut i32) (i32.const 0))
 
+  ;; Clear only reciprocal depth for rows 40..275 at 640 samples per row.
+  ;; The caller owns colour, face numbering and any taller viewport.
+  (func $clear_view_depth
+    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160)))
+
   ;; Camera axes are supplied in binary64, then evaluated in local coordinates.
   (func $model_dot (param $axis i32) (param $x f32) (param $y f32) (param $z f32) (result f32)
     (f32.add (f32.mul (local.get $x) (f32.demote_f64 (f64.load (local.get $axis))))
@@ -851,7 +856,7 @@
     (global.set $model_light (call $model_light_at (local.get $progress)))
     (global.set $model_face (i32.const 0))
     (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
-    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
+    (call $clear_view_depth)
     (global.set $model_sign (f32.const 1))
     (loop $belt
       (global.set $model_seed (i32.xor (call $system_id) (i32.mul (local.get $i) (i32.const 0x9e3779b9))))

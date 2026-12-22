@@ -118,10 +118,10 @@
   ;; @param zone One for Coast, two for Cape, three for open ground.
   ;; @param age Active approach ticks, 1 to 240. Hold formation at 240.
   (func $wing_draw (param $zone i32) (param $age i32)
-    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
-    (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
+    (call $clear_view_depth)
+    (call $save_view_axes)
     (call $wing_pass (i32.const -1) (local.get $age))
     (if (i32.eq (local.get $zone) (i32.const 2)) (then (call $wing_pass (i32.const 1) (local.get $age))))
-    (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72))
+    (call $restore_view_axes)
     (global.set $sample_x (f32.const 320)) (global.set $sample_y (f32.const 158)))
 )

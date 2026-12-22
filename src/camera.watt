@@ -163,4 +163,14 @@
         (memory.copy (i32.const 3145728) (i32.const 65536) (i32.const 921600))
         (global.set $cached (i32.const 1))))
     (memory.copy (i32.const 20072) (i32.const 21000) (i32.const 24)))
+
+
+  ;; Save the nine f64 camera basis entries before borrowing the camera.
+  ;; The game has one scratch slot. Borrowers must never nest.
+  (func $save_view_axes
+    (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72)))
+
+  ;; Restore the exact basis saved by the current terrain or patrol pass.
+  (func $restore_view_axes
+    (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72)))
 )

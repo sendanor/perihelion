@@ -162,3 +162,25 @@ for(const pin of [931,932]){
   assert.equal(bytes[7102424],1)
 }
 console.log('PASS empty and mixed decks, exhausted catalog and low-reserve launch at both sites')
+
+for(const name of ['clear_depth','save_axes','restore_axes'])
+  assert.ok(!publicExports.includes(name))
+const depth=2097152+40*640*4,end=2097152+276*640*4
+mem.fill(0x5a,depth-1,end+1)
+const colour=mem.slice(65536,65536+640*360*4)
+probe.clear_depth()
+assert.equal(mem[depth-1],0x5a)
+assert.equal(mem[end],0x5a)
+assert.deepEqual(mem.subarray(depth,end),new Uint8Array(end-depth))
+assert.deepEqual(mem.slice(65536,65536+640*360*4),colour)
+const live=20000,scratch=7291200
+const axes=new Float64Array(mem.buffer,live,9)
+axes.set([0.6,-0.8,0,0.8,0.6,-0,0,0,1])
+const original=axes.slice()
+for(const p of [live,scratch])mem[p-1]=mem[p+72]=0xa5
+probe.save_axes()
+axes.fill(99)
+probe.restore_axes()
+assert.deepEqual(axes,original)
+for(const p of [live,scratch])assert.deepEqual([mem[p-1],mem[p+72]],[165,165])
+console.log('PASS cockpit depth row limits, preserved colour and nine restored camera entries')

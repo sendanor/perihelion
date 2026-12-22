@@ -86,7 +86,7 @@
     (global.set $model_light (i32.const 256))
     (global.set $model_sign (f32.const 1))
     (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
-    (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
+    (call $clear_view_depth)
     (if (call $at_hush) (then (call $refuge (local.get $t)))
       (else (if (i32.eqz (call $pursued)) (then (call $cg_freight)))))
     (call $cg_origin)

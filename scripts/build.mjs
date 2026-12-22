@@ -98,6 +98,9 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   watt('build', 'src/flight.watt', '-o', 'build/flight.wasm');
   // Expose internal ledger queries and commands only in the test build.
   compile('ledger', source + `
+    (func (export "clear_depth") (call $clear_view_depth))
+    (func (export "save_axes") (call $save_view_axes))
+    (func (export "restore_axes") (call $restore_view_axes))
     (func (export "deck_end") (param i32 i32 i32) (result i32)
       (call $echo_end (local.get 0) (local.get 1) (local.get 2)))
     (func (export "catalog_at") (param i32) (result i32) (call $relay_rank (local.get 0)))

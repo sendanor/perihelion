@@ -2,6 +2,15 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (data (i32.const 7338040) "FLIGHT VIEW\00")
+  (data (i32.const 7338060) "NAVIGATION\00")
+  (data (i32.const 7338080) "PROGRADE / ORBIT\00")
+  (data (i32.const 7338110) "MINT MARK / DIRECTION OF TRAVEL\00")
+  (data (i32.const 7338150) "V TO SWITCH VIEWS   /   ESC TO PAUSE\00")
+  (data (i32.const 7338200) "PLAN HOME WITHOUT DOCKING\00")
+  (data (i32.const 7338240) "BACK TO CONTACT\00")
+  (data (i32.const 7338280) "BACK TO SITES\00")
+  (data (i32.const 7338000) "USE SWAP ROUTE FOR COAST HOME\00")
   (data (i32.const 7145400) "ORBITAL PATHS\00")
   (data (i32.const 7145432) "ORBITAL FLIGHT\00")
   (data (i32.const 7145464) "NACRE\00")
@@ -39,12 +48,12 @@
   (data (i32.const 7146488) "RANGE M\00")
   (data (i32.const 7146520) "TICKS LEFT\00")
   (data (i32.const 7146552) "TIME SCALE\00")
-  (data (i32.const 7146584) "WAITING FOR ALIGNMENT\00")
-  (data (i32.const 7146616) "WINDOW OPEN / BURN NOW\00")
-  (data (i32.const 7146648) "MISSED / NO FUEL USED\00")
-  (data (i32.const 7146680) "TRANSFER IN PROGRESS\00")
-  (data (i32.const 7146712) "SHADOW / LOW VISIBILITY\00")
-  (data (i32.const 7146744) "MATCH WITHIN 1.6 M\00")
+  (data (i32.const 7146584) "WAIT OR USE FAST TIME\00")
+  (data (i32.const 7146616) "WINDOW OPEN / BURN TO LEAVE\00")
+  (data (i32.const 7146648) "REPLOT OR GO BACK / NO BURN\00")
+  (data (i32.const 7146680) "IN FLIGHT / AWAIT INTERCEPT\00")
+  (data (i32.const 7146712) "SHADOW / PROCEED TO RESUME\00")
+  (data (i32.const 7146744) "MATCH TO JOIN TARGET ORBIT\00")
   (data (i32.const 7146776) "VELOCITY MATCHED\00")
   (data (i32.const 7146808) "MINT SHIP   AMBER ROUTE\00")
   (data (i32.const 7146840) "GOLD ARRIVAL   VIOLET DARK\00")
@@ -97,6 +106,10 @@
   (func $nav_btn (param $label i32) (param $id i32)
     (local $slot i32)
     (local.set $slot (i32.load8_u (i32.add (i32.const 7147800) (i32.sub (local.get $id) (i32.const 1101)))))
+    (call $nav_slot (local.get $slot) (local.get $label) (local.get $id)))
+
+  ;; @param slot Fixed grid cell 0..5 shared by the canvas and touch deck.
+  (func $nav_slot (param $slot i32) (param $label i32) (param $id i32)
     (call $button (i32.add (i32.const 324) (i32.mul (i32.const 102) (i32.rem_u (local.get $slot) (i32.const 3))))
       (select (i32.const 316) (i32.const 284) (i32.ge_u (local.get $slot) (i32.const 3)))
       (i32.const 98) (local.get $label) (local.get $id) (i32.const 0)))
@@ -133,13 +146,12 @@
           (then (call $nav_read (i32.const 254) (i32.const 7146968) (local.get $last)))
           (else (call $nav_line (i32.const 254) (i32.const 7147000) (global.get $ice))))
         (call $nav_btn (i32.const 7145656) (i32.const 1103)))
-      (else (call $nav_line (i32.const 254) (select (i32.const 7146904) (i32.const 7146936) (i32.lt_u (call $nav_fuel) (call $nav_need))) (global.get $gold))))
+      (else (call $nav_line (i32.const 254) (select (i32.const 7338000) (select (i32.const 7146904) (i32.const 7146936) (i32.lt_u (call $nav_fuel) (call $nav_need))) (call $nav_inbound)) (global.get $gold))))
     (if (i32.eqz (call $nav_inbound)) (then (call $nav_btn (i32.const 7145688) (i32.const 1101))))
     (call $nav_btn (i32.const 7145720) (i32.const 1102))
-    (if (i32.eqz (call $nav_inbound))
-      (then
-        (if (i32.lt_u (call $nav_fuel) (i32.const 10000)) (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
-        (call $nav_btn (i32.const 7146008) (i32.const 1111)))))
+    (if (i32.and (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_fuel) (i32.const 10000)))
+      (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
+    (call $nav_btn (i32.const 7146008) (i32.const 1111)))
 
   ;; Render the post-match radio exchange or the uncrewed rock and expose only available actions.
   (func $nav_hail
@@ -171,7 +183,7 @@
             (call $nav_btn (i32.const 7146232) (i32.const 1119))
             (call $nav_btn (i32.const 7146200) (i32.const 1117)))
           (else
-            (call $nav_line (i32.const 232) (i32.const 7147448) (global.get $mint))
+            (call $nav_line (i32.const 232) (select (i32.const 7147448) (i32.const 7338200) (call $nav_inbound)) (global.get $mint))
             (call $nav_btn (i32.const 7146104) (i32.const 1114))
             (if (i32.eqz (local.get $r)) (then (call $nav_btn (i32.const 7147672) (i32.const 1118))))
             (call $nav_btn (i32.const 7146168) (i32.const 1116)))))
@@ -207,7 +219,9 @@
     (if (i32.eq (local.get $s) (i32.const 2))
       (then (call $nav_btn (i32.const 7145816) (i32.const 1105))
         (if (call $nav_skip_ok) (then (call $nav_btn (i32.const 7145848) (i32.const 1106))))))
-    (if (call $nav_replot_ok (local.get $s)) (then (call $nav_btn (i32.const 7145880) (i32.const 1107))))
+    (if (call $nav_replot_ok (local.get $s)) (then
+      (call $nav_btn (i32.const 7145880) (i32.const 1107))
+      (call $nav_btn (i32.const 7146008) (i32.const 1111))))
     (if (i32.eq (local.get $s) (i32.const 5)) (then (call $nav_btn (i32.const 7145912) (i32.const 1108)))))
 
   ;; Render the orbital chart and route controls from the same campaign instant.
@@ -215,9 +229,11 @@
     (local $s i32)
     (local.set $s (call $nav_stage))
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
-    (call $nav_view (global.get $clock))
+    (if (global.get $nav_glass)
+      (then (call $ov_flight))
+      (else (call $nav_view (global.get $clock))))
     (call $battery_flash)
-    (call $type (i32.const 16) (i32.const 14) (i32.const 7145432) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $type (i32.const 16) (i32.const 14) (select (i32.const 7338080) (i32.const 7145432) (global.get $nav_glass)) (i32.const 2) (i32.const 12) (global.get $white))
     (call $type (i32.const 324) (i32.const 14) (call $nav_name (call $nav_target)) (i32.const 2) (i32.const 12) (global.get $cyan))
     (call $box (i32.const 16) (i32.const 35) (i32.const 608) (i32.const 1) (global.get $edge))
     (call $nav_line (i32.const 52) (select (i32.const 7146296) (i32.const 7146264) (call $nav_inbound)) (global.get $mint))
@@ -225,9 +241,25 @@
     (call $nav_read (i32.const 78) (i32.const 7146328) (call $nav_now))
     (call $text (i32.const 519) (i32.const 78) (i32.const 7146360) (global.get $ice))
     (call $number (i32.const 554) (i32.const 78) (call $nav_fuel) (global.get $white))
-    (call $text (i32.const 16) (i32.const 317) (i32.const 7146808) (global.get $mint))
-    (call $text (i32.const 16) (i32.const 334) (i32.const 7146840) (global.get $ice))
+    (if (global.get $nav_glass)
+      (then
+        (call $text (i32.const 16) (i32.const 317) (i32.const 7338110) (global.get $mint))
+        (call $text (i32.const 16) (i32.const 334) (i32.const 7338150) (global.get $ice)))
+      (else
+        (call $text (i32.const 16) (i32.const 317) (i32.const 7146808) (global.get $mint))
+        (call $text (i32.const 16) (i32.const 334) (i32.const 7146840) (global.get $ice))))
+    (if (call $nav_replot_ok (local.get $s))
+      (then (call $text (i32.const 468) (i32.const 52)
+        (select (i32.const 7338240) (i32.const 7338280) (call $nav_inbound)) (global.get $ice))))
     (if (i32.eqz (local.get $s)) (then (call $nav_choices))
       (else (if (i32.eq (local.get $s) (i32.const 7)) (then (call $nav_hail)) (else (call $nav_run (local.get $s))))))
+    (if (call $nav_view_allowed) (then
+      ;; Before a grant the lower left belongs to NO PERMIT. When granted,
+      ;; vacate the upper right for DOCK and reuse the empty reply slot.
+      (call $nav_slot (select
+        (select (i32.const 2) (i32.const 1) (i32.lt_u (call $nav_radio) (i32.const 2)))
+        (i32.const 3) (i32.eq (local.get $s) (i32.const 7)))
+        (select (i32.const 7338060) (i32.const 7338040) (global.get $nav_glass))
+        (i32.add (i32.const 1160) (global.get $nav_glass)))))
     (call $nav_btn (i32.const 7146040) (i32.const 1112)))
 )

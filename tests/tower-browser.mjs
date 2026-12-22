@@ -144,14 +144,15 @@ async function pilot(phone){
                 if(!r.width)return true
                 return r.width>=44&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===button
               })
-              return {bounds:[b.toJSON(),box.toJSON()],lines:text.split('\n'),rows:new Set([...range.getClientRects()].map(r=>r.y)).size,visible,controls}
+              return {overflow:node.scrollHeight-node.clientHeight,lines:text.split('\n'),rows:new Set([...range.getClientRects()].map(r=>r.y)).size,visible,controls}
             },count)
             const [fine,impact]=check.lines
             assert.equal(fine.replace(/\s+/g,' '),'LAST BERTH FINE '+(count===1?'1 CR PAID':'WAIVED')+' CITATIONS '+count,name)
             if(firing)assert.ok(impact.startsWith(weapon+' HIT / '),name)
             else assert.doesNotMatch(impact,/ HIT/,name)
             assert.equal(check.rows,1,name)
-            assert.ok(check.visible,name+' '+JSON.stringify(check.bounds))
+            assert.ok(check.visible,name+' visible')
+            assert.equal(check.overflow,0,name+' complete report')
             assert.ok(check.controls,name+' controls')
             if(firing)await snap(name)
           }

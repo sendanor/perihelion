@@ -15,13 +15,21 @@ try{
       const result=await instantiate(...args)
       const g=result.instance?.exports
       if(g?.lens_scale){
-        window.observe=()=>({scene:g.scene.value,
+        window.observe=()=>({scene:g.scene.value,actions:g.actionCount.value,bytes:g.memory.buffer.byteLength,
           depth:new Float32Array(g.memory.buffer,2097152+(180*640+320)*4,1)[0]})
       }
       return result
     }
   })
-  const waitScene=scene=>page.waitForFunction(s=>window.observe?.().scene===s,scene)
+  // A new Wasm instance has scene 0 even before boot, image decoding
+  // and keyboard binding. Wait for the first real button layout.
+  const waitScene=async scene=>{
+    await page.waitForSelector('#status',{state:'hidden'})
+    await page.waitForFunction(s=>{
+      const state=window.observe?.()
+      return state?.scene===s && state.actions>0
+    },scene)
+  }
   const sample=async()=>{
     await page.waitForTimeout(250)
     return page.evaluate(()=>window.observe().depth)
@@ -50,6 +58,26 @@ try{
     await page.mouse.up()
     const after=await sample()
     assert.ok(Math.abs(after-zoom)<zoom*.03,'horizontal motion reset zoom '+[key,zoom,after])
+  }
+  if(process.argv.includes('--timing')){
+    await page.keyboard.down('d')
+    const report=await page.evaluate(async()=>{
+      const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+      const warm=await raf()
+      while((await raf())-warm<2000){}
+      const start=await raf(),intervals=[]
+      let then=start,peak=0
+      while(then-start<5000){
+        const now=await raf()
+        intervals.push(now-then)
+        peak=Math.max(peak,window.observe().bytes)
+        then=now
+      }
+      intervals.sort((a,b)=>a-b)
+      return [intervals.length,intervals[Math.ceil(intervals.length*.95)-1].toFixed(2),peak]
+    })
+    await page.keyboard.up('d')
+    console.log('Offline inspection callbacks, p95 ms, peak Wasm bytes',...report)
   }
   assert.deepEqual(errors,[])
   console.log('PASS offline mouse orbit keeps W/S zoom in both directions')

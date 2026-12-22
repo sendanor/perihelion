@@ -64,12 +64,18 @@ for(let t=0;t<7000 && !result;t++) result=pilot.g.tick(0,0,0)
 assert.equal(result,1)
 assert.ok(Math.hypot(pilot.data[0]-56,pilot.data[1]-56) < 1)
 
-function descend(east,north) {
+function descend(east,north,weather) {
   const auto = flight()
   const stick = flight()
   assert.equal(auto.g.aim(east,north),1)
   let resume, result = 0, previousAir = 0
   for(let t=0;t<12000 && !result;t++) {
+    // A cold restore samples the same wind at the same tick. The save
+    // itself contains no weather scratch state.
+    if(weather){
+      const wind=weather(t)
+      for(const test of [auto,stick,resume])test?.g.set_wind(...wind)
+    }
     const old = auto.data.slice()
     result = auto.g.tick(0,0,0)
     const v = auto.data
@@ -108,8 +114,14 @@ const ground = new WebAssembly.Instance(new WebAssembly.Module(
 const suggested = ground.foot_suggest(ground.foot_plan(3,3))
 assert.equal(suggested,27)
 const site = descend(16*(suggested%8)+8,16*(suggested>>3)+8)
-descend(1500,-1200)
+const cape = descend(1500,-1200)
 descend(-4500,0)
+const squall = t=>[17*Math.sin(t/80),-8,3]
+for(const approach of [site,cape]){
+  const landing=descend(approach.data[6],approach.data[7],squall)
+  assert.notEqual(landing.data[12],approach.data[12],'guidance compensates wind')
+  assert.notEqual(landing.data[13],approach.data[13],'airspeed changes heating')
+}
 const low = flight()
 low.g.aim(56,56)
 low.data[12]=100
@@ -125,3 +137,82 @@ assert.equal(ground.foot_place(pad,1),0)
 assert.equal(ground.foot_place(ground.foot_plan(3,4),2),0)
 assert.equal(ground.foot_place(ground.foot_hit(56,88,0),5),0)
 console.log('PASS coast, continuous entry, manual thrust replay, retarget, mid-air restore, hard landing and shared pad')
+
+// Compare an unpowered step with the work done relative to moving air.
+// Compute the gravity correction independently from both endpoint radii.
+function windStep(height, ground, wind) {
+  const {g, data} = flight()
+  const z = 10000 + height
+  data.set([0, 0, z, ...ground])
+  data[13] = 100
+  g.set_wind(...wind)
+  assert.equal(g.tick(0,0,0), 0)
+  const fraction = Math.max(0, (1200-height)/1200)
+  const relative = ground.map((v,i)=>v-fraction*wind[i])
+  const speed = Math.hypot(...relative)
+  const drag = -0.00012 * fraction**2 * speed
+  const heat = 0.00012 * fraction**2 * speed**3 / 60
+  const radius = Math.hypot(...data.slice(0,3))
+  const near = (a,b)=>assert.ok(Math.abs(a-b)<1e-10, a+' vs '+b)
+  for(let i=0;i<3;i++){
+    const origin = i===2 ? z : 0
+    const gravity = -150000000 * origin/z**3
+    const endGravity = -150000000 * data[i]/radius**3
+    const resistance = drag*relative[i]
+    near(data[i], origin + ground[i]/60 + (gravity+resistance)/7200)
+    near(data[3+i], ground[i] + (resistance+(gravity+endGravity)/2)/60)
+  }
+  near(data[13], 99.9+heat)
+  assert.equal(data[12],500)
+  return data
+}
+const head=windStep(600,[12,0,0],[-10,0,0])
+const tail=windStep(600,[12,0,0],[10,0,0])
+assert.ok(head[13]>tail[13] && head[3]<tail[3])
+const gust=windStep(8,[0,0,0],[9,-11,6])
+assert.ok(gust[3]>0 && gust[4]<0)
+windStep(150,[7,-3,6],[-8,4,9])
+assert.equal(windStep(600,[3,4,0],[6,8,0])[13],99.9)
+for(const height of [1200,2000]){
+  assert.deepEqual(windStep(height,[6,-3,1],[9,-11,6]),windStep(height,[6,-3,1],[0,0,0]))
+}
+
+// A soft landing in crosswind can have high airspeed. A hard landing
+// with a matching tailwind can have near-zero airspeed.
+for(const [vx,wind,expected] of [[0,20,1],[4,4,2]]){
+  const {g,data}=flight()
+  data.set([0,0,10000,vx,0,-0.5])
+  g.set_wind(wind,0,0)
+  assert.equal(g.tick(0,0,0),expected)
+  assert.equal(Math.hypot(...data.slice(3,6))<=2,expected===1)
+}
+const clean=flight(), bad=flight()
+for(const test of [clean,bad]){
+  test.data.set([0,0,10005,0,0,0])
+  test.g.set_wind(-4,8,-3)
+}
+for(const invalid of [[NaN,1,1],[1,Infinity,1],[1,1,-Infinity],[800,0,800]]){
+  bad.g.set_wind(...invalid)
+  for(const test of [clean,bad])assert.equal(test.g.tick(0,0,0),0)
+  assert.deepEqual(bad.bytes,clean.bytes,'invalid observations preserve the last vector')
+}
+bad.g.orbit()
+bad.data.set([0,0,10005,0,0,0])
+bad.g.tick(0,0,0)
+assert.equal(bad.data[13],0,'new flight clears transient wind')
+console.log('PASS wind gradient, air heating, inertial drift, vacuum, stale input and ground speed')
+
+// A pilot stationary above the chosen pad needs an upwind command
+// that balances the horizontal drag exactly, even when the air moves.
+for(const wind of [-20,20]){
+  const {g,data}=flight()
+  data.set([0,0,10002,0,0,0])
+  assert.equal(g.aim(0,0),1)
+  g.set_wind(wind,0,0)
+  assert.equal(g.tick(0,0,0),0)
+  const counter=-0.00012*(1198/1200)**4*wind*Math.abs(wind)
+  assert.ok(Math.abs(data[9]-counter)<1e-12)
+  assert.equal(data[3],0)
+  assert.equal(data[0],0)
+}
+console.log('PASS upwind guidance holds the selected ground track')

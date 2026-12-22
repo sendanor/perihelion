@@ -687,7 +687,20 @@ summarizes the G01 connected career checks.
   ground, an actual pilot-selected footprint, resource debits, work while
   absent and return after a fresh offline import. Test staff, stock and
   observation permissions on the same facility. Keep independent play
-  available. Seamless descent is a separate experiment.
+  available. The creator subsequently confirmed seamless descent below.
 - Keep S01–S04 tied to their [protocols](docs/studies.md). S05 records
   an earlier proposed economy benchmark without a fixture. The public
   game runs on ChatGPT Sites and needs no dedicated hardware to host it.
+
+## Surface design decisions · 2026-12-22
+
+- The creator chose continuous 3D flight from orbit through atmosphere to
+  terrain. This supersedes the earlier Cookbook deferral. Preserve manual
+  flight, destination selection for autopilot and immediate pilot override
+  throughout descent. A map selects a site. It cannot replace the flight.
+- Support direct 3D placement and player-routed connections between buildings.
+  Offer a complementary floor plan for rooms and corridors. Both edit one
+  persistent layout under identical placement, access and cost rules.
+  Use original designs. Keep underground expansion compatible with this layout.
+- Ask future design questions directly in the chat in Finnish when needed.
+  The separate question widget was invisible to the creator.

@@ -7,13 +7,20 @@ mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Can I build a surface base?** Not yet. After the first delivery open
+**Can I fly down and build a surface base?** Not yet. After the first delivery open
 **Frontier → Survey sites → Coast**. Open the track and deploy a rover.
 You can bring a sample home and later see the effects of coring. The
 drill, lift and relay are fixed site improvements. **Research** lets you
 acquire workshop capacity. **Lumen Dock** offers a lab conversion and
 **Long Baseline** lets you book an existing observatory. None lets you
 choose a footprint, build rooms or operate your own planetary base.
+
+**Design decision · 2026-12-22.** Fly continuously from orbit through the
+atmosphere to the ground. Fly by hand or select a landing site for the
+autopilot. Take over at any altitude. On the surface, place buildings and
+connect them yourself in 3D. A second view lets you draw the same base as
+a floor plan. These are accepted requirements. The proposed scale, room
+types and costs can change after playtesting.
 
 Jump to [next releases](#next-playable-releases), [open choices](#decisions-and-deferred-ideas),
 [all 100 rounds](#round-by-round-checklist), [milestones](#shipped-milestones-and-regression-checks),
@@ -60,8 +67,12 @@ experience grind, quiz, real-time wait or online service.
 
 ## Next playable releases
 
-- [ ] **F01 · Open · Land at a surveyed location.** Select two sites from the same globe. Show slope, ground type, energy, access, approach cost and landing risk before committing. Derive the local map from the same seeded terrain. Reject an unsuitable pad, allow an abort and return to the exact coordinates after unloading. Compare direct rover driving, waypoints and a delegated order. See 007 and 093.
-- [ ] **F02 · Open · Build on the coast.** Reserve a pad, access path, power unit, store and lab on viable terrain. Preview cost and completion time, deliver materials and construct in stages. Reject overlaps, disconnected modules and double spending. Cancel once, save mid-build and return from another system to the same visible installation. Store one owner, location and inventory per facility.
+- [ ] **F01 · Open · Continuous 3D descent.** Fly by hand from orbit through the atmosphere to touchdown and back to orbit. Keep the cockpit, position, velocity, clock and visible landmarks continuous as terrain detail changes. No loading screen, scripted cut, menu jump or required autopilot. Save during entry and resume the same trajectory offline.
+- [ ] **F01a · Open · Choose the autopilot destination.** Select either of two surveyed sites on the globe. Preview slope, surface, energy, access, approach cost and risk. Follow the selected site to touchdown under the same thrust, braking, drag, fuel, heat and contact limits as manual flight. Retarget, override, resume or abort safely. Reject unsafe pads. Compare both routes by keyboard and touch.
+- [ ] **F01b · Open · Get out on the ground.** Derive terrain and rover coordinates from the same planet and landing position. Drive to a sample and return to the ship where it landed. Compare direct driving, waypoints and a delegated order. Revisit after unloading and verify the same terrain and changes. See 007 and 093.
+- [ ] **F02 · Open · Build directly in 3D.** Place a pad, power unit, store and lab on viable ground. Choose the paths between their entrances yourself. Show the planned footprint, slope, clearance and cost before commitment. Reject overlapping, inaccessible or unsafe construction with a visible reason. Inspect the result on foot or by rover and from a returning ship.
+- [ ] **F02a · Open · Draw the same base in plan view.** Lay out rooms and corridors from above. Start in 3D, switch to the plan, move or undo a room, extend a passage and return to 3D. Verify identical positions, connections, costs and selection in both views. Repeat in reverse using touch. Changing views must never start construction or charge money.
+- [ ] **F02b · Open · Construct and return.** Preview time and materials. Confirm the shared plan, deliver materials and build in stages. Reject double spending. Cancel once, save mid-build and return from another system to the same visible installation. Store one owner, location and inventory per facility.
 - [ ] **F03 · Open · Work from the base.** Assign willing specialists, reserve equipment and operate the lab while away. Run a survey, validate the prediction, manufacture a sensor in the workshop and test it on a subsequent flight. Restore an interrupted supply and compare with rented research, a satellite and flying solo. Track money, time and decisions. A courier can still finish without a base.
 - [ ] **F04 · Open · Go underground.** Use the same modules below ice or inside a mountain. Distinguish an existing cavity from excavation. Link entrances and depth layers. Compare protection, excavation, power and communications with an exposed site. A second observer must discover it from evidence. Revisit with old and new maps. Check the same rules in a cavern and inside an asteroid before promising those settings.
 - [ ] **F05 · Open · Assemble an orbital base.** Select parent and orbit, connect modules and add a berth. Predict position and sunlight at a future tick. Fly to it in 3D, dock and transfer stock. Reject an occupied port. Compare surface and orbital supply costs, coverage and upkeep. Reload at the same tick and match position, ownership and inventory.
@@ -75,7 +86,7 @@ experience grind, quiz, real-time wait or online service.
 - [ ] **X02 · Decision · Programming.** Compare configuring recovered software with composing a bounded controller on the ship. Demonstrate versioned permissions, budget limits, distribution, provenance and offline replay. Decide whether an editor, rare synthesis facility or broader software market improves a mission. Live generation stays outside ordinary play.
 - [ ] **X03 · Decision · Fictional physics.** Test two seeded law profiles using independent predictions and local calibration. Record whether hidden geometry, unfamiliar dimensions or nested worlds add distinguishable observations and a flight choice. Preserve simpler rival explanations when the evidence cannot decide.
 - [ ] **X04 · Decision · Time and realities.** Compare independent offline histories with a limited dated archive exchange. Check causal order, capacity, consent and save isolation. Decide separately on backward travel, time compensation, linked players and traversable realities. No shared timeline is running today.
-- [ ] **X05 · Decision · Scale.** Compare compact maps with low-poly terrain before attempting continuous descent. Measure loading, frame time and whether geography changes play. Review walkable interiors, full excavation, city simulation, evolving ecosystems, generational succession and cosmic aging individually against their smaller alternatives. Record a reason and revisit condition for each deferral.
+- [ ] **X05 · Decision · Scale.** Measure terrain detail, memory and frame times during continuous descent. Compare detail levels on mobile while preserving flight and ground geometry. Review walkable interiors, full excavation, city simulation, evolving ecosystems, generational succession and cosmic aging individually against their smaller alternatives. Record a reason and revisit condition for each deferral.
 
 ## Round-by-round checklist
 

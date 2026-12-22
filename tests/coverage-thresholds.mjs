@@ -98,11 +98,16 @@ const optics=isolate('optics',
   '  (import-source "samples.watt" "unit" (func $sample_unit (param f32) (result f32)))\n'+
   pure('clearance',['pin_x','pin_y'])+
   pure('skyline',['ridge_biome','sky_terrace'])+
-  pure('inspect',['lens_factor']))
+  pure('inspect',['lens_factor'])+
+  fixtureFunction('landscape','polar_weight',[
+    ['south_cap','-8000',1],['south_blend','-7000',0.5],['south_low','-6000',0],
+    ['north_cap','8000',1],['north_blend','7000',0.5],['north_low','6000',0],
+    ['pole','10000',1],['equator','0',0]
+  ],'f32'))
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk || ['polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
@@ -135,7 +140,11 @@ console.log('PASS eye-plane equality is visible even at the exact clipping thres
 const narrow=optics.replace('(f32.max (f32.const 0.2)', '(f32.max (f32.const 0.25)')
 assert.notEqual(narrow,optics)
 writeFileSync('build/optics-narrow.watt',narrow)
-check('build/optics-narrow.watt',1,'lens_factor@narrow',14)
+check('build/optics-narrow.watt',1,'lens_factor@narrow',16)
+const shifted=optics.replace('(f32.const 6000)', '(f32.const 6001)')
+assert.notEqual(shifted,optics)
+writeFileSync('build/optics-shifted.watt',shifted)
+check('build/optics-shifted.watt',1,'polar_weight@south_blend',16)
 console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
 
 const wrongDuration=duration.replace('$lab_duration (args 3) (expect 180)','$lab_duration (args 3) (expect 179)')

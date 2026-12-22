@@ -471,6 +471,7 @@
   (data (i32.const 7121200) "COAST\00")
   (data (i32.const 7121300) "CAPE\00")
   (data (i32.const 7121400) "ALT M\00")
+  (data (i32.const 7121520) "CONTACT M/S\00")
   (data (i32.const 7121500) "SPEED M/S\00")
   (data (i32.const 7121600) "RANGE M\00")
   (data (i32.const 7121700) "FUEL DV\00")
@@ -592,7 +593,10 @@
       (else
         (call $panel (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 46))
         (call $land_gauge (i32.const 16) (i32.const 7121400) (f64.sub (call $length (global.get $position)) (f64.const 10000)))
-        (call $land_gauge (i32.const 130) (i32.const 7121500) (call $length (global.get $velocity)))
+        ;; The parked velocity record preserves speed at first contact.
+        (call $land_gauge (i32.const 130)
+          (select (i32.const 7121520) (i32.const 7121500) (i32.eq (local.get $s) (i32.const 3)))
+          (call $length (global.get $velocity)))
         (call $land_gauge (i32.const 252) (i32.const 7121600) (call $land_range))
         (call $land_gauge (i32.const 380) (i32.const 7121700) (f64.load (global.get $reserve)))
         (call $land_gauge (i32.const 500) (i32.const 7121800) (f64.load (global.get $heat)))))

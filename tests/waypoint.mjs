@@ -286,6 +286,32 @@ function checkCrossing(){
   }
 }
 
+// The 45-degree landing samples the overlap of XY and XZ mineral
+// textures. Projection must not change water, timing or landing records.
+chart()
+g.key(29)
+g.key(8)
+act(1201)
+advance(7336)
+assert.equal(stage(g),1)
+g.update(0)
+assert.equal(stage(g),3)
+assert.equal(tick(g),7337)
+assert(Math.abs(flight(g)[1]-7071)<1)
+const middle=snapshot(g)
+assert.match(frame(),/CONTACT M\/S +1/)
+assert.deepEqual(snapshot(g),middle)
+recordTouchdown('middle')
+load(middle,1)
+advance(600)
+assert.match(frame(),/CONTACT M\/S +1/)
+act(998)
+assert.doesNotMatch(frame(),/CONTACT M\/S/)
+g.update(128)
+assert.equal(stage(g),2)
+assert.match(frame(),/TRACK M\/S/)
+console.log('PASS 45 degree dry contact, stationary speed receipt and gear release')
+
 // The two poles are separate locations. One has open water.
 for(const key of [28,29]){
   chart()
@@ -305,6 +331,7 @@ for(const key of [28,29]){
     polarLens()
     load(snapshot(g))
     polarLens()
+    assert.match(frame(),/CONTACT M\/S +1/)
     recordTouchdown('south')
     const parked=snapshot(g)
     act(936)

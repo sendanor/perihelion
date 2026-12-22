@@ -47,6 +47,12 @@ async function run(width,height,legacy){
   if(mobile)await page.locator('#deck [data-action="1"]').tap()
   else await page.keyboard.press('Enter')
   await page.waitForFunction(()=>window.orientations?.at(-1)?.stage===3)
+  if(mobile){
+    await page.waitForFunction(()=>document.querySelector('.landing-data')?.textContent.includes('CONTACT M/S'))
+    const fits=await page.locator('.landing-data div').evaluateAll(fields=>
+      fields.every(el=>el.scrollWidth<=el.clientWidth+1))
+    assert(fits,'contact gauge overflow at '+width)
+  }
   const frames=await page.evaluate(()=>window.orientations)
   // Chrome may simulate several ticks before presenting the first frame.
   // Compare every presented frame to the incoming meridian in the save.

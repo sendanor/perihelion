@@ -27,6 +27,7 @@
     (test $ion (args 1 0) (expect 6000))
     (test $single (args 2 0) (expect 3000))
     (test $pair (args 3 0) (expect 6000))
+    (test $screened_ion (args 1 1) (expect 3000))
     (test $screened_pair (args 3 1) (expect 3000))
     (test $screened_cannon (args 2 1) (expect 1500))
     (i32.shr_u (select (i32.const 3000) (i32.const 6000) (i32.eq (local.get $kind) (i32.const 2))) (local.get $shield)))

@@ -292,7 +292,10 @@
     (local $length f64) (local $scale f64) (local $charge i32)
     (local.set $length (call $sim_length (local.get $dx) (local.get $dy) (local.get $dz)))
     (if (i32.eqz (i32.load (global.get $sim_fuel))) (then (return)))
-    (if (i32.eq (call $life_fault) (i32.const 4)) (then return))
+    ;; The battery has already charged this tick, but the bottle still
+    ;; reflects the start of the tick. Let the blower restart and refill
+    ;; before a held drive command can spend the recovered power.
+    (if (i32.eq (global.get $life_debt) (i32.const 10800)) (then return))
     (local.set $charge (i32.load (global.get $sim_power)))
     (if (i32.load (global.get $sim_mode)) (then (local.set $charge (call $guided_charge (local.get $charge)))))
     (local.set $scale (call $bus_pulse (local.get $length) (call $sim_acceleration)
@@ -326,6 +329,7 @@
 
   ;; Reset the three axes and their reserved words at [3000,3096) on a hard attitude reset.
   (func $steer_clear
+    (global.set $life_held (i32.const 0))
     (call $steer_release)
     (memory.fill (global.get $steer_yaw) (i32.const 0) (i32.const 96)))
 
@@ -592,6 +596,7 @@
     (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return)))
     (i64.store (i32.const 0) (i64.add (i64.load (i32.const 0)) (i64.const 1)))
     (call $lock_tick)
+    (local.set $keys (call $life_inputs (local.get $keys)))
     (i32.store (global.get $sim_burn) (i32.const 0))
     (i32.store (global.get $sim_heat) (call $bus_cool (i32.load (global.get $sim_heat))))
     (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))

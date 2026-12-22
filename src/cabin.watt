@@ -15,6 +15,20 @@
   ;; stores only a nonzero deficit. Earlier ships start full.
   (global $life_debt (mut i32) (i32.const 0))
 
+  ;; Block only the drive buttons pressed during suit isolation. The mask
+  ;; belongs to the current input device, never to the saved flight.
+  (global $life_held (mut i32) (i32.const 0))
+
+  ;; @param keys Current helm bits before battery charging.
+  ;; @returns {i32} Steering and drive commands from fresh presses only.
+  ;; A held burn must not restart on the tick the blower comes back.
+  (func $life_inputs (export "life_inputs") (param $keys i32) (result i32)
+    (test $free_helm (args 255) (expect 255))
+    (global.set $life_held (i32.and (local.get $keys)
+      (select (i32.const 12) (global.get $life_held)
+        (i32.eq (global.get $life_debt) (i32.const 10800)))))
+    (i32.xor (local.get $keys) (global.get $life_held)))
+
   ;; @returns {i32} The pilot plus Nia and Tavi while signed on board.
   ;; Kio flies a separate skiff. A change of command keeps the crew.
   (func $life_crew (export "life_crew") (result i32)

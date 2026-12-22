@@ -1,0 +1,18 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Test-only functions appended to a copy of the exact surface module.
+;; Tile 0 NE vertex at +148. At (12,12) its weight is one half.
+(func (export "probe_triangle") (param $z f64) (result i32)
+  (test $height_match (args 1) (expect 0))
+  (test $too_high (args 1.06) (expect -1))
+  (i32.store16 (i32.const 148) (i32.const 20))
+  (call $foot_hit (f64.const 12) (f64.const 12) (local.get $z)))
+
+(func (export "probe_pad") (param $rise i32) (param $next i32) (result i32)
+  (test $occupied (args 4 0) (expect 2))
+  (test $second_pad (args 4 63) (expect 5))
+  (test $steep (args 5 0) (expect 4))
+  (i32.store16 (i32.const 128) (local.get $rise))
+  (drop (call $foot_place (i32.const 0) (i32.const 1)))
+  (call $foot_check (local.get $next) (i32.const 1)))

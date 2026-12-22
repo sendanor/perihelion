@@ -1,0 +1,21 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Launch at the reference orbit, then try a high burn or a guided approach.
+(func (export "probe_guidance") (param $east f64) (param $burn f64) (result i32)
+  (test $guide (args 56 1001) (expect 0))
+  (test $over_limit (args 5001 1001) (expect -1))
+  (test $manual_limit (args 5001 1000) (expect 0))
+  (call $orbit)
+  (call $manual)
+  (drop (call $aim (local.get $east) (f64.const 0)))
+  (call $tick (local.get $burn) (f64.const 0) (f64.const 0)))
+
+(func (export "probe_contact") (param $speed f64) (result i32)
+  (test $gentle (args -1) (expect 1))
+  (test $hard (args -2) (expect 2))
+  (call $orbit)
+  (call $xyz (global.get $position) (f64.const 0) (f64.const 0) (f64.const 10000))
+  (call $xyz (global.get $velocity) (f64.const 0) (f64.const 0) (local.get $speed))
+  (drop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
+  (call $tick (f64.const 0) (f64.const 0) (f64.const 1001)))

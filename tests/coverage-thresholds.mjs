@@ -5,8 +5,8 @@ import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 const sibling='../watt/target/debug/watt'
 const watt=process.env.WATT || (existsSync(sibling)?sibling:'watt')
-for(const [name,count] of Object.entries({controller:4,flight:17,intercept:28,'strata-check':86})){
-  const source=readFileSync((name==='strata-check'?'build/':'src/')+name+'.watt','utf8').trimEnd()
+for(const [name,count] of Object.entries({controller:4,flight:17,intercept:28,'strata-check':86,'footprint-check':83,'descent-check':116})){
+  const source=readFileSync((name.endsWith('-check')?'build/':'src/')+name+'.watt','utf8').trimEnd()
   assert.match(source,/^;; @coverage lines >= 100%$/m)
   assert.ok(source.endsWith(')'))
   const file='build/'+name+'-miss.watt'

@@ -30,6 +30,18 @@ function watt(...args) {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
   });
 }
+if (process.argv.includes('--test') || process.argv.includes('--surface')) {
+  // Isolated prototypes have their own memory. Keep them out of the
+  // campaign ABI and release digest until the surface views are wired in.
+  for (const name of ['footprint', 'descent']) {
+    const file = 'src/' + name + '.watt';
+    watt('build', file, '-o', 'build/' + name + '.wasm');
+    watt('test', file);
+    watt('lint', file, '--strict');
+    execFileSync(process.execPath, ['tests/' + name + '.mjs'], {stdio:'inherit'});
+  }
+}
+if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
 const source = ['sim', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'charter', 'game'].map(body).join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.

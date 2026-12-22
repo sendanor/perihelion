@@ -1,0 +1,179 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Flight experiment. SI units, 60 Hz. A non-rotating 10 km sphere,
+  ;; surface gravity 1.5 m/s². +X east, +Y north at the +Z pole.
+  (import-source "flight.watt" "advance" (func $drift (param f64 f64 f64) (result f64)))
+  (memory (export "memory") 1 1)
+  ;; 120 bytes, sufficient to resume a tick. Four XYZ vectors in metres,
+  ;; m/s, metres, m/s². Then delta-v reserve, thermal load, pilot and contact.
+  (global $position i32 (i32.const 0))
+  (global $velocity i32 (i32.const 24))
+  (global $target i32 (i32.const 48))
+  (global $burn i32 (i32.const 72))
+  (global $reserve i32 (i32.const 96))
+  (global $heat i32 (i32.const 104))
+  (global $automatic i32 (i32.const 112))
+  (global $contact i32 (i32.const 116))
+
+  (func $sq (param $v f64) (result f64) (f64.mul (local.get $v) (local.get $v)))
+  (func $dot (param $a i32) (param $b i32) (result f64)
+    (f64.add (f64.mul (f64.load (local.get $a)) (f64.load (local.get $b)))
+      (f64.add (f64.mul (f64.load offset=8 (local.get $a)) (f64.load offset=8 (local.get $b)))
+        (f64.mul (f64.load offset=16 (local.get $a)) (f64.load offset=16 (local.get $b))))))
+  (func $length (param $v i32) (result f64)
+    (f64.sqrt (call $dot (local.get $v) (local.get $v))))
+  (func $xyz (param $p i32) (param $x f64) (param $y f64) (param $z f64)
+    (f64.store (local.get $p) (local.get $x))
+    (f64.store offset=8 (local.get $p) (local.get $y))
+    (f64.store offset=16 (local.get $p) (local.get $z)))
+
+  (func $orbit (export "orbit")
+    ;; Tangential speed sqrt(mu / r) at 2 km. No atmospheric drag here.
+    (local $v f64)
+    (memory.fill (i32.const 0) (i32.const 0) (i32.const 120))
+    (call $xyz (global.get $position) (f64.const -3360) (f64.const 0) (f64.const 11520))
+    (local.set $v (f64.sqrt (f64.const 12500)))
+    (call $xyz (global.get $velocity) (f64.mul (local.get $v) (f64.const 0.96))
+      (f64.const 0) (f64.mul (local.get $v) (f64.const 0.28)))
+    (f64.store (global.get $reserve) (f64.const 500)))
+
+  ;; Site picker supplies a surveyed point projected on the polar disc.
+  ;; Refuse requests outside this test region, including non-finite inputs.
+  (func $aim (export "aim") (param $east f64) (param $north f64) (result i32)
+    (local $r2 f64) (local $z f64) (local $projection f64)
+    (local.set $r2 (f64.add (call $sq (local.get $east)) (call $sq (local.get $north))))
+    (if (i32.or (i32.load (global.get $contact))
+      (i32.eqz (f64.le (local.get $r2) (f64.const 25000000)))) (then (return (i32.const 0))))
+    ;; Do not start a direct descent to the opposite face of the planet.
+    ;; Wait for an orbital pass where the target is above the horizon.
+    (local.set $z (f64.sqrt (f64.sub (f64.const 100000000) (local.get $r2))))
+    (local.set $projection (f64.add (f64.mul (local.get $east) (f64.load (global.get $position)))
+      (f64.add (f64.mul (local.get $north) (f64.load offset=8 (global.get $position)))
+        (f64.mul (local.get $z) (f64.load offset=16 (global.get $position))))))
+    (if (f64.lt (local.get $projection) (f64.const 100000000)) (then (return (i32.const 0))))
+    (call $xyz (global.get $target) (local.get $east) (local.get $north) (local.get $z))
+    (i32.store (global.get $automatic) (i32.const 1))
+    (i32.const 1))
+
+  (func $manual (export "manual")
+    (i32.store (global.get $automatic) (i32.const 0)))
+
+  ;; Density and its derivative approach zero at the outer boundary.
+  (func $air (export "air") (param $h f64) (result f64)
+    (test (args 1201) (expect 0))
+    (test (args 1200) (expect 0))
+    (test (args 600) (expect 0.25))
+    (test (args 0) (expect 1))
+    (call $sq (f64.max (f64.const 0) (f64.min (f64.const 1)
+      (f64.sub (f64.const 1) (f64.div (local.get $h) (f64.const 1200)))))))
+
+  ;; Return the environmental acceleration component for one axis.
+  (func $external (param $i i32) (param $gravity f64) (param $drag f64) (result f64)
+    (f64.add (f64.mul (local.get $gravity) (f64.load (local.get $i)))
+      (f64.mul (local.get $drag) (f64.load offset=24 (local.get $i)))))
+
+  (func $gravity_at (param $r f64) (result f64)
+    (f64.div (f64.const -150000000) (f64.mul (local.get $r) (call $sq (local.get $r)))))
+
+  ;; Project the target onto the current tangent plane. Retain clearance
+  ;; proportional to lateral error, then flare to a 0.4 m/s final approach.
+  ;; Guidance only requests acceleration. The integrator enforces the limits.
+  (func $guide (param $r f64) (param $gravity f64) (param $drag f64)
+    (local $i i32) (local $along f64) (local $d f64) (local $gain f64)
+    (local $h f64) (local $sink f64) (local $radial f64) (local $goal f64)
+    (local.set $along (f64.div (call $dot (global.get $position) (global.get $target)) (local.get $r)))
+    (local.set $d (f64.sqrt (f64.max (f64.const 0)
+      (f64.sub (f64.const 100000000) (call $sq (local.get $along))))))
+    ;; Desired horizontal speed is bounded by both speed and braking distance.
+    (local.set $gain (f64.min (f64.const 0.65)
+      (f64.div (f64.min (f64.const 115) (f64.sqrt (f64.mul (f64.const 5) (local.get $d))))
+        (f64.max (local.get $d) (f64.const 0.001)))))
+    (local.set $h (f64.sub (f64.sub (local.get $r) (f64.const 10000))
+      (f64.min (f64.const 1600) (f64.mul (f64.const 0.4) (local.get $d)))))
+    (local.set $sink (f64.min (f64.const 55)
+      (f64.min (f64.add (f64.const 0.4) (f64.mul (f64.const 0.6) (local.get $h)))
+        (f64.sqrt (f64.add (f64.const 0.16) (f64.mul (f64.const 4)
+          (f64.max (local.get $h) (f64.const 0))))))))
+    (local.set $radial (f64.div
+      (f64.add (f64.max (f64.const -28) (local.get $sink))
+        (f64.mul (local.get $gain) (local.get $along))) (local.get $r)))
+    (loop $axis
+      (local.set $goal (f64.sub
+        (f64.mul (local.get $gain) (f64.load offset=48 (local.get $i)))
+        (f64.mul (local.get $radial) (f64.load (local.get $i)))))
+      (f64.store offset=72 (local.get $i)
+        (f64.sub (f64.mul (f64.const 1.8) (f64.sub (local.get $goal) (f64.load offset=24 (local.get $i))))
+          (call $external (local.get $i) (local.get $gravity) (local.get $drag))))
+      (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24)))))
+  ;; Manual commands use the same inertial axes and m/s² as guidance.
+  ;; Return 0 flying, 1 soft touchdown, 2 hard contact, -1 invalid command.
+  ;; The terminal record retains velocity at contact for the flight report.
+  (func $tick (export "tick") (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (local $i i32) (local $r f64) (local $gravity f64) (local $drag f64)
+    (local $v f64) (local $next f64) (local $force f64) (local $limit f64) (local $scale f64)
+    (local $oldX f64) (local $oldY f64) (local $oldZ f64) (local $newGravity f64)
+    (if (i32.load (global.get $contact)) (then (return (i32.load (global.get $contact)))))
+    (local.set $r (call $length (global.get $position)))
+    (if (f64.lt (local.get $r) (f64.const 10000)) (then (return (i32.const -1))))
+    (local.set $v (call $length (global.get $velocity)))
+    (local.set $gravity (call $gravity_at (local.get $r)))
+    (local.set $drag (f64.mul (f64.const -0.00012)
+      (f64.mul (local.get $v) (call $air (f64.sub (local.get $r) (f64.const 10000))))))
+    (if (i32.load (global.get $automatic))
+      (then (call $guide (local.get $r) (local.get $gravity) (local.get $drag)))
+      (else
+        (if (i32.eqz (f64.le (f64.add (call $sq (local.get $x))
+          (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))) (f64.const 1000000)))
+          (then (return (i32.const -1))))
+        (call $xyz (global.get $burn) (local.get $x) (local.get $y) (local.get $z))))
+
+    ;; Drag work per unit mass, with passive cooling. Derate hot engines.
+    (f64.store (global.get $heat)
+      (f64.sub (f64.mul (f64.const 0.999) (f64.load (global.get $heat)))
+        (f64.div (f64.mul (local.get $drag) (call $sq (local.get $v))) (f64.const 60))))
+    (local.set $force (call $length (global.get $burn)))
+    (local.set $limit (f64.min (f64.mul (f64.const 60) (f64.load (global.get $reserve)))
+      (select (f64.const 4) (f64.const 8) (f64.gt (f64.load (global.get $heat)) (f64.const 2000)))))
+    (local.set $scale (f64.min (f64.const 1)
+      (f64.div (local.get $limit) (f64.max (local.get $force) (f64.const 0.000000001)))))
+    (f64.store (global.get $reserve) (f64.max (f64.const 0)
+      (f64.sub (f64.load (global.get $reserve))
+        (f64.div (f64.mul (local.get $force) (local.get $scale)) (f64.const 60)))))
+    (local.set $oldX (f64.load (global.get $position)))
+    (local.set $oldY (f64.load offset=8 (global.get $position)))
+    (local.set $oldZ (f64.load offset=16 (global.get $position)))
+    (loop $axis
+      (local.set $v (f64.load offset=24 (local.get $i)))
+      (local.set $next (f64.add (local.get $v)
+        (f64.div (f64.add (call $external (local.get $i) (local.get $gravity) (local.get $drag))
+          (f64.mul (local.get $scale) (f64.load offset=72 (local.get $i)))) (f64.const 60))))
+      (f64.store (local.get $i) (call $drift (f64.load (local.get $i)) (local.get $v) (local.get $next)))
+      (f64.store offset=24 (local.get $i) (local.get $next))
+      (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24))))
+    ;; Finish the gravity kick at the new position. Free coasting with
+    ;; start-of-tick gravity alone gains about 12 m per circular orbit.
+    (local.set $r (call $length (global.get $position)))
+    (local.set $newGravity (call $gravity_at (local.get $r)))
+    (local.set $i (i32.const 0))
+    (loop $correct
+      (local.set $v (select (local.get $oldX)
+        (select (local.get $oldY) (local.get $oldZ) (i32.eq (local.get $i) (i32.const 8)))
+        (i32.eqz (local.get $i))))
+      (f64.store offset=24 (local.get $i)
+        (f64.add (f64.load offset=24 (local.get $i))
+          (f64.div (f64.sub (f64.mul (local.get $newGravity) (f64.load (local.get $i)))
+            (f64.mul (local.get $gravity) (local.get $v))) (f64.const 120))))
+      (br_if $correct (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24))))
+    (if (f64.le (local.get $r) (f64.const 10000))
+      (then
+        ;; Resolve penetration along the surface normal, never toward the target.
+        (local.set $scale (f64.div (f64.const 10000) (local.get $r)))
+        (call $xyz (global.get $position)
+          (f64.mul (local.get $scale) (f64.load (global.get $position)))
+          (f64.mul (local.get $scale) (f64.load offset=8 (global.get $position)))
+          (f64.mul (local.get $scale) (f64.load offset=16 (global.get $position))))
+        (i32.store (global.get $contact) (select (i32.const 1) (i32.const 2)
+          (f64.le (call $length (global.get $velocity)) (f64.const 2))))))
+    (i32.load (global.get $contact))))

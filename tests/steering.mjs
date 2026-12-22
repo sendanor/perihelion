@@ -130,3 +130,58 @@ g.command(1)
 assert.equal(word(44),2)
 assert.ok(new Uint8Array(g.memory.buffer,3000,96).every(v=>v===0))
 console.log('PASS fractional thrust and camera, angular damping, analog stick, guidance and capture')
+
+// Check the actual HD glyph runs and bracket pixels. Inside ten centimetres,
+// tiny lateral offsets must not fling the target off the instrument.
+const labels = () => {
+  g.frame(1000)
+  const runs = new Map()
+  for (let i=0; i<g.runsDrawn.value; i++) {
+    const p = 5308416 + 128*i
+    const text = new Uint8Array(g.memory.buffer,p+16,view.getUint8(p+14))
+    runs.set(word(p)+','+word(p+4),new TextDecoder().decode(text))
+  }
+  return runs
+}
+const pixel = (x,y) => view.getUint32(65536+4*(y*640+x),true)
+g.hd.value=1
+g.scene.value=0
+for(const ready of [1,0]){
+  g.offline(ready)
+  assert.equal(g.cacheReady.value,ready)
+  assert.equal(labels().get('45,330'),ready?'OFFLINE READY':'ONLINE ONLY')
+}
+g.scene.value=1
+launch()
+view.setFloat64(64,5600,true)
+view.setFloat64(72,0.09,true)
+view.setFloat64(80,10,true)
+assert.ok(Math.abs(g.margin()+21.91)<1e-8)
+const fast=labels()
+assert.equal(fast.get('262,23'),'-')
+assert.equal(fast.get('269,23'),'21')
+assert.equal(pixel(299,145),0xfff9e45e)
+assert.equal(pixel(341,171),0xfff9e45e)
+view.setFloat64(80,2,true)
+assert.equal(labels().get('262,23'),'READY')
+g.command(1)
+g.command(1)
+tick(90)
+const half=labels()
+assert.equal(half.get('42,157'),'CARGO RECEIVED. PRIMING THE FURNACE.')
+assert.equal(half.get('42,176'),'SHIP   0 CELLS     MILL   5 CELLS')
+assert.equal(pixel(42+146,218),0xffb7f972)
+assert.equal(pixel(42+147,218),0xff30190d)
+tick(90)
+assert.deepEqual([52,56,60].map(word),[0,0,5])
+
+// The route chart must identify the local system instead of reporting
+// the home mill when the pilot is across the gate.
+launch()
+view.setInt32(4096,2,true)
+g.key(12)
+assert.equal(g.scene.value,8)
+const chart=labels()
+assert.equal(chart.get('157,210'),'THE VEIL')
+assert.equal(chart.get('260,210'),'2')
+console.log('PASS near-port guidance, braking warning, transfer progress and remote route chart')

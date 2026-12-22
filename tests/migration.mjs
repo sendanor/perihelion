@@ -17,6 +17,20 @@ const legacy = transfer(g,g.save())
 assert.equal(restore(g,legacy),1)
 assert.equal(bytes(g)[2612],3)
 for(let i=0;i<8;i++) g.step(2|16|64)
+// A v2 record has no fractional steering trailer. Its whole pitch must
+// independently reject impossible attitudes even with a valid checksum.
+for(const pitch of [-91,-90,90,91]){
+  const source=fresh()
+  assert.equal(restore(source,legacy),1)
+  new DataView(source.memory.buffer).setInt32(164,pitch,true)
+  const target=fresh()
+  assert.equal(restore(target,legacy),1)
+  const before=transfer(target,target.snapshot())
+  const valid=Math.abs(pitch)===90
+  assert.equal(restore(target,transfer(source,source.save())),Number(valid))
+  if(valid)assert.equal(new DataView(target.memory.buffer).getInt32(164,true),pitch)
+  else assert.deepEqual(transfer(target,target.snapshot()),before)
+}
 const file = transfer(g,g.snapshot())
 const other = fresh()
 assert.equal(restore(other,file),1)

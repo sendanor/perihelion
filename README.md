@@ -23,6 +23,10 @@ the update to download, close all game tabs, then open it again.
 
 ## Free flight
 
+Manual steering follows the cockpit. Pull up even when inverted and the
+nose turns towards the top of your screen. Your ship keeps drifting along
+its previous course until thrust or braking changes its velocity.
+
 From [v29](docs/verification.md#sites-v29), after restoring the mill, choose **Free Flight** or press **U** at
 Kestrel Mill or Haven Station. You leave at the station's speed with no
 job, destination or automatic thrust. **Return to Berth** closes the
@@ -30,7 +34,8 @@ journal and keeps you docked.
 
 ![Haven selected from the touch cockpit](docs/course.png)
 
-- Tap **No Target ›** or press **Tab** to pick a destination. Repeat to
+- Tap **Choose target** or press **Tab** to pick a destination. Use
+  **Change target** or press **Tab** again to
   switch between Haven and Kestrel. **Map** or **N** lets you pick by name.
 - **F** engages the autopilot. Change destination while it's flying and
   it will brake at the new berth. You need clearance to dock there.
@@ -39,7 +44,7 @@ journal and keeps you docked.
   **Request Berth** resumes flight. Wait 1.5 seconds of flight time for
   **Clear**, then press **Enter** or tap **Dock** when aligned. The permit
   lasts two minutes. You can cancel, turn away or renew an expired permit.
-- If the tug returns you with no destination, tap the target arrow or
+- If the tug returns you with no destination, tap **Choose target** or
   press **Tab** before engaging the autopilot. [Version 30](docs/verification.md#sites-v30)
   adds this prompt, corrects the distance on the map and keeps the
   Base Ops model in view when you rotate a phone.
@@ -127,8 +132,9 @@ Use **Look** in the expanded view to pause and swipe across the scene.
 **Resume** returns to the controls. On tall screens the enlarged Base Ops
 model also scrolls sideways. Swipe to its left edge to see the plot inset.
 
-**Fullscreen** in Settings or Pause uses the browser's fullscreen mode
-when supported. Choose **Exit fullscreen** there or press Escape. The
+Choose **Fullscreen** on the title screen, in Settings or Pause, or use
+the expand icon during touch flight when supported. Tap it again to exit
+or press Escape. The
 camera controls work even if the browser declines the request.
 
 **Moving a save.** The [original Sites address](https://sunwake.jheusala.chatgpt.site/)

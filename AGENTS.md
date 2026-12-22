@@ -1473,6 +1473,13 @@ summarizes the G01 connected career checks.
   Use four retail, five selected and eight full-coverage parts for this build.
   Copy radiopath.watt into WATTLE alongside the other game imports.
 
+### Planetary weather
+
+- The creator wants different weather on each world, including storms,
+  lightning and mist as well as fires and lava. Follow WX01–WX03. Preserve
+  local geography, clock, consequences and warnings across scales. Keep
+  harmful flashes out of reduced-motion mode and offer visual cues when muted.
+
 ### Ship life support
 
 - Follow LS01–LS02 and the Cookbook ship design and rescue networks
@@ -1544,3 +1551,21 @@ summarizes the G01 connected career checks.
 - Use the verified v34 package as the next predecessor. Both public
   origins [passed](docs/verification.md#sites-v34). The shielded ion
   assertion after db002f8 did not change any package bytes.
+
+### Flight instruments and maps
+
+- Keep manual steering and photo pans relative to cockpit axes through both poles.
+  Verify angular motion with vectors at different rolls. On phones show target
+  selection or the lock reason in both layouts and expose fullscreen when supported.
+- Rotate all three planetary surveys with the surface under the finger. Only a
+  completed tap may select a marker. Keep viewing independent of flight state.
+  Follow MAP01 and NAV01. Orbital navigation must always offer an obvious way
+  back to the current flight and a route home without a foreign docking fee.
+- Keep the clock used by landing forecasts independent of the live timeline.
+  Compare weather intensity and frequency over equal intervals across planets.
+
+- Keep alerts semantic from WATT through touch, with one accessible message
+  and a stationary command surface on refusal. Verify the exact same point
+  under a repeat tap. Follow UI01 even when a report is collapsed.
+- Accelerated descent still runs individual 60 Hz steps. Check the safety
+  boundary after every step and stop before additional time passes (FL07).

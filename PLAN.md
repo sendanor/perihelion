@@ -7,6 +7,9 @@ mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
+**Tested locally** in `d1241f655e676118` on 2026-12-22, the [ship registry and Kite workshop](README.md#ship-registry-and-kite-workshop) are awaiting publication.
+The checklist below tracks the develop branch.
+
 **Can I play without weapons?** Yes. Open **Frontier → Shipyard → Build Ship / Contracts**
 after delivery. Guide a freighter to safety over the radio, work for the police or
 join the Navy. Its escorts encounter [drifting mines](README.md#flight-contracts).
@@ -49,8 +52,8 @@ G02 is the goal for the wider design.
 
 | Round status | Count | Meaning |
 | --- | ---: | --- |
-| Done | 41 | The named behavior works at the stated scale. Keep the listed regression passing. |
-| Partial | 52 | A narrower case works. The acceptance check identifies remaining work. |
+| Done | 43 | The named behavior works at the stated scale. Keep the listed regression passing. |
+| Partial | 50 | A narrower case works. The acceptance check identifies remaining work. |
 | Decision | 5 | A related experiment exists. A broader design choice is unresolved. |
 | Study | 2 | The decision depends on human or device evidence we do not have. |
 
@@ -108,7 +111,7 @@ open under M01.
 
 - [x] **Y01 · Done · Build a ship.** From a home shipyard preview two distinct hulls, select propulsion, utility, hardpoint and paint, compare mass, thrust, power and cost. Build from materials, reject incompatible or unaffordable fits without charging and keep the named ship and equipment through refit and offline reload. Compare actual acceleration under equal cargo. [Build test](tests/shipyard.mjs)
 - [x] **Y02 · Done · Arm and fly.** Make the equipment visible. Test two distinct fictional weapons, heat, energy, defenses and a peaceful exit. Aim with help and by hand in 3D, disable a drone, take damage and recover. Resume an encounter offline with no duplicated outcome or lost equipment. Verify [keyboard](tests/shipyard-keys.mjs) and [touch](tests/shipyard-browser.mjs).
-- [ ] **Y03 · Open · Ship history and trade.** Compare a second build with a refit, transfer an existing vessel and recover it with the original identity, equipment, maintenance record and significant voyages intact. Test both founders. See 006, 012 and 045.
+- [x] **Y03 · Done · Ship history and trade.** [Both founders](tests/register.mjs) can commission Petrel, board either vessel at its berth and recover a traded ship with the same fit, damage, service record, first escort and latest port. The pilot retains contracts and liability. Repeat with [touch offline](tests/register-browser.mjs) and [desktop controls](tests/register-keys.mjs).
 - [x] **Y04 · Done · Contracts and pursuit.** [Protect a trader or raid it](tests/shipyard.mjs). Verify that a radio rescue pays the same as disabling a drone. Enlist and resign. Reject raiding in uniform, track wanted status through a flight, escalate from police to Navy and test flight, surrender, restitution and disabling the pursuer. Pay only once per leg.
 - [x] **Y05 · Done · Drifting mine.** [Fly the Navy escort](tests/duel.mjs) with manual and assisted controls. Compare impact with a near miss, interrupt guidance and charge, resume after a hit, then complete a rescue without firing. Keep the warning visible on phones.
 - [x] **Y06 · Done · Hidden bases.** Discover an unlisted facility through play. Identify its defense in the 3D view. Test a peaceful approach, retreat and hostile response. Retain the discovery and consequences across a return and offline reload. Avoid disclosing it in unexplored charts. [Hush](src/refuge.watt) opens via a radio rescue. [Tests](tests/shipyard.mjs) compare free repairs with permanent lockdown. This is one scripted orbital encounter. Player-built orbital stations remain separate.
@@ -133,7 +136,7 @@ for exact numerical comparisons.
 - [ ] **003 · Partial · Knowledge and history.** Ports keep different fixes and can reconcile reports. Carry a disputed report between groups. Let provenance and disclosure change a later job while preserving each older account. ([sight](tests/sight.mjs) · [check](docs/round-checks.md#003))
 - [ ] **004 · Partial · Science and life.** Two forecasts compete and a null result can pay. Use a repeatable instrument on a second world. Let independent evidence narrow competing life hypotheses and unlock a follow-up. ([survey](tests/survey.mjs) · [check](docs/round-checks.md#004))
 - [ ] **005 · Partial · Settlement growth.** Supply choices change the night tram and mill. Let a new resource or route attract a service at a second settlement. Verify its opening, upkeep and decline while absent. ([charter](tests/charter.mjs) · [check](docs/round-checks.md#005))
-- [ ] **006 · Partial · Technology diffusion.** Kite and Rook have different service needs. Move a repair method between ports. Verify local tools, staff and spares change who can service the same ship. ([refit](tests/refit.mjs) · [check](docs/round-checks.md#006))
+- [x] **006 · Done · Technology diffusion.** Carry a Kite manual from Kestrel to Haven. Train a fitter, build the jig and supply patches. Compare the same return flight with restricted thrust, a Rook and a serviced Kite. Verify paid fallback when supplies run out. ([workshop](tests/fitters.mjs) · [check](docs/round-checks.md#006))
 - [ ] **007 · Partial · Landing sites and bases.** The globe offers Orbit, Coast, Ice and Ridge. Coast and Cape support atmospheric flight, two independent editable outposts and rover collection from the landing site. Three rover maps remember fieldwork. The track, drill, lift and relay have fixed locations. Complete [F01–F05](#next-playable-releases). Return to the exact built footprint from the cockpit after importing the save into a fresh profile. ([rover](tests/rover.mjs) · [check](docs/round-checks.md#007))
 - [ ] **008 · Partial · Crews, software and probes.** Lark schedules a satellite instrument. Kio can take limited orders. Connect reusable programs to more than one asset. Transfer a licensed version and prove offline operation, revocation of future assignments and safe fallback. ([campaign](tests/campaign.mjs) · [check](docs/round-checks.md#008))
 - [ ] **009 · Partial · Generations and assets.** Command can pass on. Facilities age on local clocks. Hand over an operating facility with people, debt and repair history. Compare inheritance with sale and voluntary departure after the same absence. ([crew](tests/crew.mjs) · [check](docs/round-checks.md#009))
@@ -172,7 +175,7 @@ for exact numerical comparisons.
 - [x] **042 · Done · Inertial handling.** Manual burns, coasting, matching, assists and override work. Keep stopping predictions and measured braking in agreement at both thrust settings. ([steering](tests/steering.mjs) · [check](docs/round-checks.md#042))
 - [ ] **043 · Partial · Orbital navigation.** A drone can intercept a moving receiver in two windows. Fly the player’s ship to an orbiting destination using an epoch, predicted position and burn estimate. Stop acceleration on a missed intercept. ([drift](tests/drift.mjs) · [check](docs/round-checks.md#043))
 - [x] **044 · Done · Travel rhythm.** A quiet flight and an optional mail task share the same elapsed ship ticks. Check interruption on important events and dismissal of optional work. ([drift](tests/drift.mjs) · [check](docs/round-checks.md#044))
-- [ ] **045 · Partial · Ship identity.** The Peregrine retains its identity through kit changes and sales. Carry a named hull’s refits, repairs and significant voyages through ownership transfer or recovery. Leave interiors optional. ([refit](tests/refit.mjs) · [check](docs/round-checks.md#045))
+- [x] **045 · Done · Ship identity.** Refit Peregrine and trade it to the guild. Recover the hull after flying Petrel, verify the dated log, equipment, service due and damage after offline transfer. Interiors remain optional. ([registry](tests/register.mjs) · [refit](tests/refit.mjs) · [check](docs/round-checks.md#045))
 - [x] **046 · Done · Crew continuity.** Specialists can join, age on separate clocks or leave. Command can pass on. Keep solo travel possible and preserve the ship and surviving agreements on succession. ([crew](tests/crew.mjs) · [check](docs/round-checks.md#046))
 - [x] **047 · Done · Mixed crews.** Two specialists can share an instrument and solo pilots can repeat a trip. Reject double bookings. Recheck both solutions after save transfer. ([crew](tests/crew.mjs) · [check](docs/round-checks.md#047))
 - [x] **048 · Done · Delegation.** Kio can act within a cap and receive a delayed recall. Keep an action report. Reject overspending and prevent a recall from changing earlier actions. ([crew](tests/crew.mjs) · [check](docs/round-checks.md#048))

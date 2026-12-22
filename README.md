@@ -171,6 +171,10 @@ node tests/base-browser.mjs
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs
+node tests/register.mjs --fixtures
+node tests/fitters.mjs --fixtures
+node tests/register-browser.mjs
+node tests/register-keys.mjs
 node tests/inspection.mjs
 node tests/trail-browser.mjs
 node tests/public.mjs
@@ -346,6 +350,29 @@ In **Shipyard** you can change the Peregrine's drive and fairings. The Rook
 has service at both stations. The lighter Kite needs an inspection after
 arriving at Haven. Pay for it or accept a slower return flight. Selling a kit
 keeps your ship's identity and history.
+
+### Ship registry and Kite workshop
+
+After the catalyst delivery, extract ore twice at **Frontier → Survey sites →
+Coast → Open track**. With 4 CR and six ore, open **Frontier → Shipyard →
+Build Ship / Contracts → Registry** at either home port. Commission **Petrel**,
+an unarmed Manta. You stay aboard **Peregrine** until you select **Board**.
+
+The other vessel stays at its berth. Return there to board it or confirm
+a sale to the guild for 3 CR. Pay 4 CR to buy it back. Check its equipment
+and log before you fly. The guild stores it with any damage or inspection
+still due. Each ship records its own repairs, first escort and most recent
+port. Older saves start recording new events when you resume play. Switching
+ships keeps your pilot's warrant and the limit of one paid job per leg.
+
+![Peregrine in guild storage](docs/registry.png)
+
+For local Kite service, copy the free manual at **Frontier → Shipyard →
+Kite Workshop** on Kestrel. Take it to Haven, train a fitter for 1 CR,
+build a jig for three ore and make two patches for two ore. Select **Service
+Kite** if an inspection is due. Further Kite arrivals automatically use one
+patch each. With no patches, pay 1 CR or return at 70% thrust. A Rook can
+always get free service.
 
 ### Flight contracts
 

@@ -74,6 +74,28 @@ Keep manual flight available, assist by default and radio at full pay.
 Revisit assist if players report unwanted steering or fail to disengage.
 Revisit the shortcut if encounters delay routine civilian flights.
 
+## Y03 Ship registry
+
+In `d1241f655e676118`, [both founders](../tests/register.mjs) sell Peregrine
+at Haven and fly Petrel to Kestrel. Remote buyback fails. Return and recover
+the damaged Kite. The drive produces 3,360 N, then 4,200 N after hull repair
+and 6,000 N after inspection. Compare uninterrupted play with fresh instances
+restored after each leg. Lowering the buyback price by one credit in a
+test build failed the balance check.
+
+The [workshop test](../tests/fitters.mjs) measured 4,257 simulation ticks
+for the restricted Kite, 3,980 for Rook and 3,827 for the serviced Kite on
+the return leg. Reversing the expected Rook comparison failed the test.
+The cheaper service network and faster equipment each offer an advantage.
+
+Chrome 159 exercised cancellation and repurchase with a mouse and keyboard,
+then touch and offline restoration on emulated 320 and 390 CSS pixel phones
+in both orientations. Inspect the [narrow log](registry-phone.png). Physical
+device performance remains unmeasured. On this host the HD registry took
+4.05–4.61 ms at p95 across three snapshots, timing four simulation ticks and
+one Wasm frame per sample, 40 warmups and 120 samples. This excludes browser
+presentation. The nine offline files total 1,185,530 bytes at gzip level 9.
+
 ## Critical rules and measurement boundaries
 
 Run `npm run coverage` after building WATT. The runner works under
@@ -85,22 +107,24 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The Hush release `0142af0fc11277e9` reached 4,023/4,113 selected
-statement lines (97.8%) across 27 files. Branch coverage, the browser host, dedicated
+The registry build `d1241f655e676118` reached 4,199/4,290 selected
+statement lines (97.9%) across 29 files. Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
 | frontier | 98/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 84/86 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 87/89 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
 | calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
-| refit | 149/151 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
-| shipyard | 175/179 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| refit | 151/153 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| shipyard | 178/182 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| register | 109/110 | Both founders, remote refusal, trade and recovery, transfer dates and job limits. One distant port branch remains untested. |
+| fitters | 59/59 | Teach, install, supply, service and run out. Reject invalid production and stock. |
 | duel | 185/193 | Linked encounter, guidance, heat, damage, drifting mine, short-range signal and staged restore. The standalone duel test is outside this count. |
 | records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
 | foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |

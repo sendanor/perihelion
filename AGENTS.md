@@ -961,3 +961,25 @@ summarizes the G01 connected career checks.
   outcomes matched across native, WATTLE and restored runs. Track the
   control burden separately from a human trial. Ship and weapon choices
   changed repair costs. Preserve the radio route.
+
+## Registry · d1241f655e676118
+
+- A hull carries its fit, damage, service and voyage record. The pilot
+  carries employment, warrants and the last paid leg. Count both ships'
+  journeys for that limit, including one in guild storage. No second job
+  for changing ships. Record the system and sector before a gate changes
+  the meaning of a local port number. Do not invent dates in earlier saves.
+- In the v6 extension, +3780..3899 stores the second ship, title, berth
+  and both logs. +3900..3931 stores shared Haven training and stock.
+  +3932..4091 remains reserved. Reject malformed records before applying
+  them. Re-exporting the six v24 shipyard snapshots preserved every byte.
+- [Y03](docs/verification.md#y03-ship-registry) covers the two founders,
+  offline transfers, touch controls and the return flight comparison.
+  Always compare a restricted Kite with the freely serviced Rook and a
+  fully supplied Kite. Time the entire leg. A paper thrust figure misses
+  acceleration and braking. Check cancellation before testing confirmation.
+- npm test passed, including 178 assertions replayed against the final
+  linked game. A clean archive reproduced dist. Native and WATTLE builds
+  matched at 295,353 bytes, SHA-256
+  `0fffa0be006eb216ffcff1d2f3461dc42659bd8bf2a16514f0dd8cb8d89cf58d`.
+  Verified locally. Public verification still belongs to the release.

@@ -38,7 +38,11 @@ absolute paths, agent conversations or machine credentials.
   deployment succeeded and verify the live game. Documentation-only commits
   and unpublished experiments do not constitute a new playable version.
   Use Chrome to inspect visuals and test real input, storage and offline behavior.
-- Keep this file and the README current. Separate measured results from plans.
+- Keep [PLAN.md](PLAN.md) as one flat Cookbook-based checklist. Give each
+  item a testable definition of done. Step through it in small iterations,
+  merge tested modules into `develop` and update it alongside this file and
+  README. Exercise the game yourself in Chrome, including manual flight.
+  Separate measured results from plans.
   Record versions, fixtures, invocation, control, expected and actual outcomes,
   gaps and decisions. Never report a gate as passed on the strength of a screenshot.
   Treat each iteration as a chance to learn. Save practical lessons here,
@@ -62,12 +66,16 @@ Follow specific recipes for work in each area.
    `perihelion-first-fifteen-minutes`, `perihelion-flight-feel`,
    `perihelion-orbital-navigation`, `perihelion-interface-and-visual-language`,
    `perihelion-audio-and-atmosphere`, `perihelion-core-loop-and-scope`.
-3. Hold C, The Silent Orbit, for B evidence and review. Preserve the intended
-   direct choice of human or nonhuman origin, authored mystery, satellite,
-   recovered executable controller and repeatable journeys. See
-   `perihelion-development-c-adventure`. Research bases, geography, acquisition,
-   interstellar travel and deep time in `perihelion-development-d-expansions`
-   remain optional experiments. Revisit the broader design as evidence emerges.
+3. The creator requested the complete adventure, smoother controls and a more
+   spectacular sky after the first public release. The earlier request to hold
+   C no longer applies to this game. `perihelion-development-c-adventure`
+   guides The Silent Orbit. Keep both origins directly selectable. Preserve
+   discovery, consent, satellite programming and the independent career.
+   The finish line includes all three endings and a playable return home.
+4. `perihelion-development-d-expansions` informs the lab, Lyra gate and
+   changes during a long absence. The other expansion experiments and the
+   hardware and novice studies remain separate in PLAN.md. Keep the original
+   B revision for those studies. Public releases do not establish study results.
 
 ## Design and engineering invariants
 
@@ -167,7 +175,7 @@ Retain the observation benchmark. Never substitute automated play for this study
 1. Pure `import-source` functions with distinct scalar units and adjacent
    examples worked well for the flight solver. Stateful modules need access
    to one memory. Currently `scripts/build.mjs` joins module bodies and
-   removes the standalone 48-page declarations. Checked shared-memory
+   removes redundant standalone memory declarations. Checked shared-memory
    imports or a compiler-supported include with original source locations
    would remove this step. For example, formatting cockpit.watt alone lacks
    the globals defined by the other fragments. Check the assembled entry.
@@ -194,3 +202,88 @@ x86-64 Linux, 10 s warmup followed by 15 s coast and 15 s thrust, yielded
 These intervals measure callbacks only. Raspberry Pi presentation timing,
 critical line coverage, independent engine replication and novice outcomes
 remain unverified.
+
+## The Silent Orbit · 2026-12-22 UTC
+
+The public Site advanced through controls and vistas `73e7f4c8d9e50aaa`,
+the campaign `ea1771902f260ad9`, the offline redirect fix `45782e16c170889d`
+and dated records, freight, rescue and docking cues `aef2c045a59bde68`.
+The last build at game revision `4941f3b` completed the playable goal.
+Later test and documentation changes left all six release files identical.
+
+### What changed after flying it
+
+- The old angular steps made fine corrections difficult. Keep fractional
+  attitude in 1/1024° units and round only the display. A one-tick impulse
+  moves 0.375°. Held input reaches 90°/s and release damps in 12 ticks.
+  Latch taps between frames. Start a drag at the press point, ignore four
+  pixels of jitter and use a quadratic response. Reuse the same attitude for
+  thrust, the camera and guidance. In the manual run a rounded speed could
+  suggest capture too early. Ask the same WATT docking predicate for READY
+  and capture, including roll and fractional degrees.
+- Preserve the eclipse as a navigable place. Draw a distant nebula in strips
+  while in menus and reuse it across frames. Cache the distant sky separately
+  from the nearby moving ships, individual station models and lights. Test
+  rotations, sector changes and the light during the jump. Keep the original
+  AI-assisted portrait atlas separate from the procedural flight renderer.
+- Distinguish the old record, a present response and observing the habitat.
+  Only the tide chart can be shared. Lark v1 is a recovered, bounded WATT
+  function with two configurable schedules. The player can take over manually.
+  No external binary loading. The ship validates exposure and owns the camera.
+  Timestamp exposure and receipt 120 ticks apart. Keep retries available.
+- Long trips revealed depleted power. Recharge at shore, offer a tow for a
+  dry tank and retain cargo. A repair uses two of three spares independently
+  of the five cells. Twelve earned credits cover a 4 or 8 credit laboratory
+  plus the 2 credit round trip. Freight adds 3 per completed return. The
+  journal keeps milestones, the latest freight receipt and total run count.
+  Each 420-tick passage advances history by 12 years, including after reload.
+- Chrome failed offline on Sites when the service worker replayed a redirected
+  response to a navigation. Sites redirects index.html to the scope root.
+  Cache that canonical root directly. Test a redirect, a failed candidate
+  update, and a real offline reload on the deployed host.
+- v3 wraps the v2 flight stream with a checked extension for the voyage and
+  steering. Validate the candidate before promotion. Preserve legacy events
+  and leave unknown dates blank. The build now checks positioned UTF-8 data
+  blocks for overlap. Native named data and collision diagnostics in WATT would
+  help here. Additional exports in a test-only module let tests inspect the
+  actual credit formula and try duplicate commands without a shipping debug API.
+
+### Release evidence and coverage map
+
+Follow [README](README.md) for all commands. Rebuilt clean Git archives of
+the game and WATT revision
+`4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc` with
+Rust 1.98.1, vendored dependencies, `cargo build --locked --offline` and
+`npm run build`. All six files matched. WATTLE and the native CLI produced
+the same 60,141-byte zero-import Wasm with SHA-256
+`e3d1c197100cf0f3653f296420ebd6745fcf6180a7634041b8681a4555460d70`.
+Guest tests passed. Recheck the guest using
+`GAME_WASM="$disk/files/sunwake.wasm" node tests/campaign.mjs`.
+
+| Rule | Positive and negative evidence |
+| --- | --- |
+| Dynamics and docking | Adjacent flight tests and sim.mjs cover braking, coasting, resources, allowed capture and rejection. steering.mjs checks impulses, damping, off-axis thrust and the fractional capture limit. |
+| Delivery and history | sim.mjs and replay.mjs check conserved cells, one settlement, retries and the original tick 120000 hashes. |
+| Saves | migration.mjs, recovery.mjs and upgrade.mjs cover v2 import, v3 turns and invalid length, checksum, controller, stock, charge, ending and consent. |
+| Controller | Adjacent schedule tests cover version and budget. campaign.mjs and recovery.mjs cover both bands, manual control, rejected exposure, duplicate commands, expiry and retry. |
+| Economy and time | recovery.mjs checks repeated freight, reload, duplicate purchases, both labs, fares and rescue. campaign.mjs pins four complete save hashes including history, lab and travel state, private and shared outcomes and the courier route. |
+| Browser | browser.mjs, manual.mjs, expedition.mjs, update.mjs and public.mjs exercise input, caching, failed update, transfers, independent profiles and the live Site. |
+
+`npm test` passed. Chrome 159.0.8154.112 and Node 24.24.0 agreed on the
+first flight and all four campaign traces. Both use V8. The manual Chrome test
+reads the actual cockpit glyphs. It braked from 130 m/s, reached the dock at
+5 m and displayed 0 m/s, then verified assisted recovery with landscape touch
+at 844 × 390. The offline expedition exported at Echo, resumed in a second
+profile, reloaded mid-survey and reached the Pathfinder return after 24 years.
+A clean Chrome profile loaded the exact public module, flew Iris and resumed
+offline. The original build's exported save retained cargo, signal and events.
+
+Headless Chrome on x86-64 NixOS Linux, 640 × 360, 10 s warmup, reset,
+15 s coast and 15 s burn yielded 1,782 callback intervals with p95 16.8 ms,
+maximum 33.4 ms and 1,800 ticks. The 420 unpaced jump draws including
+putImageData had p95 11.5 ms. Fixed Wasm memory was 76 pages or 4.75 MiB.
+Six files totaled 1,093,863 bytes, about 1.06 MB as a gzip archive.
+These are local callback and drawing measurements. Presented intervals on
+the target Pi, independent engine replication, novice trials and WATT source
+line coverage remain unmeasured. The test map gives examples and does not
+establish the 95% target.

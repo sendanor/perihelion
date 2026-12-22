@@ -252,6 +252,15 @@ function farSide(cape,offset,prior){
   let mask=0,air=false
   function picture(tag){
     const lamps=lampPixels(g)
+    if(!prior && offset===-512 && tag==='contact'){
+      // Same central sightline over dry basalt and open sea. Keep the
+      // water reflection while rejecting a rim attached to the ground.
+      const band=new Uint8Array(g.memory.buffer,65536+4*(640*164+230),180*4)
+      let light=0
+      for(let i=0;i<band.length;i+=4)
+        light+=(.2126*band[i]+.7152*band[i+1]+.0722*band[i+2])/180
+      assert.ok(cape ? light<145 : light>150,'horizon luminance '+light)
+    }
     assert.ok(lamps<=10,'no duplicate runway on the opposite hemisphere')
     console.log(cape?'Cape':'Coast',offset,tag,'stage',stage(g),'tick',word(g,124),'lights',lamps)
     fixture(g,'far'+offset+'-'+tag)

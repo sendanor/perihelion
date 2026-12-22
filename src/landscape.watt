@@ -519,7 +519,7 @@
     (local $nx f32) (local $ny f32) (local $nz f32) (local $ex f32) (local $ez f32)
     (local $hx f32) (local $hy f32) (local $hz f32) (local $dx f32) (local $dy f32) (local $dz f32)
     (local $fx f32) (local $fy f32) (local $fz f32) (local $k f32) (local $w f32) (local $t f32)
-    (local $d f32) (local $air f32) (local $sun f32) (local $limb f32) (local $depth f32)
+    (local $rim f32) (local $fade f32) (local $d f32) (local $air f32) (local $sun f32) (local $limb f32) (local $depth f32)
     (local $fine i32) (local $row i32) (local $col i32) (local $p i32) (local $paint i32)
     (call $land_prepare)
     (call $land_shadows (i32.const 7102560) (i32.const 7291072))
@@ -567,6 +567,12 @@
     (local.set $x (f32.mul (local.get $nx) (local.get $r))) (local.set $y (f32.mul (local.get $ny) (local.get $r)))
     (local.set $z (f32.mul (local.get $nz) (local.get $r)))
     (local.set $depth (f32.mul (f32.sub (local.get $r) (f32.const 10000)) (f32.add (local.get $r) (f32.const 10000))))
+    ;; Bring the orbital rim back over 110..420 m. Near the ground,
+    ;; bound grazing haze to keep a hard white line off the ridge foot.
+    ;; Water specular reflections still come from the surface material.
+    (local.set $rim (f32.mul (f32.const 230) (call $sample_unit
+      (f32.div (f32.sub (local.get $alt) (f32.const 110)) (f32.const 310)))))
+    (local.set $fade (f32.sub (f32.const 1) (f32.div (local.get $rim) (f32.const 230))))
     (local.set $limb (f32.div (f32.sqrt (local.get $depth)) (local.get $r)))
     (local.set $air (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $alt) (f32.const 0.00072)))))
     (local.set $j
@@ -632,7 +638,7 @@
                   (f32.mul (f32.abs (f32.add (f32.mul (local.get $dy) (local.get $k)) (f32.const 0.459))) (f32.const 25)))))
             (local.set $d
               (f32.min (f32.const 0.85)
-                (f32.add (f32.div (f32.const 0.65) (f32.add (f32.const 1) (f32.mul (f32.const 44) (local.get $h))))
+                (f32.add (f32.div (f32.const 0.65) (f32.add (f32.const 1) (f32.max (local.get $fade) (f32.mul (f32.const 44) (local.get $h)))))
                   (f32.mul (f32.const 0.38) (f32.sub (f32.const 1) (local.get $w))))))
             (local.set $paint
               (call $land_color (f32.add (local.get $x) (f32.mul (local.get $dx) (local.get $t)))
@@ -672,7 +678,7 @@
                       (call $sample_unit (f32.mul (f32.sub (local.get $alt) (f32.const 420)) (f32.const 0.005)))))))))))
             (local.set $paint (call $glass_mix (local.get $paint) (i32.const 0xffeee5fd)
               (i32.trunc_sat_f32_s
-                (f32.mul (f32.const 230) (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $h) (f32.const 235))))))))))
+                (f32.mul (local.get $rim) (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $h) (f32.const 235))))))))))
         ;; During a drive, keep buried portions of the building foundations
         ;; and the far side of the curved horizon below the ground plane.
         (if (f32.ge (local.get $h) (f32.const 0))

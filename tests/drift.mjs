@@ -103,10 +103,22 @@ steps(1200)
 assert.equal(word(4428),0)
 assert.deepEqual(state(),quiet)
 assert.equal(g.funds(),base)
+const display = draw => {
+  const before=save()
+  g.hd.value=1
+  g.runsDrawn.value=0
+  draw()
+  assert.deepEqual(save(),before)
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return Buffer.from(g.memory.buffer,p+16,mem().getUint8(p+14)).toString()
+  })
+}
 const burns=[]
 for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   launch(option)
   reach(t-1)
+  assert.ok(display(g.drift_hud).includes('MAIL IN'))
   g.key(11)
   assert.equal(word(4428),0)
   reach(t)
@@ -122,6 +134,7 @@ for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   assert.equal(word(4428),t)
   assert.ok(word(4432)<= (reward===5?540:180))
   burns.push(word(4432))
+  assert.ok(display(g.drift_hud).includes('MAIL ETA'))
   invalid(4416,9)
   invalid(4420,g.year()+1)
   invalid(4424,t-1)
@@ -138,6 +151,9 @@ for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   assert.equal(g.funds(),base)
   reach(due)
   assert.equal(g.funds(),base+reward)
+  const receipt=display(()=>g.drift_draw(320))
+  assert.ok(receipt.includes('OSPREY / '+(option===580?'EXPRESS':'ECONOMY')+' MAIL RECEIVED +'+reward+' CR'))
+  assert.ok(receipt.includes(String(word(4432))))
   steps(3300-due)
   assert.deepEqual(state(),quiet)
   resume(save())
@@ -148,6 +164,16 @@ for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   assert.equal(g.funds(),base+reward)
 }
 assert.ok(burns[0]>burns[1])
+// Calendar travel cancels a pending transmission without paying or
+// consuming the remaining flight ticks as a successful intercept.
+launch(580)
+reach(720)
+g.key(11)
+assert.equal(word(4428),720)
+g.advance(1)
+check()
+assert.deepEqual([4416,4424,4428,4432,4436].map(word),[2,2100,0,0,0])
+assert.equal(g.funds(),base)
 launch(581)
 g.key(7) // Reject a packet beyond the motor budget.
 reach(1800)

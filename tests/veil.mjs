@@ -66,25 +66,43 @@ assert.equal(chart.length,legacy.length+4100)
 assert.equal(load(legacy),1)
 assert.equal(word(4104),0)
 assert.equal(load(chart),1)
-const invalid = (offset,n)=>{
-  const data = chart.slice()
+const invalid = (offset,n,original=chart)=>{
+  const data = original.slice()
   const v = new DataView(data.buffer)
   v.setUint32(legacy.length+offset,n,true)
   let sum = 0x811c9dc5
   for (const byte of data.slice(0,-4)) sum=Math.imul(sum^byte,16777619)
   v.setUint32(data.length-4,sum,true)
   assert.equal(load(data),0,'invalid record at '+offset)
-  assert.deepEqual(save(),chart)
+  assert.deepEqual(save(),original)
 }
 for (const offset of [0,4,8,12,16,20,24,28,32,512,1024,1536,2048,2560,3072,3584]) invalid(offset,0xffffffff)
 assert.equal(load(chart.slice(0,-1)),0)
 assert.equal(load(chart.slice(0,legacy.length)),0)
 assert.deepEqual(save(),chart)
+const labels=()=> {
+  g.hd.value=1
+  g.frame(2000)
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const data=new Uint8Array(g.memory.buffer,5308416+128*i,128)
+    return new TextDecoder().decode(data.slice(16,16+data[14]))
+  })
+}
 const passage = (id,remote,years)=>{
   const y=g.year()
   select(id)
   assert.equal(g.scene.value,27)
+  // Strip the sounding from a direct passage. The remaining fuel margin
+  // is negative even with a valid checksum and otherwise valid timer.
+  if(remote===1 && y===0)invalid(16,0,save())
   step(120)
+  const midway=save()
+  const crossing=labels()
+  assert.ok(crossing.includes(remote?'CROSSING THE VEIL':'RETURNING TO KESTREL'))
+  const arrival=crossing.indexOf('ARRIVAL YEAR')
+  assert.ok(arrival>=0)
+  assert.equal(crossing[arrival+1],String(y+years))
+  assert.deepEqual(save(),midway)
   reload()
   step(121)
   assert.equal(g.system_id(),remote)
@@ -107,6 +125,16 @@ assert.equal(word(4108),0)
 assert.deepEqual([g.chart_margin(1,0,0,0),g.chart_margin(0,0,0,0),g.chart_margin(1,1,0,0)],[-10,5,6])
 select(290)
 select(300)
+back()
+select(294)
+for (const tab of [610,611,612]) {
+  const prior=save()
+  select(tab)
+  assert.equal(g.scene.value,tab-577)
+  back()
+  assert.equal(g.scene.value,28)
+  assert.deepEqual(save(),prior)
+}
 back()
 const start=g.funds()
 visit(1)
@@ -250,14 +278,6 @@ console.log('PASS Iris, water recovery, shared heat, two editions, Wisp rescue, 
 
 // Re-fly a single departure with both origins' instrument views. Follow
 // both lenses manually and check the same drift cues under guidance.
-const labels=()=> {
-  g.hd.value=1
-  g.frame(2000)
-  return Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const data=new Uint8Array(g.memory.buffer,5308416+128*i,128)
-    return new TextDecoder().decode(data.slice(16,16+data[14]))
-  })
-}
 const iris=save()
 for(const origin of [0,1]) {
   const branch=origin?iris:chart

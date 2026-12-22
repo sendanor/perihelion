@@ -42,7 +42,20 @@ const reject = (offset,bad) => {
   assert.equal(g.contact_valid(5632,g.year()),0)
   put(5632+offset,old)
 }
+const radio = () => {
+  const before=state()
+  g.hd.value=1
+  g.runsDrawn.value=0
+  g.contact_draw(1200)
+  assert.deepEqual(state(),before)
+  return labels()
+}
+const labels = () => Array.from({length:g.runsDrawn.value},(_,i)=>{
+  const p=5308416+128*i
+  return Buffer.from(g.memory.buffer,p+16,mem().getUint8(p+14)).toString()
+}).join(' ')
 check(0)
+assert.match(radio(),/NO LOCAL SAMPLE.*CROSS 1800 M/)
 refuse(362)
 sample(2,1800)
 sample(1,1799)
@@ -57,6 +70,7 @@ reload()
 g.advance(2)
 sample(3,1800)
 check(2)
+assert.match(radio(),/DOCK AT PELL FOR LOCAL EXCHANGE/)
 sample(1,1800)
 check(3)
 refuse(362)
@@ -108,3 +122,34 @@ assert.equal(g.pell_food(40),800)
 assert.equal(g.pell_stores(11),0)
 console.log('PASS Pell delayed reference, berth, refusal, repair reserve, growing cartridges, vent telemetry and one-use consent')
 
+
+// A controlled contact at 250 m. A real pulse spends the same charge on
+// hit and miss, but only a hit should lower the target drive reading.
+for(const touch of [0,1]) for(const [charge,lateral,result] of [
+  [159,0,'RECHARGE'],[160,0,'HIT'],[160,120,'MISS']
+]) {
+  g=fresh()
+  g.boot(0)
+  g.scene.value=56
+  g.hd.value=1
+  g.touchUI.value=touch
+  const p=7103648
+  put(7103584,64) // Pulse emitter.
+  put(p,1)
+  put(p+12,charge)
+  put(p+20,100)
+  put(p+24,100)
+  mem().setFloat64(p+104,250,true)
+  mem().setFloat64(p+112,lateral,true)
+  g.frame(199)
+  assert.ok(Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i)).includes(1031))
+  g.touch_action(56,1031)
+  const record=()=>new Uint8Array(g.memory.buffer,p,128).slice()
+  const before=record()
+  g.frame(200)
+  assert.deepEqual(record(),before)
+  assert.ok(labels().split(' ').includes(result),labels())
+  assert.equal(word(p+12),charge===159?159:0)
+  assert.equal(word(p+24),result==='HIT'?90:100)
+}
+console.log('PASS contact glass, pulse charge threshold, hit and miss in keyboard and touch views')

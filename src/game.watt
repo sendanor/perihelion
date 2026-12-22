@@ -191,7 +191,9 @@
     (if (i32.eq (local.get $id) (i32.const 16)) (then (call $command (i32.const 2)) (global.set $timeout (i32.const 0))))
     (if (i32.eq (local.get $id) (i32.const 17)) (then (call $command (i32.const 3)) (global.set $timeout (i32.const 0))))
     (if (i32.eq (local.get $id) (i32.const 18)) (then (call $command (i32.const 4)) (global.set $warp (i32.const 1))))
-    (if (i32.eq (local.get $id) (i32.const 19)) (then (global.set $warp (select (i32.const 2) (i32.const 1) (i32.eq (global.get $warp) (i32.const 1))))))
+    (if (i32.eq (local.get $id) (i32.const 19)) (then
+      (global.set $warp (select (i32.const 2) (i32.const 1)
+        (i32.and (i32.eq (global.get $warp) (i32.const 1)) (i32.eqz (call $impact_prediction)))))))
     (if (i32.eq (local.get $id) (i32.const 20)) (then (call $go (i32.const 8))))
     (if (i32.eq (local.get $id) (i32.const 21)) (then (call $go (i32.const 7))))
     (if (i32.eq (local.get $id) (i32.const 22)) (then (call $command (i32.const 5)) (global.set $io (i32.const 1)) (global.set $cue (i32.const 3)) (call $go (i32.const 7))))

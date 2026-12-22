@@ -159,28 +159,44 @@
   (func $impact_at (param $x f64) (param $plane f64) (result i32)
     (f64.lt (f64.abs (f64.sub (local.get $x) (local.get $plane))) (f64.const 0.000001)))
 
-  ;; @param port Actual contact port.
-  ;; @param closing Speed into the surface, in m/s. A brush up to 2 m/s
-  ;; is harmless. Harder contact consumes charge and heats the power plant.
-  ;; Only the post-delivery ship can carry permanent, repairable damage.
-  (func $impact_loss (param $port i32) (param $closing f64)
-    (local $cost i32)
-    (if (f64.gt (local.get $closing) (f64.const 2)) (then
+  ;; @param closing Normal speed into the surface, in metres per second.
+  ;; @param phase Delivery phase. Repairable hulls belong to phase four.
+  ;; @param shield One for a fitted field shield.
+  ;; @returns {i32} 0 rebound, 1 power, 2 power and hull, 3 shield absorption.
+  (func $impact_effect (export "impact_effect") (param $closing f64) (param $phase i32)
+    (param $shield i32) (result i32)
+    (test $brush (args 2 4 1) (expect 0))
+    (test $power (args 2.01 4 0) (expect 1))
+    (test $near (args 11.99 4 0) (expect 1))
+    (test $hull (args 12 4 0) (expect 2))
+    (test $shield (args 12 4 1) (expect 3))
+    (test $cargo (args 12 2 0) (expect 1))
+    (if (f64.le (local.get $closing) (f64.const 2)) (then (return (i32.const 0))))
+    (if (local.get $shield) (then (return (i32.const 3))))
+    (select (i32.const 2) (i32.const 1) (i32.and (i32.eq (local.get $phase) (i32.const 4))
+      (f64.ge (local.get $closing) (f64.const 12)))))
+
+  ;; @param closing Normal speed before rebound, in metres per second.
+  ;; Charge and heat are paid once at actual contact, never by prediction.
+  (func $impact_loss (param $closing f64)
+    (local $cost i32) (local $severity i32)
+    (local.set $severity (call $impact_effect (local.get $closing)
+      (i32.load (global.get $sim_phase)) (call $screened)))
+    (if (local.get $severity) (then
       (local.set $cost (i32.shr_u (i32.trunc_f64_u (f64.min (f64.const 8000)
-        (f64.mul (local.get $closing) (f64.const 100)))) (call $screened)))
+        (f64.mul (local.get $closing) (f64.const 100)))) (i32.eq (local.get $severity) (i32.const 3))))
       (i32.store (global.get $sim_power) (call $clamp
         (i32.sub (i32.load (global.get $sim_power)) (local.get $cost)) (i32.const 0) (i32.const 10000)))
       (i32.store (global.get $sim_heat) (call $clamp
         (i32.add (i32.load (global.get $sim_heat)) (i32.shr_u (local.get $cost) (i32.const 1))) (i32.const 0) (i32.const 10000)))
-      (if (i32.and (f64.ge (local.get $closing) (f64.const 12))
-          (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (i32.eqz (call $screened))))
+      (if (i32.eq (local.get $severity) (i32.const 2))
         (then
           (call $frontier_init)
           (call $rig_put (i32.const 8) (i32.const 1))
           (call $rig_save)))))
     (global.set $warp (i32.const 1))
     (global.set $io (i32.const 1))
-    (call $alarm_hit (local.get $closing)))
+    (call $alarm_hit (local.get $severity)))
 
   ;; @param v Address of one live velocity component, m/s.
   ;; @param n Component of the unit normal along that world axis.
@@ -214,7 +230,7 @@
     (call $impact_component (global.get $sim_vx) (local.get $nx) (local.get $dot))
     (call $impact_component (global.get $sim_vy) (local.get $ny) (local.get $dot))
     (call $impact_component (global.get $sim_vz) (local.get $nz) (local.get $dot))
-    (call $impact_loss (local.get $port) (f64.abs (local.get $dot))))
+    (call $impact_loss (f64.abs (local.get $dot))))
 
   ;; @param x Integrated world X for this tick, metres.
   ;; @param y Integrated lateral displacement endpoint, metres.

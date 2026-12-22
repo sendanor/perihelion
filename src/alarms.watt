@@ -36,25 +36,18 @@
     (local.set $port (i32.and (local.get $p) (i32.const 3)))
     (local.set $urgent (i32.le_u (local.get $p) (i32.const 123)))
     (if (local.get $port) (then
+      (global.set $warp (i32.const 1))
       (if (i32.or (i32.ne (local.get $port) (global.get $alert_port))
             (i32.gt_u (local.get $urgent) (global.get $alert_band))) (then
-        (global.set $cue (i32.const 8))
-        (global.set $warp (i32.const 1))))))
+        (global.set $cue (i32.const 8))))))
     (global.set $alert_port (local.get $port))
     (global.set $alert_band (local.get $urgent)))
 
-  ;; @param closing Normal speed at impact in metres per second.
-  (func $alarm_hit (param $closing f64)
-    (local $label i32)
-    (local.set $label (i32.const 7336530))
-    (if (f64.gt (local.get $closing) (f64.const 2)) (then
-      (local.set $label (select (i32.const 7336650)
-        (select (i32.const 7336610) (i32.const 7336570)
-          (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (f64.ge (local.get $closing) (f64.const 12))))
-        (call $screened)))))
-    (call $message (local.get $label))
-    (global.set $cue (i32.const 6))
-    (global.set $warp (i32.const 1)))
+  ;; @param severity Contact classification from impact_effect. Presentation
+  ;; follows the applied effect even if the ship is repaired before drawing.
+  (func $alarm_hit (param $severity i32)
+    (call $message (i32.add (i32.const 7336530) (i32.mul (local.get $severity) (i32.const 40))))
+    (global.set $cue (i32.const 6)))
 
   ;; @param prediction Positive station code in the low two bits, then
   ;; tenths to first contact. The phone reflows the same six text fields.

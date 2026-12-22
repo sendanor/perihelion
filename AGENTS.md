@@ -1377,3 +1377,26 @@ summarizes the G01 connected career checks.
   origins with the exact packaged dist, then check the prior profile
   after closing old tabs. Wait for the correct files before announcing
   an update. Coordinate with Sunwake QA to avoid simultaneous releases.
+
+### Home stations and braking · AT02
+
+- Scene 64 pauses flight. Return to the cockpit for a 90-tick response
+  and a 7,200-tick grant. Keep scheduled journal trips booked until a
+  change of course or cancellation. Preserve the fixed tutorial journey.
+- In the v6 extension, +4004 holds the traffic word and bit 5 for a
+  released slot. +4008 holds the 64-bit request tick. +4016 counts
+  violations up to 65,535 and +4020 records none, paid or waived.
+  Validate incoming bytes against the candidate ship, port and clock.
+- Bind held inputs to the approach generation. Switching A → B → A
+  restores the same address but must reject a release from A's first
+  visit. Keep warning and confirmation in separate fixed screen slots.
+- Repeat departures without cooling or recharging between trips.
+  [Three approaches](tests/braking.mjs) exposed overshoot hidden by fresh
+  instances. Compare full thrust until depletion plus sustained braking
+  over the remaining speed range against an independent distance sum.
+- WATT 6604aca hit the compilation budget at three shipping units.
+  Use four for the game, five for selected probes and six for the full
+  measurement. Keep selected hit bytes below the radio strings at 7297400.
+  Copy traffic.watt into the guest disk. Use game.link.json for part order.
+  Source checks now cover 114 modules, 28 clean, with 658 missing docs
+  and 100 missing inline tests still to review.

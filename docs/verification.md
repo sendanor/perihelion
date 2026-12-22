@@ -647,19 +647,32 @@ Retest the animated tunnel when adding arrival radio to this scene.
 ## Corridor radio rules
 
 The [traffic tests](../tests/traffic.mjs) verify all four station and
-ship pairs. At 60 Hz the proposed 90-tick wait is 1.5 seconds, then
+ship pairs. At 60 Hz the 90-tick wait is 1.5 seconds, then
 the permit lasts 120 seconds. Check both edges across a 32-bit clock
 rollover. A different ship or port cannot use the grant. An automatic
 attempt must wait without clearance. A pilot can enter deliberately
 after a separate warning. On lost alignment even a confirmed attempt
 must hold. If a grant arrives during confirmation the arrival is legal.
-The clock and duration are design choices to evaluate during AT02.
+Revisit the timing if slower hulls regularly miss their slot.
 At 9ec43cf a new instance checked each transition from a candidate word
 and two 64-bit ticks. Both reply orders, silence, incorrect addressees,
 duplicate requests, expiry, renewal and abort passed for all four pairs.
 The native and WATTLE modules matched byte for byte. Both reached 48/48
-lines and rejected a deliberate 48/49 miss. These are isolated rules.
-They do not yet read the game's save, control the cockpit or issue fines.
+lines and rejected a deliberate 48/49 miss. The [linked tests](../tests/berth.mjs) drive the actual cockpit and save
+validator. They cover both founders, diverted and scheduled approaches,
+an outstanding warrant, a pilot without spending money and stale commands.
+[Chrome](../tests/course-browser.mjs) repeats the approach offline.
+Holding an old command while switching away and back cannot authorize
+entry, even when the station and ship match again.
+
+[Braking](../tests/braking.mjs) compares 72 combinations of acceleration,
+speed and charge against the sum of two stopping distances. On three
+immediate free departures, the first approach took 4,109 ticks before
+and after the change. The next two overshot by 630 and 658 metres in the
+original run. Braking earlier at low power reduced 8,367 and 8,568 ticks
+to 5,013 and 5,130. All three stopped without overshoot. This checks
+three consecutive approaches in the starting ship. It does not establish
+a maximum approach time for every loadout.
 
 ## WATT source checks
 
@@ -857,13 +870,13 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,875/4,878 selected statement lines across
-  39 files in build `7da66f92f77ddf74`. It inserts hit bytes in a separate
-  four-unit build. Three units exhausted the WATT 6604aca compiler fuel
+- `npm run coverage` reached 4,888/4,891 selected statement lines across
+  39 files in build `85f4a3498b116013`. It inserts hit bytes in a separate
+  five-unit build. Three units previously exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 104 files, 66 programs reached 14,560/14,564 selected statement
+  Across 107 files, 68 programs reached 14,726/14,730 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
@@ -883,9 +896,9 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
-| sim | 329/329 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
+| sim | 340/340 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Incorrect event histories are rejected. |
 | frontier | 99/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 93/93 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| manifest | 95/95 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 119/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 151/151 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 182/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |

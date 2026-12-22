@@ -88,6 +88,29 @@ g.suspend()
 tick(12)
 assert.deepEqual(rates(),[0,0,0])
 
+// Touch uses the same damping. Ignore tremor and stale or hidden actions.
+g.touchUI.value=1
+g.scene.value=1
+launch()
+g.frame(1000)
+g.touch_action(0,16)
+g.touch_action(1,7)
+assert.equal(g.scene.value,1)
+assert.equal(word(48),0)
+g.touch_action(1,16)
+assert.equal(word(48),2)
+g.touch_stick(4,-4)
+tick(10)
+assert.equal(word(48),2)
+g.touch_stick(-34,64)
+tick(36,4)
+assert.equal(word(48),0)
+assert.deepEqual(rates(),[-384,1536,0])
+g.touch_stick(0,0)
+tick(12)
+assert.deepEqual(rates(),[0,0,0])
+g.touchUI.value=0
+
 // Check boundaries explicitly with the in-memory snapshot validator.
 for (const [field,bad] of [[3000,512],[3008,-513],[3012,1537],[3020,-1537],[3024,1],[3092,1]]) {
   launch()

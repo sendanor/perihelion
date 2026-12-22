@@ -45,7 +45,7 @@
   (global $log_cross i32 (i32.const 2716))
   (global $log_home i32 (i32.const 2720))
   (global $log_depart i32 (i32.const 2724))
-  (global $cacheReady (mut i32) (i32.const 0))
+  (global $cacheReady (export "cacheReady") (mut i32) (i32.const 0))
   (func (export "offline") (param $state i32) (global.set $cacheReady (local.get $state)))
 
   (func $stamp (param $at i32)

@@ -110,6 +110,7 @@
               (i32.add (i32.const 72) (i32.add (local.get $y) (i32.div_u (i32.load (global.get $sim_angle)) (i32.const 5)))) (i32.const 3)))) (global.get $ice))
       (br_if $tape (i32.le_s (local.tee $y (i32.add (local.get $y) (i32.const 1))) (i32.const 10))))
     (call $box (i32.const 319) (i32.const 40) (i32.const 3) (i32.const 10) (global.get $orange))
+    (if (global.get $touchUI) (then return))
     (call $panel (i32.const 60) (i32.const 242) (i32.const 106) (i32.const 20))
     (call $text (i32.const 68) (i32.const 249) (i32.const 20200) (; PIT ;) (global.get $ice))
     (if (i32.lt_s (i32.load (global.get $sim_pitch)) (i32.const 0)) (then (call $text (i32.const 92) (i32.const 249) (i32.const 20204) (; - ;) (global.get $white))))

@@ -448,7 +448,7 @@ function pursuit(level,port) {
   launch()
   g.key(7)
   tick(600)
-  if(level===1)fixture('pre-pursuit')
+  fixture(level===1?'pre-pursuit':'pre-navy')
   reload()
   dock(port)
   scene(56)

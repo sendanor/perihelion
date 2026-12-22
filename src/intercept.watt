@@ -1,0 +1,54 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Y07 prototype. In the 5,600 m co-rotating home corridor, port 1
+  ;; flies to Kestrel, 3 to Haven. The caller latches launch on the first
+  ;; warning and owns the elapsed simulation ticks, independent of warp.
+  (func $sortie (export "sortie") (param $port i32) (param $law i32)
+    (param $remaining f64) (result i32)
+    (test (args 1 0 0) (expect 0))
+    (test (args 2 2 500) (expect 0))
+    (test (args 3 1 3201) (expect 0))
+    (test (args 3 1 3200) (expect 1))
+    (test (args 1 2 3800) (expect 2))
+    (if (i32.and (i32.ne (local.get $port) (i32.const 1))
+      (i32.ne (local.get $port) (i32.const 3))) (then (return (i32.const 0))))
+    (if (i32.gt_u (local.get $law) (i32.const 2)) (then (return (i32.const 0))))
+    (select (local.get $law) (i32.const 0)
+      (f64.le (local.get $remaining) (select (f64.const 3800) (f64.const 3200)
+        (i32.eq (local.get $law) (i32.const 2))))))
+
+  ;; Smooth departure from the receiving port to a fixed inspection point.
+  ;; Opposite approaches enter from different sides of the lane.
+  (func $sortie_axis (export "axis") (param $port i32) (param $law i32)
+    (param $age i32) (param $axis i32) (result f64)
+    (local $t f64) (local $home i32) (local $navy i32)
+    (local.set $home (i32.eq (local.get $port) (i32.const 3)))
+    (local.set $navy (i32.eq (local.get $law) (i32.const 2)))
+    (local.set $t (f64.min (f64.const 1) (f64.div (f64.convert_i32_u (local.get $age))
+      (select (f64.const 1020) (f64.const 900) (local.get $navy)))))
+    (local.set $t (f64.mul (f64.mul (local.get $t) (local.get $t))
+      (f64.sub (f64.const 3) (f64.mul (f64.const 2) (local.get $t)))))
+    (if (i32.eq (local.get $axis) (i32.const 1))
+      (then (return (f64.mul (local.get $t) (select (f64.const 40) (f64.const -40) (local.get $home))))))
+    (if (i32.eq (local.get $axis) (i32.const 2))
+      (then (return (f64.mul (local.get $t) (select (f64.const 64) (f64.const -24) (local.get $navy))))))
+    (local.set $t (f64.mul (local.get $t) (select (f64.const 1760) (f64.const 1400) (local.get $navy))))
+    (select (local.get $t) (f64.sub (f64.const 5600) (local.get $t)) (local.get $home)))
+
+  (func $sortie_sq (param $d f64) (result f64) (f64.mul (local.get $d) (local.get $d)))
+  (func $sortie_contact (export "contact") (param $port i32) (param $law i32)
+    (param $age i32) (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (test (args 3 1 900 1400 200 -24) (expect 1))
+    (test (args 3 1 900 1400 201 -24) (expect 0))
+    (test (args 3 1 1800 1400 40 -24) (expect 0))
+    (if (i32.or (i32.ge_u (local.get $age) (i32.const 1800))
+      (i32.eqz (call $sortie (local.get $port) (local.get $law) (f64.const 0))))
+      (then (return (i32.const 0))))
+    (f64.le (f64.add
+      (call $sortie_sq (f64.sub (local.get $x) (call $sortie_axis (local.get $port) (local.get $law) (local.get $age) (i32.const 0))))
+      (f64.add
+        (call $sortie_sq (f64.sub (local.get $y) (call $sortie_axis (local.get $port) (local.get $law) (local.get $age) (i32.const 1))))
+        (call $sortie_sq (f64.sub (local.get $z) (call $sortie_axis (local.get $port) (local.get $law) (local.get $age) (i32.const 2))))))
+      (select (f64.const 57600) (f64.const 25600) (i32.eq (local.get $law) (i32.const 2))))))

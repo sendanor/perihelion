@@ -447,6 +447,13 @@
     (if (i32.eq (local.get $style) (i32.const 2)) (then (local.set $trim (i32.const 0x9143a8)) (local.set $accent (i32.const 0xffe6aaff))))
     (if (i32.eq (local.get $style) (i32.const 3)) (then (local.set $trim (i32.const 0xb15044)) (local.set $accent (i32.const 0xffffacf6))))
     (if (i32.eq (local.get $style) (i32.const 4)) (then (local.set $trim (i32.const 0x99a55a)) (local.set $accent (i32.const 0xffbbff69))))
+    ;; A shadow-side gate feeds three station silhouettes. Distant targets
+    ;; carry the same beacon color on the approach and at the berth.
+    (if (call $system_id)
+      (then
+        (local.set $style (select (i32.add (i32.const 1) (call $world_kind (call $system_id))) (i32.const 3) (local.get $mill)))
+        (local.set $trim (select (i32.const 0x4478da) (i32.const 0xb9a235) (i32.eq (local.get $style) (i32.const 3))))
+        (local.set $accent (select (i32.const 0xff5097ff) (select (i32.const 0xffffafcf) (i32.const 0xffc7ff84) (i32.eq (local.get $style) (i32.const 4))) (i32.eq (local.get $style) (i32.const 3))))))
     (local.set $dark (call $model_shade (i32.const 0x291913) (i32.const 186)))
     (local.set $pulse (i32.and (i32.div_u (global.get $model_time) (i32.const 8)) (i32.const 15)))
     (call $model_axes (local.get $style))
@@ -790,7 +797,7 @@
     (memory.fill (i32.const 2199552) (i32.const 0) (i32.const 604160))
     (global.set $model_sign (f32.const 1))
     (loop $belt
-      (global.set $model_seed (i32.mul (local.get $i) (i32.const 0x9e3779b9)))
+      (global.set $model_seed (i32.xor (call $system_id) (i32.mul (local.get $i) (i32.const 0x9e3779b9))))
       (local.set $x (f32.add (f32.const 1640) (call $model_random (f32.const 2320))))
       (local.set $y (f32.add (f32.const 94) (call $model_random (f32.const 890))))
       (if (i32.and (local.get $i) (i32.const 1)) (then (local.set $y (f32.neg (local.get $y)))))

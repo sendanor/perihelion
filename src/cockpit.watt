@@ -124,6 +124,11 @@
     (call $gauge (i32.const 14) (i32.const 17671) (; FUEL ;) (i32.load (global.get $sim_fuel)) (global.get $cyan))
     (call $gauge (i32.const 158) (i32.const 17676) (; HEAT ;) (i32.load (global.get $sim_heat)) (global.get $orange))
     (call $gauge (i32.const 302) (i32.const 17681) (; POWER ;) (i32.load (global.get $sim_power)) (global.get $mint))
+    (if (call $system_id)
+      (then
+        (call $text (i32.const 452) (i32.const 311) (i32.const 5374150) (global.get $cyan))
+        (call $number (i32.const 533) (i32.const 311) (call $system_id) (global.get $white))
+        return))
     (call $text (i32.const 452) (i32.const 311) (i32.const 17687) (; KESTREL ;) (global.get $ice))
     (call $text (i32.const 510) (i32.const 311) (select (i32.const 17695) (; MILL RUNNING ;) (i32.const 17708) (; MILL STOPPED ;) (call $mill_report))
       (select (global.get $mint) (global.get $gold) (call $mill_report)))
@@ -199,7 +204,7 @@
 
   (func $cockpit
     (if (call $flying)
-      (then (call $flightView) (call $scienceHUD))
+      (then (call $flightView) (if (call $system_id) (then (call $survey_hud)) (else (call $scienceHUD))))
       (else (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (then (call $chapter)) (else (call $stationView))))))
 
   (func $logView
@@ -235,8 +240,13 @@
     (call $text (i32.const 157) (i32.const 172) (i32.const 19247) (; TRACK POSITION M ;) (global.get $ice))
     (call $number (i32.const 272) (i32.const 172) (i32.div_s (i32.mul (call $progress) (i32.const 56)) (i32.const 100)) (global.get $white))
     (call $text (i32.const 157) (i32.const 190) (i32.const 19264) (; PORT SEPARATION   5600 M ;) (global.get $ice))
+    (if (call $system_id)
+      (then (call $text (i32.const 157) (i32.const 210) (i32.const 5374000) (global.get $ice))
+        (call $number (i32.const 260) (i32.const 210) (call $system_id) (global.get $gold)))
+      (else
     (call $text (i32.const 157) (i32.const 210) (i32.const 17568) (; KESTREL MILL ;) (global.get $ice))
     (call $text (i32.const 260) (i32.const 210) (select (select (i32.const 64060) (i32.const 19289) (i32.load (global.get $charter))) (select (i32.const 64030) (i32.const 19308) (i32.load (global.get $charter))) (call $mill_report)) (global.get $gold))
+      ))
     (call $text (i32.const 157) (i32.const 232) (i32.const 19329) (; DOCKING HEADING ;) (global.get $ice))
     (call $number (i32.const 263) (i32.const 232) (select (i32.const 180) (i32.const 0) (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))) (global.get $cyan))
     (call $button (i32.const 157) (i32.const 268) (i32.const 326) (i32.const 19345) (; BACK TO COCKPIT ;) (i32.const 1) (i32.const 0)))

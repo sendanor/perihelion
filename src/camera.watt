@@ -101,7 +101,8 @@
         (f64.store (i32.const 20080) (select (f64.const -305) (f64.const 305) (i32.load (global.get $sim_port))))
         (f64.store (i32.const 20088) (f64.const -285))))
     (call $backdrop (local.get $time))
-    (call $sun (local.get $progress) (local.get $time))
+    (if (i32.ne (call $world_kind (call $system_id)) (i32.const 3))
+      (then (call $sun (local.get $progress) (local.get $time))))
     (call $models (local.get $time) (local.get $progress)))
 
   ;; Cache only distant geometry, on a fixed grid independent of render history.
@@ -137,7 +138,8 @@
         (call $stars (local.get $t))
         (call $nebula (local.get $t))
         (call $galaxy (local.get $t))
-        (if (local.get $all) (then (call $planet_full (local.get $t))) (else (call $planet (local.get $t))))
+        (if (local.get $all) (then (call $planet_full (local.get $t))) (else
+          (if (call $system_id) (then (call $world (local.get $t))) (else (call $planet (local.get $t))))))
         (memory.copy (i32.const 21100) (i32.const 20000) (i32.const 96))
         (memory.copy (i32.const 3145728) (i32.const 65536) (i32.const 921600))
         (global.set $cached (i32.const 1))))

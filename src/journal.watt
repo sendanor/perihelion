@@ -127,14 +127,17 @@
     (call $text (i32.const 68) (i32.const 338) (i32.const 38169) (; ARROWS SELECT     ENTER CONFIRM     ESC BACK ;) (global.get $white)))
 
   (func $nearPort (result i32)
+    (if (call $system_id) (then (return (i32.const 5374150))))
     (select (i32.const 38214) (; ECHO RELAY ;) (select (i32.const 38225) (; LYRA GATE ;) (i32.const 38235) (; HAVEN STATION ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1))))
   (func $farPort (result i32)
+    (if (call $system_id) (then (return (call $veil_name (call $system_id)))))
     (select (i32.const 38249) (; MERIDIAN ;) (i32.const 38258) (; KESTREL MILL ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))))
   (func $destination (result i32)
     (select (call $farPort) (call $nearPort) (i32.lt_u (i32.sub (i32.load (global.get $sim_port)) (i32.const 1)) (i32.const 2))))
 
   ;; A docked pilot sees the current chapter without losing the live view.
   (func $chapter
+    (if (call $system_id) (then (call $remote_berth) return))
     (call $berth)
     (call $panel (i32.const 24) (i32.const 80) (i32.const 331) (i32.const 179))
     (call $text (i32.const 42) (i32.const 96) (call $destination) (global.get $cyan))

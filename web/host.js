@@ -52,11 +52,11 @@ async function decode(path, address, w = 640, h = 360) {
 function restore(bytes) {
   if (!bytes.length || bytes.length > staging.length) return 0;
   staging.set(bytes);
-  return game.resume(bytes.length);
+  return game.unpack(bytes.length);
 }
 
 function persist() {
-  const data = staging.subarray(0, game.snapshot());
+  const data = staging.subarray(0, game.pack());
   try {
     localStorage.setItem(slot, btoa(String.fromCharCode(...data)));
   } catch {
@@ -68,7 +68,7 @@ function persist() {
 
 function download() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([staging.subarray(0, game.snapshot())]));
+  link.href = URL.createObjectURL(new Blob([staging.subarray(0, game.pack())]));
   link.download = 'sunwake.sav';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
@@ -240,8 +240,8 @@ async function start() {
   } else canvas.style.imageRendering = 'pixelated';
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
-  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4.
-  staging = new Uint8Array(game.memory.buffer, 1024, 1416);
+  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4 and 4100 for v5.
+  staging = new Uint8Array(game.memory.buffer, 5440000, 5516);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {

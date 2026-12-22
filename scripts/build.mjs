@@ -1,3 +1,4 @@
+import { compact } from './compact.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ mkdirSync('build', { recursive: true });
 mkdirSync('dist', { recursive: true });
 
 // WATT links pure functions with import-source. Only the entry can own memory.
-// Assemble the stateful parts into one entry without rewriting the instructions.
+// Assemble stateful parts first, then emit compact stack syntax for the compiler.
 function body(name) {
   const source = readFileSync('src/' + name + '.watt', 'utf8').trim();
   const open = source.indexOf('(module');
@@ -22,10 +23,10 @@ function watt(...args) {
     stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
   });
 }
-const entry = ['sim', 'sky', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'calendar', 'refit', 'rover', 'charter', 'game'].map(body).join('\n');
+const source = ['sim', 'sky', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'cockpit', 'voyage', 'journal', 'records', 'receiver', 'frontier', 'quarry', 'foundry', 'convoy', 'calendar', 'refit', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'charter', 'game'].map(body).join('\n');
 // Positioned strings are part of the linear memory ABI. Fail at build time
 // if a copy edit would overwrite the next label, glyph or data segment.
-const blocks = Array.from(entry.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
+const blocks = Array.from(source.matchAll(/\(data\s+\(i32.const (\d+)\)\s*((?:"[^"]*"\s*)+)\)/g), match => {
   const start = Number(match[1]);
   const parts = Array.from(match[2].matchAll(/"([^"]*)"/g), part => part[1]);
   const payload = parts.join('').replace(/\\[a-fA-F0-9]{2}/g, '_');
@@ -35,6 +36,7 @@ for (let i=1; i<blocks.length; i++) {
   if (blocks[i-1].end > blocks[i].start)
     throw Error('Overlapping WATT data blocks at ' + blocks[i-1].start + ' and ' + blocks[i].start);
 }
+const entry = compact(source);
 writeFileSync('build/game.watt', '(module\n' + entry + ')\n');
 watt('build', 'build/game.watt', '-o', 'dist/game.wasm');
 if (process.argv.includes('--test')) {

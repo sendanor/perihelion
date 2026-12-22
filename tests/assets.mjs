@@ -15,6 +15,11 @@ for(const name of runtime){
 for(const name of ['game.wasm','touch.js','title.png','portraits.png','license.txt']){
   assert.ok(bytes(name).equals(read(name)),name)
 }
+const artwork=readFileSync('docs/artwork.md','utf8').split('\n')
+for(const name of ['title.png','portraits.png','sunwake-eclipse.png','sunwake-square.png']){
+  const hash=createHash('sha256').update(bytes(name)).digest('hex')
+  assert.ok(artwork.some(line=>line.includes('['+name+']')&&line.includes(hash)),'Update artwork record for '+name)
+}
 const html=bytes('index.html').toString()
 const sw=bytes('sw.js').toString()
 const id=sw.match(/const release = prefix \+ '([0-9a-f]{16})'/)[1]

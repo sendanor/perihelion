@@ -1,8 +1,6 @@
 import {mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs'
 import {assets,digest,inventory,runtime} from './assets.mjs'
 
-// TODO: Record how title.png and portraits.png were generated and edited,
-// including any reference images and reuse terms, keyed by each PNG's hash.
 const site='https://sunwake.quest'
 const read=name=>readFileSync(name==='game.wasm'?'build/game.wasm':name==='license.txt'?'LICENSE':'web/'+name)
 const {files,html,worker}=assets(read)

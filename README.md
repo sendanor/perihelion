@@ -292,7 +292,9 @@ against the linked game using WATT's `--target`.
 ## Inside the game
 
 This public demo explores AI-assisted game development in WATT. The opening
-illustration and portrait atlas were made with generative AI. During flight, Wasm computes the
+illustration and portrait atlas were made with generative AI. The
+[artwork record](docs/artwork.md) identifies the shipped images and how
+the sharing cards were captured. During flight, Wasm computes the
 three-dimensional view, instruments, eclipse and score from game state.
 There is no runtime AI or external asset service.
 

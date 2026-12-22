@@ -172,7 +172,9 @@
       (i32.gt_u (i32.sub (global.get $rain_kind) (i32.const 2)) (i32.const 2))) (then return))
     (local.set $rain (i32.ge_u (global.get $rain_kind) (i32.const 3)))
     (local.set $wind (select (f32.demote_f64 (call $wx_wind)) (f32.const 0) (global.get $motion)))
-    (local.set $fall (select (f32.const -14) (f32.const -3) (local.get $rain)))
+    ;; Reverse the prevailing fall axis for antipodal manual landings.
+    (local.set $fall (f32.neg (f32.copysign
+      (select (f32.const 14) (f32.const 3) (local.get $rain)) (local.get $nz))))
     (local.set $a (call $storm_dot (i32.const 20024) (local.get $wind) (f32.const 0) (local.get $fall)))
     (local.set $b (call $storm_dot (i32.const 20048) (local.get $wind) (f32.const 0) (local.get $fall)))
     (local.set $c (call $storm_dot (i32.const 20000) (local.get $wind) (f32.const 0) (local.get $fall)))

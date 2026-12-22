@@ -804,6 +804,10 @@
     (test (args 5000) (expect 104))
     (test (args 10000) (expect 256))
     (local $delta i32)
+    (if (i32.eqz (call $eclipse_lane))
+      (then
+        (if (i32.eq (call $world_kind (call $system_id)) (i32.const 3)) (then (return (i32.const 136))))
+        (return (i32.const 256))))
     (local.set $delta (i32.sub (local.get $progress) (i32.const 5000)))
     (if (i32.lt_s (local.get $delta) (i32.const 0)) (then (local.set $delta (i32.sub (i32.const 0) (local.get $delta)))))
     (select (i32.const 256) (i32.add (i32.const 104) (i32.div_u (local.get $delta) (i32.const 8)))

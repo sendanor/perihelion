@@ -182,7 +182,7 @@
         (i32.eq (local.get $scene) (i32.const 2))))
     (if (i32.eq (local.get $scene) (i32.const 1))
       (then (local.set $drive (select (f32.const 1) (f32.const 0) (local.get $burn)))))
-    (if (i32.or (i32.eq (local.get $scene) (i32.const 1)) (i32.eq (local.get $scene) (i32.const 5)))
+    (if (i32.or (i32.and (call $eclipse_lane) (i32.eq (local.get $scene) (i32.const 1))) (i32.eq (local.get $scene) (i32.const 5)))
       (then (local.set $shadow (call $music_transit (local.get $progress)))))
     (local.set $p (i32.const 3018752))
     (loop $sample

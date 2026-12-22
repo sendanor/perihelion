@@ -272,7 +272,7 @@
       (call $voy_tick)
       (call $frontier_tick)
       (if (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 300))) (then (global.set $io (i32.const 1))))
-      (if (i32.and (i32.lt_s (local.get $before) (i32.const 4250)) (i32.ge_s (call $progress) (i32.const 4250))) (then (global.set $cue (i32.const 5))))
+      (if (i32.and (call $eclipse_lane) (i32.and (i32.lt_s (local.get $before) (i32.const 4250)) (i32.ge_s (call $progress) (i32.const 4250)))) (then (global.set $cue (i32.const 5))))
       (if (i32.ne (i32.load (global.get $sim_pulse)) (local.get $signal)) (then (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))
       (if (i32.or (i32.ne (i32.load (global.get $sim_phase)) (local.get $old)) (i32.ne (call $flying) (local.get $flyingBefore)))
         (then (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))

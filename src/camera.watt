@@ -73,6 +73,11 @@
               (call $pixel (local.get $u) (local.get $v) (local.get $shade))))))
       (br_if $directions (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 9500)))))
 
+  ;; The shadow belongs to one lane. Echo is another line of sight in
+  ;; the home system. Lyra and every Veil address have independent skies.
+  (func $eclipse_lane (export "eclipse_lane") (result i32)
+    (i32.eqz (i32.or (i32.load (global.get $voy_sector)) (call $system_id))))
+
   ;; The icy moon sweeps across the star as the ship traverses the ring.
   ;; Compute the irradiance in world space even if both objects leave the view.
   (func $sun (param $progress i32) (param $time i32)
@@ -106,11 +111,7 @@
     (if (i32.eq (global.get $scene) (i32.const 47))
       (then (call $fine_attitude (global.get $photo_yaw) (global.get $photo_pitch) (global.get $photo_bank))))
     (call $backdrop (local.get $time))
-    (if (i32.and (i32.ne (call $system_id) (i32.const 2600))
-                 (i32.ne (call $world_kind (call $system_id)) (i32.const 3)))
-      (then (call $sun (local.get $progress) (local.get $time))))
-    (if (i32.eq (call $world_kind (call $system_id)) (i32.const 3))
-      (then (local.set $progress (i32.const 5256))))
+    (if (call $eclipse_lane) (then (call $sun (local.get $progress) (local.get $time))))
     (if (i32.and (global.get $hd) (i32.eq (global.get $scene) (i32.const 47)))
       (then (call $film (local.get $time) (local.get $progress)))
       (else (call $resolve_models (local.get $time) (local.get $progress)))))
@@ -119,6 +120,8 @@
   ;; One 8 m cell subtends roughly 0.04 px at the giant. Keep all local
   ;; stations, rocks, solar glints and instruments at the full display rate.
   ;; Bytes 3145728..4067327 contain a private copy of the previous backdrop.
+  (global $cachedWorld (mut i32) (i32.const -1))
+  (global $cachedYear (mut i32) (i32.const -1))
   (global $cachedSector (mut i32) (i32.const -1))
   (global $cached (mut i32) (i32.const 0))
   (global $epoch (mut i32) (i32.const 0))
@@ -128,6 +131,10 @@
     (local.set $t (i32.and (local.get $time) (i32.const -8)))
     (local.set $all (i32.eq (global.get $scene) (i32.const 5)))
     (if (i32.ne (global.get $cachedSector) (i32.load (i32.const 2600))) (then (global.set $cached (i32.const 0))))
+    (if (i32.or (i32.ne (global.get $cachedWorld) (call $system_id)) (i32.ne (global.get $cachedYear) (call $year)))
+      (then (global.set $cached (i32.const 0))))
+    (global.set $cachedWorld (call $system_id))
+    (global.set $cachedYear (call $year))
     (global.set $cachedSector (i32.load (i32.const 2600)))
     (if (i32.or (i32.ne (local.get $t) (global.get $epoch)) (i32.ne (local.get $all) (global.get $full))) (then (global.set $cached (i32.const 0))))
     (global.set $epoch (local.get $t)) (global.set $full (local.get $all))
@@ -148,7 +155,8 @@
         (call $stars (local.get $t))
         (call $nebula (local.get $t))
         (call $galaxy (local.get $t))
-        (if (i32.eq (call $system_id) (i32.const 2600)) (then (call $lume_sky (local.get $t))))
+        (if (i32.eqz (i32.or (local.get $all) (call $eclipse_lane)))
+          (then (call $local_sky (local.get $t))))
         (if (local.get $all) (then (call $planet_full (local.get $t))) (else
           (if (call $system_id) (then (call $world (local.get $t))) (else (call $planet (local.get $t))))))
         (memory.copy (i32.const 21100) (i32.const 20000) (i32.const 96))

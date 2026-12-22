@@ -1,0 +1,123 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Draw a primary behind the planets. Evaluate the corona in the original
+  ;; solar shader's units so small, distant stars retain their fine structure.
+  (func $primary (param $time i32) (param $dx f64) (param $dy f64) (param $dz f64)
+    (param $scale f32) (param $red f32) (param $blue f32)
+    (local $cx f64) (local $cy f64) (local $x f32) (local $y f32)
+    (local $row i32) (local $col i32) (local $r2 f32) (local $flux f32) (local $p i32)
+    (call $project (local.get $dx) (local.get $dy) (local.get $dz)) local.set $cy local.set $cx
+    (if (f64.gt (f64.abs (f64.sub (local.get $cx) (f64.const 320))) (f64.const 521)) (then return))
+    (local.set $row (i32.const 40))
+    (loop $rows
+      (local.set $y (f32.mul (local.get $scale) (f32.sub (f32.convert_i32_s (local.get $row)) (f32.demote_f64 (local.get $cy)))))
+      (if (f32.lt (f32.abs (local.get $y)) (f32.const 201)) (then
+        (local.set $p (i32.add (i32.const 65536) (i32.mul (local.get $row) (i32.const 2560))))
+        (local.set $col (i32.const 0))
+        (loop $cols
+          (local.set $x (f32.mul (local.get $scale) (f32.sub (f32.convert_i32_s (local.get $col)) (f32.demote_f64 (local.get $cx)))))
+          (local.set $r2 (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+          (if (f32.lt (local.get $r2) (f32.const 40401)) (then
+            (local.set $flux (call $sky_star (local.get $x) (local.get $y) (local.get $r2) (local.get $time)))
+            (local.set $flux (f32.add (local.get $flux) (f32.mul (f32.const 112)
+              (f32.mul (call $jump_halo (f32.mul (local.get $y) (f32.const 0.48)))
+                (f32.sub (f32.const 1) (f32.mul (local.get $r2) (f32.const 0.00002475)))))))
+            (call $jump_add (local.get $p) (local.get $flux) (local.get $red) (local.get $blue))))
+          (local.set $p (i32.add (local.get $p) (i32.const 4)))
+          (br_if $cols (i32.lt_s (local.tee $col (i32.add (local.get $col) (i32.const 1))) (i32.const 640))))))
+      (br_if $rows (i32.lt_s (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 276)))))
+
+  ;; A thin sheet of material at 64 km in the local Lyra frame. Ions stream
+  ;; away from the star. The slower dust stays closer to the orbital tangent.
+  (func $plume (param $p i32) (param $x f32) (param $y f32) (param $phase f32)
+    (local $u f32) (local $v f32) (local $r f32) (local $light f32)
+    (local $gas f32) (local $dust f32) (local $n f32) (local $width f32)
+    (local.set $u (f32.sub (f32.mul (local.get $x) (f32.const 0.84)) (f32.mul (local.get $y) (f32.const 0.54))))
+    (if (f32.gt (local.get $u) (f32.const 232)) (then return))
+    (local.set $v (f32.add (f32.mul (local.get $x) (f32.const 0.54)) (f32.mul (local.get $y) (f32.const 0.84))))
+    (local.set $r (f32.add (f32.mul (local.get $u) (local.get $u)) (f32.mul (local.get $v) (local.get $v))))
+    (if (f32.lt (local.get $r) (f32.const 3600)) (then
+      (local.set $light (f32.mul (f32.sub (f32.const 1) (f32.mul (local.get $r) (f32.const 0.000277778)))
+        (f32.add (f32.div (f32.const 2400) (f32.add (f32.const 2) (local.get $r)))
+                 (f32.div (f32.const 9600) (f32.add (f32.const 90) (local.get $r))))))
+      (call $jump_add (local.get $p) (local.get $light) (f32.const 0.46) (f32.const 0.91))))
+    (if (f32.le (local.get $u) (f32.const 0)) (then return))
+    (local.set $width (f32.add (f32.const 2.8) (f32.mul (local.get $u) (f32.const 0.092))))
+    (if (f32.gt (f32.abs (local.get $v)) (f32.add (f32.const 14) (f32.mul (local.get $u) (f32.const 0.8)))) (then return))
+    (local.set $dust (f32.sub (local.get $v) (f32.mul (f32.const 0.00185) (f32.mul (local.get $u) (local.get $u)))))
+    (local.set $light (f32.sub (f32.const 1) (f32.mul (local.get $u) (f32.const 0.00431))))
+    (local.set $light (f32.mul (local.get $light) (local.get $light)))
+    (local.set $n (f32.sub (f32.mul (local.get $u) (f32.const 0.044)) (local.get $phase)))
+    (local.set $gas (f32.div (local.get $v) (local.get $width)))
+    (if (f32.lt (f32.abs (local.get $gas)) (f32.const 4)) (then
+      (local.set $gas (f32.add (local.get $gas) (f32.sub (call $planet_noise (local.get $n) (f32.const 9)) (f32.const 0.5))))
+      (local.set $r (call $jump_halo (f32.mul (local.get $gas) (f32.const 2))))
+      (local.set $r (f32.mul (local.get $r) (f32.add (f32.const 95) (f32.mul (f32.const 212)
+        (call $planet_noise (local.get $n) (f32.mul (local.get $gas) (f32.const 6)))))))
+      (call $jump_add (local.get $p) (f32.mul (local.get $r) (local.get $light)) (f32.const 0.24) (f32.const 1.58))))
+    (local.set $dust (f32.div (local.get $dust) (local.get $width)))
+    (if (f32.lt (f32.abs (local.get $dust)) (f32.const 4)) (then
+      (local.set $r (call $jump_halo (local.get $dust)))
+      (local.set $r (f32.mul (f32.mul (local.get $r) (local.get $r)) (f32.add (f32.const 72)
+        (f32.mul (f32.const 96) (call $planet_noise (f32.mul (local.get $n) (f32.const 0.38))
+          (f32.mul (local.get $dust) (f32.const 5)))))))
+      (call $jump_add (local.get $p) (f32.mul (local.get $r) (local.get $light)) (f32.const 1.37) (f32.const 0.86)))))
+
+  (func $comet (param $time i32)
+    (local $dx f32) (local $dy f32) (local $dz f32) (local $sx f32) (local $sy f32) (local $sz f32)
+    (local $cx f32) (local $cy f32) (local $cz f32) (local $t f32) (local $v f32) (local $phase f32)
+    (local $p i32) (local $row i32) (local $col i32)
+    (local.set $cx (f32.sub (f32.const 320) (f32.mul (call $planet_read (i32.const 20072)) (f32.const 0.005))))
+    (local.set $cy (f32.add (f32.const 105) (f32.mul (call $planet_read (i32.const 20080)) (f32.const 0.005))))
+    (local.set $cz (f32.add (f32.const 11) (f32.mul (call $planet_read (i32.const 20088)) (f32.const 0.005))))
+    (local.set $phase (f32.mul (f32.convert_i32_u (local.get $time)) (f32.const 0.012)))
+    (local.set $sx (f32.mul (call $planet_read (i32.const 20024)) (f32.const 0.003125)))
+    (local.set $sy (f32.mul (call $planet_read (i32.const 20032)) (f32.const 0.003125)))
+    (local.set $sz (f32.mul (call $planet_read (i32.const 20040)) (f32.const 0.003125)))
+    (local.set $p (i32.const 167936))
+    (local.set $row (i32.const 40))
+    (loop $rows
+      (local.set $v (f32.mul (f32.convert_i32_s (i32.sub (local.get $row) (i32.const 158))) (f32.const 0.003125)))
+      (local.set $dx (call $planet_start (i32.const 20000) (local.get $v)))
+      (local.set $dy (call $planet_start (i32.const 20008) (local.get $v)))
+      (local.set $dz (call $planet_start (i32.const 20016) (local.get $v)))
+      (local.set $col (i32.const 0))
+      (loop $cols
+        (if (f32.gt (local.get $dx) (f32.const 0.3)) (then
+          (local.set $t (f32.div (local.get $cx) (local.get $dx)))
+          (call $plume (local.get $p) (f32.add (local.get $cy) (f32.mul (local.get $dy) (local.get $t)))
+            (f32.add (local.get $cz) (f32.mul (local.get $dz) (local.get $t))) (local.get $phase))))
+        (local.set $dx (f32.add (local.get $dx) (local.get $sx)))
+        (local.set $dy (f32.add (local.get $dy) (local.get $sy)))
+        (local.set $dz (f32.add (local.get $dz) (local.get $sz)))
+        (local.set $p (i32.add (local.get $p) (i32.const 4)))
+        (br_if $cols (i32.lt_s (local.tee $col (i32.add (local.get $col) (i32.const 1))) (i32.const 640))))
+      (br_if $rows (i32.lt_s (local.tee $row (i32.add (local.get $row) (i32.const 1))) (i32.const 276)))))
+
+  (func $local_sky (param $time i32)
+    (local $id i32) (local $kind i32) (local $s f32) (local $h f64) (local $v f64)
+    (local.set $id (call $system_id))
+    (if (i32.eqz (local.get $id)) (then
+      (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
+        (then
+          (call $primary (local.get $time) (f64.const 320) (f64.const -184) (f64.const 39)
+            (f32.const 2.45) (f32.const 0.44) (f32.const 1.8))
+          (call $comet (local.get $time)))
+        (else
+          (call $primary (local.get $time) (f64.const -320) (f64.const -175) (f64.const -45)
+            (f32.const 1) (f32.const 0.57) (f32.const 0.25))))
+      return))
+    (if (i32.eq (local.get $id) (i32.const 2600)) (then (call $lume_sky (local.get $time)) return))
+    (local.set $kind (call $world_kind (local.get $id)))
+    (if (i32.eq (local.get $kind) (i32.const 3)) (then return))
+    ;; Independent samples for angular diameter, height and bearing, stable on return.
+    (local.set $s (f32.add (f32.const 1.25) (f32.mul (f32.const 1.9) (call $planet_hash (i32.add (local.get $id) (i32.const 138))))))
+    (local.set $v (f64.sub (f64.convert_i32_u (call $sky_noise (i32.add (local.get $id) (i32.const 641)))) (f64.const 128)))
+    (local.set $v (f64.mul (local.get $v) (f64.const 0.5)))
+    (local.set $h (f64.sub (f64.mul (f64.convert_i32_u (call $sky_noise (i32.add (local.get $id) (i32.const 909)))) (f64.const 0.56)) (f64.const 247)))
+    (if (i32.eq (local.get $kind) (i32.const 1))
+      (then (call $primary (local.get $time) (f64.const 320) (local.get $h) (local.get $v) (local.get $s) (f32.const 0.72) (f32.const 1.28)))
+      (else (call $primary (local.get $time) (f64.const 320) (local.get $h) (local.get $v) (local.get $s) (f32.const 2.4) (f32.const 0.44)))))
+)

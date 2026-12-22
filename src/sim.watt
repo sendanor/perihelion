@@ -431,18 +431,14 @@
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
       (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))
-    ;; TODO: Sweep the hull over the whole tick against stations, moving ships and other solid bodies.
-    ;; Resolve the first contact even without a target or Dock input. Apply damage once per impact
-    ;; using relative closing speed, preserving safe capture and departure through the open corridor.
+    ;; TODO: Sweep moving ships and other solid bodies alongside the station envelopes.
     ;; TODO: Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))
         (f64.div (call $survey_force (f64.load (global.get $sim_z))) (f64.const 60))))))
-    (f64.store (global.get $sim_x)
-      (call $sim_advance (f64.load (global.get $sim_x)) (local.get $vx) (f64.load (global.get $sim_vx))))
-    (f64.store (global.get $sim_y)
-      (call $sim_advance (f64.load (global.get $sim_y)) (local.get $vy) (f64.load (global.get $sim_vy))))
-    (f64.store (global.get $sim_z)
+    (call $impact_move
+      (call $sim_advance (f64.load (global.get $sim_x)) (local.get $vx) (f64.load (global.get $sim_vx)))
+      (call $sim_advance (f64.load (global.get $sim_y)) (local.get $vy) (f64.load (global.get $sim_vy)))
       (call $sim_advance (f64.load (global.get $sim_z)) (local.get $vz) (f64.load (global.get $sim_vz))))
     (if (i32.and (i32.load (global.get $sim_observatory))
         (i32.eqz (i32.load (global.get $sim_pulse))))

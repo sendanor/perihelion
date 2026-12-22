@@ -11,6 +11,15 @@ const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 
 async function lint(file) {
   const source = read(file).split('\n')
+  // The compiler accepts any adjacent comment. A work item alone says
+  // nothing about the contract implemented by the current function.
+  for (const [i,line] of source.entries()) {
+    if (!/^\s*\(func\b/.test(line)) continue
+    let j=i
+    while (j>0 && /^\s*;;/.test(source[j-1])) j--
+    if (j<i && source.slice(j,i).every(row=>/^\s*;;+\s*(?:@?(?:TODO|FIXME)\b.*)?$/i.test(row)))
+      throw Error(file+':'+(i+1)+': document current behavior alongside task comments')
+  }
   const result = await run(cli, ['lint', file, '--style', '--source-only', '--strict'], {
     env: { ...process.env, LLVM_PROFILE_FILE: 'build/source-lint-%p.profraw' }
   }).catch(error => {

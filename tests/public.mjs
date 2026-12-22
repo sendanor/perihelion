@@ -25,7 +25,22 @@ try {
   }
   await page.goto(urlRoot)
   await ready()
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  const id=readFileSync('dist/sw.js','utf8').match(/const release = prefix \+ '([0-9a-f]+)'/)[1]
+  assert.equal(await page.locator('#shell').getAttribute('data-sunwake-release'),id,'online HTML')
+  // An install with mismatched files never resolves serviceWorker.ready.
+  // Time out explicitly instead of leaving the rollout test waiting forever.
+  await page.waitForFunction(async()=>{
+    const registration=await navigator.serviceWorker.getRegistration()
+    return registration?.active?.state==='activated'
+  })
+  const inventory=await page.evaluate(async version=>{
+    const prefix='sunwake:'+new URL('./',location.href).href+':'
+    const releases=(await caches.keys()).filter(name=>name.startsWith(prefix))
+    if(releases.length!==1 || releases[0]!==prefix+version)return []
+    const cache=await caches.open(releases[0])
+    return (await cache.keys()).map(request=>new URL(request.url).pathname).sort()
+  },id)
+  assert.deepEqual(inventory,['/','/game.wasm','/host.js','/license.txt','/portraits.png','/title.png','/touch.css','/touch.js'])
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
   const local=readFileSync('dist/game.wasm')
   assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
@@ -58,6 +73,8 @@ try {
   await ready()
   await page.keyboard.press('Enter')
   await page.waitForTimeout(600)
+  assert.equal(await page.locator('#shell').getAttribute('data-sunwake-release'),id,'offline HTML')
+  assert.equal(await page.evaluate(()=>typeof document.querySelector('#fullscreen')?.onclick),'function')
   await page.screenshot({path:'build/published-return.png'})
   assert.deepEqual(errors,[])
   console.log('PASS',browser.version(),'anonymous Site, exact Wasm, worker, host and art, reload, pilot, launch, offline resume')

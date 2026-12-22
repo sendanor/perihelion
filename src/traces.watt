@@ -1,0 +1,42 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Rook Survey sees only an orbital spectrum. Exhaust warming a finished
+  ;; pad looks like waste heat. An air shaft adds a narrow vent line.
+  ;; The same cover that weakens radio also attenuates grid harmonics.
+  ;; Return a bit mask of heat (1), venting (2) and harmonics (4).
+  (func $trace_spectrum (param $site i32) (result i32)
+    (local $n i32)
+    (if (i32.eqz (i32.load8_u offset=295 (local.get $site))) (then (return (i32.const 0))))
+    (local.set $n (i32.load8_u offset=388 (local.get $site)))
+    (if (i32.eqz (local.get $n)) (then (return (i32.const 1))))
+    (select (i32.const 7) (i32.const 3)
+      (i32.or (call $echo_power (local.get $site) (i32.const 0) (local.get $n))
+              (call $echo_power (local.get $site) (i32.const 1) (local.get $n)))))
+
+  ;; Lander +164..167 stores [latest, previous distinct] for Coast and Cape.
+  ;; Zero means no pass. One is ambiguous, two suggests a shaft, three is
+  ;; evidence of a powered facility. No map, room count or level is sent.
+  (func $trace_read (param $idx i32) (param $old i32) (result i32)
+    (i32.load8_u offset=162 (i32.add (global.get $position)
+      (i32.add (i32.shl (local.get $idx) (i32.const 1)) (local.get $old)))))
+  (func $trace_observe (param $idx i32) (param $spectrum i32)
+    (local $a i32) (local $prev i32) (local $rank i32)
+    (local.set $rank (i32.popcnt (local.get $spectrum)))
+    (local.set $prev (call $trace_read (local.get $idx) (i32.const 0)))
+    (if (i32.le_u (local.get $rank) (local.get $prev)) (then return))
+    (local.set $a (i32.add (global.get $position) (i32.shl (local.get $idx) (i32.const 1))))
+    (i32.store8 offset=163 (local.get $a) (local.get $prev))
+    (i32.store8 offset=162 (local.get $a) (local.get $rank)))
+
+  ;; Completed structures and buried generators are permanent. A stored
+  ;; pass may lag the actual spectrum but can never exceed it. Check the
+  ;; staged site only after validating both ordered construction records.
+  (func $trace_valid (param $p i32) (param $site i32) (result i32)
+    (local $latest i32) (local $prior i32)
+    (local.set $latest (i32.load8_u offset=164 (local.get $p)))
+    (local.set $prior (i32.load8_u offset=165 (local.get $p)))
+    (i32.and (i32.le_u (local.get $latest) (i32.popcnt (call $trace_spectrum (local.get $site))))
+      (i32.or (i32.eqz (local.get $prior)) (i32.lt_u (local.get $prior) (local.get $latest)))))
+)

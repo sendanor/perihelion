@@ -176,6 +176,20 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
     open()
   }
   if(scene===17){
+    // With Coast hidden, the third visible action is a paid lift.
+    // Focus on Ridge must not advance into it, even with ample funds.
+    for(const id of [111,114,115,115])act(id)
+    assert.deepEqual([g.funds(),g.ore()],[5,24])
+    turn(17);turn(27);turn(29,2)
+    tap(271,219)
+    assert.equal(g.site(),3)
+    const ridge=snapshot(g)
+    g.key(1);frame()
+    assert.equal(g.funds(),5)
+    assert.deepEqual(snapshot(g),ridge)
+    act(114)
+    assert.equal(g.funds(),1,'only Build Lift buys the lift')
+    open()
     // Coast is (0,45,sqrt(116²-45²)) relative to the centre.
     turn(27)
     const x=164+Math.round(Math.sqrt((116**2-45**2)/2))

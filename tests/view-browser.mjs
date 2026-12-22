@@ -131,6 +131,8 @@ async function run(phone){
     await touch('touchStart',stick)
     await touch('touchStart',stick,thrust)
     await page.locator('.focus-view').evaluate(b=>b.click())
+    await page.locator('#fullscreen').evaluate(b=>b.click())
+    assert.equal(await page.evaluate(()=>document.fullscreenElement===null),true)
     assert.equal(await page.locator('.held').count(),2)
     assert.equal(await page.locator('.scenic').count(),0)
     await touch('touchCancel')
@@ -188,7 +190,7 @@ async function run(phone){
           await snap('survey-390')
         }
         assert.equal(await page.locator('.focus-view').textContent(),'Controls')
-        for(const sel of scene===1?['.brake','.readings button','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){
+        for(const sel of scene===1?['.brake','.readings button:not(.sos)','.sos','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){
           assert.ok(await page.locator(sel).isVisible(),sel)
         }
         const blocked=await page.locator('button').evaluateAll(nodes=>nodes.filter(b=>{

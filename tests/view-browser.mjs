@@ -148,6 +148,19 @@ async function run(phone){
           assert.ok(Math.abs(crop.x+crop.width/2-after.width/2)<1)
           assert.ok(Math.abs(crop.width/crop.height-316/360)<.001)
           assert.ok((after.y+after.height-crop.y)*360/crop.height<254)
+          // The enlarged model starts centred. Swipe to reveal the whole
+          // 8×8 inset, including the pressure gate west of the first plot.
+          const finger=await contact('#view',1)
+          await touch('touchStart',finger)
+          for(const dx of [36,72,108,144])await touch('touchMove',{...finger,x:finger.x+dx})
+          await touch('touchEnd')
+          await page.waitForFunction(()=>document.querySelector('#view').scrollLeft<=1)
+          const inset=await page.locator('#view canvas').boundingBox()
+          assert.ok(inset.x+17*inset.width/316>=after.x)
+          assert.ok(inset.x+70*inset.width/316<=after.x+after.width)
+          assert.ok(inset.y+51*inset.height/360>=after.y)
+          assert.ok(inset.y+98*inset.height/360<=after.y+after.height)
+          await snap('survey-390')
         }
         assert.equal(await page.locator('.focus-view').textContent(),'Controls')
         for(const sel of scene===1?['.brake','.readings button','.notice']:scene===51?['[data-action="971"]','[data-action="939"]','.notice']:scene===49?['[data-action="936"]','[data-action="939"]','.notice']:[]){

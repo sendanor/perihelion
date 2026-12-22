@@ -99,6 +99,8 @@ async function cockpit(compact) {
     assert.equal(start.cargo,5)
     assert.equal(start.range,5600)
 
+    // TODO: On a separate Kestrel approach disengage at 100 m and coast with and without Dock at 5 m.
+    // Check early warning, one impact at the tunnel end, persistent damage and a clean near miss.
     if (!compact) {
       await key('r')
       await page.waitForTimeout(200)

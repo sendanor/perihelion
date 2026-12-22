@@ -429,6 +429,9 @@
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
           (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
       (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))
+    ;; TODO: Sweep the hull over the whole tick against stations, moving ships and other solid bodies.
+    ;; Resolve the first contact even without a target or Dock input. Apply damage once per impact
+    ;; using relative closing speed, preserving safe capture and departure through the open corridor.
     ;; TODO: Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))

@@ -618,6 +618,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°');
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
     const compact=shell.classList.contains('scenic');
+    // TODO: Keep WATT's collision warning visible above routine flight hints in both touch layouts, including free flight.
     const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);

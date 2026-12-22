@@ -154,6 +154,8 @@
       (else (call $brake_status)))
     (call $heading_strip))
 
+  ;; TODO: Warn by sight and sound before predicted contact. Show the obstacle, time and braking
+  ;; advice even when the margin to the port is positive but the tunnel end is still ahead.
   ;; At a berth or within the capture envelope, replace stopping distance with physical status.
   (func $brake_status
     (if (i32.or (i32.eqz (call $flying)) (call $dock_ready))

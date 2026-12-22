@@ -12,8 +12,8 @@ that can relight it. Leave Haven, cross the moon's shadow and dock at the mill.
 Listen for a repeating signal. You can finish the job without investigating it.
 
 The public game is currently on Sites v24. The ship registry, local Kite
-service, surface warrants, in-flight patrols, underground labs and Flare Watch are
-available on develop.
+service, surface warrants, in-flight patrols, underground labs, Flare Watch
+and the Icefall expedition are available on develop.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
@@ -142,7 +142,7 @@ service worker take over.
 
 ## Verification
 
-`npm test` includes six WATT coverage minimums and checks that adding an
+`npm test` includes seven WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
@@ -182,6 +182,8 @@ node tests/base-browser.mjs
 node tests/underground.mjs --fixtures
 node tests/traces.mjs
 node tests/underground-browser.mjs
+node tests/icewalk.mjs --fixtures
+node tests/icewalk-browser.mjs --round-trip
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs
@@ -226,6 +228,7 @@ cmp dist/game.wasm build/guest.wasm
 node tests/coverage-thresholds.mjs --wattle "$disk"
 GAME_WASM=build/guest.wasm node tests/underground.mjs
 GAME_WASM=build/guest.wasm node tests/traces.mjs
+GAME_WASM=build/guest.wasm node tests/icewalk.mjs
 STRATA_WASM=build/guest.wasm node tests/strata.mjs
 ```
 
@@ -354,6 +357,34 @@ changes the view. Excavation is permanent. Check the cost before building.
 
 [See the touch controls](docs/ice-phone.png). A save inside the editor
 returns to Base Ops. Reopen Underground to continue construction.
+
+## Icefall expedition
+
+Leave a seismometer under the Coast launch pad to record your own liftoff.
+You need a D4 pad and an upper **Shaft** at 27, **Corridor** at 28 and
+**Store** at 20. The generator and lab are optional for this trip.
+
+1. Leave Base Ops. Choose **Drive Rover → Map → Find Ice Cave → Drive Here**.
+   Stop at the blue door and choose **Enter Cave**. The rover waits outside.
+2. Start at tile 24 facing east. Advance four times, turn right and advance
+   once into the store. Alternatively, turn right at the shaft after three
+   steps. Drill through tile 19 for one ore, step through, turn left and
+   advance. You can reinforce that cut later in Underground for one more ore.
+3. Choose **Install**. Walk north to 28 and west four steps to the white
+   exit at 24. Choose **Surface → Map → Find Ship → Drive Here → Board**.
+4. Fly to orbit and land at Coast again. Return to the same store and
+   **Retrieve** the instrument. Carry it out through tile 24 to earn six
+   credits once. Retrieving it before launch cancels the reading.
+
+On the map, orange marks you and the white pip shows your heading.
+Mint marks a store. Each step covers one 16 m cell. On a keyboard use
+**C** on the rover map, **Enter** to confirm, **WASD** or the arrow keys
+to move and turn, **F** to drill, **Enter** to install or retrieve and
+**E** to surface. **Esc** pauses. A save inside resumes at the same cell.
+
+![Icefall entrance looking toward the shaft](docs/icefall.png)
+
+[Portrait view with map and touch controls](docs/icefall-phone.png)
 
 ## Flare Watch
 

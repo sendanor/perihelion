@@ -247,15 +247,65 @@ frame intervals over 30 seconds after warmup. The 95th percentile was
 95th percentile. Peak Wasm memory was 9,764,864 bytes. Physical phone
 and low-end device measurements remain open.
 
+## F04c1 Icefall
+
+Candidate `b15ea769aa2d4ccc` uses 317,590 Wasm bytes. A clean archive
+of e24602b reproduced all 13 files. The three WATTLE units linked to
+the same game as the native compiler. Both produced SHA-256
+`179cec28ab82bde66411bf65d5c8af015f778e56eebc0c0670370b717b7e8ab4`.
+The nine offline assets total 1,198,430 bytes at gzip level 9. Six v24
+ships and eleven earlier outpost, patrol and registry checkpoints
+round-tripped byte for byte. Chrome accepted the original v2 flight,
+rejected a truncated export and kept the old cache playable when a
+candidate worker could not fetch the game.
+
+[The pilot](../tests/icewalk.mjs) delivered the catalyst, extracted twice,
+landed at Coast and spent seven of 24 ore on the pad, shaft, corridor
+and store. The rover stopped at cell 895. From the natural gallery at
+24, the pilot reached shaft 27, turned south and hit rock. Cutting 19
+used one ore. The instrument stayed in store 20 during ascent. On return
+the corridor at 19 cost one more ore. Direct construction on solid rock
+costs two. The pilot carried the reading out via 28. After another visit,
+the net reward was still six credits. A second loop exhausted the last
+ore at the edge of the survey. A further cut failed. Cape and Lark's
+charts were unchanged.
+
+[Route controls](../tests/icepath.mjs) compare a flood fill with an
+independent coordinate search. Invalid receipts, a disconnected cut,
+a moving rover and a forged store failed import with a valid outer
+checksum. The camera test compares a quarter turn at ticks 0, 6 and
+12, then requires a cold restore to match the settled view. A previous
+version updated the map while the old camera pose remained on screen.
+
+[Chrome](../tests/icewalk-browser.mjs) starts with the completed store.
+Touch followed the rover waypoint, drilled, installed, reloaded, drove
+back, launched, restarted in orbit, landed, retrieved the reading by
+the east route and left the cave offline. Desktop used a separate
+post-landing save and the shortcut. The original 390 px portrait
+view gave the passage 158 px of height. A separate copy of the WATT map
+now leaves 457 px for the entrance. The walk uses steps and quarter turns
+on one 16 m grid. Keep the two paths equally accessible without drilling
+when a corridor has already been paid for. Revisit the grid if a moving
+entrance or a second floor needs more precise collision tests.
+[Desktop](icefall.png) · [Portrait](icefall-phone.png)
+
+Chrome 159.0.8154.112 recorded 1,799 callback intervals over 30 seconds,
+16.7 ms at p95 and 33.4 ms maximum. Jump drawing reached 12.8 ms p95.
+After 60 warmup draws, 120 local Node draws from the stored instrument
+checkpoint measured 11.3 ms p95. Wasm used 9,764,864 bytes. Physical
+phone performance, cross-planet visual comparison and live deployment
+remain open.
+
 ## Critical rules and measurement boundaries
 
 WATT measured controller 4/4, flight 17/17 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
-for strata, 83/83 for footprint and 116/116 for descent, including the
+for strata, 138/138 for strata with icepath, 83/83 for footprint and
+116/116 for descent, including the
 fixture functions. Raw modules alone reached 22/86, 71/78 and 3/107.
-Keep the latter three thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the six units.
+Keep the four fixture thresholds on the tested copies. Both native and
+WATTLE rejected one extra unexecuted statement in each of the seven units.
 `npm test` runs the positive and negative controls. Check results in
 [coverage-thresholds](../tests/coverage-thresholds.mjs).
 
@@ -265,12 +315,13 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,730/4,733 selected statement lines across
-  37 files in build `a0fee260c8dcfad1`. It inserts hit bytes in a separate
-  build. See `build/lines/coverage.json` and the table below.
+- `npm run coverage` reached 4,857/4,860 selected statement lines across
+  39 files in build `b15ea769aa2d4ccc`. It inserts hit bytes in a separate
+  four-unit build. Three units exhausted the WATT 6604aca compiler fuel
+  while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 93 files, 62 programs reached 13,450/13,454 selected statement
+  Across 97 files, 63 programs reached 13,830/13,834 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
@@ -285,7 +336,7 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | Source | Why it remains | Recheck when |
 | --- | --- | --- |
 | echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
-| lander.watt 157–158 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
+| lander.watt 158–159 | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
 | relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
 
 | File | Hit / eligible | Successful and rejected cases |
@@ -316,13 +367,15 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | ascent | 37/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
 | footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
-| siteworks | 218/218 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
+| siteworks | 219/219 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
 | clearance | 75/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
-| lander | 277/279 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
-| trail | 217/217 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
+| lander | 278/280 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| trail | 222/222 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |
+| icepath | 45/45 | Connected rock, surface entry, upper and lower boundaries, wrong store, paid excavation and reinforcement. |
+| icewalk | 75/75 | Park, enter, move, block, drill, install, cancel, launch, collect, reload and prevent repeat payment. |
 | echo | 50/51 | Deck power, hidden rooms, history, repeated receipt and forged maps. |
 | traces | 14/14 | Independent spectra, repeated passes, rescue, both sites and fabricated observations. |
 | storm | 36/36 | Expose two detectors on one flight, recover exact costs, refuse insufficient ore and reject duplicate payouts. |

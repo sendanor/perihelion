@@ -26,6 +26,14 @@ absolute paths, agent conversations or machine credentials.
   `docs/develop-toolchain.md`. Use a separate disk per worker and one client per
   disk. Review changes and integrate on develop. Keep the compiler checkout
   untouched. Never put credentials or host Git state in a disk.
+- Keep orbital rendering quality as the reference for every environment,
+  including ground installations and caves. Follow M03 for each playable
+  site. Compare like-for-like routes, silhouettes, geology, construction
+  detail, light and materials with labels hidden. Preserve distinctive
+  landmarks through motion, approach, building, driving and close views.
+  Use original visual designs. The creator cites the regional variety of
+  X-COM. Compare two regions and another planet, then retest HUD legibility,
+  motion and frame costs on desktop and both phone orientations.
 - Use the WATT guide and adjacent WATT checkout, especially
   `docs/writing-watt.md` and the implemented profile in `bootstrap/seed.md`.
   Document actual compiler limits and reproducible suggestions for WATT.
@@ -1100,3 +1108,32 @@ summarizes the G01 connected career checks.
   caught controls below the report. Put the controls first and verify
   the action rectangle and label again after rotation. A read-only
   cutaway has no cursor. Skip its draw before projecting a missing tile.
+
+### Icefall · b15ea769aa2d4ccc
+
+- Keep the stopped Coast rover in landing stage 7 at cell 895. Scene 62
+  walks the upper 16 m grid from the west entrance at 24. A step or
+  quarter turn commits immediately. Interpolate only the camera over
+  12 ticks with ambient motion on. Handle its ticks before the general
+  menu return in game.watt. Compare start, midway and settled images and
+  require the settled pixels to match a cold resume. A correct map and
+  save once concealed a frozen camera.
+- Lander +168..171 hold cell plus one, heading (east, north, west,
+  south), store plus one and sensor state (packed, installed, recorded,
+  carrying data, paid). Zero cell resumes outside. Preserve the store on
+  a paid receipt. Reserve +172..255. Coast +472..479 tracks drilled rock
+  on the upper deck, including reinforced cuts. Keep +467..471 and
+  +480..511 zero and reserve +467..511 at Cape.
+- Validate the built prefix first. Flood from 24 over natural void,
+  drilled rock and completed rooms. Reject isolated bores, equipment
+  outside a connected store, and a walker away from the parked rover.
+  Count raw excavation only while the normal building ledger has yet
+  to absorb the surcharge. Keep bit 63 and second-deck alias controls.
+- Test the portrait map against the WATT overlay. Crop the 3D view and
+  copy the map from the same frame buffer. Preserve the full picture
+  in landscape. Exercise the seven-button store as well as a wall.
+- With WATT 6604aca the three-part selected measurement ran out of fuel
+  during embedded test extraction in a 619,556-byte unit. Use four units
+  for that probe, six for the wider one and three for the shipped game.
+  The combined icepath and strata fixture adds a seventh deterministic
+  coverage floor. Repeat all positive and negative checks in WATTLE.

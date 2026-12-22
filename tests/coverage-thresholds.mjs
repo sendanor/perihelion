@@ -61,15 +61,25 @@ function isolate(name,body){
 }
 // Add exports and cases to the test copy only. Neither private function
 // changes the game's ABI. Exercise the exact threshold as well as both sides.
-function fixtureFunction(file,name,cases){
+function fixtureFunction(file,name,cases,type='i32'){
   const original=pure(file,[name])
   const header='(func $'+name
   const body=original.replace(header,header+' (export "'+name+'")')
-  const result='(result i32)'
+  const result='(result '+type+')'
   assert.ok(body.includes(result))
   return body.replace(result,result+'\n'+cases.map(([id,args,expected])=>
     '    (test $'+id+' (args '+args+') (expect '+expected+'))').join('\n'))
 }
+// Check the signed thrust sum independently from the flight controller.
+// The non-orthogonal triples exercise all four terms of the component sum.
+const polar=isolate('polar',fixtureFunction('polar','grid_thrust',[
+  ['up','1 0 0 1 0 0 0 1 0',1],
+  ['forward','0 1 0 0 1 0 1 0 0',1],
+  ['left','0 0 1 0 1 0 0 0 1',1],
+  ['right','0 0 -1 0 3 2 0 2 4',-8],
+  ['idle','0 0 0 1 0 0 0 1 0',0],
+  ['combined','0.5 -1 1 2 3 2 5 2 4',4]
+],'f64'))
 const reticle=isolate('reticle',pure('lockglass',['lock_band'])+
   fixtureFunction('lockglass','reticle_turn',[
     ['above','320 100 0',1],['below','320 260 0',7],
@@ -92,10 +102,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':14,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -109,6 +119,12 @@ for(const [name,count] of Object.entries({'reticle-check':7,'duration-check':1,'
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const reversedThrust=polar.replace('(expect -8)','(expect 8)')
+assert.notEqual(reversedThrust,polar)
+writeFileSync('build/polar-reversed.watt',reversedThrust)
+check('build/polar-reversed.watt',1,'grid_thrust@right',4)
+console.log('PASS polar thrust rejects a reversed lateral command at full coverage')
 
 const clipped=reticle.replace('(f64.lt (local.get $depth)', '(f64.le (local.get $depth)')
 assert.notEqual(clipped,reticle)

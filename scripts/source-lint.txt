@@ -66,7 +66,7 @@ src/music.watt NO_INLINE_TEST $music
 src/navplot.watt NO_INLINE_TEST $nav_light
 src/passage.watt MISSING_DOC $bag_dest $bag_held $bag_net $bag_paid $bag_row $bag_source $bag_valid $passage_act $passage_cash $passage_draw $passage_tick $passage_time $passage_valid $rail_access $rail_ready $trade_button $trade_note $trader_cash
 src/passage.watt NO_INLINE_TEST $passage_cash $passage_valid
-src/pilot.watt MISSING_DOC $pilot_input $pilot_launch $pilot_mode $pilot_orbit $pilot_radial $pilot_speed $pilot_steer $pilot_tick
+src/pilot.watt MISSING_DOC $pilot_input $pilot_launch $pilot_mode $pilot_orbit $pilot_radial $pilot_speed $pilot_steer
 src/pixels.watt MISSING_DOC $box $clamp $glyph_run $logo $number $readout $text $type
 src/planet.watt MISSING_DOC $planet_blend
 src/ports.watt MISSING_DOC $port_hint $ports_draw

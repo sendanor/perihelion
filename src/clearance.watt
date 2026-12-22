@@ -1,0 +1,153 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (data (i32.const 7148000) "UNSAFE ROUTE   /   CLIMB OR ABORT\00")
+  (data (i32.const 7148050) "HIT THE BEACON MAST   /   TUG INBOUND\00")
+  (data (i32.const 7148100) "BASALT STRIKE   /   TUG INBOUND\00")
+  (data (i32.const 7148150) "HIT AN OUTPOST MODULE   /   TUG INBOUND\00")
+  (data (i32.const 7148200) "SPLASHDOWN   /   TUG INBOUND\00")
+
+  (data (i32.const 7148250) "MINERAL OUTCROP   /   TUG INBOUND\00")
+
+  ;; Snapshot before every 60 Hz step. No scratch state survives a step.
+  (global $clear_prev i32 (i32.const 7149700))
+  (global $clear_backup i32 (i32.const 7149800))
+  (func $land_departure
+    (memory.copy (global.get $clear_prev) (global.get $position) (i32.const 24)))
+
+  ;; A swept rectangle contains the cabin and all four landing legs.
+  ;; Intersect the interval inside each horizontal slab, then compare
+  ;; the lower of the two heights inside that interval to the roof.
+  (global $clear_in (mut f64) (f64.const 0))
+  (global $clear_out (mut f64) (f64.const 1))
+  (global $clear_h (mut f64) (f64.const 0))
+  (global $clear_dh (mut f64) (f64.const 0))
+  (func $clear_slab (param $offset i32) (param $center f64) (param $half f64) (result i32)
+    (local $a f64) (local $b f64) (local $delta f64) (local $start f64)
+    (local.set $start (f64.load (i32.add (global.get $clear_prev) (local.get $offset))))
+    (local.set $delta (f64.sub (f64.load (i32.add (global.get $position) (local.get $offset))) (local.get $start)))
+    (local.set $a (f64.sub (local.get $center) (local.get $start)))
+    (if (f64.eq (local.get $delta) (f64.const 0))
+      (then (return (f64.le (f64.abs (local.get $a)) (local.get $half)))))
+    (local.set $b (f64.div (f64.add (local.get $a) (local.get $half)) (local.get $delta)))
+    (local.set $a (f64.div (f64.sub (local.get $a) (local.get $half)) (local.get $delta)))
+    (global.set $clear_in (f64.max (global.get $clear_in) (f64.min (local.get $a) (local.get $b))))
+    (global.set $clear_out (f64.min (global.get $clear_out) (f64.max (local.get $a) (local.get $b))))
+    (f64.le (global.get $clear_in) (global.get $clear_out)))
+
+  (func $clear_hit (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
+    (global.set $clear_in (f64.const 0))
+    (global.set $clear_out (f64.const 1))
+    (if (i32.eqz (call $clear_slab (i32.const 0) (local.get $x) (f64.add (f64.const 3.5) (local.get $half))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $clear_slab (i32.const 8) (local.get $y) (f64.add (f64.const 2.8) (local.get $half))))
+      (then (return (i32.const 0))))
+    ;; 1 cm clearance covers chord error at the maximum imported speed.
+    (f64.le (f64.add (global.get $clear_h) (f64.mul (global.get $clear_dh)
+      (select (global.get $clear_in) (global.get $clear_out) (f64.ge (global.get $clear_dh) (f64.const 0)))))
+      (f64.add (local.get $roof) (f64.const 0.01))))
+
+  (func $clear_site (param $site i32) (param $east f64) (param $north f64) (result i32)
+    (local $i i32) (local $t i32) (local $k i32) (local $x f64) (local $y f64)
+    (if (call $clear_hit (f64.add (local.get $east) (f64.const 8))
+          (f64.sub (local.get $north) (f64.const 8)) (f64.const 0.7) (f64.const 7))
+      (then (return (i32.const 7148050))))
+    (if (call $clear_hit (f64.add (local.get $east) (f64.const 168))
+          (f64.add (local.get $north) (call $land_vein (local.get $site))) (f64.const 2.2)
+          (select (f64.const 1.75) (f64.const 3.93) (i32.load8_u offset=362 (local.get $site))))
+      (then (return (i32.const 7148250))))
+    ;; First visit the 64 terrain flags, then the completed build prefix.
+    ;; Completed order index 0 begins at 298 = 234 + 64.
+    (loop $plots
+      (if (i32.lt_u (local.get $i) (i32.const 64))
+        (then
+          (local.set $t (local.get $i))
+          (local.set $k (i32.mul (i32.const 6) (i32.load8_u offset=64 (i32.add (local.get $site) (local.get $t))))))
+        (else
+          (local.set $t (i32.load8_u offset=234 (i32.add (local.get $site) (local.get $i))))
+          (local.set $k (i32.load8_u (i32.add (local.get $site) (local.get $t))))))
+      (if (local.get $k)
+        (then
+          (local.set $x (f64.add (local.get $east) (f64.convert_i32_s
+            (i32.add (i32.const 28) (i32.mul (i32.and (local.get $t) (i32.const 7)) (i32.const 16))))))
+          (local.set $y (f64.add (local.get $north) (f64.convert_i32_s
+            (i32.sub (i32.mul (i32.shr_u (local.get $t) (i32.const 3)) (i32.const 16)) (i32.const 56)))))
+          (if (i32.eq (local.get $k) (i32.const 6))
+            (then
+              (if (call $clear_hit (local.get $x) (local.get $y) (f64.const 5) (f64.const 3.9))
+                (then (return (i32.const 7148100)))))
+            (else
+              (if (i32.lt_u (local.get $k) (i32.const 3))
+                (then
+                  (if (call $clear_hit (local.get $x) (local.get $y) (f64.const 8) (f64.const 0.8))
+                    (then (return (i32.const 7148150)))))
+                (else
+                  (if (i32.or
+                      (call $clear_hit (local.get $x) (local.get $y) (f64.const 7.1) (f64.const 4.7))
+                      (call $clear_hit (local.get $x) (local.get $y) (f64.const 4)
+                        (select (f64.const 5.9) (f64.const 5.7) (i32.eq (local.get $k) (i32.const 5)))))
+                    (then (return (i32.const 7148150))))))))))
+      (br_if $plots (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1)))
+        (i32.add (i32.const 64) (i32.load8_u offset=295 (local.get $site))))))
+    (i32.const 0))
+
+  (func $clear_wet (param $x f32) (param $y f32) (result i32)
+    (local $a f32) (local $b f32) (local $cape i32)
+    (local.set $cape (f32.gt (local.get $x) (f32.const 770)))
+    (local.set $a (f32.sub (local.get $x) (select (f32.const 1500) (f32.const 56) (local.get $cape))))
+    (local.set $b (f32.sub (local.get $y) (select (f32.const -1200) (f32.const 56) (local.get $cape))))
+    (f32.lt (call $land_relief
+        (f32.mul (local.get $x) (f32.const 0.0625)) (f32.mul (local.get $y) (f32.const 0.0625))
+        (f32.add (f32.mul (local.get $a) (local.get $a)) (f32.mul (local.get $b) (local.get $b)))
+        (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
+      (f32.const 150)))
+
+  (func $land_hazard (result i32)
+    (local $h f64) (local $x f32) (local $y f32) (local $hit i32)
+    (local.set $h (f64.sub (call $length (global.get $position)) (f64.const 10000)))
+    ;; Even at the 1100 m/s save limit, travel per tick is under 19 m.
+    (if (f64.gt (local.get $h) (f64.const 26)) (then (return (i32.const 0))))
+    (if (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))
+      (then
+        (global.set $clear_h (f64.sub (call $length (global.get $clear_prev)) (f64.const 10000)))
+        (global.set $clear_dh (f64.sub (local.get $h) (global.get $clear_h)))
+        (if (f64.le (f64.min (local.get $h) (global.get $clear_h)) (f64.const 7.01))
+          (then
+            (local.set $hit (if (result i32) (f64.gt (f64.load (global.get $position)) (f64.const 770))
+              (then (call $clear_site (i32.const 7103072) (f64.const 1500) (f64.const -1200)))
+              (else (call $clear_site (i32.const 7102560) (f64.const 56) (f64.const 56)))))
+            (if (local.get $hit) (then (return (local.get $hit))))))))
+    (if (i32.load (global.get $contact))
+      (then
+        (call $land_prepare)
+        (local.set $x (f32.demote_f64 (f64.load (global.get $position))))
+        (local.set $y (f32.demote_f64 (f64.load offset=8 (global.get $position))))
+        (if (i32.or
+          (i32.or (call $clear_wet (f32.sub (local.get $x) (f32.const 2.7)) (f32.sub (local.get $y) (f32.const 2.3)))
+                  (call $clear_wet (f32.add (local.get $x) (f32.const 2.7)) (f32.sub (local.get $y) (f32.const 2.3))))
+          (i32.or (call $clear_wet (f32.sub (local.get $x) (f32.const 2.7)) (f32.add (local.get $y) (f32.const 2.3)))
+                  (call $clear_wet (f32.add (local.get $x) (f32.const 2.7)) (f32.add (local.get $y) (f32.const 2.3)))))
+          (then (return (i32.const 7148200))))))
+    (i32.const 0))
+
+  ;; Use the real flight law to reject a low, hot or poorly fuelled route.
+  ;; The bounded trial never advances a campaign clock or leaves the pilot
+  ;; on a different path. Rejection preserves the old guidance target.
+  (func $land_permit (param $east i32) (result i32)
+    (local $i i32) (local $ok i32) (local $result i32)
+    (memory.copy (global.get $clear_backup) (global.get $position) (i32.const 120))
+    (if (call $aim (select (f64.const 1500) (f64.const 56) (local.get $east))
+                   (select (f64.const -1200) (f64.const 56) (local.get $east)))
+      (then
+        (block $stop (loop $trial
+          (call $land_departure)
+          (local.set $result (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
+          (br_if $stop (call $land_hazard))
+          (if (local.get $result)
+            (then (local.set $ok (i32.and (i32.eq (local.get $result) (i32.const 1))
+                (f64.le (call $land_range) (f64.const 16)))) (br $stop)))
+          (br_if $stop (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
+          (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))))))
+    (memory.copy (global.get $position) (global.get $clear_backup) (i32.const 120))
+    (local.get $ok)))

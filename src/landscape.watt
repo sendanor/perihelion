@@ -146,27 +146,35 @@
     (call $planet_rgb (f32.mul (local.get $l) (f32.const 0.92)) (f32.add (local.get $l) (f32.const 8))
       (f32.add (local.get $l) (f32.const 13))))
 
+  ;; Freeze the waterline in world space. Distance affects the shading
+  ;; detail only. The landing gear uses the same shoreline as the camera.
+  (func $land_relief (param $u f32) (param $v f32) (param $q f32) (param $n f32) (result f32)
+    (local $h f32)
+    (local.set $h (call $land_lookup (local.get $u) (local.get $v) (i32.const 7160000)))
+    (local.set $h (f32.add (local.get $h) (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 7))))
+    (if (f32.lt (local.get $q) (f32.const 110000)) (then
+      (local.set $h
+        (f32.max (local.get $h)
+          (f32.add (f32.sub (f32.const 197) (f32.mul (local.get $q) (f32.const 0.00105)))
+            (f32.mul (f32.mul (call $land_unit (f32.mul (local.get $q) (f32.const 4.5e-05))) (f32.sub (local.get $h) (f32.const 64)))
+              (f32.const 0.28)))))))
+    (local.get $h))
+
   (func $land_color (param $x f32) (param $y f32) (param $d f32) (param $sea f32) (param $haze f32) (result i32)
     (local $r f32) (local $g f32) (local $b f32) (local $h f32) (local $n f32) (local $q f32)
     (local $a f32) (local $w f32) (local $l f32) (local $k f32) (local $f f32) (local $rx f32)
     (local $ry f32) (local $u f32) (local $v f32)
     (local $active i32)
     (local.set $u (f32.mul (local.get $x) (f32.const 0.0625))) (local.set $v (f32.mul (local.get $y) (f32.const 0.0625)))
-    (local.set $h (call $land_lookup (local.get $u) (local.get $v) (i32.const 7160000)))
     (local.set $n (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
     (local.set $k (call $land_unit (f32.sub (f32.const 1) (f32.mul (local.get $d) (f32.const 0.0007)))))
-    (local.set $h (f32.add (local.get $h) (f32.mul (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 7)) (local.get $k))))
     (local.set $rx (f32.sub (local.get $x) (f32.const 56))) (local.set $ry (f32.sub (local.get $y) (f32.const 56)))
     (if (f32.gt (local.get $x) (f32.const 770))
       (then (local.set $rx (f32.sub (local.get $x) (f32.const 1500))) (local.set $ry (f32.add (local.get $y) (f32.const 1200)))))
     (local.set $q (f32.add (f32.mul (local.get $rx) (local.get $rx)) (f32.mul (local.get $ry) (local.get $ry))))
+    (local.set $h (call $land_relief (local.get $u) (local.get $v) (local.get $q) (local.get $n)))
     (if (f32.lt (local.get $q) (f32.const 110000)) (then
       (local.set $active (i32.eq (f32.gt (local.get $x) (f32.const 770)) (f64.gt (f64.load (i32.const 7102352)) (f64.const 770))))
-      (local.set $h
-        (f32.max (local.get $h)
-          (f32.add (f32.sub (f32.const 197) (f32.mul (local.get $q) (f32.const 0.00105)))
-            (f32.mul (f32.mul (call $land_unit (f32.mul (local.get $q) (f32.const 4.5e-05))) (f32.sub (local.get $h) (f32.const 64)))
-              (f32.const 0.28)))))
       (if (f32.lt (f32.max (f32.abs (local.get $rx)) (f32.abs (local.get $ry))) (f32.const 8))
         (then (return (call $land_apron (local.get $rx) (local.get $ry) (f32.sqrt (local.get $q)) (local.get $active)))))
       ;; Carved approach strip with paired lights, visible through the haze.
@@ -308,10 +316,13 @@
       (local.set $n (i32.add (local.get $n) (i32.const 1)))
       (br $plots))))
 
+  (func $land_vein (param $site i32) (result f64)
+    (select (f64.const -40) (f64.const 32) (i32.eq (local.get $site) (i32.const 7103072))))
+
   ;; Reuse the clipped flight mesh renderer for the player's finished
   ;; modules. Its local +Z axis points down. Only completed plots have
   ;; geometry. Take XY from the site and solve for Z on the same sphere.
-  (func $land_site (param $site i32) (param $east f32) (param $north f32) (param $x f32) (param $y f32) (param $z f32)
+  (func $land_site (param $drive i32) (param $site i32) (param $east f32) (param $north f32) (param $x f32) (param $y f32) (param $z f32)
     (local $n i32) (local $tile i32) (local $kind i32) (local $tint i32)
     (local $a f32) (local $b f32) (local $h f32) (local $sx f32) (local $sy f32)
     (local.set $h
@@ -348,6 +359,26 @@
         (if (f32.gt (global.get $model_x) (f32.const 260)) (then
           (call $model_glint (f32.const 0) (f32.const 0) (f32.const -7.2) (f32.const 42) (i32.const 0xffe6c944)))))
       (else (call $model_glint (f32.const 0) (f32.const 0) (f32.const -7.2) (f32.const 1.3) (i32.const 0xff3ea8ef))))
+    ;; From above, show the same deposit or its replacement marker.
+    ;; The rover adds its own close-up pass after drawing the parked ship.
+    (if (i32.eqz (local.get $drive))
+      (then
+        (call $trail_place (local.get $x) (local.get $y) (local.get $z)
+          (f32.add (local.get $east) (f32.const 168))
+          (f32.add (local.get $north) (f32.demote_f64 (call $land_vein (local.get $site))))
+          (local.get $sx) (local.get $sy))
+        (call $trail_source (i32.load8_u offset=362 (local.get $site)))))
+    ;; The same rocks block the wheels, the foundation and the hull.
+    (loop $rocks
+      (if (i32.load8_u offset=64 (i32.add (local.get $site) (local.get $n)))
+        (then
+          (call $trail_place (local.get $x) (local.get $y) (local.get $z)
+            (f32.add (local.get $east) (f32.convert_i32_s (i32.add (i32.const 28) (i32.mul (i32.and (local.get $n) (i32.const 7)) (i32.const 16)))))
+            (f32.add (local.get $north) (f32.convert_i32_s (i32.sub (i32.mul (i32.shr_u (local.get $n) (i32.const 3)) (i32.const 16)) (i32.const 56))))
+            (local.get $sx) (local.get $sy))
+          (call $trail_basalt)))
+      (br_if $rocks (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 64))))
+    (local.set $n (i32.const 0))
     (block $done (loop $plots
       (br_if $done (i32.ge_u (local.get $n) (i32.load8_u offset=295 (local.get $site))))
       (local.set $tile (i32.load8_u offset=298 (i32.add (local.get $n) (local.get $site))))
@@ -674,8 +705,8 @@
       (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ex)) (f32.mul (local.get $c) (local.get $nx))))
       (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ey)) (f32.mul (local.get $c) (local.get $ny))))
       (f32.mul (f32.const -0.875) (f32.add (f32.mul (local.get $e) (local.get $ez)) (f32.mul (local.get $c) (local.get $nz)))))
-    (call $land_site (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
-    (call $land_site (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
+    (call $land_site (local.get $drive) (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
+    (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
     (if (local.get $drive) (then
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
     (global.set $sample_y (f32.const 158)))
@@ -844,24 +875,13 @@
 
   (func $trail_objects (param $x f32) (param $y f32) (param $z f32)
     (param $sx f32) (param $sy f32) (param $spent i32)
-    (local $a f32) (local $b f32) (local $dx f32) (local $dy f32) (local $n i32)
+    (local $dx f32) (local $dy f32)
     (local.set $dx (f32.div (local.get $x) (local.get $z)))
     (local.set $dy (f32.div (local.get $y) (local.get $z)))
     (memory.copy (i32.const 7291200) (i32.const 20000) (i32.const 72))
     (call $land_level (i32.const 20000) (local.get $dx) (local.get $dy))
     (call $land_level (i32.const 20024) (local.get $dx) (local.get $dy))
     (call $land_level (i32.const 20048) (local.get $dx) (local.get $dy))
-    (local.set $a (f32.demote_f64 (f64.load (global.get $target))))
-    (local.set $b (f32.demote_f64 (f64.load offset=8 (global.get $target))))
-    (loop $rocks
-      (if (i32.load8_u offset=64 (i32.add (global.get $foot_base) (local.get $n)))
-        (then
-          (call $trail_place (local.get $x) (local.get $y) (local.get $z)
-            (f32.add (local.get $a) (f32.convert_i32_s (i32.add (i32.const 28) (i32.mul (i32.and (local.get $n) (i32.const 7)) (i32.const 16)))))
-            (f32.add (local.get $b) (f32.convert_i32_s (i32.sub (i32.mul (i32.shr_u (local.get $n) (i32.const 3)) (i32.const 16)) (i32.const 56))))
-            (local.get $dx) (local.get $dy))
-          (call $trail_basalt)))
-      (br_if $rocks (i32.lt_u (local.tee $n (i32.add (local.get $n) (i32.const 1))) (i32.const 64))))
     (call $trail_place (local.get $x) (local.get $y) (local.get $z)
       (f32.demote_f64 (f64.load (global.get $position))) (f32.demote_f64 (f64.load offset=8 (global.get $position)))
       (local.get $dx) (local.get $dy))

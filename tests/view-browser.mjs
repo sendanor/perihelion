@@ -16,6 +16,8 @@ async function run(phone){
     await page.waitForSelector('#status',{state:'hidden'})
     await wait(400)
   }
+  // TODO: Check that the full 44 px Fullscreen button is on screen in flight and
+  // on pause at 320x568 and 568x320 before tap() can scroll it into view.
   const tap=async selector=>{
     const b=page.locator(selector)
     await b[phone?'tap':'click']()

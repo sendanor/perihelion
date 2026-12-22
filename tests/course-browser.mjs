@@ -20,6 +20,8 @@ async function journey(mobile,dry=false){
   page.on('pageerror',e=>errors.push(e.message))
   const snap=id=>page.screenshot({path:'build/course-'+(mobile?'phone-':'')+id+'.png'})
   const control=id=>page.locator('#deck [data-action="'+id+'"]')
+  // TODO: Check for a visible change-target action in both flight layouts and
+  // a reason on locked routes. The station name alone does not explain the tap.
   const target=name=>control(1121).filter({hasText:name}).waitFor()
   const key=async code=>{await page.keyboard.press(code);await page.waitForTimeout(100)}
   const click=async(x,y)=>{

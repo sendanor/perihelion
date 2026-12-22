@@ -155,3 +155,38 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
   }
 }
 console.log('PASS three survey cameras, pole crossings, projected taps, drag cancellation, occlusion and cold restore')
+
+// Force opposite readings on a small patch and the rest of the tile. The
+// intended face must win both on the visible map and at actual ground contact.
+// The first four directions would all stretch an XY-only texture at the limb.
+// The last two sample unchanged polar caps at equal x,y on the two sides.
+const q=Math.SQRT1_2
+for(const [x,y,z,axis,steps,tx,ty] of [
+  [1,0,0,26,2,91,0],[-1,0,0,27,2,-37,0],
+  [0,1,0,29,2,0,45],[0,-1,0,28,2,0,-83],
+  [q,0,q,26,1,442,0],[q,0,-q,26,3,442,0]
+])for(const dry of [true,false]){
+  const g=new WebAssembly.Instance(code).exports
+  const mem=g.memory.buffer
+  continueSave(g,berth)
+  g.key(19)
+  for(const id of [101,930]){g.frame(0);g.touch_action(g.scene.value,id)}
+  g.frame(0)
+  const tile=new Uint8Array(mem,7160000,65536)
+  tile.fill(dry?50:210)
+  for(let i=tx-2;i<=tx+2;i++)for(let j=ty-2;j<=ty+2;j++){
+    tile[(i&255)+256*(j&255)]=dry?210:50
+  }
+  for(let i=0;i<steps;i++)g.key(axis)
+  g.frame(0)
+  const [red,,blue]=new Uint8Array(mem,4980736+4*(260*129+130),4)
+  assert.equal(red>blue,dry,'chart centre at '+[x,y,z])
+  g.touch_action(g.scene.value,933)
+  assert.equal(g.scene.value,49)
+  g.manual()
+  new Float64Array(mem,7102304,6).set([10000.001*x,10000.001*y,10000.001*z,-.8*x,-.8*y,-.8*z])
+  g.update(0)
+  assert.equal(new Uint8Array(mem)[7102420],1,'soft contact')
+  assert.equal(new Uint8Array(mem)[7102424],dry?3:5,'landing gear at '+[x,y,z])
+}
+console.log('PASS matching map and contact on four equatorial faces and two polar caps, wet and dry')

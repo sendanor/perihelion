@@ -2,6 +2,33 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; @param z Signed polar distance, in the same units as edge.
+  ;; @param edge Positive outer edge of the equatorial blend.
+  ;; @returns {f32} Side projection weight. Smooth at both shoulders, fully
+  ;; side-on at the equator and exactly zero on the original polar charts.
+  (func $belt_weight (export "belt_weight") (param $z f32) (param $edge f32) (result f32)
+    (test $polar_chart (args 8000 7000) (expect 0))
+    (test $south_edge (args -7000 7000) (expect 0))
+    (test $halfway (args 5250 7000) (expect 0.5))
+    (test $negative_shoulder (args -3500 7000) (expect 1))
+    (test $equator (args 0 64) (expect 1))
+    (local $w f32)
+    (local.set $w (call $sample_unit (f32.sub (f32.const 2)
+      (f32.div (f32.mul (f32.const 2) (f32.abs (local.get $z))) (local.get $edge)))))
+    (f32.mul (f32.mul (local.get $w) (local.get $w))
+      (f32.sub (f32.const 3) (f32.mul (f32.const 2) (local.get $w)))))
+
+  ;; @returns {f32} Relative contribution of the YZ face on the equatorial
+  ;; belt. Squared direction cosines avoid seams between the four sides.
+  (func $side_weight (export "side_weight") (param $x f32) (param $y f32) (result f32)
+    (test $along_y (args 0 116) (expect 0))
+    (test $diagonal (args 50 -50) (expect 0.5))
+    (test $along_x (args -10000 0) (expect 1))
+    (test $no_axis (args 0 0) (expect 0))
+    (local.set $x (f32.mul (local.get $x) (local.get $x)))
+    (f32.div (local.get $x) (f32.max (f32.const 1)
+      (f32.add (local.get $x) (f32.mul (local.get $y) (local.get $y))))))
+
   ;; Chart camera only. Three f64 rows at [7339000,7339072) point right,
   ;; down and toward the observer in body axes. Never borrow the flight basis.
   (data (i32.const 7339000) "\00\00\00\00\00\00\f0\3f")

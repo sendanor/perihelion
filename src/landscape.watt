@@ -155,11 +155,28 @@
       (f32.add (f32.add (local.get $l) (f32.const 8)) (f32.mul (local.get $rim) (f32.const 101)))
       (f32.add (f32.add (local.get $l) (f32.const 18)) (f32.mul (local.get $rim) (f32.const 151)))))
 
+  ;; @param u East and north are texels (16 m), z is polar distance in metres.
+  ;; @param base Height or baked slope tile. Sample the same projections for
+  ;; the flight view, landing globe and water test. Preserve both polar caps.
+  ;; @returns {f32} Bilinear tile sample blended across the globe's side faces.
+  (func $land_chart (param $u f32) (param $v f32) (param $z f32) (param $base i32) (result f32)
+    (local $w f32) (local $polar f32) (local $side f32)
+    (local.set $polar (call $land_lookup (local.get $u) (local.get $v) (local.get $base)))
+    (if (f32.ge (f32.abs (local.get $z)) (f32.const 7000)) (then (return (local.get $polar))))
+    (local.set $w (f32.mul (local.get $z) (f32.const 0.0625)))
+    (local.set $side (call $planet_mix
+      (call $land_lookup (local.get $u) (f32.add (local.get $w)
+        (select (f32.const 45) (f32.const -83) (f32.gt (local.get $v) (f32.const 0)))) (local.get $base))
+      (call $land_lookup (f32.add (local.get $w)
+        (select (f32.const 91) (f32.const -37) (f32.gt (local.get $u) (f32.const 0)))) (local.get $v) (local.get $base))
+      (call $side_weight (local.get $u) (local.get $v))))
+    (call $planet_mix (local.get $polar) (local.get $side) (call $belt_weight (local.get $z) (f32.const 7000))))
+
   ;; Freeze the waterline in world space. Distance affects the shading
   ;; detail only. The landing gear uses the same shoreline as the camera.
-  (func $land_relief (param $u f32) (param $v f32) (param $q f32) (param $n f32) (result f32)
+  (func $land_relief (param $u f32) (param $v f32) (param $z f32) (param $q f32) (param $n f32) (result f32)
     (local $h f32)
-    (local.set $h (call $land_lookup (local.get $u) (local.get $v) (i32.const 7160000)))
+    (local.set $h (call $land_chart (local.get $u) (local.get $v) (local.get $z) (i32.const 7160000)))
     (local.set $h (f32.add (local.get $h) (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 7))))
     (if (f32.lt (local.get $q) (f32.const 110000)) (then
       (local.set $h
@@ -196,7 +213,7 @@
     (local.set $ry (f32.sub (local.get $y) (select (f32.const -1200) (f32.const 56)
       (f32.gt (local.get $x) (f32.const 770)))))
     (local.set $q (f32.add (f32.mul (local.get $rx) (local.get $rx)) (f32.mul (local.get $ry) (local.get $ry))))
-    (local.set $h (call $land_relief (local.get $u) (local.get $v) (local.get $q) (local.get $n)))
+    (local.set $h (call $land_relief (local.get $u) (local.get $v) (local.get $z) (local.get $q) (local.get $n)))
     (if (f32.lt (local.get $q) (f32.const 110000)) (then
       (local.set $active (i32.eq (f32.gt (local.get $x) (f32.const 770)) (f64.gt (f64.load (i32.const 7102352)) (f64.const 770))))
       (if (f32.lt (f32.max (f32.abs (local.get $rx)) (f32.abs (local.get $ry))) (f32.const 8))
@@ -255,7 +272,7 @@
           (f32.add (f32.add (f32.const 71) (f32.mul (f32.const 105) (local.get $w))) (f32.mul (local.get $l) (f32.const 0.41)))))
       (else
         (local.set $l
-          (f32.add (f32.mul (call $land_lookup (local.get $u) (local.get $v) (i32.const 7225536)) (f32.const 0.0059))
+          (f32.add (f32.mul (call $land_chart (local.get $u) (local.get $v) (local.get $z) (i32.const 7225536)) (f32.const 0.0059))
             (f32.const 0.108)))
         (local.set $l
           (call $planet_mix (f32.const 1) (local.get $l)

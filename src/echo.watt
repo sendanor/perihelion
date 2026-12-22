@@ -1,0 +1,79 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Each deck has its own grid. Its first generator runs the instruments.
+  ;; A second one is required to send a survey through 32 m of cover.
+  ;; Result bits 0 power, 1 store, 2 lab, 3 second generator.
+  (func $echo_grid (param $p i32) (param $d i32) (param $n i32) (result i32)
+    (local $a i32) (local $k i32) (local $m i32)
+    (if (i32.gt_u (local.get $n) (i32.const 32)) (then (return (i32.const 0))))
+    (block $end (loop $read
+      (br_if $end (i32.eqz (local.get $n)))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $a (call $deep_pair (local.get $p) (local.get $n)))
+      (br_if $read (i32.ne (i32.shr_u (i32.load8_u offset=392 (local.get $a)) (i32.const 6)) (local.get $d)))
+      (local.set $k (i32.load8_u offset=393 (local.get $a)))
+      (br_if $read (i32.lt_u (local.get $k) (i32.const 3)))
+      (if (i32.and (i32.eq (local.get $k) (i32.const 3)) (local.get $m))
+        (then (local.set $m (i32.or (local.get $m) (i32.const 8)))))
+      (local.set $m (i32.or (local.get $m) (i32.shl (i32.const 1) (i32.sub (local.get $k) (i32.const 3)))))
+      (br $read)))
+    (local.get $m))
+  (func $deep_lab (export "deep_lab") (param $p i32) (param $d i32) (result i32)
+    (i32.eq (i32.and (call $echo_grid (local.get $p) (local.get $d) (i32.load8_u offset=388 (local.get $p)))
+      (i32.const 7)) (i32.const 7)))
+  (func $echo_power (param $p i32) (param $d i32) (param $n i32) (result i32)
+    (i32.ne (i32.and (call $echo_grid (local.get $p) (local.get $d) (local.get $n))
+      (select (i32.const 8) (i32.const 1) (local.get $d))) (i32.const 0)))
+
+  ;; A packet is a prefix of the immutable construction log ending on
+  ;; this deck. This avoids revealing activity on the other deck.
+  (func $echo_end (param $p i32) (param $d i32) (param $n i32) (result i32)
+    (loop $next
+      (if (i32.eqz (local.get $n)) (then (return (i32.const 0))))
+      (if (i32.eq (i32.shr_u (i32.load8_u offset=390 (call $deep_pair (local.get $p) (local.get $n))) (i32.const 6)) (local.get $d))
+        (then (return (local.get $n))))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1))) (br $next))
+    (i32.const 0))
+  ;; +456/+457 transmitted, +458/+459 received, +460/+461 prior chart.
+  (func $echo_valid (param $p i32) (result i32)
+    (local $d i32) (local $a i32) (local $limit i32) (local $n i32)
+    (if (i32.and (i32.ne (i32.load8_u offset=388 (local.get $p)) (i32.const 0))
+        (i32.eqz (i32.load offset=364 (local.get $p)))) (then (return (i32.const 0))))
+    (loop $deck
+      (local.set $limit (i32.load8_u offset=388 (local.get $p)))
+      (local.set $a (i32.add (local.get $p) (local.get $d)))
+      (loop $packet
+        (local.set $n (i32.load8_u offset=456 (local.get $a)))
+        (if (i32.gt_u (local.get $n) (local.get $limit)) (then (return (i32.const 0))))
+        (if (local.get $n)
+          (then
+            (if (i32.ne (local.get $n) (call $echo_end (local.get $p) (local.get $d) (local.get $n))) (then (return (i32.const 0))))
+            (if (i32.eqz (call $echo_power (local.get $p) (local.get $d) (local.get $n))) (then (return (i32.const 0))))))
+        (local.set $limit (i32.sub (local.get $n) (i32.and (i32.ne (local.get $n) (i32.const 0))
+          (i32.ge_u (local.get $a) (i32.add (local.get $p) (i32.const 2))))))
+        (local.set $a (i32.add (local.get $a) (i32.const 2)))
+        (br_if $packet (i32.lt_u (local.get $a) (i32.add (local.get $p) (i32.const 6)))))
+      (if (i32.eqz (local.get $d)) (then (local.set $d (i32.const 1)) (br $deck))))
+    (i32.const 1))
+
+  ;; Lark gets only the received deck. No surface marker or live site
+  ;; bytes are mapped into the observer's private 512-byte view.
+  (func $echo_map (param $p i32) (param $d i32) (param $old i32) (result i32)
+    (local $n i32) (local $i i32) (local $j i32) (local $v i32) (local $k i32)
+    (local.set $v (i32.const 7058500))
+    (memory.fill (local.get $v) (i32.const 0) (i32.const 512))
+    (i32.store8 offset=298 (local.get $v) (i32.const 255))
+    (local.set $n (i32.load8_u offset=458 (i32.add (i32.add (local.get $p) (local.get $d)) (i32.shl (local.get $old) (i32.const 1)))))
+    (block $end (loop $read
+      (br_if $end (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $k (i32.load16_u offset=392 (call $deep_pair (local.get $p) (local.get $i))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $read (i32.ne (i32.and (local.get $k) (i32.const 64)) (i32.shl (local.get $d) (i32.const 6))))
+      (i32.store16 offset=392 (call $deep_pair (local.get $v) (local.get $j)) (local.get $k))
+      (local.set $j (i32.add (local.get $j) (i32.const 1)))
+      (br $read)))
+    (i32.store8 offset=388 (local.get $v) (local.get $j))
+    (local.get $v))
+)

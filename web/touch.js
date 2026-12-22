@@ -182,7 +182,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       for(const b of controls.querySelectorAll('.tool')){
         b.setAttribute('aria-pressed',String(actions.get(Number(b.dataset.action)).trim()===tool?.t));
       }
-      runs=runs.filter(r=>r===tool || ((r.x>=380 || r.y<38 || r.y>=304) && !used.has(r.t)));
+      runs=runs.filter(r=>r===tool || (r.x===514 && r.y===179) || ((r.x>=380 || r.y<38 || r.y>=304) && !used.has(r.t)));
     } else if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const rows=[];
     for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){

@@ -5,7 +5,9 @@
   ;; Scene 0 title, 1 cockpit, 2 pause, 3 guide, 4 settings, 5 observatory,
   ;; 6 replace flight, 7 observation log, 8 map, 9 origins, 10 journal, 11 jump,
   ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–46 charter, 47 photo.
-  ;; TODO: Document scenes 48–59 here and check the IDs against $frame and $key.
+  ;; 48 landing chart, 49 lander, 50 site works, 51 rover, 52 trail map,
+  ;; 53 base ops, 54 inspection, 55 shipyard, 56 duel, 57 boarding,
+  ;; 58 service register, 59 fitting room, 60 underground.
   (global $scene (export "scene") (mut i32) (i32.const 0))
   (global $previous (mut i32) (i32.const 0))
   (global $item (mut i32) (i32.const 0))
@@ -94,6 +96,9 @@
     (if (i32.and (i32.eq (global.get $scene) (i32.const 22)) (i32.eq (local.get $id) (i32.const 1050)))
       (then (call $go (i32.const 59)) return))
     (if (i32.eq (global.get $scene) (i32.const 59)) (then (call $fit_act (local.get $id)) return))
+    (if (i32.eq (global.get $scene) (i32.const 60)) (then (call $deep_act (local.get $id)) return))
+    (if (i32.eq (local.get $id) (i32.const 1060))
+      (then (if (i32.eq (global.get $scene) (i32.const 53)) (then (call $deep_open))) return))
     (if (i32.ge_u (local.get $id) (i32.const 1010)) (then (call $rig_act (local.get $id)) return))
     (if (i32.ge_u (local.get $id) (i32.const 930)) (then (call $land_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 910)) (then (call $photo_open) return))
@@ -177,6 +182,8 @@
   (func $pointer (export "pointer") (param $x i32) (param $y i32) (param $state i32)
     (local $i i32) (local $at i32)
     (if (i32.eq (local.get $state) (i32.const 2)) (then (call $steer_release) (global.set $touch (i32.const 0)) (global.set $drag (i32.const 0)) (return)))
+    (if (i32.and (i32.eq (global.get $scene) (i32.const 60)) (i32.eq (local.get $state) (i32.const 1)))
+      (then (if (call $deep_pick (local.get $x) (local.get $y)) (then return))))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 48))
       (i32.and (i32.eq (local.get $state) (i32.const 1))
         (i32.and (i32.lt_u (local.get $x) (i32.const 305)) (i32.lt_u (i32.sub (local.get $y) (i32.const 40)) (i32.const 265)))))
@@ -227,6 +234,14 @@
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
   (func $key (export "key") (param $id i32)
+    (if (i32.eq (global.get $scene) (i32.const 60))
+      (then
+        (if (i32.eq (local.get $id) (i32.const 2)) (then (call $deep_act (i32.const 1069)) return))
+        (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))
+          (then (call $deep_act (i32.add (local.get $id) (select (i32.const 1069) (i32.const 1065)
+            (i32.lt_u (local.get $id) (i32.const 5))))) return))
+        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $deep_act (i32.const 1068)) return))
+        (if (i32.eq (local.get $id) (i32.const 8)) (then (call $deep_act (i32.const 1066)) return))))
     (if (i32.eq (global.get $scene) (i32.const 56))
       (then
         (if (i32.eq (local.get $id) (i32.const 2))
@@ -553,6 +568,7 @@
     (global.set $film_width (i32.const 0))
     (global.set $clock (select (local.get $now) (i32.const 0) (global.get $motion)))
     (global.set $count (i32.const 0))
+    (if (i32.eq (global.get $scene) (i32.const 60)) (then (call $deep_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 59)) (then (call $fit_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 58)) (then (call $register_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 55)) (then (call $rig_draw) return))

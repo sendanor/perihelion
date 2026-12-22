@@ -100,9 +100,13 @@ body.phone {
   .phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) .brief {font-size:12px}
   .phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) button {font-size:11px;padding:3px}
 }
-/* Keep the seven-line mill report above four rows of 44 px controls.
-   Leave a pixel for the final line descenders at fractional line heights. */
+/* Keep the berth receipt and mission in view above four 44 px rows.
+   Make room for a wrapped citation and a separate weapon outcome. */
 @media (orientation:landscape) and (max-height:350px) {
+  .phone #shell[data-mode=berth]:has([data-action="1120"]) #view {width:45%}
+  .phone #shell[data-mode=berth] #deck:has([data-action="1120"]) {
+    width:55%;padding-block:5px;gap:4px
+  }
   .phone #shell[data-mode=berth] #deck:has([data-action="1120"]) .brief {
     line-height:15px;padding-bottom:1px
   }

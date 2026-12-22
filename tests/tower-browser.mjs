@@ -1,10 +1,11 @@
 // AT03. Generate landing.mjs --fixtures and tower.mjs --fixtures first.
-// AT06. With --defence generate defence.mjs --fixtures instead.
+// AT06/R13. For --defence or --receipts generate defence.mjs --fixtures instead.
 // Exercise the installed game through actual controls and imported saves.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {continueSave,snapshot} from './game-io.mjs'
 
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -54,7 +55,7 @@ async function pilot(phone){
     if(phone)await button(4).tap()
     else await canvas(105,276)
     const [chooser]=await Promise.all([page.waitForEvent('filechooser'),phone?button(9).tap():canvas(285,204)])
-    await chooser.setFiles(resolve(process.env.SAVE_DIR||'build',name+'.sav'))
+    await chooser.setFiles(typeof name==='string'?resolve(process.env.SAVE_DIR||'build',name+'.sav'):name)
     if(phone)await scene(arrival)
     else await page.waitForFunction(()=>atob(localStorage.getItem('sunwake.flight')||'').charCodeAt(28)===6)
   }
@@ -100,6 +101,66 @@ async function pilot(phone){
     await ready()
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await page.context().setOffline(true)
+    if(process.argv.includes('--receipts')){
+      // Reuse a real final approach. Stage the equipment, previous
+      // citations and budget only. The player triggers each new shot.
+      const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+      const report=page.locator('#deck .brief')
+      for(const weapon of ['SHIELD','CANNON','ION'])for(const count of [1,65535]){
+        const port=weapon==='ION'?'kestrel':'haven'
+        const g=new WebAssembly.Instance(code).exports
+        continueSave(g,readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+port+'.sav')))
+        const data=new DataView(g.memory.buffer)
+        if(weapon==='SHIELD'){
+          data.setUint32(7103584,16,true)
+          data.setUint32(7103588,1,true)
+        }
+        if(count>1){
+          data.setUint32(7104016,count-1,true)
+          data.setUint32(7104020,1,true)
+          data.setInt32(3208,data.getInt32(3208,true)-g.funds(),true)
+          assert.equal(g.funds(),0)
+        }
+        const file={name:'receipt.sav',mimeType:'application/octet-stream',buffer:Buffer.from(snapshot(g))}
+        for(const [width,height] of sizes){
+          await page.setViewportSize({width,height})
+          await open(file,1)
+          for(const id of [1124,1128,1130])await button(id).tap()
+          await report.filter({hasText:weapon+' HIT'}).waitFor()
+          const name='receipt-'+weapon+'-'+count+'-'+width
+          for(const firing of [true,false]){
+            if(!firing)await report.filter({hasNotText:' HIT'}).waitFor()
+            const check=await report.evaluate((node,count)=>{
+              const text=node.textContent
+              const range=document.createRange()
+              const start=text.indexOf('CITATIONS')
+              range.setStart(node.firstChild,start)
+              range.setEnd(node.firstChild,start+'CITATIONS '.length+count.toString().length)
+              const b=range.getBoundingClientRect(),box=node.getBoundingClientRect()
+              // Chrome includes a pixel of ascender space above the first line.
+              const visible=b.top>=box.top-1&&b.bottom<=box.bottom&&b.left>=box.left&&b.right<=box.right
+              const controls=[...document.querySelectorAll('#deck button')].every(button=>{
+                const r=button.getBoundingClientRect()
+                if(!r.width)return true
+                return r.width>=44&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===button
+              })
+              return {overflow:node.scrollHeight-node.clientHeight,lines:text.split('\n'),rows:new Set([...range.getClientRects()].map(r=>r.y)).size,visible,controls}
+            },count)
+            const [fine,impact]=check.lines
+            assert.equal(fine.replace(/\s+/g,' '),'LAST BERTH FINE '+(count===1?'1 CR PAID':'WAIVED')+' CITATIONS '+count,name)
+            if(firing)assert.ok(impact.startsWith(weapon+' HIT / '),name)
+            else assert.doesNotMatch(impact,/ HIT/,name)
+            assert.equal(check.rows,1,name)
+            assert.ok(check.visible,name+' visible')
+            assert.equal(check.overflow,0,name+' complete report')
+            assert.ok(check.controls,name+' controls')
+            if(firing)await snap(name)
+          }
+        }
+      }
+      console.log('PASS 24 offline phone receipts, paid and waived, during and after all three hit reports')
+      return
+    }
     if(process.argv.includes('--defence')){
       const defence=async()=>{
         const bytes=Buffer.from(await saved(),'base64')
@@ -339,6 +400,6 @@ async function pilot(phone){
   }
 }
 try {
-  await pilot(false)
+  if(!process.argv.includes('--receipts'))await pilot(false)
   await pilot(true)
 }finally{ await browser.close() }

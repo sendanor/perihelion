@@ -91,7 +91,7 @@ assert.equal(game.request(),1)
 assert.equal(game.request(),0)
 assert.equal(game.sound(),2)
 assert.equal(game.sound(),0)
-assert.equal(memory.buffer.byteLength, 112 * 65536)
+assert.equal(memory.buffer.byteLength, 149 * 65536)
 console.log('PASS menu, eclipse, controls, burn lamps, pause, signal, docking and restart')
 
 // A yaw reversal moves the sun to the opposite seal. The return angle

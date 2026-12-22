@@ -1,7 +1,7 @@
 (module
   ;; Scene 0 title, 1 cockpit, 2 pause, 3 guide, 4 settings, 5 observatory,
   ;; 6 replace flight, 7 observation log, 8 map, 9 origins, 10 journal, 11 jump,
-  ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–20 frontier charter.
+  ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–46 charter, 47 photo.
   (global $scene (export "scene") (mut i32) (i32.const 0))
   (global $previous (mut i32) (i32.const 0))
   (global $item (mut i32) (i32.const 0))
@@ -79,6 +79,8 @@
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
     (global.set $cue (i32.const 1))
+    (if (i32.eq (local.get $id) (i32.const 910)) (then (call $photo_open) return))
+    (if (i32.eq (global.get $scene) (i32.const 47)) (then (call $photo_key (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 585)) (then (call $drift_act (local.get $id)) return))
     (if (i32.ge_u (local.get $id) (i32.const 99)) (then (call $frontier_act (local.get $id)) return))
     (if (i32.ge_u (local.get $id) (i32.const 50)) (then (call $voy_act (local.get $id)) return))
@@ -136,6 +138,11 @@
   (func $pointer (export "pointer") (param $x i32) (param $y i32) (param $state i32)
     (local $i i32) (local $at i32)
     (if (i32.eq (local.get $state) (i32.const 2)) (then (call $steer_release) (global.set $touch (i32.const 0)) (global.set $drag (i32.const 0)) (return)))
+    (if (i32.and (global.get $drag) (i32.eq (global.get $scene) (i32.const 47)))
+      (then
+        (call $pan (i32.mul (i32.sub (global.get $stick_x) (local.get $x)) (i32.const 175))
+                   (i32.mul (i32.sub (global.get $stick_y) (local.get $y)) (i32.const 175)))
+        (global.set $stick_x (local.get $x)) (global.set $stick_y (local.get $y)) return))
     ;; Keep a captured stick active across HUD boundaries.
     (if (i32.and (global.get $drag) (i32.eq (global.get $scene) (i32.const 1)))
       (then
@@ -166,6 +173,9 @@
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
   (func $key (export "key") (param $id i32)
+    (if (i32.eq (global.get $scene) (i32.const 47)) (then (call $photo_key (local.get $id)) return))
+    (if (i32.eq (local.get $id) (i32.const 20))
+      (then (if (i32.lt_u (i32.sub (global.get $scene) (i32.const 1)) (i32.const 2)) (then (call $photo_open))) return))
     (if (i32.eq (global.get $scene) (i32.const 27)) (then return))
     (if (i32.and (i32.ne (call $system_id) (i32.const 0)) (i32.eq (local.get $id) (i32.const 11)))
       (then (if (i32.eq (global.get $scene) (i32.const 1)) (then (call $drift_act (i32.const 585)))) return))
@@ -270,7 +280,7 @@
   (data (i32.const 16795) "A/D YAW   Q/R ROLL   UP/DOWN PITCH\00")
   (data (i32.const 16839) "W/S THRUST/BRAKE   M MATCH   C COAST\00")
   (data (i32.const 16877) "T       TIME X2   TAB      MAP     ESC   PAUSE\00")
-  (data (i32.const 16924) "E   SIGNAL LOG   B   CHARTER AT BERTH\00")
+  (data (i32.const 16924) "E  SIGNAL    B  CHARTER    V  PHOTO\00")
   (data (i32.const 16964) "MANUAL DOCKING   WITHIN 12 M AT 2 M/S OR LESS.\00")
   (data (i32.const 17011) "YAW 0 OUT / 180 BACK. LEVEL ALL AXES WITHIN 10 DEG.\00")
   (data (i32.const 17063) "DRAG TO STEER. F TO RECOVER YOUR COURSE.\00")
@@ -385,12 +395,13 @@
         (call $dialog (i32.const 16585) (; FLIGHT PAUSED ;))
         (call $button (i32.const 157) (i32.const 110) (i32.const 326) (i32.const 16599) (; RESUME ;) (i32.const 1) (i32.const 0))
         (call $button (i32.const 157) (i32.const 137) (i32.const 326) (i32.const 16519) (; FLIGHT GUIDE ;) (i32.const 3) (i32.const 0))
-        (call $button (i32.const 157) (i32.const 164) (i32.const 326) (i32.const 16544) (; SETTINGS ;) (i32.const 4) (i32.const 0))
+        (call $button (i32.const 157) (i32.const 164) (i32.const 161) (i32.const 16544) (; SETTINGS ;) (i32.const 4) (i32.const 0))
         (call $button (i32.const 157) (i32.const 191) (i32.const 161) (i32.const 16606) (; EXPORT SAVE ;) (i32.const 8) (i32.const 0))
         (call $button (i32.const 322) (i32.const 191) (i32.const 161) (i32.const 16618) (; IMPORT SAVE ;) (i32.const 9) (i32.const 0))
         (call $button (i32.const 157) (i32.const 218) (i32.const 326) (i32.const 16630) (; RESTART FLIGHT ;) (i32.const 2) (i32.const 0))
         (call $button (i32.const 157) (i32.const 245) (i32.const 326) (i32.const 16645) (; MAIN MENU ;) (i32.const 7) (i32.const 0))
-        (call $pauseTools)))
+        (call $pauseTools)
+        (call $button (i32.const 322) (i32.const 164) (i32.const 161) (i32.const 7111000) (i32.const 910) (i32.const 0))))
     (if (i32.eq (global.get $scene) (i32.const 3))
       (then
         (call $dialog (i32.const 16519) (; FLIGHT GUIDE ;))
@@ -399,7 +410,7 @@
         (call $text (i32.const 157) (i32.const 142) (i32.const 16795) (; A/D YAW   Q/R ROLL   UP/DOWN PITCH ;) (global.get $white))
         (call $text (i32.const 157) (i32.const 159) (i32.const 16839) (; W/S THRUST/BRAKE   M MATCH   C COAST ;) (global.get $white))
         (call $text (i32.const 157) (i32.const 176) (i32.const 16877) (; T       TIME X2   TAB      MAP     ESC   PAUSE ;) (global.get $white))
-        (call $text (i32.const 157) (i32.const 193) (i32.const 16924) (; E   SIGNAL LOG   B   CHARTER AT BERTH ;) (global.get $white))
+        (call $text (i32.const 157) (i32.const 193) (i32.const 16924) (; E  SIGNAL    B  CHARTER    V  PHOTO ;) (global.get $white))
         (call $text (i32.const 157) (i32.const 217) (i32.const 16964) (; MANUAL DOCKING   WITHIN 12 M AT 2 M/S OR LESS. ;) (global.get $gold))
         (call $text (i32.const 157) (i32.const 232) (i32.const 17011) (; YAW 0 OUT / 180 BACK. LEVEL ALL AXES WITHIN 10 DEG. ;) (global.get $ice))
         (call $text (i32.const 157) (i32.const 247) (i32.const 17063) (; DRAG TO STEER. F TO RECOVER YOUR COURSE. ;) (global.get $ice))
@@ -429,8 +440,10 @@
   ;; The host clock affects only cosmetics. Flight time comes from the fixed tick.
   (func $frame (export "frame") (param $now i32)
     (global.set $runsDrawn (i32.const 0))
+    (global.set $film_width (i32.const 0))
     (global.set $clock (select (local.get $now) (i32.const 0) (global.get $motion)))
     (global.set $count (i32.const 0))
+    (if (i32.eq (global.get $scene) (i32.const 47)) (then (call $photo_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 27)) (then (call $veil_passage) return))
     (if (i32.ge_u (global.get $scene) (i32.const 16)) (then (call $frontier_draw) return))
     (if (i32.eq (global.get $scene) (i32.const 9)) (then (call $choose) return))

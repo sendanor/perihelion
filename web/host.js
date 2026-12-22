@@ -16,10 +16,28 @@ scene.width = 640;
 scene.height = 360;
 const layer = scene.getContext('2d', { alpha: false });
 const decoder = new TextDecoder();
+// WATT packs the four geometry samples in display order. Cache the two
+// image views because the Wasm allocation is fixed for the entire game.
+const foreground = new Map();
+function compositeGeometry(width) {
+  if (!width) return;
+  if (!foreground.has(width)) {
+    const sheet = document.createElement('canvas');
+    sheet.width = width;
+    sheet.height = 472;
+    const rgba = new Uint8ClampedArray(game.memory.buffer, 112 * 65536, width * 472 * 4);
+    foreground.set(width, { sheet, draw: sheet.getContext('2d'), data: new ImageData(rgba, width, 472) });
+  }
+  const { sheet, draw, data } = foreground.get(width);
+  draw.putImageData(data, 0, 0);
+  screen.drawImage(sheet, 0, 80);
+}
+
 function present() {
   if (!hd) return screen.putImageData(pixels, 0, 0);
   layer.putImageData(pixels, 0, 0);
   screen.drawImage(scene, 0, 0, canvas.width, canvas.height);
+  compositeGeometry(game.film_width.value);
   const labels = new Uint8Array(game.memory.buffer, 81 * 65536, 65536);
   const words = new Int32Array(labels.buffer, labels.byteOffset, 16384);
   const end = game.runsDrawn.value * 128;
@@ -64,6 +82,21 @@ function persist() {
     return;
   }
   game.storage(1);
+}
+
+function photo() {
+  const shot = document.createElement('canvas');
+  shot.width = canvas.width;
+  shot.height = hd ? 472 : 236;
+  shot.getContext('2d').drawImage(canvas, 0, hd ? -80 : -40);
+  shot.toBlob(blob => {
+    if (!blob) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'sunwake.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  });
 }
 
 function download() {
@@ -146,6 +179,7 @@ function outputs() {
   switch (game.request()) {
     case 1: persist(); break;
     case 2: download(); break;
+    case 4: photo(); break;
     case 3: picker.value = ''; picker.click(); break;
   }
   play(game.sound(), game.volume());
@@ -154,7 +188,7 @@ function outputs() {
 const bindings = {
   Enter: 1, Space: 1, Escape: 2, KeyP: 2, ArrowUp: 14, KeyW: 3, ArrowDown: 15, KeyS: 4,
   ArrowLeft: 5, KeyA: 5, ArrowRight: 6, KeyD: 6, KeyF: 7, KeyM: 8, KeyC: 9,
-  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17, KeyJ: 18, KeyB: 19
+  KeyT: 10, KeyE: 11, Tab: 12, KeyH: 13, KeyQ: 16, KeyR: 17, KeyJ: 18, KeyB: 19, KeyV: 20
 };
 const held = new Set();
 let tapped = 0;
@@ -240,7 +274,7 @@ async function start() {
   } else canvas.style.imageRendering = 'pixelated';
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
-  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4 and 4100 for v5.
+  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
   staging = new Uint8Array(game.memory.buffer, 5440000, 9612);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;

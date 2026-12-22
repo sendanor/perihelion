@@ -100,13 +100,17 @@
         (f64.store (i32.const 20072) (select (f64.const 4500) (f64.const 1100) (i32.load (global.get $sim_port))))
         (f64.store (i32.const 20080) (select (f64.const -305) (f64.const 305) (i32.load (global.get $sim_port))))
         (f64.store (i32.const 20088) (f64.const -285))))
+    (if (i32.eq (global.get $scene) (i32.const 47))
+      (then (call $fine_attitude (global.get $photo_yaw) (global.get $photo_pitch) (global.get $photo_bank))))
     (call $backdrop (local.get $time))
     (if (i32.and (i32.ne (call $system_id) (i32.const 2600))
                  (i32.ne (call $world_kind (call $system_id)) (i32.const 3)))
       (then (call $sun (local.get $progress) (local.get $time))))
     (if (i32.eq (call $world_kind (call $system_id)) (i32.const 3))
       (then (local.set $progress (i32.const 5256))))
-    (call $resolve_models (local.get $time) (local.get $progress)))
+    (if (i32.and (global.get $hd) (i32.eq (global.get $scene) (i32.const 47)))
+      (then (call $film (local.get $time) (local.get $progress)))
+      (else (call $resolve_models (local.get $time) (local.get $progress)))))
 
   ;; Cache only distant geometry, on a fixed grid independent of render history.
   ;; One 8 m cell subtends roughly 0.04 px at the giant. Keep all local

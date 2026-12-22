@@ -202,11 +202,22 @@
     (local.set $d (f32.load (i32.const 32000)))
     (if (f32.lt (local.get $d) (f32.const 1)) (then return))
     (local.set $d (f32.div (f32.const 1) (local.get $d)))
-    (local.set $u (i32.trunc_sat_f32_s (f32.nearest (f32.add (global.get $sample_x) (f32.mul (f32.load (i32.const 32004)) (f32.mul (f32.const 320) (local.get $d)))))))
-    (local.set $v (i32.trunc_sat_f32_s (f32.nearest (f32.add (global.get $sample_y) (f32.mul (f32.load (i32.const 32008)) (f32.mul (f32.const 320) (local.get $d)))))))
+    (local.set $u (i32.trunc_sat_f32_s (f32.nearest (f32.add (select (f32.const 320) (global.get $sample_x) (global.get $film_pass)) (f32.mul (f32.load (i32.const 32004)) (f32.mul (f32.const 320) (local.get $d)))))))
+    (local.set $v (i32.trunc_sat_f32_s (f32.nearest (f32.add (select (f32.const 158) (global.get $sample_y) (global.get $film_pass)) (f32.mul (f32.load (i32.const 32008)) (f32.mul (f32.const 320) (local.get $d)))))))
     (if (i32.or (i32.ge_u (local.get $u) (i32.const 640)) (i32.ge_u (i32.sub (local.get $v) (i32.const 40)) (i32.const 236))) (then return))
     (local.set $p (i32.add (i32.mul (local.get $v) (i32.const 2560)) (i32.mul (local.get $u) (i32.const 4))))
-    (if (f32.gt (f32.load offset=2097152 (local.get $p)) (f32.mul (local.get $d) (f32.const 1.003))) (then return))
+    ;; A point source either clears the silhouette or it does not. Reuse
+    ;; one visibility decision in all four film samples to avoid striping.
+    (if (global.get $film_pass)
+      (then
+        (global.set $film_lamp (i32.add (global.get $film_lamp) (i32.const 1)))
+        (if (i32.ge_u (global.get $film_lamp) (i32.const 6295552)) (then return))
+        (if (i32.eq (global.get $film_pass) (i32.const 1))
+          (then (i32.store8 (global.get $film_lamp)
+            (f32.gt (f32.load offset=2097152 (local.get $p)) (f32.mul (local.get $d) (f32.const 1.003))))))
+        (if (i32.load8_u (global.get $film_lamp)) (then return)))
+      (else
+        (if (f32.gt (f32.load offset=2097152 (local.get $p)) (f32.mul (local.get $d) (f32.const 1.003))) (then return))))
     (local.set $r (i32.trunc_f32_s (f32.min (f32.const 28) (f32.add (f32.const 2) (f32.mul (local.get $size) (f32.mul (f32.const 320) (local.get $d)))))))
     (call $lamp_glow (local.get $u) (local.get $v) (local.get $r) (local.get $color)))
 

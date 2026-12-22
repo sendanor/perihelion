@@ -1704,6 +1704,15 @@ summarizes the G01 connected career checks.
 - Keep alerts semantic from WATT through touch, with one accessible message
   and a stationary command surface on refusal. Verify the exact same point
   under a repeat tap. Follow UI01 even when a report is collapsed.
+- Chrome can deliver a touch click to the button that replaced the one
+  under the finger. Bind the press to its original element and to the
+  WATT revision visible at press time. Invalidate on a trip away and back
+  even if the command and tile numbers match again. Cover Space held
+  across a keyboard move, pointer cancellation, fresh taps and fast steps.
+  Measure the entire 44 px hit box before Playwright can scroll it into view.
+- In Icefall the drill reaches the forward cell only. Keep the movement
+  warning specific to the attempted direction. Use the same eligibility
+  check for offering a paid action and charging at commit.
 - Accelerated descent still runs individual 60 Hz steps. Check the safety
   boundary after every step and stop before additional time passes (FL07).
 

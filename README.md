@@ -809,6 +809,11 @@ changes the view. Excavation is permanent. Check the cost before building.
 [See the touch controls](docs/ice-phone.png). A save inside the editor
 returns to Base Ops. Reopen Underground to continue construction.
 
+In the [local build](docs/verification.md#development-build-f73d374d4f4ac2c1),
+**Build** lights up when the selected tool can place a module and you
+have enough ore. Tap an unlit Build to see why it cannot be placed.
+Changing tiles, tools or levels while holding Build cancels that press.
+
 ## Icefall expedition
 
 Leave a seismometer under the Coast launch pad to record your own liftoff.
@@ -828,6 +833,11 @@ You need a D4 pad and an upper **Shaft** at 27, **Corridor** at 28 and
    turns mint green and lights a second band when the reading is ready.
    Carry it out through tile 24 to earn six
    credits once. Retrieving it before launch cancels the reading.
+
+**Drill** always cuts the wall ahead. If Reverse hits a wall behind
+you, turn twice to face it. A cut costs one ore. The drill stays hidden
+at the survey boundary and when you have no ore left. If you turn while
+holding a control, release it and tap again to act in the new direction.
 
 On the map, orange marks you and the white pip shows your heading.
 Mint marks a store. Each step covers one 16 m cell. On a keyboard use

@@ -527,6 +527,40 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build f73d374d4f4ac2c1
+
+Local build from 87f7bdb. CLI WATT 6604aca and WATTLE produced five
+identical parts and the same 389,072-byte game. The linked SHA-256 is
+45346b10af521766604a92c03ebf0589ec2239fb365fc08349e9b29b120bf6de.
+WATTLE passed 404 inline cases and the two expedition suites. The
+17-file local package retains the previous regional build's dependencies.
+The two-tab update from that build retained the last save offline.
+The broad run of 79 programs covered all 16,891 selected statement
+lines across 133 modules. The separate [notice checks](../tests/notices-browser.mjs)
+confirmed the workshop's two-tap refusal and single announcement.
+
+**Reproduction in the old game.** In the Coast store at tile 20, hold
+Advance facing south, turn east on the keyboard, then lift the finger.
+Chrome could transfer the click to Drill. Ore fell from 16 to 15. Holding
+Build on the shaft while moving to tile 28 spent one ore on a corridor.
+The same input sequences now preserve both stocks and the construction log.
+
+[Icefall](../tests/icewalk.mjs) checks the west and east limits, a wall
+on each side, an opened bore in front of a blocked reverse, the last ore
+and an interrupted drill after two opposite turns. [Underground](../tests/underground.mjs)
+checks tile, tool and depth changes, including a return to the initial selection.
+The revision lives outside the save. Only a fresh press on the rendered
+control can act on its current target.
+
+Chrome 159 ran the [cave route](../tests/icewalk-browser.mjs) and
+[underground lab](../tests/underground-browser.mjs) offline with touch
+emulation. At 320×568, 568×320, 390×844 and 844×390 all command centres
+hit the intended buttons. The entire 44 px targets fit before and after a
+[rejected Build](underground-refusal.png). The [cave warning](icefall-wall.png)
+stayed readable with View and Controls.
+The seismometer returned from orbit for one payment. Real phone testing
+and other feedback surfaces remain open.
+
 ## Development build b680c416fecea0f5
 
 The [eight paired views](regions.png) follow the same founder with the same
@@ -590,6 +624,11 @@ WATT 6604aca and WATTLE compiled five identical units. They linked
 to the same 388,599-byte game with SHA-256
 `4ed89236f5a3243284cbdb0c2089576a33d1c06d7bd6b3f24d8b77ef7555ce48`.
 The WATTLE runs passed 114, 75, 108, 44 and 63 inline tests.
+A clean archive of 35ee622 passed npm test and reproduced all 17 files.
+The instrumented builds covered 5,133/5,133 selected lines in 39 modules
+and 16,879/16,879 selected lines in 133 modules across 79 test programs.
+Line coverage does not measure gesture ordering. Mixed inputs exposed
+a separate bug in this build's underground controls, fixed above.
 The isolated optics suite reached 14/14 measured lines with WATT and
 WATTLE. Both rejected an uncovered statement and a camera clamp of
 0.25 instead of 0.2. The latter fails even at full line coverage.

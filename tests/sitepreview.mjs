@@ -137,6 +137,13 @@ function pendingDraft(){
     change()
     const before=save(g)
     g.site_touch(50,id,start)
+    if(id===957){
+      // A new click on the previous frame must not buy the revised draft either.
+      g.pointer(510,162,1)
+      g.pointer(510,162,2)
+      g.touch_action(50,957)
+      assert.equal(g.ore(),12,'stale surface quote')
+    }
     assert.deepEqual(save(g),before)
     assert.equal(g.ore(),12)
   }

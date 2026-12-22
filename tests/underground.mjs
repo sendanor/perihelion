@@ -126,6 +126,35 @@ start()
 fixture('pad')
 const pad=save()
 
+// Move from the one-ore offer to a two-ore seam. All three input paths
+// must wait for the next price, even after a round trip to the old tool.
+for(const input of ['key','pointer','deck']){
+  reload(pad)
+  act(1060,1068,1062,1072,1068,1073,1070)
+  draw()
+  const buy=()=>{
+    if(input==='key')g.key(7)
+    if(input==='pointer'){g.pointer(570,114,1);g.pointer(570,114,2)}
+    if(input==='deck')g.touch_action(60,1068)
+  }
+  assert.equal(g.ore(),18)
+  for(const change of [()=>g.key(3),()=>{g.key(4);g.key(3)},
+      ()=>{g.touch_action(60,1067);g.touch_action(60,1067)},
+      ()=>{g.touch_action(60,1061);g.touch_action(60,1062)}]){
+    change()
+    const before=save()
+    buy()
+    assert.equal(g.ore(),18,input+' stale price')
+    assert.deepEqual(save(),before)
+    draw()
+  }
+  buy()
+  buy()
+  assert.equal(g.ore(),16)
+  assert.equal(g.deep_kind(coast,34),2)
+}
+console.log('PASS underground waits for drawn price after motion, depth and tool changes')
+
 // Exactly two ore buys the shaft. An otherwise legal extension cannot be paid.
 start(true)
 open()
@@ -340,6 +369,7 @@ assert.equal(g.deep_kind(coast,29),3)
 g.key(5)
 g.key(3)
 act(1065)
+draw()
 g.key(7)
 assert.equal(g.deep_kind(coast,36),5)
 g.key(4)

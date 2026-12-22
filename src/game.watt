@@ -143,6 +143,10 @@
 
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
+    ;; Only commit construction at the last displayed revision. Movement
+    ;; and editing remain immediate, even between two rendered frames.
+    (if (i32.or (i32.eq (local.get $id) (i32.const 957)) (i32.eq (local.get $id) (i32.const 1068)))
+      (then (if (i32.ne (global.get $site_drawn) (global.get $site_epoch)) (then return))))
     ;; Retire the last presented menu before dispatch. A part choice, gift,
     ;; trade or sale can replace an offer without navigating to a new page.
     (call $site_changed)
@@ -232,6 +236,8 @@
   ;; Transient command revision. Even a round trip to the same offer
   ;; invalidates a held action. Each frame publishes its revision to the deck.
   (global $site_epoch (export "site_epoch") (mut i32) (i32.const 0))
+
+  (global $site_drawn (mut i32) (i32.const -1))
 
   ;; Retire held controls on commands, navigation and direct selection changes.
   (func $site_changed
@@ -386,7 +392,7 @@
         (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))
           (then (call $deep_act (i32.add (local.get $id) (select (i32.const 1069) (i32.const 1065)
             (i32.lt_u (local.get $id) (i32.const 5))))) return))
-        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $deep_act (i32.const 1068)) return))
+        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $act (i32.const 1068)) return))
         (if (i32.eq (local.get $id) (i32.const 8)) (then (call $deep_act (i32.const 1066)) return))))
     (if (i32.eq (global.get $scene) (i32.const 56))
       (then
@@ -740,6 +746,7 @@
     (global.set $runsDrawn (i32.const 0))
     (global.set $film_width (i32.const 0))
     (global.set $clock (select (local.get $now) (i32.const 0) (global.get $motion)))
+    (global.set $site_drawn (global.get $site_epoch))
     (global.set $count (i32.const 0))
     (if (i32.eq (global.get $scene) (i32.const 69)) (then (call $lock_chart) return))
     (if (i32.eq (global.get $scene) (i32.const 66)) (then (call $aid_draw) return))

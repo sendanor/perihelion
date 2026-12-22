@@ -26,13 +26,32 @@ function check(path,status,failure,total=18){
   }else assert.ok(!log.includes('FAIL test_'),log)
   return log
 }
-// Exercise the exact pure declarations embedded in larger, stateful modules.
-// Keep inline tests and types together. A moved boundary needs review.
-function pure(file,first,next){
-  const source=readFileSync('src/'+file+'.watt','utf8')
-  const start=source.indexOf('  '+first), end=source.indexOf('  '+next)
-  assert.ok(start>0 && end>start,file)
-  return source.slice(start,end)
+// Query the pinned compiler once per source. WATT reports byte spans,
+// so non-ASCII comments must not shift a JS string index into a function.
+function pure(file,names,types=[]){
+  const path='src/'+file+'.watt'
+  const source=readFileSync(path)
+  const {symbols}=JSON.parse(execFileSync(watt,['query',path,'--format','json'],{env,stdio:['ignore','pipe','pipe']}))
+  const result=[]
+  // query indexes functions only. Keep the original one-line unit declarations.
+  if(types.length){
+    const rows=source.toString().split(/\r?\n/).map(s=>s.trim())
+    for(const type of types){
+      const declarations=rows.filter(s=>s.startsWith('(distinct $'+type+' '))
+      assert.equal(declarations.length,1,path+' type '+type)
+      assert.ok(declarations[0].endsWith(')'))
+      result.push(declarations[0])
+    }
+  }
+  for(const name of names){
+    const matches=symbols.filter(s=>s.name===name)
+    assert.equal(matches.length,1,path+' function '+name)
+    const {start,end}=matches[0].span
+    const body=source.subarray(start,end).toString('utf8')
+    assert.ok(body.startsWith('(func $'+name) && body.endsWith(')'),path+' span '+name)
+    result.push(body)
+  }
+  return result.join('\n')+'\n'
 }
 function isolate(name,body){
   const header=readFileSync('src/register.watt','utf8').split('\n').slice(0,2).join('\n')
@@ -40,16 +59,16 @@ function isolate(name,body){
   writeFileSync('build/'+name+'-check.watt',source)
   return source
 }
-const journal=isolate('journal',pure('register','(distinct $BuildYear',';; @param p Read-only candidate journal'))
-isolate('pass',pure('overflight',';; @param rate Current',';; @param p Candidate lander')+
-  pure('groundtrack',';; @param a Previous chart pixel',';; @param a Previous horizontal pixel'))
+const journal=isolate('journal',pure('register',['book_year_valid','book_stamp_valid'],
+  ['BuildYear','SaveYear','LogYear','LogStamp']))
+isolate('pass',pure('overflight',['pass_rate'])+pure('groundtrack',['track_pixel']))
 // The two projections share the same world ranges. Import the original
 // saturating blend, preserving the game's alias and both survey pins.
 const optics=isolate('optics',
   '  (import-source "samples.watt" "unit" (func $sample_unit (param f32) (result f32)))\n'+
-  pure('clearance',';; @param east Coast 0 or Cape 1.', ';; @param east Survey pin')+
-  pure('skyline',';; Survey plains have full influence',';; Remap the world-space ridge')+
-  pure('inspect',';; Scale the 280 px focal length',';; Switch panels without losing'))
+  pure('clearance',['pin_x','pin_y'])+
+  pure('skyline',['ridge_biome','sky_terrace'])+
+  pure('inspect',['lens_factor']))
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))

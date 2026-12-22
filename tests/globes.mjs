@@ -212,7 +212,7 @@ for(const touch of [0,1])for(const [scene,sx,sy] of charts){
     unchanged()
   }else{
     turn(26)
-    act(281)
+    tap(417,59) // Tern is an ordinary menu control outside the chart.
     frame()
     const tern=image()
     turn(17)

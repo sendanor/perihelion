@@ -296,16 +296,75 @@ checkpoint measured 11.3 ms p95. Wasm used 9,764,864 bytes. Physical
 phone performance, cross-planet visual comparison and live deployment
 remain open.
 
+## M03 Coast and Cape
+
+The [eight paired views](regions.png) use identical builds on plots
+27, 28, 36, 29 and 20. The [route](../tests/regions.mjs) starts a new
+pilot, lands, builds, launches, returns through 270 m altitude, inspects
+the lab and turns the rover. The image shows construction, approach,
+Base Ops, three inspection angles and two rover headings. Samples come
+from the actual game layers before the browser adds text. Blank buttons
+and guidance marks are part of the underlying frame.
+
+In the original Base Ops view the two central crops were identical.
+The new [diorama test](../tests/base.mjs) requires matching room layouts,
+at least 1,000 different central pixels and the correct gate and rock
+positions in the inset. The two sites now expose different foundations.
+The Cape uses pale fractured columns. Coast shows the ice fan and
+pressure door from approach and the ground. Crossing the lintel at
+4.7 m passes, 4.5 m triggers rescue. At Cape the same offsets are safe.
+Keep the landmark comparisons open for another planet and for players
+who have not seen the labels.
+
+On the phone, Base Ops presents one live pair of facility commands.
+[Chrome](../tests/base-browser.mjs) tapped both on each of four sizes.
+The [cave test](../tests/icewalk-browser.mjs) exercised the locator in
+both orientations, stored the [instrument](icefall-sensor.png), restarted
+offline and returned through orbit. The second band lights when recording
+finishes. Rapid turns before an intervening frame previously spent one ore
+on tile 13 while the last visible target was 4. Both keyboard and touch
+now require a fresh offer. A repeated move still works.
+
+Candidate `8dbc79bdf7ce7f8c` built from eab8833 reproduced all 13 files
+from a clean archive. The native and WATTLE games match at 319,976 bytes,
+SHA-256 `3239b5819150e842765786f17cad3a7899518b799e3957ff4bfd3f20d3966563`.
+The nine offline assets total 1,200,312 bytes at gzip level 9. All sixteen
+frames and save checkpoints matched a pre-refactor build. The separate
+planet and galaxy modules also passed. All 17 previous saves round-tripped.
+Chrome 159.0.8154.112 passed the v2 import, interrupted worker update,
+offline transfer and touch delivery. The local timing test observed 1,800
+callback intervals with 16.8 ms p95, 33.3 ms maximum and a jump draw p95
+of 11.4 ms. Peak Wasm memory remained 9,764,864 bytes.
+
+At 60 warmup and 120 timed draws in Node, the second comparison ran
+the newer game first, then the prior Icefall build. These are p95
+milliseconds for rendering a stationary view. Browser tools and build
+processes can add variance. The measurements do not certify phone speed.
+
+| Scene | Coast before | Coast after | Cape before | Cape after |
+| --- | ---: | ---: | ---: | ---: |
+| Approach | 11.89 | 12.23 | 10.50 | 15.97 |
+| Base Ops | 2.20 | 2.22 | 2.67 | 3.72 |
+| Wide inspection | 27.75 | 25.22 | 24.61 | 34.22 |
+| Close inspection | 25.31 | 26.26 | 25.37 | 28.49 |
+| Rover | 19.43 | 19.76 | 20.59 | 23.83 |
+
+Keep Cape under review. Its wide inspection exceeded 33.3 ms. Measure
+the cost of mineral sampling and columns separately before adding rocks
+or increasing resolution. The earlier concurrent run reached 38.43 ms
+on Cape close inspection. A paired test on physical hardware is open.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
-116/116 for descent, including the
-fixture functions. Raw modules alone reached 22/86, 71/78 and 3/107.
+116/116 for descent, including the fixture functions. The raw strata,
+footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the seven units.
+WATTLE rejected one extra unexecuted statement in each of the eight units.
+They also rejected a sample used as a blend weight with TYPE_MISMATCH.
 `npm test` runs the positive and negative controls. Check results in
 [coverage-thresholds](../tests/coverage-thresholds.mjs).
 
@@ -315,13 +374,13 @@ multiple statements counts once if any runs. Operands, declarations,
 standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
-- `npm run coverage` reached 4,857/4,860 selected statement lines across
-  39 files in build `b15ea769aa2d4ccc`. It inserts hit bytes in a separate
+- `npm run coverage` reached 4,862/4,865 selected statement lines across
+  39 files in build `8dbc79bdf7ce7f8c`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported
   bitmaps to include graphics and audio without changing camera memory.
-  Across 97 files, 63 programs reached 13,830/13,834 selected statement
+  Across 97 files, 64 programs reached 13,943/13,947 selected statement
   lines. See `build/full-lines/coverage.json`. The earlier underground
   check moved from 13,124/13,340 to 13,336/13,340. New tests
   exercised 212 of those missing lines. Consolidating the duplicate voyage check removed a covered line.
@@ -369,13 +428,13 @@ miss and a duplicate exception both failed. Keep the defensive paths.
 | footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
 | siteworks | 219/219 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
 | pilot | 44/44 | Both manual ascents, bound orbit and touch thrust. Check the polar fallback. |
-| clearance | 75/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
+| clearance | 78/78 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
 | lander | 278/280 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 222/222 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 | base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 | strata | 70/70 | Ordered excavation, access rules, two decks and ore accounting. |
 | icepath | 45/45 | Connected rock, surface entry, upper and lower boundaries, wrong store, paid excavation and reinforcement. |
-| icewalk | 75/75 | Park, enter, move, block, drill, install, cancel, launch, collect, reload and prevent repeat payment. |
+| icewalk | 77/77 | Park, enter, move, block, drill, install, cancel, launch, collect, reload and prevent repeat payment. |
 | echo | 50/51 | Deck power, hidden rooms, history, repeated receipt and forged maps. |
 | traces | 14/14 | Independent spectra, repeated passes, rescue, both sites and fabricated observations. |
 | storm | 36/36 | Expose two detectors on one flight, recover exact costs, refuse insufficient ore and reject duplicate payouts. |

@@ -142,7 +142,7 @@ service worker take over.
 
 ## Verification
 
-`npm test` includes seven WATT coverage minimums and checks that adding an
+`npm test` includes eight WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
@@ -198,6 +198,7 @@ node tests/fitters.mjs --fixtures
 node tests/register-browser.mjs
 node tests/register-keys.mjs
 node tests/inspection.mjs
+node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs
 node tests/public.mjs
 GAME_URL=https://sunwake.quest/ node tests/sharing.mjs
@@ -218,6 +219,7 @@ disk="$PWD/build/flight-disk"
 ../watt/scripts/workspace.sh --dir "$disk"
 "$WATT" disk put "$disk" flight.watt src/flight.watt
 "$WATT" disk put "$disk" controller.watt src/controller.watt
+"$WATT" disk put "$disk" samples.watt src/samples.watt
 for part in game-0 game-1 game-2; do
   "$WATT" disk put "$disk" "$part.watt" "build/$part.watt"
   "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build "$part.watt" "$part.wasm"
@@ -252,7 +254,9 @@ There is no runtime AI or external asset service.
   fixed 60 Hz trajectory, resources, docking, settlement and save format.
 - [Camera](src/camera.watt), [planet](src/planet.watt), [galaxy](src/galaxy.watt),
   [solar transit](src/sky.watt), [local stars and comet](src/starlight.watt)
-  and [meshes](src/models.watt) share a perspective.
+  and [meshes](src/models.watt) share a perspective. A pure
+  [sampling module](src/samples.watt) supplies the same lattice noise
+  to the galaxy, atmosphere, ground and ice.
 - [Excavation](src/strata.watt), [charts](src/echo.watt) and the
   [cutaway](src/cavern.watt) share the same two-level site records with the
   [underground editor](src/underground.watt).
@@ -331,6 +335,12 @@ their full price. Finished pieces stay built. The two sites keep separate
 plans. Starting a landing uses the v6 save extension. Keep a backup for
 older builds.
 
+Compare the [same five modules in two regions](docs/regions.png).
+Coast has copper soil over ice. Look for its blue pressure gate between
+the landing beacon and the construction grid. Cape has dark basalt
+columns with light mineral caps. Check the survey in **Base Ops** to
+find the same outcrops on the ground.
+
 ## Build beneath the ice
 
 Extract twice before landing. Build just the D4 pad and wait for it to
@@ -373,7 +383,9 @@ You need a D4 pad and an upper **Shaft** at 27, **Corridor** at 28 and
 3. Choose **Install**. Walk north to 28 and west four steps to the white
    exit at 24. Choose **Surface → Map → Find Ship → Drive Here → Board**.
 4. Fly to orbit and land at Coast again. Return to the same store and
-   **Retrieve** the instrument. Carry it out through tile 24 to earn six
+   **Retrieve** the instrument. The [amber suspension](docs/icefall-sensor.png)
+   turns mint green and lights a second band when the reading is ready.
+   Carry it out through tile 24 to earn six
    credits once. Retrieving it before launch cancels the reading.
 
 On the map, orange marks you and the white pip shows your heading.

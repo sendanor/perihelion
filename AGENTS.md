@@ -1137,3 +1137,33 @@ summarizes the G01 connected career checks.
   for that probe, six for the wider one and three for the shipped game.
   The combined icepath and strata fixture adds a seventh deterministic
   coverage floor. Repeat all positive and negative checks in WATTLE.
+
+### Regional detail and reusable WATT · 8dbc79bdf7ce7f8c
+
+- The creator wants small, readable, reusable WATT functions. Give important
+  boundaries distinct types and document units, zero values and failure
+  results in English. Use short named tests next to the function. Keep
+  untyped scalar imports at the ABI when a type is local to one module.
+  In samples.watt a weight and a sample both lower to f32. Exchanging
+  them inside the kernel must still fail with TYPE_MISMATCH.
+- Keep the 307-stride field in samples.watt for both standalone renderers.
+  The build gathers identical single-line imports once before the entry
+  functions. Copy samples.watt into every WATTLE disk beside flight.watt
+  and controller.watt. Use the same year stamp for all year-plus-one
+  fields. Zero is reserved for an absent date. The compactor rejects
+  macros until it can expand them and preserve source line mappings.
+- For M03, start the same pilot twice, build tiles 27, 28, 36, 29 and
+  20 and return from orbit. Run tests/regions.mjs with --capture and
+  --bench. COMPARE_WASM points to the previous binary for a no-change
+  refactor. Use --baseline on its own for pre-change measurements.
+  Never infer that two landscapes are recognizable from a pixel diff.
+- Use the actual site pointer for local terrain, even when another beacon
+  is selected. Maintain the 5 m half-width and 3.9 m top of the basalt
+  exclusions. The Coast pressure gate is at (74, 50) with a 4.6 m top.
+  Check the flight sweep above and below the lintel. The thumbnail in
+  Base Ops must not display clipped copies of the live touch commands.
+  On phones, keep the map alongside the cropped Icefall view in landscape.
+- A repeated command can arrive before a new frame. Discard a drill
+  target on a turn, step or scene change. Accept it only after drawing
+  the new target. Keep non-spending movement responsive. Verify installed,
+  recorded and retrieved equipment in the view as well as in the save.

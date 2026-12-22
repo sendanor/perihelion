@@ -127,6 +127,7 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 `);
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
 const version = createHash('sha256').update(readFileSync('dist/game.wasm'));
+// TODO: Give runtime assets content-based filenames after resolving JS and CSS references. Keep / and sw.js stable.
 // TODO: Record how title.png and portraits.png were generated and edited,
 // including any reference images and reuse terms, keyed by each PNG's hash.
 for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touch.css', 'touch.js', 'sunwake-eclipse.png', 'sunwake-square.png']) {

@@ -51,9 +51,11 @@
     (i32.const 1))
 
   (func $land_zero (param $p i32) (param $end i32) (result i32)
-    (loop $words
-      (if (i32.load (local.get $p)) (then (return (i32.const 0))))
-      (br_if $words (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 4))) (local.get $end))))
+    ;; Reserved tails can end partway through a word. Read exactly [p,end).
+    (block $done (loop $bytes
+      (br_if $done (i32.ge_u (local.get $p) (local.get $end)))
+      (if (i32.load8_u (local.get $p)) (then (return (i32.const 0))))
+      (local.set $p (i32.add (local.get $p) (i32.const 1))) (br $bytes)))
     (i32.const 1))
 
   (func $land_valid (param $p i32) (result i32)

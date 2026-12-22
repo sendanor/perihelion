@@ -45,7 +45,7 @@ function act(...actions){
   }
 }
 function tick(n){while(n-->0)g.update(0)}
-function start(fullSurfaceLab=false,atCape=false){
+function start(fullSurfaceLab=false,atCape=false,corner=false){
   g=fresh()
   g.boot(0)
   for(const key of [1,1,1,1,7]){g.frame(0);if(atCape && g.scene.value===9)act(51);else g.key(key)}
@@ -58,7 +58,9 @@ function start(fullSurfaceLab=false,atCape=false){
   if(!fullSurfaceLab)act(115)
   act(930,atCape?932:931)
   tick(4500)
-  act(938,950) // D4 pad
+  act(938)
+  if(corner)for(const key of [5,5,5,4,4,4])g.key(key)
+  act(950) // D4 or A1 pad
   if(fullSurfaceLab){
     g.key(6)
     act(950)
@@ -77,6 +79,7 @@ function start(fullSurfaceLab=false,atCape=false){
   atBase()
   assert.equal(g.ore(),fullSurfaceLab?2:22)
   assert.equal(bytes()[(atCape?cape:coast)+295],fullSurfaceLab?5:1)
+  if(corner)assert.equal(bytes()[cape],1)
   reload()
 }
 function forged(reason,change){
@@ -407,3 +410,15 @@ tick(4500)
 assert.equal(bytes()[coast+362],3)
 assert.equal(g.funds(),beforeReturnTrip,'no second crystal payment after the round trip and hiring')
 console.log('PASS buried crystal lab and prior survey through cold reload beyond the Veil')
+
+// The 50 bytes after Coast's last chart end just before Cape's A1 pad.
+// No alignment assumption may let the Coast check read across the seam.
+start(false,true,true)
+open()
+act(1068)
+assert.equal(g.deep_kind(cape,0),1)
+reload()
+assert.equal(bytes()[cape],1)
+forged('last byte before Cape',(b,p)=>{b[p+511]=1})
+forged('last byte of Cape',(b,p)=>{b[p+1023]=1})
+console.log('PASS Cape A1 pad and shaft across the Coast record boundary')

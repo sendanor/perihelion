@@ -14,9 +14,14 @@
 
   (func $refit_mass (export "refit_mass") (result i32)
     (call $rig_mass (i32.load (global.get $rig))))
-  (func $keel_mass (result i32)
-    (select (i32.const 780) (select (i32.const 900) (i32.const 1000) (i32.load (global.get $kit)))
-      (i32.eq (i32.load (global.get $kit)) (i32.const 2))))
+  ;; @param kit Registered fairing, zero for the stock keel.
+  ;; @returns {i32} Unladen mass in kg before the yard modules.
+  (func $keel_mass (export "keel_mass") (param $kit i32) (result i32)
+    (test $stock (args 0) (expect 1000))
+    (test $light (args 1) (expect 900))
+    (test $racing (args 2) (expect 780))
+    (select (i32.const 780) (select (i32.const 900) (i32.const 1000) (local.get $kit))
+      (i32.eq (local.get $kit) (i32.const 2))))
   (func $refit_thrust (export "refit_thrust") (result f64)
     (call $rig_thrust (i32.load (global.get $rig))))
   (func $refit_inc (param $addr i32)

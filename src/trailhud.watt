@@ -59,6 +59,8 @@
   (data (i32.const 7133790) "FIELD KIT UNLOAD   /   1 CR\00")
   (data (i32.const 7133830) "CREW DRIVING   /   RETURN TO SHIP\00")
 
+  ;; Return the label address for action 971. Braking takes priority during travel or guidance.
+  ;; At rest, show the available local interaction or fall back to the brake label.
   (func $bug_action (result i32)
     (if (i32.or (call $bug_mode) (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0)))
       (then (return (i32.const 7132020))))
@@ -68,6 +70,8 @@
     (if (f32.le (call $bug_home) (f32.const 7))
       (then (return (select (i32.const 7132080) (i32.const 7132040) (i32.eq (call $bug_core) (i32.const 1))))))
     (i32.const 7132020))
+  ;; Return a status text address. Warnings override route and sampling prompts.
+  ;; Preview the local payout at unloading range without crediting it.
   (func $bug_status (result i32)
     (if (global.get $warning) (then (return (global.get $warning))))
     (if (i32.eq (call $bug_mode) (i32.const 2))
@@ -84,6 +88,8 @@
         (return (select (i32.const 7132720) (i32.const 7132780) (i32.eq (call $bug_core) (i32.const 3))))))
     (if (f32.le (call $bug_range) (f32.const 7)) (then (return (i32.const 7132840))))
     (select (i32.const 7133680) (i32.const 7132320) (global.get $touchUI)))
+  ;; Draw the terrain, steering cue, gauges and driving controls. Aim at the selected cell
+  ;; centre during guidance and the physical crystal or ship during manual driving.
   (func $bug_draw
     (local $x f32) (local $y f32) (local $dir i32) (local $i i32) (local $p i32) (local $c i32)
     (local.set $x (f32.demote_f64 (f64.load (global.get $target))))
@@ -126,6 +132,8 @@
     (call $button (i32.const 508) (i32.const 328) (i32.const 120) (i32.const 7132160) (i32.const 939) (i32.const 0)))
 
 
+  ;; Draw a square in the supplied colour at a valid map cell's centre.
+  ;; Radius r is in canvas pixels, giving a width of 2r + 1.
   (func $bug_dot (param $cell i32) (param $r i32) (param $color i32)
     (local $size i32)
     (local.set $size (i32.add (i32.const 1) (i32.mul (local.get $r) (i32.const 2))))
@@ -133,6 +141,8 @@
       (i32.sub (i32.add (i32.const 22) (i32.mul (i32.rem_u (local.get $cell) (i32.const 52)) (i32.const 7))) (local.get $r))
       (i32.sub (i32.sub (i32.const 308) (i32.mul (i32.div_u (local.get $cell) (i32.const 52)) (i32.const 7))) (local.get $r))
       (local.get $size) (local.get $size) (local.get $color)))
+  ;; Draw site obstacles, landmarks and waypoint controls. Rebuild the parent table to preview
+  ;; the route or mark the goal unreachable, without moving the rover or issuing an order.
   (func $bug_map
     (local $i i32) (local $next i32) (local $c i32) (local $t i32) (local $ok i32)
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))

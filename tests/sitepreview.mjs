@@ -34,8 +34,8 @@ const points={
   E3:[[206,177],[216,219]]
 }
 const inputs=['F2',950,'D4',950,950,958,'E4',950,953,'D5',950,'E5',950,956,
-              950,958,954,'F4',950,955,'E3',950]
-const actions={950:[505,54],953:[453,106],954:[563,106],955:[453,134],956:[569,134],958:[505,189]}
+              950,958,952,'F4',950,956,954,950,955,'E3',950]
+const actions={952:[569,81],950:[505,54],953:[453,106],954:[563,106],955:[453,134],956:[569,134],958:[505,189]}
 const bytesOf=encoded=>encoded.slice(-4100+2560,-4100+3072)
 function site(touch){
   const g=fresh(), bytes=new Uint8Array(g.memory.buffer), words=new Int32Array(g.memory.buffer)
@@ -102,7 +102,11 @@ function site(touch){
     }
     if(input==='F2')assert.match(text,/BLOCKED ROCK/)
     if(input==='D5')assert.match(text,/RISE 10 \/ 160 CM .*CLEAR JOIN A CORRIDOR/)
-    if(input===956)assert.match(text,/POWER 2 ORE CLEAR READY TO PLACE DRAFT 3 ORE 3 SEC/)
+    if(input===956 && before[293]===4){
+      assert.equal(before[29],2,'extend the corridor to F4')
+      assert.equal(layout()[29],0,'undo the extension before adding storage')
+    }
+    if(input===956 && before[293]===3)assert.match(text,/POWER 2 ORE CLEAR READY TO PLACE DRAFT 3 ORE 3 SEC/)
     const after=layout()
     if(input===950 && after[293]===before[293])assert.deepEqual(after,before,'rejection atomic')
     after[291]=0

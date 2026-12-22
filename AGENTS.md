@@ -765,3 +765,49 @@ summarizes the G01 connected career checks.
   Flight still contacts a sphere. Treat the globe as an illustration until
   terrain, obstacles and rover share coordinates. Ground construction
   persists. Lab operations, manual ascent and paid cancellation remain open.
+
+### Rover and construction refunds · c295ea8bbae3be4b
+
+- The lander now deploys a rover at Coast and Cape. Keep the older quarry
+  expeditions separate to preserve their field histories. In the 52 × 38
+  route map each navigation cell is four metres across. The 8 × 8 plots
+  start at (+20, −64) m relative to the beacon. Use the actual XY contact
+  for ship position. Ship and rover share spherical ground and the same
+  outpost coordinates. Flight still ignores building and mountain collisions.
+- Save stages 7 and 8 resume the rover and map. Keep 7102436..7102467
+  for movement and routing, and site byte 362 for sample state. Storing
+  the next steering cell lets a restored crew order continue exactly.
+  Rebuild the parent map and queue in 7150000..7157951. Never serialize
+  the search buffers. Interpret imported coordinates against staged sites.
+  Refund only unfinished orders and validate reservations against both
+  sites and the staged quarry. Close and reopen review to see current cost.
+- Run `node tests/landing.mjs --fixtures`, `node tests/cancel.mjs`,
+  `node tests/landing-browser.mjs` and `node tests/trail-browser.mjs`.
+  Exercise a manual landing away from the beacon. Direct, waypoint and
+  delegated driving should pay once. Compare the saved district before
+  and after a Veil trip. Also check the rendered horizon and ground.
+  The two views differed in 230 of 137,600 pixels. Changes include small
+  differences in touchdown and the replacement marker. Each immediate
+  reload matched pixel for pixel. Fresh v19 landed and built saves loaded.
+- WATT 0.1.0 reached its execution fuel limit in compress → digest during
+  compilation of the instrumented build. Split the diagnostic source into
+  three balanced units and run the same link checks in reverse order.
+  Keep the shipping build at two units. Reporting source size, fuel used
+  and the exhausted phase in WATT would make this limit easier to diagnose.
+  See [coverage](docs/verification.md) for all 22 selected modules.
+- Native npm test passed. WATTLE and the clean archive at 2b59940
+  produced the same 237,261-byte module, SHA-256
+  `905f5e30af10e58e0298295cce2be24cdca69e3f5bd8917907a3259aaf2dcba8`.
+  All 13 clean static files matched. Core gzip total with the worker
+  is 1,153,944 bytes. Same 40 warmups and 120 update/frame pairs as the
+  previous release, with forward held on yard. Node p95 was 11.73 ms
+  leaving the ship, 0.74 ms on the map, 12.78 ms beside the crystal,
+  10.16 ms at the hull and 12.22 ms by the spent marker.
+- Site owners, separate facility stocks and staff working while the
+  player is away are still pending. Analysis currently pays 1 credit
+  with the portable kit or 3 with local power, store and lab. Crew run
+  is a delegated drive and does not model a personnel contract.
+- Public Sites version 20 passed public.mjs and sharing.mjs on both
+  origins. Chrome 159 also completed trail-browser.mjs at sunwake.quest
+  using a 390 px portrait viewport, 844 px landscape and a 320 px offline
+  resume. Test physical devices separately.

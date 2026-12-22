@@ -60,7 +60,7 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The coastal release `197c21cb9105a400` reached 3,060/3,129 selected
+The rover release `c295ea8bbae3be4b` reached 3,323/3,396 selected
 statement lines (97.8%). Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
@@ -85,8 +85,9 @@ renderers, audio and other WATT files are outside this measure.
 | ascent | 35/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
 | footprint | 67/67 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
-| siteworks | 151/156 | Draft, undo, charge once, build in order and reject forged counts and duplicate plots. |
-| lander | 176/179 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| siteworks | 195/200 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
+| lander | 186/190 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| trail | 209/212 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat
@@ -124,5 +125,6 @@ from a common starting point. The game uses local authored histories with
 seeded variation. Keep speculative physics as experiments, conflict as
 voluntary negotiation, and the original first flight accessible separately.
 The external review of the pulse (081) and reference hardware (095) stays open.
-The [coastal flight](surface.md) now demonstrates placing and revisiting
-buildings. Staffing the new facilities and operating them while away remain open.
+The [coastal flight](surface.md) demonstrates construction, cancellation,
+retrieving a crystal from the rover and revisiting the same two sites
+after crossing the Veil. Staffing the new facilities and operating them while away remain open.

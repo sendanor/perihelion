@@ -1,7 +1,7 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) reviewed here is `197c21cb9105a400`
+[public release](https://sunwake.quest/) reviewed here is `c295ea8bbae3be4b`
 on 2026-12-22. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
@@ -12,8 +12,10 @@ open **Frontier → Survey sites → Coast → Open track → Extract**. Choose
 **Lander**, fly down to Coast or Cape and open **Site Works**. Draw a
 corridor between a pad and the rooms, pay with ore and see the completed
 buildings from the air when you return. Follow the [ten-ore example](docs/surface.md).
-You can build a lab, but it still needs staff and working instruments.
-Rover expeditions still start separately from a berth.
+Choose **Drive rover** to collect a crystal manually, follow a waypoint
+or delegate the round trip. A powered lab with a store earns three credits
+for the sample. The portable kit earns one. The original quarry missions
+still start from a berth.
 
 **Design decision · 2026-12-22.** Fly continuously from orbit through the
 atmosphere to the ground. Fly by hand or select a landing site for the
@@ -72,17 +74,18 @@ starts from an older berth, restores atmospheric flight, builds five pieces,
 visits a different beacon and returns to the saved footprint. [Chrome](tests/landing-browser.mjs)
 covers offline entry, a touch override, both views, two paid pieces, rotation
 and a resumed climb. [Ascent](tests/ascent.mjs) checks guidance and four aborts.
-Manual ascent, a shared terrain and rover map, route safety checks, paid
-cancellation and operating the rooms are still outstanding. The unchecked
-items below give the complete acceptance tests.
+The [rover run](tests/trail-browser.mjs) resumes a delegated order offline.
+[Refunds](tests/cancel.mjs) keep completed pieces and restore the rest to
+draft. Manual ascent, route safety, site inventories, staff and remote
+operations remain open. The unchecked items give the acceptance tests.
 
 - [ ] **F01 · Partial · Continuous 3D descent.** Fly by hand from orbit through the atmosphere to touchdown and back to orbit. Keep the cockpit, position, velocity, clock and visible landmarks continuous as terrain detail changes. No loading screen, scripted cut, menu jump or required autopilot. Save during entry and resume the same trajectory offline.
 - [ ] **F01a · Partial · Choose the autopilot destination.** Select either of two surveyed sites on the globe. Preview slope, surface, energy, access, approach cost and risk. Follow the selected site to touchdown under the same thrust, braking, drag, fuel, heat and contact limits as manual flight. Retarget, override, resume or abort safely. Reject unsafe pads. Compare both routes by keyboard and touch.
-- [ ] **F01b · Open · Get out on the ground.** Derive terrain and rover coordinates from the same planet and landing position. Drive to a sample and return to the ship where it landed. Compare direct driving, waypoints and a delegated order. Revisit after unloading and verify the same terrain and changes. See 007 and 093.
+- [x] **F01b · Done · Get out on the ground.** Derive terrain and rover coordinates from the same planet and landing position. Drive to a sample and return to the ship where it landed. Compare direct driving, waypoints and a delegated order. Revisit after unloading and verify the same terrain and changes. The [campaign test](tests/landing.mjs) checks an off-centre touchdown, a blocked drive and both stored sites after an interstellar round trip. See 007 and 093.
 - [ ] **F02 · Partial · Build directly in 3D.** Place a pad, power unit, store and lab on viable ground. Choose the paths between their entrances yourself. Show the planned footprint, slope, clearance and cost before commitment. Reject overlapping, inaccessible or unsafe construction with a visible reason. Inspect the result on foot or by rover and from a returning ship.
 - [ ] **F02a · Partial · Draw the same base in plan view.** Lay out rooms and corridors from above. Start in 3D, switch to the plan, move or undo a room, extend a passage and return to 3D. Verify identical positions, connections, costs and selection in both views. Repeat in reverse using touch. Changing views must never start construction or charge money.
 - [ ] **F02b · Partial · Construct and return.** Preview time and materials. Confirm the shared plan, deliver materials and build in stages. Reject double spending. Cancel once, save mid-build and return from another system to the same visible installation. Store one owner, location and inventory per facility.
-- [ ] **F03 · Open · Work from the base.** Assign willing specialists, reserve equipment and operate the lab while away. Run a survey, validate the prediction, manufacture a sensor in the workshop and test it on a subsequent flight. Restore an interrupted supply and compare with rented research, a satellite and flying solo. Track money, time and decisions. A courier can still finish without a base.
+- [ ] **F03 · Partial · Work from the base.** Local sample analysis works. Assign willing specialists, reserve equipment and operate the lab while away. Run a survey, validate the prediction, manufacture a sensor in the workshop and test it on a subsequent flight. Restore an interrupted supply and compare with rented research, a satellite and flying solo. Track money, time and decisions. A courier can still finish without a base.
 - [ ] **F04 · Open · Go underground.** Use the same modules below ice or inside a mountain. Distinguish an existing cavity from excavation. Link entrances and depth layers. Compare protection, excavation, power and communications with an exposed site. A second observer must discover it from evidence. Revisit with old and new maps. Check the same rules in a cavern and inside an asteroid before promising those settings.
 - [ ] **F05 · Open · Assemble an orbital base.** Select parent and orbit, connect modules and add a berth. Predict position and sunlight at a future tick. Fly to it in 3D, dock and transfer stock. Reject an occupied port. Compare surface and orbital supply costs, coverage and upkeep. Reload at the same tick and match position, ownership and inventory.
 - [ ] **F06 · Open · Transfer a real installation.** Trade with a friendly operator. Compare founding, purchase, restoration, lease and an optional disputed acquisition of the same kind of base. Settle control, access, staff choices, agreements and debts independently. Reject conflicting titles. Visit after transfer and verify exactly one owner and a peaceful route.
@@ -109,7 +112,7 @@ for exact numerical comparisons.
 - [ ] **004 · Partial · Science and life.** Two forecasts compete and a null result can pay. Use a repeatable instrument on a second world. Let independent evidence narrow competing life hypotheses and unlock a follow-up. ([survey](tests/survey.mjs) · [check](docs/round-checks.md#004))
 - [ ] **005 · Partial · Settlement growth.** Supply choices change the night tram and mill. Let a new resource or route attract a service at a second settlement. Verify its opening, upkeep and decline while absent. ([charter](tests/charter.mjs) · [check](docs/round-checks.md#005))
 - [ ] **006 · Partial · Technology diffusion.** Kite and Rook have different service needs. Move a repair method between ports. Verify local tools, staff and spares change who can service the same ship. ([refit](tests/refit.mjs) · [check](docs/round-checks.md#006))
-- [ ] **007 · Partial · Landing sites and bases.** The globe offers Orbit, Coast, Ice and Ridge. Coast and Cape now support atmospheric flight and two independent editable outposts. Three rover maps remember fieldwork. The track, drill, lift and relay have fixed locations. Complete [F01–F05](#next-playable-releases). Return to the exact built footprint from the cockpit after importing the save into a fresh profile. ([rover](tests/rover.mjs) · [check](docs/round-checks.md#007))
+- [ ] **007 · Partial · Landing sites and bases.** The globe offers Orbit, Coast, Ice and Ridge. Coast and Cape support atmospheric flight, two independent editable outposts and rover collection from the landing site. Three rover maps remember fieldwork. The track, drill, lift and relay have fixed locations. Complete [F01–F05](#next-playable-releases). Return to the exact built footprint from the cockpit after importing the save into a fresh profile. ([rover](tests/rover.mjs) · [check](docs/round-checks.md#007))
 - [ ] **008 · Partial · Crews, software and probes.** Lark schedules a satellite instrument. Kio can take limited orders. Connect reusable programs to more than one asset. Transfer a licensed version and prove offline operation, revocation of future assignments and safe fallback. ([campaign](tests/campaign.mjs) · [check](docs/round-checks.md#008))
 - [ ] **009 · Partial · Generations and assets.** Command can pass on. Facilities age on local clocks. Hand over an operating facility with people, debt and repair history. Compare inheritance with sale and voluntary departure after the same absence. ([crew](tests/crew.mjs) · [check](docs/round-checks.md#009))
 - [ ] **010 · Partial · Contact and computing.** Pell answers signals and Tern has an optical controller. Use evidence from a second culture to interpret a device. Reject an incompatible reading and carry the learned capability to a different mission. ([relic](tests/relic.mjs) · [check](docs/round-checks.md#010))
@@ -195,7 +198,7 @@ for exact numerical comparisons.
 - [x] **090 · Done · Coming home.** Pilots can pin the tram and compare a century of change. Keep old and fresh reports distinct. Demonstrate both maintenance outcomes and a restoration attempt. ([charter](tests/charter.mjs) · [check](docs/round-checks.md#090))
 - [ ] **091 · Partial · Time advancement.** Annual and jumped histories agree for a supply contract. Resolve the calendar range and history budget. Compare fine steps, jumps and mid-save replay with interacting crews, facilities and shipments. Require equal state and event order. ([calendar](tests/calendar.mjs) · [check](docs/round-checks.md#091))
 - [ ] **092 · Partial · Causal world generation.** A two-region shipment conserves cargo through a delayed report. Generate shared routes between independently loaded regions. Visit in opposite orders after long absences and compare events, goods and knowledge. ([convoy](tests/convoy.mjs) · [check](docs/round-checks.md#092))
-- [ ] **093 · Partial · Persistent detail.** A four-site region preserves depletion and continuity through revisits. Rebuild a modified district and its buried modules from regional state after eviction. Match exact resources, topology and observer access. ([quarry](tests/quarry.mjs) · [check](docs/round-checks.md#093))
+- [ ] **093 · Partial · Persistent detail.** A four-site region preserves depletion and continuity through revisits. The two landing sites retain their exact layouts and spent crystals after a journey across the Veil. Rebuild a modified district and its buried modules from regional state after eviction. Match exact resources, topology and observer access. ([quarry](tests/quarry.mjs) · [check](docs/round-checks.md#093))
 - [x] **094 · Done · WATT browser engine.** WATT owns simulation and the host handles input, storage and display. Keep the native and guest module identical and replay the pinned saves across render modes. ([link](tests/link.mjs) · [check](docs/round-checks.md#094))
 - [ ] **095 · Study · Browser verification.** Replay and scoped line coverage exist. Presented-frame measurements on the reference device are missing. Complete S01 and distinguish measured lines, unmeasured paths and actual frame presentation from callback timing. ([studies](tests/studies.mjs) · [check](docs/round-checks.md#095))
 - [x] **096 · Done · Release scope.** The original flight and expanded offline adventure both remain available. Start both versions. Finish the adventure without research management and preserve all endings. ([campaign](tests/campaign.mjs) · [check](docs/round-checks.md#096))

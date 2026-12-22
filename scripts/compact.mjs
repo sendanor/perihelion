@@ -16,7 +16,7 @@ export function compact(source) {
     } else stack.at(-1).push(t)
   }
   if (stack.length !== 1) throw Error('Incomplete WATT expression')
-  // Resolve only direct calls and globals in the generated entry. WATT
+  // Resolve direct calls, globals and function locals in the generated entry. WATT
   // numbers imported source functions in the caller's local namespace.
   // This avoids repeated linear name lookups in the guest compiler.
   const globals = forms.filter(v => v[0] === 'global')
@@ -24,9 +24,29 @@ export function compact(source) {
     .filter(v => v[0] === 'func')
   const indices = list => new Map(list.map((v,i) => [v[1],String(i)]))
   const calls = indices(funcs), slots = indices(globals)
-  function resolve(v) {
+  function resolve(v, locals) {
+    if (v[0] === 'func') {
+      locals = new Map()
+      for (let i=0;i<v.length;i++) {
+        const d = v[i]
+        if (d[0] !== 'param' && d[0] !== 'local') continue
+        if (!d[1].startsWith('$')) {
+          if (locals.size) throw Error('Mixed local declarations')
+          continue // import-source signatures
+        }
+        if (d.length !== 3 || locals.has(d[1])) throw Error('Invalid local ' + d)
+        locals.set(d[1],String(locals.size))
+        d.splice(1,1)
+        if (v[i-1][0] === d[0]) {
+          v[i-1].push(d[1])
+          v.splice(i--,1)
+        }
+      }
+    }
     for(let i=0;i<v.length;i++) {
-      if(Array.isArray(v[i])) resolve(v[i])
+      if(Array.isArray(v[i])) resolve(v[i],locals)
+      else if (['local.get','local.set','local.tee'].includes(v[i]) && locals?.has(v[i+1]))
+        v[i+1]=locals.get(v[i+1])
       else if(v[i]==='call' && calls.has(v[i+1])) v[i+1]=calls.get(v[i+1])
       else if((v[i]==='global.get' || v[i]==='global.set') && slots.has(v[i+1]))
         v[i+1]=slots.get(v[i+1])

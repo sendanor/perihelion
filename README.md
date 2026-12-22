@@ -259,7 +259,8 @@ For materials choose **Coast → Open track → Extract**. That gives you
    Switch sites during approach or abort to orbit. Aim for a speed of
    2 m/s or less within 16 m of the beacon. Pause to export a save.
 3. At touchdown open **Site Works**. Tap a plot or use the arrow keys,
-   select a tool and choose **Add to plan**. Tab and Enter operate the
+   select a tool and choose **Add to plan**. The preview shows the
+   height difference across the plot and the tool limit in centimetres. Tab and Enter operate the
    buttons. Switch between **Floor plan** and **3D terrain** at any time.
 4. Start with a pad at D4. Add a corridor at E4, power at E5, a store at
    F4 and a lab at E3. Use **Undo last** to revise an unpaid draft.
@@ -275,6 +276,22 @@ or **Refund ore** to put unfinished pieces back in the draft and recover
 their full price. Finished pieces stay built. The two sites keep separate
 plans. Starting a landing uses the v6 save extension. Keep a backup for
 older builds.
+
+## Run the observatory
+
+Open **Base Ops** at the completed outpost. Sign the public research
+agreement for one credit. Deliver both remaining ore and book the
+recorder. Lift off, return to a berth and fly freight for at least 12
+seconds. Open **Frontier → Survey sites → Lander → Coast Link** or
+**Cape Link** to read the trace and order a prediction test. Fly again
+to test it, then use the link to start the workshop. Return to the base
+after five more seconds of flight to fit the Pulse Vane. On the next
+Haven–Kestrel flight, cross the midpoint to earn three credits.
+
+![Coast operations with a confirmed prediction and ore ready for the workshop](docs/base-ops.png)
+
+The [radio lab guide](docs/surface.md#run-a-radio-lab) compares the
+alternatives and explains how to release a booking or resupply a workshop.
 
 ## Take the rover out
 

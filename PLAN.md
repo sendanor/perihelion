@@ -1,7 +1,7 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) reviewed here is `c295ea8bbae3be4b`
+[public release](https://sunwake.quest/) reviewed here is `25ecc713305547d5`
 on 2026-12-22. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
@@ -15,7 +15,10 @@ buildings from the air when you return. Follow the [ten-ore example](docs/surfac
 Choose **Drive rover** to collect a crystal manually, follow a waypoint
 or delegate the round trip. A powered lab with a store earns three credits
 for the sample. The portable kit earns one. The original quarry missions
-still start from a berth.
+still start from a berth. **Base Ops** lets you hire a radio specialist,
+deliver ore and run a [pulsar survey](docs/surface.md#run-a-radio-lab).
+Use **Coast Link** or **Cape Link** in the lander panel to send orders
+while away. Return to fit the instrument.
 
 **Design decision · 2026-12-22.** Fly continuously from orbit through the
 atmosphere to the ground. Fly by hand or select a landing site for the
@@ -40,8 +43,8 @@ G02 is the goal for the wider design.
 
 | Round status | Count | Meaning |
 | --- | ---: | --- |
-| Done | 40 | The named behavior works at the stated scale. Keep the listed regression passing. |
-| Partial | 53 | A narrower case works. The acceptance check identifies remaining work. |
+| Done | 41 | The named behavior works at the stated scale. Keep the listed regression passing. |
+| Partial | 52 | A narrower case works. The acceptance check identifies remaining work. |
 | Decision | 5 | A related experiment exists. A broader design choice is unresolved. |
 | Study | 2 | The decision depends on human or device evidence we do not have. |
 
@@ -76,16 +79,16 @@ covers offline entry, a touch override, both views, two paid pieces, rotation
 and a resumed climb. [Ascent](tests/ascent.mjs) checks guidance and four aborts.
 The [rover run](tests/trail-browser.mjs) resumes a delegated order offline.
 [Refunds](tests/cancel.mjs) keep completed pieces and restore the rest to
-draft. Manual ascent, route safety, site inventories, staff and remote
-operations remain open. The unchecked items give the acceptance tests.
+draft. [Base Ops](tests/base.mjs) tracks local inventory, staffing and
+remote orders. Manual ascent and route safety remain open. The unchecked items give the acceptance tests.
 
 - [ ] **F01 · Partial · Continuous 3D descent.** Fly by hand from orbit through the atmosphere to touchdown and back to orbit. Keep the cockpit, position, velocity, clock and visible landmarks continuous as terrain detail changes. No loading screen, scripted cut, menu jump or required autopilot. Save during entry and resume the same trajectory offline.
 - [ ] **F01a · Partial · Choose the autopilot destination.** Select either of two surveyed sites on the globe. Preview slope, surface, energy, access, approach cost and risk. Follow the selected site to touchdown under the same thrust, braking, drag, fuel, heat and contact limits as manual flight. Retarget, override, resume or abort safely. Reject unsafe pads. Compare both routes by keyboard and touch.
 - [x] **F01b · Done · Get out on the ground.** Derive terrain and rover coordinates from the same planet and landing position. Drive to a sample and return to the ship where it landed. Compare direct driving, waypoints and a delegated order. Revisit after unloading and verify the same terrain and changes. The [campaign test](tests/landing.mjs) checks an off-centre touchdown, a blocked drive and both stored sites after an interstellar round trip. See 007 and 093.
-- [ ] **F02 · Partial · Build directly in 3D.** Place a pad, power unit, store and lab on viable ground. Choose the paths between their entrances yourself. Show the planned footprint, slope, clearance and cost before commitment. Reject overlapping, inaccessible or unsafe construction with a visible reason. Inspect the result on foot or by rover and from a returning ship.
-- [ ] **F02a · Partial · Draw the same base in plan view.** Lay out rooms and corridors from above. Start in 3D, switch to the plan, move or undo a room, extend a passage and return to 3D. Verify identical positions, connections, costs and selection in both views. Repeat in reverse using touch. Changing views must never start construction or charge money.
-- [ ] **F02b · Partial · Construct and return.** Preview time and materials. Confirm the shared plan, deliver materials and build in stages. Reject double spending. Cancel once, save mid-build and return from another system to the same visible installation. Store one owner, location and inventory per facility.
-- [ ] **F03 · Partial · Work from the base.** Local sample analysis works. Assign willing specialists, reserve equipment and operate the lab while away. Run a survey, validate the prediction, manufacture a sensor in the workshop and test it on a subsequent flight. Restore an interrupted supply and compare with rented research, a satellite and flying solo. Track money, time and decisions. A courier can still finish without a base.
+- [x] **F02 · Done · Build directly in 3D.** Place a pad, power unit, store and lab on viable ground. Choose the paths between their entrances yourself. Show the planned footprint, slope, clearance and cost before commitment. Reject overlapping, inaccessible or unsafe construction with a visible reason. Inspect the result by rover and from a returning ship. [Landing](tests/landing.mjs) checks the projected outpost against the same empty ground. [Previews](tests/sitepreview.mjs) include a synthetic steep corner because both landing grids have mild slopes.
+- [x] **F02a · Done · Draw the same base in plan view.** Lay out rooms and corridors from above. Start in 3D, switch to the plan, move or undo a room, extend a passage and return to 3D. Verify identical positions, connections, costs and selection in both views. Repeat in reverse using touch. Changing views must never start construction or charge money. [Two-camera test](tests/sitepreview.mjs) compares the saved layout and the quote after extending the corridor and undoing it. Chrome covers mouse and 320 px touch offline.
+- [x] **F02b · Done · Construct and return.** Preview time and materials. Confirm the shared plan, deliver materials and build in stages. Reject double spending. Cancel once, save mid-build and return from another system to the same visible installation. Store one owner, location and inventory per facility. [Return with staff and ore](tests/base.mjs) and [refund unfinished work](tests/cancel.mjs).
+- [x] **F03 · Done · Work from the base.** Local sample analysis works. Assign willing specialists, reserve equipment and operate the lab while away. Run a survey, validate the prediction, manufacture a sensor in the workshop and test it on a subsequent flight. Restore an interrupted supply and compare with rented research, a satellite and flying solo. Track money, time and decisions. A courier can still finish without a base. [Pilot comparison](tests/base.mjs), [touch orders](tests/base-browser.mjs), [shared slot](tests/watch.mjs) and [independent route](tests/campaign.mjs). This covers one survey and one workshop job per lab. Ship transfer remains in 087.
 - [ ] **F04 · Open · Go underground.** Use the same modules below ice or inside a mountain. Distinguish an existing cavity from excavation. Link entrances and depth layers. Compare protection, excavation, power and communications with an exposed site. A second observer must discover it from evidence. Revisit with old and new maps. Check the same rules in a cavern and inside an asteroid before promising those settings.
 - [ ] **F05 · Open · Assemble an orbital base.** Select parent and orbit, connect modules and add a berth. Predict position and sunlight at a future tick. Fly to it in 3D, dock and transfer stock. Reject an occupied port. Compare surface and orbital supply costs, coverage and upkeep. Reload at the same tick and match position, ownership and inventory.
 - [ ] **F06 · Open · Transfer a real installation.** Trade with a friendly operator. Compare founding, purchase, restoration, lease and an optional disputed acquisition of the same kind of base. Settle control, access, staff choices, agreements and debts independently. Reject conflicting titles. Visit after transfer and verify exactly one owner and a peaceful route.
@@ -120,7 +123,7 @@ for exact numerical comparisons.
 - [ ] **012 · Partial · Ship traditions and conflict.** Hull compatibility affects Bell. Quiet passage and hailing work. Use X01 to compare two traditions under the same propulsion, heat and habitat limits. Include nonlethal disable and recovery. ([guild](tests/guild.mjs) · [check](docs/round-checks.md#012))
 - [ ] **013 · Partial · Mission generation.** An authored mystery and filtered relay incidents respond to evidence. Generate jobs at two unrelated locations from stock, permissions and evidence. Withdraw a stale job without removing the pilot’s way home. ([relay](tests/relay.mjs) · [check](docs/round-checks.md#013))
 - [ ] **014 · Partial · Instruments and sound.** Touch flight, procedural audio, mute and motion controls work. Finish M01. Verify long reports, alternate senses and every expedition action on a small screen with sound off. ([mobile](tests/mobile.mjs) · [check](docs/round-checks.md#014))
-- [ ] **015 · Partial · Shared simulation.** Ship, satellite and observatory compete for one recording slot. Put a constructed facility into the same schedule. Verify one reservation, debit and receipt across cockpit, map, local view and reload. ([watch](tests/watch.mjs) · [check](docs/round-checks.md#015))
+- [x] **015 · Done · Shared simulation.** Ship, satellite and observatory compete for one recording slot. A constructed Coast or Cape lab uses that schedule. [Base Ops](tests/base.mjs) compares all three alternatives and checks a single receipt across cockpit, map, local view and reload, including the last tick before dispatch. ([watch](tests/watch.mjs) · [check](docs/round-checks.md#015))
 - [ ] **016 · Partial · Inherited WATT.** A recovered controller can run and be copied with limited resources. Track who can run, inspect, adapt and reproduce a program across crews and eras. Keep external inference unnecessary. See X02. ([relic](tests/relic.mjs) · [check](docs/round-checks.md#016))
 - [ ] **017 · Decision · Cosmology.** Two fictional environments have distinguishable measurements. Run X03 before introducing a general family of generated laws, hidden dimensions or nested worlds. ([boundary](tests/boundary.mjs) · [check](docs/round-checks.md#017))
 - [x] **018 · Done · Feeling a field in flight.** Both pilots can steer through anomalous drift or take another path. Replay manual and assisted crossings and retain equivalent visual cues. ([veil](tests/veil.mjs) · [check](docs/round-checks.md#018))
@@ -192,7 +195,7 @@ for exact numerical comparisons.
 - [x] **084 · Done · Attention and discovery.** Evidence thresholds gate an optional discrepancy cue. Recheck both uncertainty bounds, bookmarking and dismissal without interrupting flight. ([survey](tests/survey.mjs) · [check](docs/round-checks.md#084))
 - [x] **085 · Done · Negative results.** A properly measured null result can earn the survey fee. Pay once for valid coverage and leave untested regions unresolved. ([survey](tests/survey.mjs) · [check](docs/round-checks.md#085))
 - [x] **086 · Done · Intuitive experiments.** A pilot can commit a prediction and compare an independent reading. Retain both a guided choice and a path requiring no arithmetic. ([survey](tests/survey.mjs) · [check](docs/round-checks.md#086))
-- [ ] **087 · Partial · From discovery to equipment.** A team can test a model, reserve plates and build a working instrument. Run the chain at an owned, staffed facility using delivered inputs. Move the resulting instrument between ships and verify its next reading. ([foundry](tests/foundry.mjs) · [check](docs/round-checks.md#087))
+- [ ] **087 · Partial · From discovery to equipment.** A team can test a model, reserve plates and build a working instrument. [The Pulse Vane](tests/base.mjs) uses local ore and a contracted specialist at an owned facility. Connect the two-unit parts order to a constructed workshop, move a finished instrument between ships and verify its next reading. ([foundry](tests/foundry.mjs) · [check](docs/round-checks.md#087))
 - [x] **088 · Done · Old equipment stays useful.** Repair access changes which of two kits is worth flying. Compare delivered cost including service at both ports and retain a route where the older kit wins. ([refit](tests/refit.mjs) · [check](docs/round-checks.md#088))
 - [ ] **089 · Partial · Expedition planning.** The Veil displays fuel, route costs and the effect of a survey. Combine fuel, crew, consumables, equipment and return constraints in one departure preview. Fix a failed margin by changing route or load. ([veil](tests/veil.mjs) · [check](docs/round-checks.md#089))
 - [x] **090 · Done · Coming home.** Pilots can pin the tram and compare a century of change. Keep old and fresh reports distinct. Demonstrate both maintenance outcomes and a restoration attempt. ([charter](tests/charter.mjs) · [check](docs/round-checks.md#090))
@@ -218,7 +221,7 @@ or [release notes](AGENTS.md). They remain regression requirements.
 | A · Browser engine | Reproducible WATT build, 3D flight, saves and replay | Longer histories and cross-region equivalence, 091–094 |
 | B · First flight | Haven to Kestrel, delivery, optional pulse, offline return | Player and hardware studies S01–S02 |
 | C · Adventure | Two origins, relay mystery, satellite, recovered program, repeat trips | Independent player choices and recognition, S03–S04 |
-| D1 · Research | D01 and D04 cover a workshop, a prediction and a sensor | Connect to staff and player-sited facilities, F03 |
+| D1 · Research | D01 and D04 cover a workshop, a prediction and a sensor | F03 connects the first staffed surface survey. Ship transfer remains in 087 |
 | D2 · Location | D05 covers stock, local maps and access at four sites | Build comparable facilities and test concealment, F01–F05 |
 | D3 · Acquisition | D06 covers limited transactions and reservations | Apply the same rules to constructed sites, F06 |
 | D4 · Travel | D02 and D07 cover a paid crossing and freight windows | Moving destinations and causal route networks, 020, 043, 092 |

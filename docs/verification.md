@@ -60,15 +60,15 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The rover release `c295ea8bbae3be4b` reached 3,323/3,396 selected
-statement lines (97.8%). Branch coverage, the browser host, dedicated
+The observatory release `25ecc713305547d5` reached 3,490/3,561 selected
+statement lines (98.0%) across 23 files. Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |
 | sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
-| frontier | 96/97 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
-| manifest | 78/80 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| frontier | 98/99 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
+| manifest | 83/85 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
 | convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
 | voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
 | quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
@@ -81,13 +81,14 @@ renderers, audio and other WATT files are outside this measure.
 | flotilla | 222/223 | Tow and dome, two clocks, refusal and surviving debts. |
 | tides | 167/170 | Two valid shifts, a forged third shift and a closed season. |
 | guild | 180/180 | Suit fit, declined contracts, disputed title and crew agreement. |
-| watch | 209/209 | Interrupted exposure, independent reports and a single payment. |
+| watch | 223/223 | Interrupted exposure, independent reports and a single payment. |
 | ascent | 35/37 | Lift off at both sites, abort in flight, reject dry and crashed craft, resume on the same tick. |
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
-| footprint | 67/67 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
-| siteworks | 195/200 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
-| lander | 186/190 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
+| siteworks | 215/217 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
+| lander | 205/210 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 209/212 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
+| base | 105/105 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat

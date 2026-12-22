@@ -811,3 +811,39 @@ summarizes the G01 connected career checks.
   origins. Chrome 159 also completed trail-browser.mjs at sunwake.quest
   using a 390 px portrait viewport, 844 px landscape and a 320 px offline
   resume. Test physical devices separately.
+
+### Staffed observatories · 25ecc713305547d5
+
+- The first completed pad registers its founder and year. Legacy pads
+  register on first local Base Ops entry. Keep zero extensions valid.
+  Stage 9 restores local operations. The orbital link is transient and
+  must never allow physical transfers. Test imported records against the
+  staged founder, year, site, quarry and recorder before adoption.
+- Use site offsets 364..387 for founder, registration, ore, specialist,
+  project and timing. Watch +52 identifies the owner of the recorder.
+  Before dispatch hold one ore in that store. On cancel free the hold
+  without issuing credit. After dispatch count the plate as spent and
+  leave the receipt in place. Count a second ore once fabrication starts.
+  Preserve the open-data route when another instrument already supplied
+  the trace. Workshop time runs in flight. A forecast needs a continuous
+  observation from a fresh peak. Keep both distinct from elapsed years.
+- The model projects only finished buildings using a scratch footprint at
+  7144000..7144063. Display that same image enlarged on phones with native
+  controls below it. A scaled copy of all desktop labels and buttons was
+  unreadable at 320 px. Test actual scroll gestures and all rotations.
+  The two editor cameras now use the same height range and placement
+  rule. Test a synthetic corner too, as neither shipping slope fails.
+- Run the [surface checks](docs/surface.md#run-a-radio-lab) before release.
+  Native npm test passed. WATTLE and the clean archive at b0b7a79 matched
+  the 245,908-byte game, SHA-256
+  `a6b0bdd1933a47bcc09fbd6d3c063f6694562f8471739aae29b7aaf2bacb3b65`.
+  All 13 static files matched. Core gzip level 9 with the worker totalled
+  1,159,241 bytes. Six version 20 saves resumed byte-identically including
+  construction, driving and a spent deposit. Node 24, HD on, 40 warmups
+  then 120 update/frame pairs gave p95 1.72 ms on the old pad, 1.92 ms
+  after validation and 1.94 ms with a completed vane. These measure the
+  operations panel only. The returning ship image changed 1,585 pixels
+  when the outpost and shadows were removed at identical altitude.
+- Keep the scope explicit. F03 is one contracted project per surface lab.
+  Equipment transfers, terrain collision in flight, manual ascent,
+  underground construction and orbital construction remain open.

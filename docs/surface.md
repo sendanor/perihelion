@@ -20,6 +20,49 @@ shows current work. Construction advances only while landed at that site.
 
 ![Finished pad, corridor, power unit, store and lab in Site Works](outpost.png)
 
+## Run a radio lab
+
+**Base Ops** opens at touchdown once the pad is finished. The first
+visit to a pre-existing outpost registers it to the current founder.
+Build power, a store and a lab to recruit Nia at Coast or Orin at Cape.
+Each accepts public research for one credit. A private offer costs
+nothing and the specialist declines. Stores hold eight ore each.
+Deliveries, withdrawals, contracts and fitting require a local landing.
+
+![An ore delivery at Coast after a successful prediction](base-ops.png)
+
+**One recorder** serves the entire career. Choose one source. A completed
+trace is shared and the remaining labs can use it without booking again.
+
+| Source | Survey fee | Required continuous flight |
+| --- | --- | --- |
+| Constructed outpost | One ore held until dispatch, in addition to the contract | 12 seconds |
+| Staffed rental | 2 credits | 12 seconds |
+| Satellite | 1 credit | 8 seconds within 1,800 m of the midpoint |
+| Ship | Free | 4 seconds within 600 m of the midpoint |
+
+Cancel before dispatch to release the held ore or recover the rental
+fee. The contract stays in force. New bookings close after year 987.
+Use the link in **Lander** at either home berth to monitor a reservation
+or send an order. The cockpit and route map show the same outpost receipt.
+
+1. The first two peaks give the period. Predict when the tenth following
+   beat will arrive. On a new flight the team checks for a real peak at
+   the chosen time. If the peak is absent, revise the forecast.
+2. After confirmation, order the Pulse Vane. The workshop uses one local
+   ore. If the store is empty, fly down with a delivery and retry. The
+   workshop retains partial progress between flights.
+3. After five seconds of flight, land again to fit the vane. Fly between
+   Haven and Kestrel. A pulse within 120 m of the midpoint earns three
+   credits once per completed instrument.
+
+[Base tests](../tests/base.mjs) cover both founders, a private offer,
+a missed prediction, a supply interruption, all four sources and a
+staffed return through the Veil. Generate saves with
+`node tests/base.mjs --fixtures` and `node tests/landing.mjs --fixtures`.
+Run `node tests/base-browser.mjs` and `node tests/sitepreview.mjs --browser`
+against the local server with Chrome and Playwright installed.
+
 ## Drive through the outpost
 
 ![The buildings at Coast from the rover](drive.png)
@@ -110,5 +153,5 @@ Flight contact uses a smooth sphere. The visible relief and structures do
 not obstruct the lander yet. The survey globe remains illustrative. The two
 landing sites share world positions, obstacles and buildings with the
 rover. The older quarry expeditions have separate maps. Manual ascent,
-flight route safety, staffing and remote lab work remain open. See
+flight route safety and moving equipment between ships remain open. See
 [F01–F06](../PLAN.md#next-playable-releases).

@@ -50,7 +50,7 @@
     (if (i32.eq (local.get $id) (i32.const 1112)) (then (call $pause) return))
     (if (i32.eqz (local.get $s)) (then (call $nav_plan (local.get $id)) return))
     (if (i32.eq (local.get $s) (i32.const 7)) (then (call $nav_contact (local.get $id)) return))
-    (if (i32.and (i32.le_u (local.get $s) (i32.const 3)) (i32.eq (local.get $id) (i32.const 1107)))
+    (if (i32.and (call $nav_replot_ok (local.get $s)) (i32.eq (local.get $id) (i32.const 1107)))
       (then (call $nav_reset) return))
     (if (i32.or (i32.eq (local.get $s) (i32.const 1)) (i32.eq (local.get $s) (i32.const 4)))
       (then

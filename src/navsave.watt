@@ -101,9 +101,7 @@
     (if (i32.and (local.get $back) (i32.ne (local.get $s) (i32.const 0)))
       (then (if (i32.lt_u (local.get $start) (local.get $stamp)) (then (return (i32.const 0))))))
     (if (i32.and (local.get $back) (i32.or (i32.eqz (local.get $s)) (i32.eq (local.get $s) (i32.const 3)))) (then
-      (if (i32.gt_u (i32.add (call $nav_window (local.get $track) (i32.const 0) (i32.const 1) (i64.extend_i32_u (local.get $now)))
-                              (call $nav_span (local.get $track) (i32.const 0)))
-                    (i32.sub (i32.const 0xffffff00) (local.get $now))) (then (return (i32.const 0))))))
+      (if (i32.gt_u (local.get $now) (i32.const 0xfffb6b20)) (then (return (i32.const 0))))))
     (if (i32.eqz (local.get $s)) (then (return (i32.eqz (local.get $start)))))
     (local.set $end (i32.add (local.get $start) (call $nav_span (local.get $track) (local.get $fast))))
     (if (i32.or (i32.lt_u (local.get $end) (local.get $start))

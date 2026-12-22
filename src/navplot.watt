@@ -2,6 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (import-source "ephemeris.watt" "sunlight" (func $nav_ray (param f64 f64 f64) (result i32)))
   (import-source "ephemeris.watt" "state" (func $nav_state (param i32 i64 i32) (result f64)))
   (import-source "transfer.watt" "window" (func $nav_window (param i32 i32 i32 i64) (result i32)))
   (import-source "transfer.watt" "span" (func $nav_span (param i32 i32) (result i32)))
@@ -65,11 +66,7 @@
 
   ;; Use the same ray test for the transfer ellipse and circular positions.
   (func $nav_lit (param $x f64) (param $z f64) (result i32)
-    (local $dot f64)
-    (local.set $dot (f64.sub (f64.mul (f64.const 0.8532) (local.get $x)) (f64.mul (f64.const 0.246) (local.get $z))))
-    (i32.or (f64.ge (local.get $dot) (f64.const 0))
-      (f64.le (call $sq (local.get $dot)) (f64.mul (f64.const 0.99914724)
-        (f64.sub (f64.add (call $sq (local.get $x)) (call $sq (local.get $z))) (f64.const 100000000))))))
+    (call $nav_ray (local.get $x) (local.get $z) (f64.add (call $sq (local.get $x)) (call $sq (local.get $z)))))
   (func $nav_light (export "nav_light") (result i32)
     (call $nav_lit (call $nav_component (i32.const 5) (i32.const 0)) (call $nav_component (i32.const 5) (i32.const 1))))
   (func $nav_sun (param $p i32) (param $t i32) (result i32)

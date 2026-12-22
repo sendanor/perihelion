@@ -105,6 +105,20 @@
       (then (local.set $a (f64.add (local.get $a) (f64.const 0.25)))))
     (f64.mul (local.get $r) (call $wave (wrap $Turn (local.get $a)))))
 
+  ;; @param x Eastward coordinate in metres.
+  ;; @param z Polar coordinate in metres.
+  ;; @param r2 Squared distance from the centre in this plane, in m².
+  ;; @returns {i32} A forward ray to the sun misses or grazes the planet.
+  (func $sunlight (export "sunlight") (param $x f64) (param $z f64) (param $r2 f64) (result i32)
+    (test $sunward (args 12000 0 144000000) (expect 1))
+    (test $nightside (args -12000 0 144000000) (expect 0))
+    (test $clear_of_limb (args 0 12000 144000000) (expect 1))
+    (local $dot f64)
+    (local.set $dot (f64.sub (f64.mul (f64.const 0.8532) (local.get $x)) (f64.mul (f64.const 0.246) (local.get $z))))
+    (i32.or (f64.ge (local.get $dot) (f64.const 0))
+      (f64.le (f64.mul (local.get $dot) (local.get $dot))
+        (f64.mul (f64.const 0.99914724) (f64.sub (local.get $r2) (f64.const 100000000))))))
+
   ;; @param track Track number, starting at one.
   ;; @param tick Unsigned shared tick.
   ;; @returns {i32} 1 for sunlight, 0 for planetary shadow, -1 if invalid.
@@ -116,13 +130,9 @@
     (test $last_dark (args 2 37716) (expect 0))
     (test $first_light (args 2 37717) (expect 1))
     (test $rock_shadow (args 3 0) (expect 0))
-    (local $dot f64) (local $r f64)
+    (local $r f64)
     (local.set $r (call $radius (local.get $track)))
     (if (f64.eq (local.get $r) (f64.const 0)) (then (return (i32.const -1))))
-    (local.set $dot (f64.sub
-      (f64.mul (f64.const 0.8532) (call $state (local.get $track) (local.get $tick) (i32.const 0)))
-      (f64.mul (f64.const 0.246) (call $state (local.get $track) (local.get $tick) (i32.const 1)))))
-    (i32.or (f64.ge (local.get $dot) (f64.const 0))
-      (f64.le (f64.mul (local.get $dot) (local.get $dot))
-        (f64.mul (f64.const 0.99914724) (f64.sub (f64.mul (local.get $r) (local.get $r)) (f64.const 100000000))))))
+    (call $sunlight (call $state (local.get $track) (local.get $tick) (i32.const 0))
+      (call $state (local.get $track) (local.get $tick) (i32.const 1)) (f64.mul (local.get $r) (local.get $r))))
 )

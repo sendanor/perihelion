@@ -195,7 +195,7 @@
     (if (i32.eq (local.get $s) (i32.const 2))
       (then (call $nav_btn (i32.const 7145816) (i32.const 1105))
         (if (call $nav_skip_ok) (then (call $nav_btn (i32.const 7145848) (i32.const 1106))))))
-    (if (i32.le_u (local.get $s) (i32.const 3)) (then (call $nav_btn (i32.const 7145880) (i32.const 1107))))
+    (if (call $nav_replot_ok (local.get $s)) (then (call $nav_btn (i32.const 7145880) (i32.const 1107))))
     (if (i32.eq (local.get $s) (i32.const 5)) (then (call $nav_btn (i32.const 7145912) (i32.const 1108)))))
 
   (func $nav_draw

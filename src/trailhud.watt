@@ -61,26 +61,26 @@
   (data (i32.const 7133940) "ROCK STOP   /   STEER CLEAR\00")
   (data (i32.const 7133830) "CREW DRIVING   /   RETURN TO SHIP\00")
 
-  ;; Return the label address for action 971. Braking takes priority during travel or guidance.
-  ;; At rest, show the available local interaction or fall back to the brake label.
-  (func $bug_action (result i32)
-    (if (i32.or (call $bug_mode) (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0)))
-      (then (return (i32.const 7132020))))
-    (if (i32.and (call $ice_mouth) (f32.gt (call $bug_home) (f32.const 7))) (then (return (i32.const 7005060))))
-    (if (i32.and (i32.eqz (call $bug_core)) (f32.le (call $bug_range) (f32.const 7)))
-      (then (return (i32.const 7132060))))
-    (if (f32.le (call $bug_home) (f32.const 7))
-      (then (return (select (i32.const 7132080) (i32.const 7132040) (i32.eq (call $bug_core) (i32.const 1))))))
+  ;; @param action Current interaction selected by the driving simulation.
+  ;; @returns {i32} Display string only. Labels never authorize a command.
+  (func $bug_label (param $action $RoverAction) (result i32)
+    (local $code i32)
+    (local.set $code (unwrap $RoverAction (local.get $action)))
+    (if (i32.eq (local.get $code) (global.get $rover_board)) (then (return (i32.const 7132040))))
+    (if (i32.eq (local.get $code) (global.get $rover_sample)) (then (return (i32.const 7132060))))
+    (if (i32.eq (local.get $code) (global.get $rover_unload)) (then (return (i32.const 7132080))))
+    (if (i32.eq (local.get $code) (global.get $rover_enter)) (then (return (i32.const 7005060))))
     (i32.const 7132020))
+
   ;; Return a status text address. Warnings override route and sampling prompts.
   ;; Preview the local payout at unloading range without crediting it.
-  (func $bug_status (result i32)
+  (func $bug_status (param $action $RoverAction) (result i32)
     (if (i32.eq (call $bug_mode) (i32.const 2))
       (then (return (select (i32.const 7133730) (i32.const 7132400) (call $bug_core)))))
     (if (call $bug_mode) (then (return (i32.const 7132520))))
     (if (call $ice_mouth) (then (return (i32.const 7006200))))
-    (if (i32.eq (call $bug_action) (i32.const 7132060)) (then (return (i32.const 7132900))))
-    (if (i32.eq (call $bug_action) (i32.const 7132080))
+    (if (i32.eq (unwrap $RoverAction (local.get $action)) (global.get $rover_sample)) (then (return (i32.const 7132900))))
+    (if (i32.eq (unwrap $RoverAction (local.get $action)) (global.get $rover_unload))
       (then (return (select (i32.const 7133760) (i32.const 7133790) (call $bug_lab (global.get $foot_base))))))
     (if (i32.eq (call $bug_core) (i32.const 1)) (then (return (i32.const 7132460))))
     (if (i32.ge_u (call $bug_core) (i32.const 2))
@@ -100,6 +100,7 @@
   ;; Draw the terrain, steering cue, gauges and driving controls. Aim at the selected cell
   ;; centre during guidance and the physical crystal or ship during manual driving.
   (func $bug_draw
+    (local $action $RoverAction)
     (local $x f32) (local $y f32) (local $dir i32) (local $i i32) (local $p i32) (local $c i32)
     (local.set $x (f32.demote_f64 (f64.load (global.get $target))))
     (local.set $y (f32.demote_f64 (f64.load offset=8 (global.get $target))))
@@ -134,10 +135,11 @@
       (i32.le_u (i32.add (local.get $dir) (i32.const 2)) (i32.const 4)))
       (f64.abs (f64.convert_i32_s (local.get $dir))))
     (call $land_gauge (i32.const 500) (i32.const 7132300) (f64.convert_i32_u (call $credits)))
+    (local.set $action (call $bug_action))
     (if (global.get $warning)
       (then (call $panel_note (i32.const 16) (i32.const 304) (global.get $blocked) (global.get $warning)))
-      (else (call $text (i32.const 16) (i32.const 304) (call $bug_status) (global.get $cyan))))
-    (call $button (i32.const 12) (i32.const 328) (i32.const 120) (call $bug_action) (i32.const 971) (i32.const 0))
+      (else (call $text (i32.const 16) (i32.const 304) (call $bug_status (local.get $action)) (global.get $cyan))))
+    (call $button (i32.const 12) (i32.const 328) (i32.const 120) (call $bug_label (local.get $action)) (i32.const 971) (i32.const 0))
     (call $button (i32.const 138) (i32.const 328) (i32.const 120) (i32.const 7132100) (i32.const 972) (i32.const 0))
     (call $button (i32.const 264) (i32.const 328) (i32.const 120) (i32.const 7132120) (i32.const 973) (i32.const 0))
     (call $button (i32.const 390) (i32.const 328) (i32.const 112) (i32.const 7132140) (i32.const 974) (i32.const 0))

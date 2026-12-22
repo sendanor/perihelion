@@ -1519,6 +1519,24 @@ summarizes the G01 connected career checks.
 - Reduce an unsigned tick before adding the phase. Test both sides of
   all six replacements and the clock limit. A sweep between different
   passages would invent 17,398.75 m of travel in one tick.
+- Keep ship locking passive. Only expose contacts on eligible home flights.
+  Bind a tap to the rendered passage, discard a drag, cancellation or lost
+  capture and recheck its lifetime on release. The pointer, map and touch
+  deck use the same lock. Check the home system, sector, tick, approach,
+  radio status and any nested tow before accepting v6 +4060.
+- Distinguish tracking, pursuit, Match and Brake. Pursuit plans a safe slot.
+  Match copies the ship's velocity without finding a path. Brake aims for
+  zero in the station frame. Test all three after cold loading and at
+  passage replacement. A passage arriving at the end of a sweep must still
+  trigger its warning. Compare sweep fractions before rounding display time.
+- Give cropped views a direction derived from the same camera as the real
+  target. Never move a hit area to the edge of the screen with a label.
+  Check the first and last rendered states on both phone orientations.
+  Reopen short collision fixtures for each viewport so screenshot latency
+  does not consume the time needed to see the warning.
+- Compare host and touch calls, global reads and memory views against
+  the packaged Wasm exports. A browser file can compile while referring
+  to a missing function. A clean first frame is part of the release test.
 - With WATT 6604aca, use scalar import-source adapters at distinct-type
   boundaries. Reversed semantic types must fail inside the module.
   The four-part compiler exhausted its budget in test-name extraction.

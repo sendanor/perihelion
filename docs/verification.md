@@ -527,6 +527,76 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build c60adf7f98c265a1
+
+The clean `npm test` run at `b568ce0` passed. Its 17 packaged files matched
+an independent build byte for byte. Additional browser, asset and
+import checks are at `2ab62cd`. The 17-file local package retains the
+previous 6c0c92c189ea8acb dependencies. The game is 379,090 bytes with
+SHA-256 `93d07b371b9c2384263aac14e714bd4371c80b6749235878552f0c2bae00002e`.
+The active assets and worker total 1,240,996 bytes under the
+[asset test's gzip measurement](../tests/assets.mjs).
+
+**Passage identity and controls.** [Lock tests](../tests/lock.mjs) cover
+the fixed first flight, selection by name and projected hit, drag return,
+cancellation, stale camera hits, clearance revocation, rejection of a
+forged sector or generation, expiry at lane rollover and a v7 tow with
+a conflicting nested v6 lock. Only the home corridor is eligible. The
+list pauses time. The old port remains available on release but requires
+new clearance. An active lock uses v6 +4060. Older readers expect zero.
+
+**Flight.** [Guidance](../tests/follow.mjs) checked all six vessels from
+each home port at tick 9,551. The nearest passing ship stayed at least
+301.9 m away. Each pursuit used 1,736 or 1,737 drive units. The earlier
+Kestrel departure at tick 4,551 needed 3,216 for IBIS. The controller
+refused 3,215. The plan follows an offset corridor, with a 210 m/s
+initial speed limit and at least 120 ticks of formation before expiry.
+It does not search arbitrary paths around other bodies. A rejected
+intercept still allows tracking. At the formation slot the pilot can
+switch to Match at ±75 m/s without spending more fuel. Match alone
+does no avoidance. From the station tunnel the same command can point
+into its back wall. Both modes show a warning and replay the impact
+after restoring a cold save.
+
+**Contact.** [Moving hulls](../tests/movinghit.mjs) use a swept set
+of boxes for the hull, wings, engines and cargo. These approximate
+the visible meshes. The 10,800 endpoint checks span every remaining
+duration from one to 600 ticks, six lanes and three positions at the
+last live tick (exact and ±1 µm). Comparing fractions keeps a hit at
+21/600 even when multiplication by 600 rounds just above 21. The
+replacement passage never supplies the far endpoint of a sweep.
+
+**Offline Chrome.** The [desktop flight](../tests/contact-desktop.mjs)
+opened and cancelled K, selected IBIS from the map, engaged guidance,
+reloaded and completed the approach at 2×. The [formation frame](formation.png)
+shows 449 m range and zero range rate. After M the ship held 75 m/s
+with 8,264 fuel. During pursuit 240 browser callback intervals measured
+16.7 ms median and 33.3 ms p95 on this build host. This sample includes
+concurrent compiler activity. It cannot establish physical phone speed.
+The [touch flight](../tests/contact-browser.mjs) checked the four phone
+layouts and both control modes, including the direction cue outside
+the cropped canopy, interrupted gestures and lost capture.
+[Muted alerts](../tests/collision-browser.mjs) passed 32 layouts across
+two ports, free drift and passing traffic. The short countdown restarts
+from the same save for each viewport. A simulated update from the local
+predecessor preserved the last save across two tabs. Wrong HTTP 200
+responses, a 404 and unavailable Wasm left the previous build bootable.
+
+**Compiler checks.** WATT 6604aca and WATTLE produced identical binaries
+for five units and the linked game. The units passed 93, 76, 108, 30 and
+47 tests (354 total). All 19 WATTLE coverage controls rejected an extra
+unexecuted line. The selected diagnostic measured 5,081/5,081 statement
+lines in 39 files. The full diagnostic measured 16,463/16,463 in 129 files
+from 77 programs. These counts apply to selected executable lines and
+do not establish branch completeness or completion of the design.
+
+The separate [renderer comparison](../tests/traffic-frames.mjs) found
+all 228 image pairs identical to the previous build. The 95th percentile
+of isolated drawing calls was 3.11 ms before and 3.07 ms after. This
+excludes HUD work and presentation. Source lint checked 141 modules,
+61 clean. The baseline still contains 604 missing function descriptions
+and 99 missing adjacent tests. These remain open under R09.
+
 ## Development build 6c0c92c189ea8acb
 
 Local flight code at `d830906`. The complete `npm test` run passed in an

@@ -28,10 +28,9 @@ feedback, rotating maps, accelerated descent and the orbital view are in
 [build 2ab4ea4e6ba69383](docs/verification.md#development-build-2ab4ea4e6ba69383).
 [Return passes](docs/verification.md#development-build-1f0e9e47314cd8b9)
 let you plan a second landing from the orbit you actually reached.
-In the [current local build](docs/verification.md#development-build-6c0c92c189ea8acb),
-nearby traffic keeps moving even when Ambient Motion is off. Switching
-off that setting freezes decorations. Selecting a passing ship as an
-autopilot target is still in development.
+In the [current local build](docs/verification.md#development-build-c60adf7f98c265a1),
+you can [track and follow passing ships](#ship-contacts). Traffic keeps
+moving even when Ambient Motion is off.
 
 ## Free flight
 
@@ -76,6 +75,32 @@ This works in the home corridor. The first delivery and journeys through
 the gate have fixed destinations. The fuel warning checks whether you
 can brake at your current speed. Keep fuel for accelerating and turning.
 
+## Ship contacts
+
+After your first delivery, leave Kestrel Mill or Haven in **Free Flight**.
+Open **Contacts** with **K** or from the map. The list pauses time.
+A negative rate means the distance is shrinking. Pick a name with the
+arrow keys and **Enter**, or tap a ship through the canopy. A drag steers.
+
+- **Lock** tracks one passage. Picking a different ship releases berth
+  clearance and returns the helm to you. You can track a ship that is
+  already too far away to catch. Check **Contacts** again as ships arrive.
+- **Follow** with **F** or tap **Autopilot** when a safe route is available.
+  The trial includes fuel, heat, power and time before the contact leaves.
+  The pilot guides you above the station rings and trails the ship by four
+  seconds along the route. Steering cancels guidance.
+- **Match** with **M** copies the ship's velocity along the corridor.
+  Check your path first. Match alone can fly you into a station wall.
+  **Brake** slows you relative to the stations.
+- **Release Lock** restores the previous port selection or free drift.
+  **Tab** selects a port. A ship leaving the corridor ends guidance. A new
+  ship with the same call sign must be selected separately.
+
+![IBIS 01 holding formation at 449 m](docs/formation.png)
+
+The saved lock uses a previously reserved field. Release it before
+exporting for an earlier build. Keep a backup before moving between versions.
+
 ## Station approaches
 
 An open berth has a back wall. On a manual collision course the cockpit
@@ -84,8 +109,9 @@ to contact. Brake or turn and thrust clear. The first alert interrupts fast
 time. A second sounds at three seconds. You can fly with sound muted.
 A hard hit costs power and creates heat. After your first delivery, a hard
 unshielded hit can also leave hull damage. A rejected docking request by
-itself causes no collision. The station core and rings are solid. Moving
-ships, struts and tow paths still need collision handling.
+itself causes no collision. The station core, rings and passing ships have collision
+surfaces. A moving ship can strike you while you are stopped. Follow
+**Turn + Thrust** to clear its path. Rotating struts and tow paths remain open.
 
 ## Mayday
 
@@ -189,7 +215,8 @@ independent courier ending or follow the signal to Echo.
 | --- | --- |
 | W / S | Thrust / brake |
 | A / D, ↑ / ↓, Q / R | Yaw, pitch, roll |
-| F, M, C | Toggle autopilot, match velocity, coast |
+| F, M, C | Toggle autopilot or follow, match velocity, coast |
+| K | Open home traffic from the cockpit or map after the first delivery |
 | L | Berth radio on a home approach after the first delivery |
 | U | Free flight at a home berth after the first delivery |
 | Tab | Cycle home targets in flight, open the map on fixed routes or advance menu focus |
@@ -319,6 +346,12 @@ before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server. Add `--timing` to
 sample browser callback intervals on departure, after targeting Haven
 and while waiting at the docking tunnel.
+
+Generate the extra approach saves with `node tests/lock.mjs --fixtures`,
+`node tests/collision.mjs --fixtures` and `node tests/movinghit.mjs --fixtures`.
+Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
+`node tests/collision-browser.mjs` against the local server. The desktop
+flight uses real elapsed time and can take several minutes.
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and
@@ -468,6 +501,9 @@ GAME_WASM=build/guest.wasm node tests/tower-save.mjs
 GAME_WASM=build/guest.wasm node tests/freeflight.mjs
 GAME_WASM=build/guest.wasm node tests/braking.mjs
 GAME_WASM=build/guest.wasm node tests/course.mjs
+GAME_WASM=build/guest.wasm node tests/lock.mjs
+GAME_WASM=build/guest.wasm node tests/follow.mjs
+GAME_WASM=build/guest.wasm node tests/movinghit.mjs
 GAME_WASM=build/guest.wasm node tests/orbits.mjs
 GAME_WASM=build/guest.wasm node tests/underground.mjs
 GAME_WASM=build/guest.wasm node tests/traces.mjs

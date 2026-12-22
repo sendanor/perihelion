@@ -28,6 +28,7 @@ independent courier ending or follow the signal to Echo.
 | E | Inspect a pulse, expose the camera or tune the tidal sensor |
 | J | Open or close your dated ship record |
 | Enter | Accept, launch, dock or transfer |
+| V | Hold ship time and take a photo |
 | H, Esc | Flight guide, pause or back |
 
 Press anywhere on the canopy and drag away from the point of contact.
@@ -38,6 +39,16 @@ within 10° and align to 0° outbound or 180° inbound. Use **F** to recover
 a bad approach. The pause menu offers a rescue tug if you run out of fuel.
 The tug returns you to the start of the leg and recalls an active survey.
 Traffic and rocks are scenery. Each route uses a local co-orbiting frame.
+
+## Photo mode
+
+![A player's photo from Lume](docs/lume-photo.png)
+
+Press **V** at a berth or in flight, or choose **Photo Mode** from pause.
+Drag to frame the shot, use the arrows for small changes and **Q/R** to
+roll. **Enter** or **Save PNG** downloads the view without instruments.
+**Esc** returns to the previous screen. The ship, cargo and mission clocks
+stay put. Default photos are 1280 × 472. The classic display saves 640 × 236.
 
 ## The Silent Orbit
 
@@ -91,6 +102,11 @@ for the build or default tests. For static hosting, serve the contents of
 service worker take over.
 
 ## Verification
+
+For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
+With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
+to compare the original trace in Node, Chrome and Firefox. Set `FIREFOX_PATH`
+if needed. The test uses a temporary Firefox profile and a loopback server.
 
 Run the optional browser checks from a second shell while the server is running.
 Set `CHROME_PATH` to an installed executable or install Chromium with Playwright.
@@ -325,4 +341,3 @@ held for your passage stays separate.
 
 Run `node tests/charter.mjs --fixture` and `node tests/reach-browser.mjs`
 with the local server running for the offline profile transfer and flight.
-

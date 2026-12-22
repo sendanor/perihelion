@@ -547,7 +547,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const level=game.dispatch_level();
     const idle=game.course_idle();
     const port=runs.find(r=>r.x===14&&r.y===9)?.t||'';
-    destination.hidden=!actions.has(1121);
+    const hidden=!actions.has(1121);
+    if(destination.hidden!==hidden)destination.hidden=hidden;
     if(!destination.hidden && destination.textContent!==port){
       setText(destination,port);
       destination.setAttribute('aria-label',port+' · Next target');
@@ -558,7 +559,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',values[2]<0);
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
-    controls.children[0].disabled=controls.children[5].disabled=!!idle;
+    if(controls.children[0].disabled!==!!idle)controls.children[0].disabled=controls.children[5].disabled=!!idle;
     const ready=!idle && runs.some(r=>r.t==='READY');
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
       controls.children[i].setAttribute('aria-pressed',String(on));
@@ -573,7 +574,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     advice.classList.toggle('alert',level>0);
     const origin=['','COAST ','CAPE '][word(7103952)];
     const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
-    const tip=idle && !destination.hidden && !extra && !/EMPTY|FAILED/.test(status)?'Tap the arrow to pick a target':msg;
+    const tip=extra || /EMPTY|FAILED/.test(status)?msg:
+      idle && !destination.hidden?'Tap the arrow to pick a target':
+      game.course_hold()?msg+' · '+(ready?'Tap Dock':'Dock manually'):msg;
     setText(advice,level?alert:destination.hidden?port+'  /  '+msg:tip);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){

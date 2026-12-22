@@ -118,6 +118,19 @@ function inspect(local){
     return Buffer.from(new Uint8Array(g.memory.buffer,65536+2560*50,2560*210))
   }
   const first=shot()
+  // The host may deliver one finger's half of a parallel movement first.
+  // Both interim values can exceed a zoom limit. Neither may move the
+  // start of this gesture. Cancellation leaves the last displayed pose.
+  function roundTrip(expected,dy,release){
+    g.pointer(320,180,1)
+    g.pointer(320,180+dy,0)
+    assert.ok(!shot().equals(expected),'pinch reached opposite limit')
+    g.pointer(320,180,0)
+    g.pointer(320,180,release)
+    g.pointer(320,180+dy,0)
+    assert.ok(shot().equals(expected),'original separation restores exact radius')
+  }
+  roundTrip(first,-160,2)
   act(1003)
   assert.ok(!shot().equals(first))
   act(1002)
@@ -125,6 +138,7 @@ function inspect(local){
   act(1004)
   const close=shot()
   assert.ok(!close.equals(first))
+  roundTrip(close,480,3)
   g.pointer(330,170,1)
   g.pointer(160,170,0)
   g.pointer(160,170,2)
@@ -135,6 +149,7 @@ function inspect(local){
   act(1005)
   const wide=shot()
   assert.ok(!wide.equals(side))
+  roundTrip(wide,-480,2)
   tick(30,5)
   assert.ok(!shot().equals(wide))
   if(local)g.key(2)

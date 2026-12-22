@@ -1410,10 +1410,26 @@ summarizes the G01 connected career checks.
   sets stage 3 and must not duplicate a charge.
 - Feed the actual contact vector to jurisdiction.watt. Preserve the
   body policy and an independent grant bound to the addressed flight.
-  The first experiment uses a 256 m projected control radius around
+  The home world uses a 256 m projected control radius around
   each near-side field. Keep the rest of an inhabited world under
   planetary control. Show the area before the pilot commits to entry.
-  The standalone rule does not yet provide a flight clearance.
+  Resolve Below from the radial surface point and contact from the
+  actual hit. A ray can hit a different hemisphere from the camera.
+  Share the signed field check between relief, lights and water tests.
+  Repeat the six manual far-side flights and the two near finals.
+- Auto and Manual file a request. Keep Silent / Manual available for
+  deliberate unfiled approaches. A reply is optional and separate.
+  Freeze the countdown while listening. Test the 90-tick handover and
+  avoid penalizing a legal assisted final that lands before the reply.
+  Invalidate stale presses across a round trip to the same tower.
+- Keep v6 +4024 for the district, acknowledgement, beacon and hull,
+  +4028 for the delay, +4032 and +4036 for the citation count and last
+  payment, +4040 for this landing's breach. Keep +4044 through +4091
+  reserved. An old zero address preserves an in-flight approach until
+  an explicit change. Never mix the surface log with berth or theft data.
+- Run tests/tower.mjs, tests/tower-save.mjs and tests/tower-browser.mjs
+  with the fixtures in README. The uninhabited rule needs a playable
+  second world before AT03 can close.
 - Use tests/game-io.mjs for campaign copies and last-frame action IDs.
   Keep a fresh instance, draw timing, independent expectations, record
   layout and scene checks in the individual test. An old instance must

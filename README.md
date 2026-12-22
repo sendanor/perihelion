@@ -273,8 +273,11 @@ berth requests, expiration and manual override with `node tests/traffic.mjs`.
 Run `node tests/berth.mjs` to check the same rules in the cockpit, then
 `node tests/braking.mjs` for repeated approaches at low power.
 
-`node tests/jurisdiction.mjs` feeds the last step of a landing into
-experimental surface rules. The game does not yet ask for surface clearance.
+Run `node tests/jurisdiction.mjs` for the landing rules, then
+`node tests/tower.mjs` and `node tests/tower-save.mjs` for the radio,
+diversions, cold starts and rejection of forged clearance records.
+`node tests/freeflight.mjs` also flies six manual approaches on the far
+hemisphere and checks the real runway lights on both local finals.
 
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
 With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
@@ -310,6 +313,8 @@ node tests/landing.mjs --fixtures
 node tests/base.mjs --fixtures
 node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
+node tests/tower.mjs --fixtures
+node tests/tower-browser.mjs
 node tests/beacons.mjs --browser
 node tests/freeflight-browser.mjs
 node tests/base-browser.mjs
@@ -464,6 +469,8 @@ For materials choose **Coast → Open track → Extract**. That gives you
 1. Open **Lander** and pick either globe marker or a preview button.
    Check the terrain, descent budget, heat and return reserve. Use the
    corresponding **Auto** button or **Manual** for the selected beacon.
+   Both file a landing request. **Silent / Manual** lets you fly without
+   filing. See [surface radio](#surface-radio) for permission to land elsewhere.
 2. Take control with WASD or the touch stick. Use R to lift and Q to
    descend, or hold the matching touch controls. Press F for guidance.
    Switch sites during approach or abort to orbit. Aim for a speed of
@@ -498,6 +505,30 @@ Coast has copper soil over ice. Look for its blue pressure gate between
 the landing beacon and the construction grid. Cape has dark basalt
 columns with light mineral caps. Check the survey in **Base Ops** to
 find the same outcrops on the ground.
+
+## Surface radio
+
+Press **L** in flight or tap **Radio**. The flight pauses while you
+listen. The first lines are other traffic. **Direct** identifies the
+tower and your ship. **Reply Only** acknowledges the call. To get
+clearance, choose **Request Coast** or **Request Cape** if a request
+isn't already on file. Return to flight for the reply. Usually it takes
+1.5 seconds of flight time. Short final approaches can clear sooner.
+
+![Coast Tower calls Peregrine over a skiff's weather report](docs/surface-radio.png)
+
+**Target** is your flight plan. **Below** identifies the authority for
+the ground directly under you. Each field controls a 256 m radius on the
+near side. Planetary control covers the rest of the inhabited world.
+For a manual diversion, fly over your destination and use **Ask Below /
+Manual**. Switching beacons or engaging guidance files for the selected
+field again if needed.
+
+**Release Permit** asks for confirmation before handing you manual
+control without clearance. Check the warning in the last 150 m. Landing
+without permission for that spot earns one citation and costs one credit
+if available. You can still turn away. A rescue, an unanswered call or
+a trip back from your rover incurs no charge.
 
 ## Build beneath the ice
 

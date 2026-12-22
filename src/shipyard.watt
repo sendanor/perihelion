@@ -66,6 +66,14 @@
   ;; success pays equally for radio rescue and nonlethal interception.
   (func $raiding (result i32) (i32.eq (call $rig_get (i32.const 28)) (i32.const 2)))
   (func $pursued (result i32) (i32.ge_u (call $rig_get (i32.const 28)) (i32.const 3)))
+  (func $navy_pursuit (result i32) (i32.eq (call $rig_get (i32.const 28)) (i32.const 4)))
+  (func $outside_patrol (result i32)
+    (f64.ge (call $duel_range) (select (f64.const 800) (f64.const 600) (call $navy_pursuit))))
+  ;; The final positions stay frozen until settlement, including on reload.
+  (func $rig_evaded (result i32)
+    (if (i32.and (call $pursued) (i32.eq (call $duel_status) (i32.const 4)))
+      (then (return (call $outside_patrol))))
+    (i32.const 0))
   (func $minefield (result i32)
     (i32.and (i32.eq (call $rig_get (i32.const 28)) (i32.const 1)) (i32.eq (call $rig_get (i32.const 36)) (i32.const 2))))
   (func $rig_busy (result i32)
@@ -83,7 +91,7 @@
     (local.set $s (call $duel_status))
     (if (i32.lt_u (local.get $s) (i32.const 2)) (then return))
     (local.set $receipt (i32.const 6980100))
-    (if (i32.or (i32.eq (local.get $s) (i32.const 2)) (i32.eq (local.get $s) (i32.const 5)))
+    (if (i32.or (call $rig_evaded) (i32.or (i32.eq (local.get $s) (i32.const 2)) (i32.eq (local.get $s) (i32.const 5))))
       (then
         (if (call $pursued)
           (then (call $rig_inc (i32.const 48)) (local.set $receipt (i32.const 6980200)))
@@ -219,6 +227,8 @@
   (func $rig_tick (param $keys i32)
     (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
     (call $duel_tick (local.get $keys))
+    (if (i32.and (call $pursued) (i32.eq (call $duel_status) (i32.const 1)))
+      (then (if (call $outside_patrol) (then (call $duel_put (i32.const 0) (i32.const 4))))))
     (if (i32.eq (call $duel_get (i32.const 32)) (i32.const 16)) (then (global.set $cue (i32.const 5))))
     (if (i32.or (i32.ne (call $duel_status) (i32.const 1)) (i32.eqz (i32.rem_u (call $duel_get (i32.const 4)) (i32.const 180))))
       (then (global.set $io (i32.const 1)))))

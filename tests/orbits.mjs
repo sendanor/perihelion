@@ -290,6 +290,44 @@ for(let track=1;track<=3;track++)for(const fast of [0,1]){
   act(99,101,930,1100,1113)
   assert.equal(word(100),10000)
 }
+// A Rook can leave on less fuel than the live stock Cutter. Reconstruct
+// the two impulse charges from the Nacre orbit, independently of WATT's
+// quote. The two ceilings differ from rounding once after addition.
+resume(berth)
+act(99,106,260)
+assert.equal(g.refit_mass(),900)
+assert.equal(g.refit_thrust(),6000)
+resume()
+act(99,101,930,1100)
+const rook=save()
+const radius=period=>Math.cbrt(150000000*(period/(2*Math.PI))**2)
+const r1=radius(40464/60),r2=radius(48000/60),axis=(r1+r2)/2
+const coastDv=r=>Math.ceil(1000*Math.abs(Math.sqrt(150000000*(2/r-1/axis))-Math.sqrt(150000000/r)))
+const units=dv=>Math.ceil(dv*60*900/(1000*6000))
+const charges=[r1,r2].map(coastDv).map(units)
+assert.deepEqual(charges,[29,28])
+assert.equal(units(coastDv(r1)+coastDv(r2)),56)
+for(const fuel of [113,114]){
+  resume(rook)
+  v().setUint32(100,fuel,true)
+  v().setUint32(144,word(144)+10000-fuel,true)
+  assert.equal(frame().includes(1103),fuel===114)
+}
+for(const back of [0,1]){
+  const expected=back?charges.toReversed():charges
+  assert.deepEqual(transcript().match(/BURN FUEL +(\d+) +CAPTURE FUEL +(\d+)/).slice(1).map(Number),expected)
+  leg(0,back)
+  const receipt=save()
+  resume(plan)
+  assert.equal(g.refit_mass(),1000)
+  assert.equal(load(receipt),1,'validate the staged Rook rather than the live Cutter')
+  assert.deepEqual(save(),receipt)
+  resume(receipt)
+  assert.equal(g.refit_mass(),900)
+  assert.equal(word(100),back?0:57)
+  if(!back)act(1110)
+}
+console.log('PASS lighter keel, separate impulse rounding and cold receipt at exact reserve')
 // Carry an unpaid Coast warrant and real proceeds into a different port.
 resume(berth)
 act(99,101,111,114,115)

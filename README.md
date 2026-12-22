@@ -156,14 +156,15 @@ service worker take over.
 
 ## Verification
 
-`npm test` includes nine WATT coverage minimums and checks that adding an
+`npm test` includes ten WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 lists the four statements still unreachable in the current game.
 
 The [orbital prediction experiment](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and
-shadows across three circular orbits. Flying to these tracks and
+shadows across three circular orbits. Run `node tests/transfer.mjs` to
+compare two launch windows per orbit. Flying to these tracks and
 building an orbital station still require gameplay integration.
 
 For the external study procedures and local scoring, see [Study protocols](docs/studies.md).
@@ -243,6 +244,9 @@ disk="$PWD/build/flight-disk"
 "$WATT" disk put "$disk" ephemeris.watt src/ephemeris.watt
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build ephemeris.watt ephemeris.wasm
 EPHEMERIS_WASM="$disk/files/ephemeris.wasm" node tests/ephemeris.mjs
+"$WATT" disk put "$disk" transfer.watt src/transfer.watt
+"$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build transfer.watt transfer.wasm
+TRANSFER_WASM="$disk/files/transfer.wasm" node tests/transfer.mjs
 for part in game-0 game-1 game-2; do
   "$WATT" disk put "$disk" "$part.watt" "build/$part.watt"
   "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build "$part.watt" "$part.wasm"

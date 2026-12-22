@@ -423,16 +423,43 @@ It does not exercise a campaign save. This experiment is outside the
 playable release. Validate the real clock, select a transfer, fly both
 burns and verify actual fuel and event stops before closing F05a.
 
+### Comparing six transfer arcs
+
+The [planner](../src/transfer.watt) starts on a 40,464-tick circular
+orbit at 12,000.211 m, one eighth of a turn west of the pole at tick zero.
+For an opposite-side arrival, both paths have semilatus rectum
+p = 2 r₀ r₁ / (r₀ + r₁) and specific angular momentum h = √(μp).
+The powered arc adds an inward impulse of 0.08 μ/h at both ends.
+The first reduces transit time. The second cancels outward motion.
+The [test](../tests/transfer.mjs) independently integrates r²/h over
+half a turn to check each quoted duration. It then applies the quoted
+impulses and integrates the trajectory at 60 Hz with velocity Verlet.
+
+| Track at tick zero | Coast arrival tick | Powered arrival tick | Coast Δv m/s | Powered Δv m/s |
+| --- | ---: | ---: | ---: | ---: |
+| Inner | 44,045 | 30,936 | 6.184 | 18.467 |
+| Outer | 61,112 | 53,925 | 13.700 | 21.699 |
+| Rock | 97,979 | 91,986 | 19.362 | 25.382 |
+
+Across four epochs, all 24 arrivals cleared the atmosphere, passed
+within 1.6 m of the target and matched velocity within 0.02 m/s.
+The two charges rounded up by less than 2 mm/s in total. Starting
+at tick 10,906 misses the inner powered departure by one tick. The
+next powered departure is 257,732 ticks away, so the coast arrives
+first. Compare actual arrivals before labelling an option faster.
+No campaign fuel or player input was involved. Recompute durations
+and check launch windows when changing gravity, periods or inclinations.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 41/41 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 41/41, transfer 40/40 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the nine units.
+WATTLE rejected one extra unexecuted statement in each of the ten units.
 They also rejected a sample used as a blend weight with TYPE_MISMATCH.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes

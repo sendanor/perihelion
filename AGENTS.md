@@ -640,3 +640,24 @@ summarizes the whole-game acceptance checks.
   test-only adapter. A virtual pad, remapped stick and IWER Quest 3 pair
   passed. The headset layer received two views. The game still presents a
   single view. See docs/vr.md for frame costs and the H01–H04 device gates.
+
+## Meridian · 8a8e0fc7b617fe7e
+
+- The player saw the Haven eclipse repeat en route to Meridian. Route
+  fraction alone cannot identify a sky event. Keep the angular transit,
+  canopy, model lighting, cue and music on the same `eclipse_lane` predicate.
+  Observatory remains a separate interactive demonstration. The Chorus
+  recording already required the home lane. Preserve that constraint.
+- `src/starlight.watt` renders the distant primary before the foreground
+  planet. At Lyra, the camera rays meet a comet's gas and dust in a sheet
+  at 64 km in local coordinates. This is a visual approximation. No new
+  orbit, collision hazard or save field is implied. Include sector, system
+  and drift year when reusing the distant scene.
+- Test actual flight views when comparing local primary colors. Calling
+  `sky()` alone samples the Observatory demonstration. A bright star can
+  be hidden behind the mobile stick even when the raw framebuffer looks
+  correct. Run `node tests/campaign.mjs --vistas` before
+  `node tests/vistas.mjs --systems` and check visible screen coordinates.
+- The clean build and WATTLE both produced the 205,789-byte Wasm module
+  with SHA-256 fa26f546168123a3a703f0594fdc60606d20ec3c7276ae0f2fc53ba716a81c74.
+  Keep all 55 WATT headers and the distributed license on future releases.

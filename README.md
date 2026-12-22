@@ -63,6 +63,16 @@ a bad approach. The pause menu offers a rescue tug if you run out of fuel.
 The tug returns you to the start of the leg and recalls an active survey.
 Traffic and rocks are scenery. Each route uses a local co-orbiting frame.
 
+## Approaching Meridian
+
+![A blue-white star and the comet above Meridian in Lyra](docs/meridian.png)
+
+The shadow crosses the Haven–Kestrel route. Echo sees the same sun from
+another direction. At Lyra Gate, look left of Meridian for the comet.
+Its blue ion tail points away from the star. The dust bends back toward
+the rings. As you approach, watch the comet shift against the distant sun.
+On a phone, use **Full view** or turn to landscape.
+
 ## Photo mode
 
 ![A player's photo from Lume](docs/lume-photo.png)
@@ -194,7 +204,8 @@ There is no runtime AI or external asset service.
 - [Dynamics](src/flight.watt) and [simulation](src/sim.watt) implement the
   fixed 60 Hz trajectory, resources, docking, settlement and save format.
 - [Camera](src/camera.watt), [planet](src/planet.watt), [galaxy](src/galaxy.watt),
-  [solar transit](src/sky.watt) and [meshes](src/models.watt) share a perspective.
+  [solar transit](src/sky.watt), [local stars and comet](src/starlight.watt)
+  and [meshes](src/models.watt) share a perspective.
 - [Game](src/game.watt), [cockpit](src/cockpit.watt), [instruments](src/instruments.watt),
   [pixels](src/pixels.watt) and [music](src/music.watt) run in that same module.
 - The [host](web/host.js) connects canvas, input, storage, audio and timing.
@@ -290,6 +301,11 @@ To check the port UI offline, run `node tests/veil.mjs --fixture` followed
 by `node tests/ports-browser.mjs`. For HD screenshots of the first leg,
 run `node tests/vistas.mjs`. This compares desktop and landscape phone
 viewports and turns down motion and sound in the phone run.
+
+To compare the skies on the same journey, run `node tests/campaign.mjs --vistas`
+then `node tests/vistas.mjs --systems`. The latter imports the resulting
+saves into Chrome through Settings and Pause. It checks that Lyra's star
+is visible and clear of touch controls. Screenshots go to `build/view-*.png`.
 
 ## Return journeys
 

@@ -54,7 +54,9 @@
   ;; points into the ground. Use its vertical origin of 180 instead of 158.
   (func $air_symbol (param $x f64) (param $y f64) (param $z f64) (param $pad i32)
     (local $px f64) (local $py f64) (local $u i32) (local $v i32) (local $c i32)
-    (call $project (local.get $x) (local.get $y) (f64.neg (local.get $z))) local.set $py local.set $px
+    (local $depth f64)
+    (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (f64.neg (local.get $z))))
+    (call $project_depth (local.get $x) (local.get $y) (f64.neg (local.get $z)) (local.get $depth)) local.set $py local.set $px
     (local.set $py (f64.add (f64.const 22) (local.get $py)))
     (local.set $u (i32.trunc_sat_f64_s (f64.nearest (local.get $px))))
     (local.set $v (i32.trunc_sat_f64_s (f64.nearest (local.get $py))))
@@ -65,7 +67,7 @@
                     (i32.gt_u (i32.sub (local.get $v) (i32.const 85)) (i32.const 177)))
           (then
             (local.set $c (global.get $orange))
-            (if (f64.eq (local.get $px) (f64.const -4096)) (then (local.set $u (i32.const 320)) (local.set $v (i32.const 262))))
+            (if (call $eye_clipped (local.get $depth)) (then (local.set $u (i32.const 320)) (local.set $v (i32.const 262))))
             (local.set $u (call $clamp (local.get $u) (i32.const 49) (i32.const 591)))
             (local.set $v (call $clamp (local.get $v) (i32.const 85) (i32.const 262)))))
         (call $bracket (i32.sub (local.get $u) (i32.const 18)) (local.get $v) (i32.const -1) (local.get $c))

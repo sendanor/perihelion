@@ -244,13 +244,30 @@ g.scene.value=1
 // Include both directions exactly abeam where perspective is undefined.
 for(const [yaw,roll,turn] of [
   [0,0,4],[45,0,3],[315,0,5],[45,180,5],[315,180,3],
-  [90,0,3],[270,0,5],[127,0,9],[233,0,10],[127,180,10],[233,180,9]
+  [90,0,3],[270,0,5],[90,90,7],[270,90,1],[90,45,6],[270,45,2],
+  [127,0,9],[233,0,10],[127,180,10],[233,180,9]
 ]){
   launch()
   view.setInt32(96,yaw,true)
   view.setInt32(168,roll,true)
   g.frame(0)
   assert.equal(g.lock_turn.value,turn,'port at '+yaw+' bank '+roll)
+}
+// Fly to each pole with the real controls, then wait for the dampers.
+// A sideways target at the eye plane is still above or below the pilot.
+for(const [stick,mask,pitch,turn] of [[6,32,90,1],[-6,16,-90,7]]){
+  launch()
+  g.touch_stick(0,stick)
+  for(let i=0;i<20;i++)g.update(0)
+  g.touch_stick(0,0)
+  for(let i=0;i<18;i++)g.update(0)
+  for(let i=0;i<62;i++)g.update(mask)
+  for(const wait of [25,360]){
+    for(let i=0;i<wait;i++)g.update(0)
+    g.frame(0)
+    assert.equal(word(164),pitch)
+    assert.equal(g.lock_turn.value,turn,'port at pole '+pitch)
+  }
 }
 launch()
 view.setFloat64(64,5600,true)

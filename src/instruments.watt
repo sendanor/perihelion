@@ -158,14 +158,7 @@
         (local.set $z (f64.const 0))))
     (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
     (local.set $behind (f64.lt (local.get $depth) (f64.const 0)))
-    (call $project_depth (local.get $x) (local.get $y) (local.get $z) (local.get $depth)) local.set $py local.set $px
-    ;; Projection also rejects points exactly abeam. Pick their real side
-    ;; using the right axis, but only label negative forward depth as aft.
-    (if (call $eye_clipped (local.get $depth))
-      (then
-        (local.set $px (select (f64.const 60) (f64.const 580)
-            (f64.lt (call $dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))))
-        (local.set $py (f64.const 158))))
+    (call $target_projection (local.get $x) (local.get $y) (local.get $z) (local.get $depth) (f64.const 260)) local.set $py local.set $px
     (local.set $u (i32.trunc_sat_f64_s (local.get $px)))
     (local.set $v (i32.trunc_sat_f64_s (local.get $py)))
     (global.set $lock_turn (call $reticle_turn (local.get $u) (local.get $v) (local.get $behind)))

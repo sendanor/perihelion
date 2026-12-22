@@ -33,6 +33,27 @@
           (i32.mul (i32.const 3) (call $lock_band (local.get $v) (i32.const 158))))
         (local.get $behind)))
 
+  ;; @param x World displacement along X in metres.
+  ;; @param y World displacement along Y in metres.
+  ;; @param z World displacement along Z in metres.
+  ;; @param depth Signed forward distance in metres.
+  ;; @param span Horizontal distance in pixels from centre to the aft cue.
+  ;; Return unclipped marker pixels. At the eye plane use both
+  ;; camera axes without dividing by zero, even when looking straight up.
+  (func $target_projection (param $x f64) (param $y f64) (param $z f64)
+      (param $depth f64) (param $span f64) (result f64 f64)
+    (local $right f64) (local $down f64) (local $scale f64)
+    (if (i32.eqz (call $eye_clipped (local.get $depth)))
+      (then (return (call $project_depth (local.get $x) (local.get $y) (local.get $z) (local.get $depth)))))
+    (local.set $right (call $dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z)))
+    (if (f64.lt (local.get $depth) (f64.const 0)) (then
+      (return (f64.add (f64.const 320) (f64.copysign (local.get $span) (local.get $right))) (f64.const 158))))
+    (local.set $down (call $dot (i32.const 20048) (local.get $x) (local.get $y) (local.get $z)))
+    (local.set $scale (f64.div (local.get $span) (f64.max (f64.const 0.000001)
+      (f64.max (f64.abs (local.get $right)) (f64.abs (local.get $down))))))
+    (f64.add (f64.const 320) (f64.mul (local.get $right) (local.get $scale)))
+    (f64.add (f64.const 158) (f64.mul (local.get $down) (local.get $scale))))
+
   ;; @param id Identity that was projected in the last cockpit frame.
   ;; @param u Horizontal position, including points beyond the left/right edge.
   ;; @param v Vertical position. Even -4096 can be a real projected row.
@@ -40,12 +61,6 @@
   (func $lock_reticle (param $id i32) (param $u i32) (param $v i32) (param $depth f64)
     (local $behind i32)
     (local.set $behind (f64.lt (local.get $depth) (f64.const 0)))
-    (if (call $eye_clipped (local.get $depth)) (then
-      (local.set $u (select (i32.const 62) (i32.const 578) (f64.lt
-        (call $dot (i32.const 20024) (call $lane_delta (call $lock_lane) (i32.const 0))
-          (call $lane_delta (call $lock_lane) (i32.const 1)) (call $lane_delta (call $lock_lane) (i32.const 2)))
-        (f64.const 0))))
-      (local.set $v (i32.const 158))))
     (global.set $lock_turn (call $reticle_turn (local.get $u) (local.get $v) (local.get $behind)))
     (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
     (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 234)))
@@ -67,12 +82,13 @@
     (local.set $z (call $lane_delta (local.get $lane) (i32.const 2)))
     (local.set $id (call $lane_id (local.get $lane)))
     (local.set $d (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
-    (call $project_depth (local.get $x) (local.get $y) (local.get $z) (local.get $d)) local.set $py local.set $px
+    (call $target_projection (local.get $x) (local.get $y) (local.get $z) (local.get $d) (f64.const 258)) local.set $py local.set $px
     (local.set $u (i32.trunc_sat_f64_s (f64.nearest (local.get $px))))
     (local.set $v (i32.trunc_sat_f64_s (f64.nearest (local.get $py))))
     (if (i32.eq (local.get $id) (call $lock_id))
       (then (call $lock_reticle (local.get $id) (local.get $u) (local.get $v) (local.get $d))))
     (i32.store (local.get $p) (i32.const 0))
+    (if (call $eye_clipped (local.get $d)) (then return))
     (if (i32.or (i32.ge_u (local.get $u) (i32.const 640))
         (i32.ge_u (i32.sub (local.get $v) (i32.const 40)) (i32.const 236))) (then return))
     (if (f64.gt (f64.mul (f64.sub (local.get $d) (f64.const 68))

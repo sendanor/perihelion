@@ -2,7 +2,7 @@
 // Isolate each physical observation by setting the flight test rig at a buoy.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)
@@ -14,9 +14,21 @@ const view = () => new DataView(g.memory.buffer)
 const word = p => view().getUint32(p,true)
 const put = (p,v) => view().setUint32(p,v,true)
 const check = () => assert.equal(g.foundry_valid(3392,0),1,'invalid lab state')
-// TODO: Check the workshop view across orders, reject a lease without site
-// access and reject a zero bill when a recovery refund is still owed.
-const act = id => { g.foundry_act(id); check() }
+const records = () => new Uint8Array(g.memory.buffer,3200,896)
+const panel = () => {
+  const scene = g.scene.value, before = records().slice()
+  for (const t of [10,11]) {
+    g.scene.value = 18
+    try { g.frame(t) } finally { g.scene.value = scene }
+    assert.deepEqual(records(),before,'drawing foundry panel at '+t)
+  }
+}
+const act = id => {
+  panel()
+  g.foundry_act(id)
+  check()
+  panel()
+}
 const hold = () => new Uint8Array(g.memory.buffer,0,3840).slice()
 const resume = () => {
   const bytes = hold()
@@ -32,9 +44,11 @@ const reject = id => {
 const tick = (port,x,count=1) => {
   put(44,port)
   view().setFloat64(64,x,true)
+  panel()
   while (count--) { put(0,word(0)+1); g.foundry_tick() }
   put(44,2)
   check()
+  panel()
 }
 const supply = () => {
   g = fresh()
@@ -144,11 +158,16 @@ for (const way of [140,143]) {
   assert.equal(word(104),500)
   tick(3,2600)
   assert.equal(g.funds(),balance+4)
-  for(const [p,value] of [[3392,7],[3400,8],[3416,0],[3420,600],[3444,1],[3448,21],[3452,24],[3456,1]]) {
+  for(const [p,value] of [[3392,7],[3400,8],[3416,0],[3420,600],[3432,0],[3444,1],[3448,21],[3452,24],[3456,1]]) {
     const saved = word(p)
     put(p,value)
     assert.equal(g.foundry_valid(3392,0),0)
     put(p,saved)
   }
 }
+g = fresh()
+g.quarry_act(111)
+assert.equal(g.quarry_access(1),0)
+reject(140)
+assert.equal(word(3392),0)
 console.log('PASS charter, rival takeover, lease, reservations, echo trials, assembly and telemetry')

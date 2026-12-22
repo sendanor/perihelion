@@ -20,9 +20,29 @@ const reload = (s=save()) => {
   key(1)
   assert.deepEqual(save(),s)
 }
+const panel = () => {
+  const scene = g.scene.value, before = save()
+  for (const t of [10,11]) {
+    g.scene.value = 34
+    try { g.frame(t) } finally { g.scene.value = scene }
+    assert.deepEqual(save(),before,'drawing relay panel at '+t)
+  }
+  const slots = new Uint32Array(g.memory.buffer,10016,g.actionCount.value*5)
+  return Array.from({length:g.actionCount.value},(_,i)=>slots[i*5])
+}
+const act = id => {
+  panel()
+  g.relay_act(id)
+  panel()
+}
+const advance = years => {
+  panel()
+  g.advance(years)
+  panel()
+}
 const refuse = id => {
   const state=save()
-  g.relay_act(id)
+  act(id)
   assert.deepEqual(save(),state,'unexpected change on '+id)
 }
 const key = k => {g.frame(1000); g.key(k)}
@@ -94,7 +114,7 @@ const pilot = origin => {
   assert.equal(word(2612),origin?1:3)
   if(!origin) {
     refuse(551)
-    g.relay_act(550)
+    act(550)
     assert.equal(word(2612),1)
   }
   refuse(550)
@@ -110,22 +130,34 @@ for(const origin of [0,1]) {
   // TODO: Check the unpaid panel at zero funds and after each receipt.
   // Reject a first receipt beyond year 995 or more than one year ahead.
   const unpaid=save()
-  g.advance(9)
+  assert.ok(panel().includes(551))
+  put(3208,word(3208)-cash)
+  assert.equal(g.funds(),0)
+  assert.ok(!panel().includes(551))
+  refuse(551)
+  reload(unpaid)
+  advance(9)
   assert.equal(word(4288),0)
   assert.equal(word(4304),0)
   assert.equal(word(2668),origin)
   reload(unpaid)
-  g.relay_act(551)
+  act(551)
   assert.equal(g.funds(),cash-1)
   assert.equal(word(4288),1)
   assert.equal(word(4304),0)
+  // Test each first-receipt bound before a sighting or repair could reject it.
+  for(const [year,first,allowed] of [[994,995,1],[995,996,0],[0,2,0]]) {
+    put(4288,first)
+    assert.equal(g.relay_valid(4288,year),allowed)
+  }
+  put(4288,1)
   const fault=codes[word(2628)%5]
   assert.equal(word(4292),fault)
   refuse(551)
   reload()
-  g.relay_act(552)
+  act(552)
   assert.equal(word(4304),1)
-  g.advance(1)
+  advance(1)
   assert.equal(word(4304),1)
   refuse(553)
   refuse(554)
@@ -141,25 +173,25 @@ for(const origin of [0,1]) {
   g.relay_draw(9000)
   assert.deepEqual(save(),sampled)
   const action=553+(fault&1)
-  g.advance(3)
+  advance(3)
   refuse(action)
   assert.equal(word(4300),0)
   assert.equal(word(4304),5)
   reload(sampled)
   refuse(554-(fault&1))
   assert.equal(word(4292),fault)
-  g.relay_act(action)
+  act(action)
   assert.equal(g.funds(),cash+1)
   assert.equal(word(4300),2)
   assert.equal(word(4304),2)
-  g.advance(4)
+  advance(4)
   assert.equal(word(4304),6)
   reload()
   refuse(action)
   assert.equal(word(2668),origin)
   // Recompute the file checksum to exercise domain validation on import.
   const valid=save()
-  for(const [offset,bad] of [[0,0],[4,(fault+4)%12],[8,1],[12,5],[16,5],[124,1]]) {
+  for(const [offset,bad] of [[0,0],[0,996],[0,g.year()+2],[4,(fault+4)%12],[8,1],[12,5],[16,5],[124,1]]) {
     const data=valid.slice()
     const view=new DataView(data.buffer)
     view.setUint32(data.length-4100+192+offset,bad,true)
@@ -173,9 +205,9 @@ for(const origin of [0,1]) {
   for(const [rank,code] of codes.entries()) {
     reload(unpaid)
     put(2628,10000+rank)
-    g.relay_act(551)
+    act(551)
     assert.equal(word(4292),code)
-    g.advance(2)
+    advance(2)
     put(44,3)
     const sample = x => {
       new DataView(g.memory.buffer).setFloat64(64,x,true)
@@ -189,7 +221,7 @@ for(const origin of [0,1]) {
     sample(2400)
     put(44,2)
     refuse(554-(code&1))
-    g.relay_act(553+(code&1))
+    act(553+(code&1))
     assert.equal(word(4300),2)
     assert.equal(g.relay_valid(4288,2),1)
   }

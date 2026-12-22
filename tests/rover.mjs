@@ -11,11 +11,19 @@ const fresh = () => {
 let g = fresh()
 const records = () => new Uint8Array(g.memory.buffer,3200,640)
 const state = s => new Uint8Array(g.memory.buffer,3300+(s-1)*28,28)
-// TODO: Check the rover panel before and after each action, including
-// maintenance and refusal. Drawing the panel must leave site records intact.
+const panel = () => {
+  const scene = g.scene.value, before = records().slice()
+  for (const t of [10,11]) {
+    g.scene.value = 21
+    try { g.frame(t) } finally { g.scene.value = scene }
+    assert.deepEqual(records(),before,'drawing rover panel at '+t)
+  }
+}
 const act = id => {
+  panel()
   g.rover_act(id)
   assert.equal(g.rover_valid(3300),1,'validation after action '+id)
+  panel()
 }
 const refuse = id => {
   const old = records().slice()

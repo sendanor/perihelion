@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const module = new WebAssembly.Module(readFileSync('dist/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
 const fresh = () => {
   const pilot = new WebAssembly.Instance(module).exports
   pilot.init(1)
@@ -18,11 +18,21 @@ const restore = data => {
   new Uint8Array(g.memory.buffer).set(data)
   assert.equal(g.crew_valid(5120,g.year()),1)
 }
-// TODO: Render the handover and all four skiff outcomes. Check the offered
-// actions, including the year 997 cutoff, and verify that drawing preserves the crew.
+const panel = () => {
+  const scene = g.scene.value, before = save()
+  for (const t of [10,11]) {
+    g.scene.value = 25
+    try { g.frame(t) } finally { g.scene.value = scene }
+    assert.deepEqual(save(),before,'drawing crew panel at '+t)
+  }
+  const slots = new Uint32Array(g.memory.buffer,10016,g.actionCount.value*5)
+  return Array.from({length:g.actionCount.value},(_,i)=>slots[i*5])
+}
 const act = id => {
+  panel()
   g.crew_act(id)
   assert.equal(g.crew_valid(5120,g.year()),1,'action '+id)
+  return panel()
 }
 const reject = id => {
   const old = save()
@@ -66,7 +76,7 @@ g.advance(17)
 act(342)
 const charter = save()
 g.advance(1)
-act(335)
+assert.ok(act(335).includes(336))
 act(336)
 assert.equal(words()[3],21,'consenting specialist leads after twenty years')
 reject(337)
@@ -75,7 +85,7 @@ g.advance(2)
 assert.equal(g.funds(),8)
 restore(charter)
 g.advance(1)
-act(335)
+assert.ok(act(335).includes(336))
 act(339)
 reject(336)
 act(337)
@@ -102,8 +112,10 @@ reject(337)
 
 for (const [cap,recall,outcome,balance] of [[1,-1,1,2],[2,0,2,2],[2,1,3,0],[2,-1,4,5]]) {
   g = fresh()
+  const offer = act(338)
+  assert.ok(offer.includes(340) && offer.includes(340+cap))
   reject(340)
-  act(340+cap)
+  assert.ok(!act(340+cap).includes(341))
   reject(341)
   assert.equal(g.funds(),2-cap)
   if (recall===0) act(343)
@@ -116,6 +128,7 @@ for (const [cap,recall,outcome,balance] of [[1,-1,1,2],[2,0,2,2],[2,1,3,0],[2,-1
   assert.equal(g.funds(),2-cap)
   restore(save())
   g.advance(1)
+  assert.ok(!act(338).includes(341))
   assert.equal(words()[11],outcome)
   assert.equal(g.funds(),balance)
   g.advance(1)
@@ -132,4 +145,12 @@ for (const [k,v] of [[0,2],[3,12],[4,1],[5,1],[7,1],[8,3],[9,9],[10,4],[11,2],[1
   assert.equal(g.crew_valid(5120,g.year()),0,'corrupt crew word '+k)
   words()[k] = old
 }
+g = fresh()
+g.advance(996)
+assert.ok(act(338).includes(341))
+g = fresh()
+g.advance(997)
+assert.equal(g.year(),997)
+assert.ok(!act(338).includes(341))
+reject(341)
 console.log('PASS Wisp crew, solo alternative, command succession and delayed recall contracts')

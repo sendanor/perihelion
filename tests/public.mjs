@@ -8,8 +8,16 @@ const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   const page = await browser.newPage({viewport:{width:1280,height:720}})
   page.setDefaultTimeout(15000)
-  page.on('pageerror', e=>console.error(e.message))
-  page.on('console', c=>{ if(c.type()==='error') console.error(c.text().slice(0,200)) })
+  const errors=[]
+  page.on('pageerror', e=>errors.push(e.message))
+  page.on('requestfailed', r=>{
+    const url=new URL(r.url())
+    if(url.origin==='https://sunwake.jheusala.chatgpt.site' && ['/','/host.js','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+      errors.push(url.pathname+' '+r.failure()?.errorText)
+  })
+  page.on('console', c=>{
+    if(c.type()==='error') console.error(c.location().url.split('?')[0],c.text().slice(0,200))
+  })
   const ready = async () => {
     await page.waitForSelector('#status',{state:'hidden'})
     await page.waitForTimeout(300)
@@ -18,7 +26,17 @@ try {
   await ready()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
-  assert.ok(Buffer.from(remote).equals(readFileSync('dist/game.wasm')),'Live module differs from local build')
+  const local=readFileSync('dist/game.wasm')
+  assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
+  for(const name of ['sw.js','host.js','title.png','portraits.png']){
+    const digest=await page.evaluate(async path=>{
+      const response=await fetch('./'+path)
+      const bytes=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
+      return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+    },name)
+    const {createHash}=await import('node:crypto')
+    assert.equal(digest,createHash('sha256').update(readFileSync('dist/'+name)).digest('hex'),name)
+  }
   await page.reload()
   await ready()
   await page.keyboard.press('Enter')
@@ -39,5 +57,6 @@ try {
   await page.keyboard.press('Enter')
   await page.waitForTimeout(600)
   await page.screenshot({path:'build/published-return.png'})
-  console.log('PASS',browser.version(),'anonymous Site, exact Wasm, reload, pilot, launch, offline resume')
+  assert.deepEqual(errors,[])
+  console.log('PASS',browser.version(),'anonymous Site, exact Wasm, worker, host and art, reload, pilot, launch, offline resume')
 } finally { await browser.close() }

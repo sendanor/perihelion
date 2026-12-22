@@ -992,6 +992,17 @@ checks all intervening bodies and passes the weaker radio range for each
 leg. The [independent comparison](../tests/radiopath.mjs) solves a quadratic
 for sphere crossings. It agrees in both directions for 1,024 cases.
 A surface contact is valid unless the signal crosses the interior.
+An initial projection divided by the squared segment length and failed
+direction reversal for 1,964 of 16,129 deliberately tangent pairs.
+Clamp to the endpoints first. For an interior closest point, compare
+the squared cross product with squared radius times squared length.
+A one-nanometre allowance at the limb is for this local experiment
+within 150 km of the body centre. Revisit the bound for larger systems.
+The independent tangent construction puts both endpoints on
+`3x + 4y = 50000`. Both directions, plus and minus one micrometre and
+relay selection now pass for all those pairs and a smaller reproduction.
+An inclined case exercises all three vector components.
+
 All 27 combinations of three link statuses prefer a clear direct path,
 otherwise require both legs via the relay.
 
@@ -1003,7 +1014,7 @@ does not exercise the cockpit or deliver a rescue service.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 24/24 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 33/33 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and

@@ -15,17 +15,15 @@
     (f64.add (f64.mul (local.get $x) (local.get $x))
       (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z)))))
 
-  ;; @param dot Projection of the body centre onto the ray, in square metres.
-  ;; @param length2 Squared distance between antennas.
-  ;; @returns {f64} Fraction along the finite segment nearest the body.
-  ;; Coincident antennas share the first endpoint.
-  (func $radio_fraction (export "radio_fraction") (param $dot f64) (param $length2 f64) (result f64)
-    (test $coincident (args 0 0) (expect 0))
-    (test $behind (args -1 4) (expect 0))
-    (test $inside (args 1 4) (expect 0.25))
-    (test $beyond (args 5 4) (expect 1))
-    (if (f64.eq (local.get $length2) (f64.const 0)) (then (return (f64.const 0))))
-    (f64.max (f64.const 0) (f64.min (f64.const 1) (f64.div (local.get $dot) (local.get $length2)))))
+  ;; @param x First coordinate of the transmitter, metres.
+  ;; @param y Second coordinate in the same plane, metres.
+  ;; @param dx First displacement component, metres.
+  ;; @param dy Second displacement component, metres.
+  ;; @returns {f64} Signed area in square metres for one component of A × D.
+  (func $radio_area (export "radio_area") (param $x f64) (param $y f64)
+      (param $dx f64) (param $dy f64) (result f64)
+    (test $signed (args 3 4 4 -3) (expect -25))
+    (f64.sub (f64.mul (local.get $x) (local.get $dy)) (f64.mul (local.get $y) (local.get $dx))))
 
   ;; @param x Transmitter X relative to this body at the call tick, metres.
   ;; @param y Transmitter Y in the same frame and units.
@@ -46,11 +44,17 @@
     (test $outward (args 0 0 3 0 0 1 3 1) (expect 1))
     (test $near_endpoint (args 0 0 4 0 0 -2 3 2) (expect -1))
     (test $beyond_receiver (args 0 0 4 0 0 -1 3 1) (expect 1))
+    (test $grazing_out (args 2800 10400 0 12000 -9000 0 10000 15000) (expect 1))
+    (test $grazing_back (args 14800 1400 0 -12000 9000 0 10000 15000) (expect 1))
+    (test $small_out (args -33 31 0 56 -42 0 5 70) (expect 1))
+    (test $small_back (args 23 -11 0 -56 42 0 5 70) (expect 1))
+    (test $just_inside (args -33 31 0 56 -42 0 5.000001 70) (expect -1))
+    (test $coincident (args 2 0 0 0 0 0 2 1) (expect 1))
     (test $no_power (args 2 0 0 0 0 0 2 0) (expect 0))
     (test $out_of_range (args 0 0 0 3 4 12 0 12) (expect 0))
     (test $in_range (args 0 0 0 3 4 12 0 13) (expect 1))
     (test $invalid_body (args 0 0 0 1 2 3 -1 10) (expect 0))
-    (local $d2 f64) (local $t f64) (local $r f64) (local $limit f64)
+    (local $d2 f64) (local $dot f64) (local $r f64) (local $limit f64)
     (local.set $r (unwrap $BodyRadius (local.get $radius)))
     (local.set $limit (unwrap $RadioRange (local.get $reach)))
     (local.set $d2 (call $radio_norm2 (local.get $dx) (local.get $dy) (local.get $dz)))
@@ -58,16 +62,30 @@
       (i32.and (f64.gt (local.get $limit) (f64.const 0))
         (f64.le (local.get $d2) (f64.mul (local.get $limit) (local.get $limit))))))
       (then (return (i32.const 0))))
-    (local.set $t (call $radio_fraction (f64.neg
+    ;; Permit one nanometre of numerical clearance at a grazing contact.
+    ;; Antennas in this trial are within 150 km of the body centre.
+    (local.set $r (f64.max (f64.const 0) (f64.sub (local.get $r) (f64.const 0.000000001))))
+    (local.set $r (f64.mul (local.get $r) (local.get $r)))
+    (local.set $dot (f64.neg
       (f64.add (f64.mul (local.get $x) (local.get $dx))
-        (f64.add (f64.mul (local.get $y) (local.get $dy)) (f64.mul (local.get $z) (local.get $dz)))))
-      (local.get $d2)))
+        (f64.add (f64.mul (local.get $y) (local.get $dy)) (f64.mul (local.get $z) (local.get $dz))))))
+    ;; Clamp to either endpoint before testing the infinite line.
+    (if (f64.le (local.get $dot) (f64.const 0))
+      (then (return (select (i32.const 1) (i32.const -1)
+        (f64.ge (call $radio_norm2 (local.get $x) (local.get $y) (local.get $z)) (local.get $r))))))
+    (if (f64.ge (local.get $dot) (local.get $d2))
+      (then (return (select (i32.const 1) (i32.const -1)
+        (f64.ge (call $radio_norm2
+          (f64.add (local.get $x) (local.get $dx))
+          (f64.add (local.get $y) (local.get $dy))
+          (f64.add (local.get $z) (local.get $dz))) (local.get $r))))))
+    ;; Interior closest point. Compare squared areas without dividing by D².
     (select (i32.const 1) (i32.const -1)
       (f64.ge (call $radio_norm2
-        (f64.add (local.get $x) (f64.mul (local.get $t) (local.get $dx)))
-        (f64.add (local.get $y) (f64.mul (local.get $t) (local.get $dy)))
-        (f64.add (local.get $z) (f64.mul (local.get $t) (local.get $dz))))
-        (f64.mul (local.get $r) (local.get $r)))))
+        (call $radio_area (local.get $x) (local.get $y) (local.get $dx) (local.get $dy))
+        (call $radio_area (local.get $y) (local.get $z) (local.get $dy) (local.get $dz))
+        (call $radio_area (local.get $z) (local.get $x) (local.get $dz) (local.get $dx)))
+        (f64.mul (local.get $r) (local.get $d2)))))
 
   ;; @param direct Ship to responder link status from radio_leg.
   ;; @param uplink Ship to relay status, zero if absent.

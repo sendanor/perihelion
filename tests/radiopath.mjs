@@ -57,3 +57,31 @@ assert.equal(leg(radio,[-20,0,0],[5,0,14],10,32),-1)
 assert.equal(leg(radio,[-20,0,0],[9,0,14],10,32),0)
 assert.deepEqual(route,Array.from({length:61},(_,i)=>Math.abs(i-30)<=4?2:-1))
 console.log('PASS moving relay acquisition, loss and cold retry')
+
+// Exact oblique tangents and points displaced by one micrometre.
+// The signed distance to 3x+4y=50000 is independent of ray orientation.
+// Use a slightly longer range for displaced cases to isolate occultation.
+function horizon(a,b,r,reach){
+  for(const shift of [0,-1e-6,1e-6]){
+    const move=([x,y,z])=>[x+0.6*shift,y+0.8*shift,z]
+    const first=move(a),last=move(b)
+    for(const [p,q] of [[first,last],[last,first]]){
+      const code=radio.radio_leg(...p,...sub(q,p),r,shift?reach+1:reach)
+      assert.equal(code,shift<0?-1:1,JSON.stringify({p,q,r,shift}))
+      assert.equal(radio.radio_route(code,1,1),shift<0?2:1)
+    }
+  }
+}
+horizon([-33,31,0],[23,-11,0],5,70)
+for(let a=200;a<=25400;a+=200)for(let b=200;b<=25400;b+=200){
+  horizon([6000-4*a,8000+3*a,0],[6000+4*b,8000-3*b,0],10000,5*(a+b))
+}
+// Hit all three components of the cross product on an inclined tangent.
+// Normal (1,2,2), direction (2,1,-2) and the radial length is 3.
+for(const [a,b] of [[[1,2,2],[5,4,-2]], [[-3,0,6],[5,4,-2]]]){
+  for(const r of [2.999999,3,3.000001]){
+    assert.equal(leg(radio,a,b,r,12),r>3?-1:1)
+    assert.equal(leg(radio,b,a,r,12),r>3?-1:1)
+  }
+}
+console.log('PASS 16130 oblique tangent pairs in both directions, 1 µm offsets and relay selection')

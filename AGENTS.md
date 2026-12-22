@@ -1451,6 +1451,9 @@ summarizes the G01 connected career checks.
   antenna positions in the same frame at the same tick. Test each solid
   body on the finite segment. Range and body radius have different WATT
   types. A blocked link is still blocked inside the transmitter's range.
+  Test a grazing path in both directions. Check both endpoints before
+  comparing squared cross products. The one-nanometre allowance was
+  tested in a local frame within 150 km. Verify again at larger scales.
 - Register imported libraries and isolated experiments in
   [modules.mjs](scripts/modules.mjs). Only the former go into the release
   compiler. Run isolated rules with their own deterministic WATT limits.

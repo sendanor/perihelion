@@ -8,7 +8,8 @@
   (data (i32.const 7007460) "ICE WALL BEHIND. DRILL CUTS AHEAD.\00")
   (data (i32.const 7007520) "ICE WALL AHEAD. NO ORE. TURN BACK.\00")
   (data (i32.const 7007580) "SURVEY EDGE BEHIND. TURN OR MOVE FORWARD.\00")
-  (data (i32.const 7007640) "ENTER  USE    E  SURFACE\00")
+  (data (i32.const 7007640) "ENTER  USE\00")
+  (data (i32.const 7007660) "E  SURFACE\00")
   (data (i32.const 7005000) "FIND ICE CAVE\00")
   (data (i32.const 7005060) "ENTER CAVE\00")
   (data (i32.const 7005120) "ADVANCE\00")
@@ -48,7 +49,7 @@
   (data (i32.const 7007160) "SURVEY COMPLETE  /  6 CR PAID\00")
   (data (i32.const 7007220) "AHEAD\00")
   (data (i32.const 7007280) "ENTRY 24\00")
-  (data (i32.const 7007340) "F  DRILL    ENTER  USE    E  SURFACE\00")
+  (data (i32.const 7007340) "F  DRILL\00")
   (data (i32.const 7007400) "C\00")
 
   ;; @param start Address of the first label in a fixed-width table.
@@ -129,16 +130,22 @@
     (call $text (i32.const 51) (i32.const 305) (call $ice_label (i32.const 7006320) (call $ice_kind (local.get $ahead))) (global.get $cyan))
     (call $panel_note (i32.const 144) (i32.const 305) (global.get $advice)
       (call $ice_label (i32.const 7006920) (call $ice_sensor)))
-    (if (i32.eqz (global.get $touchUI)) (then
-      (call $text (i32.const 12) (i32.const 276)
-        (select (i32.const 7007340) (i32.const 7007640) (call $ice_can_cut (local.get $ahead))) (global.get $white))))
     (call $ice_button (i32.const 8) (i32.const 78) (i32.const 1094))
     (call $ice_button (i32.const 90) (i32.const 70) (i32.const 1092))
     (call $ice_button (i32.const 164) (i32.const 78) (i32.const 1095))
     (call $ice_button (i32.const 246) (i32.const 70) (i32.const 1093))
     (if (call $ice_can_cut (local.get $ahead))
-      (then (call $ice_button (i32.const 320) (i32.const 98) (i32.const 1096))))
-    (if (local.get $a) (then (call $ice_button (i32.const 422) (i32.const 72) (local.get $a))))
-    (if (i32.eq (call $ice_here) (i32.const 24)) (then (call $ice_button (i32.const 498) (i32.const 72) (i32.const 1099))))
+      (then
+        (if (i32.eqz (global.get $touchUI))
+          (then (call $text (i32.const 320) (i32.const 276) (i32.const 7007340) (global.get $white))))
+        (call $ice_button (i32.const 320) (i32.const 98) (i32.const 1096))))
+    (if (local.get $a) (then
+      (if (i32.eqz (global.get $touchUI))
+        (then (call $text (i32.const 422) (i32.const 276) (i32.const 7007640) (global.get $white))))
+      (call $ice_button (i32.const 422) (i32.const 72) (local.get $a))))
+    (if (i32.eq (call $ice_here) (i32.const 24)) (then
+      (if (i32.eqz (global.get $touchUI))
+        (then (call $text (i32.const 498) (i32.const 276) (i32.const 7007660) (global.get $white))))
+      (call $ice_button (i32.const 498) (i32.const 72) (i32.const 1099))))
     (call $ice_button (i32.const 574) (i32.const 58) (i32.const 1100)))
 )

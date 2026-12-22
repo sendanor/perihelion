@@ -53,6 +53,18 @@ function image(){
   draw()
   return Buffer.from(bytes().slice(65536+2560*55,65536+2560*262))
 }
+function shortcuts(){
+  const hd=g.hd.value,touch=g.touchUI.value
+  g.hd.value=1
+  for(const mobile of [0,1]){
+    g.touchUI.value=mobile
+    const actions=draw(),labels=textRuns(g).map(s=>s.trim().replace(/ +/g,' '))
+    for(const [text,ids] of [['E SURFACE',[1099]],['ENTER USE',[1097,1098]],['F DRILL',[1096]]])
+      assert.equal(labels.includes(text),!mobile&&ids.some(id=>actions.includes(id)),text)
+  }
+  g.touchUI.value=touch
+  g.hd.value=hd
+}
 function obstacle(label,open,drill){
   const hd=g.hd.value
   g.hd.value=1
@@ -174,6 +186,7 @@ act(1100)
 scene(2,7)
 act(1)
 at(24,0)
+shortcuts()
 reject(reverse,'west edge must block travel')
 obstacle(/SURVEY EDGE BEHIND/,true,false)
 const portal=image()
@@ -191,6 +204,7 @@ assert.ok(!end.equals(shaft),'a turn changes the actual scene')
 reload()
 assert.ok(end.equals(image()),'camera settles at the same heading as a cold restore')
 at(27,3)
+shortcuts()
 reject(1099,'cannot leave from the shaft')
 reject(1097,'cannot stow in a shaft')
 assert.equal(g.deep_rock(1,19),1)
@@ -219,6 +233,7 @@ at(19,3)
 assert.equal(g.deep_kind(coast,19),0,'a bore alone supplies no module')
 walk(left,forward)
 at(20,0)
+shortcuts()
 // Exclude every text row and the minimap. Measure the physical instrument
 // against the same cabinets before installation and after retrieval.
 function probeImage(){

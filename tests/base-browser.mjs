@@ -80,6 +80,30 @@ try {
   const start=await read()
   assert.equal(start.stage,9)
   assert.equal(start.stock,0)
+  for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
+    await size(w,h)
+    await checkDeck(53)
+    await snap('facilities-'+w)
+    assert.deepEqual(await page.locator('#deck button').evaluateAll(nodes=>nodes.filter(b=>{
+      const r=b.getBoundingClientRect()
+      return r.top<0 || r.bottom>innerHeight || b.scrollHeight>b.clientHeight
+    }).map(b=>b.textContent)),[],'all initial Base Ops commands are visible')
+    const miniature=await page.locator('#view').boundingBox()
+    const canvas=await page.locator('#view canvas').boundingBox()
+    const bottom=(miniature.y+miniature.height-canvas.y)*360/canvas.height
+    assert.ok(bottom>=249 && bottom<254,'show the model without canvas shortcuts')
+    for(const [id,destination,back] of [[1060,60,1069],[1080,61,1089]]){
+      const button=page.locator('#deck [data-action="'+id+'"]')
+      assert.equal(await button.count(),1)
+      const r=await button.boundingBox()
+      assert.ok(r.y>=0 && r.y+r.height<=h,'shortcut fits before scrolling')
+      await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+      await scene(destination)
+      await action(back)
+      await checkDeck(53)
+      assert.deepEqual(await read(),start)
+    }
+  }
   await action(1001)
   await checkDeck(54)
   await snap('lens')

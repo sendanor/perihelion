@@ -48,11 +48,18 @@ async function expedition(mobile){
       await wait(450)
       await snap(phase+'-'+width)
       const map=page.locator('.locator')
-      if(width<height){
-        assert.ok(await map.isVisible())
-        const colors=await map.evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,108,108).data.buffer)).size)
-        assert.ok(colors>=6,'portrait locator contains the WATT overlay')
-      }else assert.ok(await map.isHidden())
+      assert.ok(await map.isVisible())
+      const colors=await map.evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,108,108).data.buffer)).size)
+      assert.ok(colors>=6,'locator contains the WATT overlay')
+      const locator=await map.boundingBox()
+      assert.ok(locator.x>=0 && locator.x+locator.width<=width && locator.y>=0 && locator.y+locator.height<=height)
+      const view=await page.locator('#view').boundingBox()
+      const canvas=await page.locator('#view canvas').boundingBox()
+      const right=(view.x+view.width-canvas.x)*640/canvas.width
+      assert.ok(right<522,'the in-scene locator must stay outside the crop')
+      assert.ok((view.y-canvas.y)*360/canvas.height>=34)
+      assert.ok((view.y+view.height-canvas.y)*360/canvas.height<=295)
+      if(width>height)assert.ok(view.height>=height-1,'ice fills the landscape view')
       const outside=await page.locator('#deck button').evaluateAll(nodes=>nodes.filter(b=>{
         const r=b.getBoundingClientRect()
         return r.x<0||r.right>innerWidth||r.y<0||r.bottom>innerHeight||r.height<44||r.width<44||b.scrollWidth>b.clientWidth

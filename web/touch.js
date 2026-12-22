@@ -261,7 +261,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       controls.append(b);
     }
     if(s===62){
-      // Portrait crops the sides of the perspective view. Preserve the actual
+      // Both orientations crop the sides of the scene. Preserve the actual
       // WATT map, including the heading pip, at a readable scale below it.
       const survey=node('div','survey');
       const map=node('canvas','locator');
@@ -273,6 +273,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       for(const name of ['You','Exit','Store','Passage'])legend.append(node('span','',name));
       survey.append(map,legend);
       deck.prepend(survey);
+    }
+    if(s===53 && actions.has(1060)){
+      // Local facilities open directly below or beside the model, even
+      // when a long radio report pushes project actions below the fold.
+      const facilities=node('div','facilities');
+      for(const id of [1060,1080])facilities.append(controls.querySelector('[data-action="'+id+'"]'));
+      deck.prepend(facilities);
     }
     if(s===61)deck.prepend(controls);
     if(s===48){

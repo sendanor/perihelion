@@ -2,7 +2,7 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; Y07 prototype. In the 5,600 m co-rotating home corridor, port 1
+  ;; In the 5,600 m co-rotating home corridor, port 1
   ;; flies to Kestrel, 3 to Haven. The caller latches launch on the first
   ;; warning and owns the elapsed simulation ticks, independent of warp.
   (func $sortie (export "sortie") (param $port i32) (param $law i32)

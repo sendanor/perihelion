@@ -90,6 +90,11 @@
     (call $go (i32.const 56))
     (call $rig_save))
   (func $rig_arrival
+    (if (call $dispatch_phase)
+      (then
+        (if (call $dispatch_level) (then (call $rig_inc (i32.const 48))))
+        (memory.fill (global.get $patrol_log) (i32.const 0) (i32.const 16))
+        return))
     (if (i32.and (i32.ne (call $rig_get (i32.const 32)) (i32.const 0)) (call $at_home_port))
       (then (call $rig_start (i32.add (i32.const 2) (call $rig_get (i32.const 32)))))))
   (func $rig_settle
@@ -134,8 +139,12 @@
     (if (i32.le_u (call $duel_get (i32.const 20)) (i32.const 50)) (then (call $rig_put (i32.const 8) (i32.const 1))))
     (memory.fill (i32.const 7103608) (i32.const 0) (i32.const 8))
     (memory.fill (i32.const 7103640) (i32.const 0) (i32.const 136))
-    (call $go (i32.const 57))
-    (global.set $warning (local.get $receipt))
+    (if (call $flying)
+      (then (i32.store offset=4 (global.get $patrol_log) (i32.const 4))
+        (call $go (i32.const 1))
+        (call $message (local.get $receipt)))
+      (else (call $go (i32.const 57))
+        (global.set $warning (local.get $receipt))))
     (call $rig_save))
 
   (func $rig_valid (param $p i32) (param $chart i32) (result i32)
@@ -165,7 +174,9 @@
     (if (i32.ne (i32.eqz (local.get $role)) (i32.eqz (i32.load offset=64 (local.get $p)))) (then (return (i32.const 0))))
     (if (local.get $role) (then
       (if (i32.or (i32.load (local.get $chart)) (i32.load (i32.sub (local.get $p) (i32.const 1160)))) (then (return (i32.const 0))))
-      (if (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1)) (then (return (i32.const 0))))
+      ;; In flight only a dispatch in contact can own an encounter.
+      (if (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1))
+        (then (if (i32.ne (i32.load offset=352 (local.get $p)) (i32.const 2)) (then (return (i32.const 0))))))
       (if (i32.eq (local.get $role) (i32.const 5))
         (then
           (if (i32.or (i32.eqz (i32.load offset=52 (local.get $p))) (i32.load offset=192 (local.get $p))) (then (return (i32.const 0))))

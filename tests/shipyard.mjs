@@ -132,8 +132,9 @@ function settle(status,payout) {
   const funds=g.funds()
   reload()
   scene(56)
+  const inFlight=word(44)&1
   act(1039)
-  scene(57)
+  scene(inFlight?1:57)
   assert.equal(g.funds(),funds+payout)
   assert.equal(duel(0),0)
   assert.equal(rig(28),0)
@@ -142,9 +143,16 @@ function settle(status,payout) {
   assert.deepEqual(save(),paid,'a delayed tap cannot settle twice')
   reload()
   scene(1)
+  if(inFlight){
+    assert.equal(word(7103936),4)
+    dock(word(44)===3?0:2)
+    scene(1)
+    assert.equal(word(7103936),0)
+  }
+  const berthed=save()
   design()
   missions()
-  assert.deepEqual(save(),paid,'no duplicate award on transfer')
+  assert.deepEqual(save(),berthed,'no duplicate award on transfer')
 }
 
 // An unarmed pilot can leave, retry and guide the freighter to safety.
@@ -424,7 +432,7 @@ assert.ok(!offered().includes(1027))
 assert.equal(rig(44),0)
 console.log('PASS hidden beacon, guard, retreat, offline approach, free repair and permanent lockdown')
 
-// Raid, escape the police and raid again. The next arrival escalates
+// Raid, escape the police and raid again. The next flight escalates
 // to the navy. Surrender at either port clears the corresponding fine.
 function raid() {
   act(1021)
@@ -450,8 +458,10 @@ function pursuit(level,port) {
   tick(600)
   fixture(level===1?'pre-pursuit':'pre-navy')
   reload()
-  dock(port)
+  for(let n=0;n<6000 && g.scene.value===1;n++)g.update(0)
   scene(56)
+  assert.equal(word(44),port===0?3:1,'intercept before capture')
+  assert.equal(word(7103936),2)
   assert.equal(rig(28),level+2)
   assert.ok(!offered().includes(1032),'pursuits cannot use the escort radio')
   assert.equal(rig(0),manta)

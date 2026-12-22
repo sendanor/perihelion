@@ -1,7 +1,7 @@
-// Prototype comparison only. Fly real home traffic with public controls,
-// sampling the same position each tick that the camera will see.
+// Compare public flight controls and campaign dispatch against the independent
+// patrol module, including a full export and restore before contact.
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 const sibling='../watt/target/debug/watt'
 const cli=process.env.WATT || (existsSync(sibling) ? sibling : 'watt')
@@ -25,39 +25,79 @@ function restore(bytes) {
   assert.equal(g.scene.value,1)
   return g
 }
+const save=g=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+function reject(g,offset,value){
+  const before=save(g),bytes=before.slice()
+  const data=new DataView(bytes.buffer)
+  data.setUint32(bytes.length-4100+3932+offset,value,true)
+  let sum=0x811c9dc5
+  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
+  data.setUint32(bytes.length-4,sum,true)
+  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
+  assert.equal(g.unpack(bytes.length),0,'reject staged dispatch offset '+offset+' = '+value)
+  assert.deepEqual(save(g),before)
+}
 function track(level,turn,rejoin=false) {
   let g=restore(readFileSync(level===1?'build/ship-pre-pursuit.sav':'build/ship-pre-navy.sav'))
   let m=new DataView(g.memory.buffer)
-  const port=m.getUint32(44,true), law=m.getUint32(7103616,true)
+  const word=addr=>m.getUint32(addr,true)
+  const port=word(44),law=word(7103616),escapes=word(7103632)
   assert.equal(port,level===1?3:1)
   assert.equal(law,level)
   let launch=-1,hit=-1,closest=Infinity
-  for(let n=0;n<8000 && g.scene.value===1;n++){
+  for(let n=0;n<8000 && (word(44)&1);n++){
     const range=g.range()
     assert.equal(patrol.sortie(port,0,range),0,'no patrol for a civilian')
     if(launch<0 && patrol.sortie(port,law,range))launch=n
     const age=launch<0?-1:n-launch
-    // Restore the ship after returning to pilot guidance. The test owns
-    // the launch clock until the campaign gains a dispatch record.
-    if(rejoin && age===600) {
-      g=restore(new Uint8Array(g.memory.buffer,5440000,g.pack()).slice())
+    if(rejoin && [0,600,1801].includes(age)) {
+      const prior=save(g)
+      g=restore(prior)
       m=new DataView(g.memory.buffer)
+      assert.deepEqual(save(g),prior,'resume preserves flight and launch clock')
+    }
+    if(!turn && age===570 && process.argv.includes('--fixtures')){
+      writeFileSync(level===1?'build/dispatch-police.sav':'build/dispatch-navy.sav',save(g))
     }
     if(age>=0 && age<1800){
+      assert.equal(g.dispatch_age(),age)
       const p=[64,72,148].map(a=>m.getFloat64(a,true))
       const distance=Math.hypot(...p.map((x,i)=>x-patrol.axis(port,law,age,i)))
       closest=Math.min(closest,distance)
       const contact=patrol.contact(port,law,age,...p)
       assert.equal(Boolean(contact),distance<=(level===1?160:240))
-      if(hit<0 && contact)hit=age
-    }
+      if(contact){
+        assert.equal(g.scene.value,56)
+        assert.equal(word(7103936),2)
+        assert.equal(word(7103612),level+2)
+        reject(g,4,1)
+        reject(g,0,word(0))
+        hit=age
+        break
+      }
+      assert.equal(g.dispatch_level(),level)
+      if(age===600 && !turn){
+        reject(g,0,word(0)+1)
+        for(const phase of [0,2,3,5])reject(g,4,phase)
+        reject(g,8,3-level)
+        reject(g,12,4-port)
+      }
+    } else assert.equal(g.dispatch_level(),0)
+    assert.equal(g.scene.value,1)
     // Turn for one second, burn sideways for 6.5 s, then resume guidance.
     if(turn && age===450)g.key(7)
     g.update(!turn || age<0 ? 0 : age<60 ? turn : age<450 ? 4 : 0)
   }
   assert.ok(launch>0)
-  assert.equal(g.scene.value,56,'current game still intercepts at the berth')
-  return {hit,closest,launch}
+  if(hit<0) {
+    assert.equal(g.scene.value,1,'no repeat interception at the berth')
+    assert.equal(word(44),port===3?0:2)
+    assert.equal(word(7103936),0)
+    assert.equal(word(7103616),law,'evasion does not clear a warrant')
+    assert.equal(word(7103632),escapes+1,'credit exactly one evasion')
+    restore(save(g))
+  }
+  return {hit,closest,launch,save:save(g)}
 }
 for(const level of [1,2]) {
   const direct=track(level,0)
@@ -66,5 +106,6 @@ for(const level of [1,2]) {
   assert.equal(yaw.hit<0,level===1,'same yaw clears police but enters Navy reach')
   assert.equal(pitch.hit,-1)
   assert.deepEqual(track(level,16,true),pitch)
-  console.log('PASS route prototype', {level,warningTicks:direct.hit,yaw:Math.round(yaw.closest),pitch:Math.round(pitch.closest)})
+  assert.deepEqual(track(level,0,true),direct)
+  console.log('PASS in-flight dispatch', {level,warningTicks:direct.hit,yaw:Math.round(yaw.closest),pitch:Math.round(pitch.closest)})
 }

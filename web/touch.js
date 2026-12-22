@@ -336,7 +336,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       if(id===1031)continue;
-      const label=id===1039?'Back to shipyard':caption(title).replace(/ ?\/ F$/,'');
+      const label=id===1039?(word(44)&1?'Resume flight':'Back to shipyard'):caption(title).replace(/ ?\/ F$/,'');
       const b=command(id,label,id===1039?'primary':'');
       if(id===1030)b.setAttribute('aria-pressed',String(label==='AIM ON'));
       controls.append(b);
@@ -362,6 +362,8 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     telemetry.append(shortcut(2,'Pause'));
     note=node('div','notice');
+    note.id='patrol';
+    note.setAttribute('role','status');
     task=node('div','task');
     gauges=node('div','gauges');
     info=node('div','angles');
@@ -392,7 +394,10 @@ export function touchDeck(game, canvas, unlock, outputs) {
     const help=auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':'Drag to steer · Hold thrust or brake';
     const extra=runs.filter(r=>r.y===61 || (r.x===417&&r.y===59)).map(r=>r.t).join(' ');
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
-    setText(note,(runs.find(r=>r.x===14&&r.y===9)?.t||'')+'  /  '+msg);
+    const level=game.dispatch_level();
+    note.classList.toggle('alert',level>0);
+    const alert=level===2?'NAVY · 240 m · Pitch away and thrust':'POLICE · 160 m · Turn and thrust';
+    setText(note,level?alert:(runs.find(r=>r.x===14&&r.y===9)?.t||'')+'  /  '+msg);
     const event=[585,77,21].find(id=>actions.has(id));
     if(String(event)!==task.dataset.event){
       task.replaceChildren();

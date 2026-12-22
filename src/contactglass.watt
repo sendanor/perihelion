@@ -355,7 +355,7 @@
           (select (global.get $mint) (global.get $gold) (i32.eq (local.get $mode) (i32.const 6972500))))))
     (call $air_tip (call $cg_caption (local.get $s) (local.get $tether)))
     (if (i32.ne (local.get $s) (i32.const 1))
-      (then (call $button (i32.const 230) (i32.const 311) (i32.const 180) (i32.const 6973350) (i32.const 1039) (i32.const 0)) return))
+      (then (call $button (i32.const 230) (i32.const 311) (i32.const 180) (select (i32.const 7048700) (i32.const 6973350) (call $flying)) (i32.const 1039) (i32.const 0)) return))
     (if (i32.eqz (global.get $touchUI))
       (then
         (call $text (i32.const 12) (i32.const 285) (i32.const 6974000) (global.get $ice))

@@ -544,8 +544,13 @@ fighter AI or a projectile hit probability.
 controls offline. At 320×568, 568×320, 390×844 and 844×390 the player
 could request local clearance before fire, wait through a volley, read
 a berth warning and confirm entry. A portrait capture revealed a fighter
-under the View control. The tighter formation now keeps both aircraft
-visible on the approach and at [impact](interceptors.png).
+under the View control. The initial fix fit normal controls but clipped
+both outer wings in compact View on a 390×844 phone. The [updated
+formation](interceptors.png) stays in the central 140 scene pixels in
+both layouts. The depth test also caught a rock rendered in front of a
+fighter. Clearing terrain depth once per flight of interceptors preserves
+the aircraft faces without allowing meter scale scenery into that pass.
+The Haven warning now distinguishes a shield hit from hull damage.
 
 Run `node tests/defence.mjs --fixtures` and
 `node tests/defence-render.mjs /path/to/v32` after packaging. The
@@ -557,11 +562,11 @@ presentation. The first 30 frames are excluded.
 
 | View | v32 median / p95 in ms | With two interceptors |
 | --- | --- | --- |
-| Touch | 13.79 / 16.74 | 13.88 / 17.18 |
-| Desktop | 13.83 / 15.84 | 14.05 / 16.32 |
+| Touch | 14.05 / 17.88 | 14.25 / 18.16 |
+| Desktop | 14.40 / 18.92 | 14.68 / 19.30 |
 
 These are single runs on a shared machine. They do not establish a
-physical handset frame budget. Separately, Chrome's 30-second cockpit
+physical handset frame budget. Separately, the v33 Chrome 30-second cockpit
 run recorded 1,800 intervals, p95 16.8 ms, peak Wasm memory 9,764,864
 bytes and jump drawing p95 12.5 ms.
 

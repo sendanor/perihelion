@@ -1486,6 +1486,11 @@ summarizes the G01 connected career checks.
 - Simulate impacts once in WATT. Never apply damage in the renderer.
   A field shield protects the hull and halves charge loss. Render both
   patrol models within the center of the phone crop, below View and Wide.
+  Test both View and Controls. At 390×844 the compact view can expose
+  only the central 140 scene pixels. Compare every bank and the firing
+  frame against that crop. Clear the scratch depth rows after resolving
+  the terrain and before drawing the pair. Model scale differs from
+  terrain meters. Keep depth testing between faces within the pair.
   Check warnings and beams at 320 and 390 px in both orientations. Test
   both the frame of impact and the end of the firing effect with the simulation
   clock. A browser screenshot can arrive several ticks after contact.

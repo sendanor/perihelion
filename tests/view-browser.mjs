@@ -47,6 +47,27 @@ async function run(phone){
     assert.equal(await page.locator('#shell').getAttribute('data-page'),String(scene))
     console.log('callbacks',name,mode,...result.map(v=>+v.toFixed(2)))
   }
+  // Base Ops occupies x=0..315 and y=44..251 of the source frame.
+  // Never expose the adjacent report or duplicate the shortcuts below it.
+  async function checkBase(scenic){
+    const box=await view()
+    const c=await page.locator('#view canvas').boundingBox()
+    const pixel=c.height/360
+    const top=(box.y-c.y)/pixel
+    assert.ok(Math.abs(top-44)<.1 && Math.abs(top+box.height/pixel-252)<.1)
+    assert.equal(await page.locator('.focus-view').textContent(),scenic?'Controls':'View')
+    if(scenic && page.viewportSize().width===390){
+      assert.ok(Math.abs(c.width/pixel-316)<.1 && c.width>box.width)
+      assert.ok(Math.abs(c.x+c.width/2-box.x-box.width/2)<1)
+      assert.deepEqual(await page.locator('#view canvas').evaluate(el=>{
+        const style=getComputedStyle(el)
+        return [style.objectFit,style.objectPosition]
+      }),['cover','0% 50%'])
+    }else{
+      assert.equal(await page.locator('#view').evaluate(el=>el.scrollLeft),0)
+      assert.ok(Math.abs(c.x-box.x)<.1 && Math.abs(box.width/pixel-316)<.1)
+    }
+  }
   async function checkProbe(){
     // The amber lamp belongs to the mounted instrument. Both sides of
     // its casing must stay inside the phone crop, even on a tall screen.
@@ -127,6 +148,7 @@ async function run(phone){
         await size(width,height)
         await timing(width,scene,name,'controls')
         const before=await view()
+        if(scene===53)await checkBase(false)
         if(scene===62)await checkProbe()
         await tap('.focus-view')
         await timing(width,scene,name,'view')
@@ -143,11 +165,14 @@ async function run(phone){
         }
         console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
         if(width===320 || width===390)assert.ok(after.width*after.height>before.width*before.height)
+        if(scene===53){
+          await checkBase(true)
+          await size(height,width)
+          await checkBase(true)
+          await size(width,height)
+          await checkBase(true)
+        }
         if(width===390 && scene===53){
-          const crop=await page.locator('#view canvas').boundingBox()
-          assert.ok(Math.abs(crop.x+crop.width/2-after.width/2)<1)
-          assert.ok(Math.abs(crop.width/crop.height-316/360)<.001)
-          assert.ok((after.y+after.height-crop.y)*360/crop.height<254)
           // The enlarged model starts centred. Swipe to reveal the whole
           // 8×8 inset, including the pressure gate west of the first plot.
           const finger=await contact('#view',1)
@@ -196,6 +221,7 @@ async function run(phone){
         }
         await tap('.focus-view')
         assert.equal(await page.locator('.scenic').count(),0)
+        if(scene===53)await checkBase(false)
       }
     }
     await page.reload()

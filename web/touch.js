@@ -397,7 +397,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       const scenic=shell.classList.contains('scenic');
       if(s===53){
         const view=canvas.parentElement;
-        view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;
+        // Only the swipeable canvas contains the model alone. The fixed
+        // layouts also contain the report to its right, outside the crop.
+        view.scrollLeft=getComputedStyle(view).overflowX==='auto'
+          ?(view.scrollWidth-view.clientWidth)/2:0;
       }
       focus.textContent=scenic?'Controls':'View';
       look.hidden=!scenic;

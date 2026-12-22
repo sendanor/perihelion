@@ -111,6 +111,14 @@
     (memory.fill (i32.const 3392) (i32.const 0) (i32.const 192)))
   (func $sensor (export "sensor") (result i32) (i32.eq (i32.load (global.get $forge_phase)) (i32.const 7)))
   (func $sensor_read (result i32) (i32.eq (i32.load (global.get $forge_observed)) (i32.load (global.get $sim_port))))
+  (data (i32.const 5581250) "COILS\00")
+  ;; The same reserved batch feeds both assemblies. Count completed
+  ;; units from progress, so a reload cannot spend another pair of coils.
+  (func $forge_units (export "forge_units") (result i32)
+    (select (i32.const 2) (i32.ge_u (i32.load (global.get $forge_work)) (i32.const 300))
+      (i32.ge_u (i32.load (global.get $forge_phase)) (i32.const 6))))
+  (func $forge_coils (export "forge_coils") (result i32)
+    (i32.sub (i32.const 5) (i32.mul (call $forge_units) (i32.const 2))))
   (func $forge_stock (export "forge_stock") (result i32) (select (i32.const 2) (i32.const 10) (i32.load (global.get $forge_batch))))
   (func $forge_rate (result i32) (select (i32.const 2) (i32.const 1) (i32.eq (i32.load (global.get $forge_tenure)) (i32.const 1))))
 
@@ -345,6 +353,8 @@
     (call $number (i32.const 60) (i32.const 244) (call $ore) (global.get $mint))
     (call $text (i32.const 97) (i32.const 244) (i32.const 50624) (; PLATES FREE ;) (global.get $ice))
     (call $number (i32.const 170) (i32.const 244) (call $forge_stock) (global.get $mint))
+    (call $text (i32.const 126) (i32.const 261) (i32.const 5581250) (global.get $ice))
+    (call $number (i32.const 170) (i32.const 261) (call $forge_coils) (global.get $mint))
     (call $text (i32.const 33) (i32.const 261) (i32.const 50636) (; SPENT CR ;) (global.get $ice))
     (call $number (i32.const 97) (i32.const 261) (i32.load (global.get $forge_bill)) (global.get $gold))
     (call $text (i32.const 33) (i32.const 277) (select (i32.const 50645) (; GUILD CHARTER SUSPENDED ;) (i32.const 50669) (; GUILD CHARTER ACTIVE ;) (i32.and (i32.load (global.get $forge_dispute)) (i32.eqz (i32.load (global.get $forge_treaty))))) (global.get $gold))

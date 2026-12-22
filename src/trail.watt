@@ -251,8 +251,20 @@
   ;; In the driving view, step site work and the rover by 1/60 s. Any of the low six
   ;; input bits takes over steering. Request a save every 120 driving ticks.
   (func $bug_update (param $keys i32)
-    (local $t i32) (local $speed f32) (local $goal f32) (local $step f32)
+    (local $before i32)
     (if (i32.ne (global.get $scene) (i32.const 51)) (then return))
+    (local.set $before (call $bug_action))
+    (call $bug_drive (local.get $keys))
+    ;; Count transitions at simulation speed, even when two transitions
+    ;; restore the original label before the next browser frame.
+    (if (i32.ne (local.get $before) (call $bug_action))
+      (then
+        (global.set $site_epoch (i32.add (global.get $site_epoch) (i32.const 1)))
+        (global.set $rover_revisions (i32.add (global.get $rover_revisions) (i32.const 1))))))
+
+  ;; @param keys Held driving controls for one live tick, after scene checks.
+  (func $bug_drive (param $keys i32)
+    (local $t i32) (local $speed f32) (local $goal f32) (local $step f32)
     (call $works_tick)
     (local.set $t (i32.add (i32.load offset=28 (global.get $bug)) (i32.const 1)))
     (i32.store offset=28 (global.get $bug) (local.get $t))
@@ -301,6 +313,7 @@
   ;; Clear the warning and request a save before dispatching a map or driving action.
   ;; Action 971 stops motion first. Only a stationary manual rover may interact or board.
   (func $bug_do (param $id i32)
+    (local $action i32)
     (global.set $warning (i32.const 0))
     (global.set $io (i32.const 1))
     (if (i32.eq (global.get $scene) (i32.const 52))
@@ -321,12 +334,12 @@
     (if (i32.eq (local.get $id) (i32.const 972)) (then (call $bug_order (i32.const 1) (call $bug_objective)) return))
     (if (i32.eq (local.get $id) (i32.const 973)) (then (call $bug_order (i32.const 2) (call $bug_objective)) return))
     (if (i32.ne (local.get $id) (i32.const 971)) (then return))
-    (if (i32.or (call $bug_mode) (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0)))
-      (then (call $bug_brake) return))
-    (if (i32.and (call $ice_mouth) (f32.gt (call $bug_home) (f32.const 7))) (then (call $ice_enter) return))
-    (if (f32.le (call $bug_range) (f32.const 7)) (then (call $bug_collect) return))
-    (if (f32.gt (call $bug_home) (f32.const 7)) (then return))
-    (if (i32.eq (call $bug_core) (i32.const 1)) (then (call $bug_unload) return))
+    ;; Read the same choice as the HUD. Only Board can stow the rover.
+    (local.set $action (call $bug_action))
+    (if (i32.eq (local.get $action) (i32.const 7132020)) (then (call $bug_brake) return))
+    (if (i32.eq (local.get $action) (i32.const 7005060)) (then (call $ice_enter) return))
+    (if (i32.eq (local.get $action) (i32.const 7132060)) (then (call $bug_collect) return))
+    (if (i32.eq (local.get $action) (i32.const 7132080)) (then (call $bug_unload) return))
     (memory.fill (global.get $bug) (i32.const 0) (i32.const 32))
     (call $land_stage_set (i32.const 3)) (call $go (i32.const 49)))
 

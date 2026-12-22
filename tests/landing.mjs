@@ -112,6 +112,56 @@ function finishRoute(){
   assert.equal(mode(),0,'rover reaches destination')
   return n
 }
+// A held Brake is not consent to collect, sell or board after arrival.
+// Use the original touch revision, with and without a newly drawn frame.
+for(const redraw of [false,true]){
+  reload(parked)
+  act(970)
+  for(const [next,expectedCore] of [['SAMPLE',1],['UNLOAD',2]]){
+    act(972)
+    tick(949)
+    if(redraw)fixture('brake-'+next.toLowerCase())
+    assert.equal(mode(),1)
+    readout(/BRAKE/)
+    const epoch=g.site_epoch.value
+    finishRoute()
+    const arrived=save()
+    if(redraw)readout(new RegExp(next))
+    g.site_touch(51,971,epoch)
+    if(!redraw)g.touch_action(51,971)
+    assert.deepEqual(save(),arrived,'held Brake cannot become '+next)
+    assert.equal(money(),before)
+    readout(new RegExp(next))
+    const pressed=g.site_epoch.value
+    g.site_touch(51,971,pressed)
+    assert.equal(core(),expectedCore)
+    const settled=save()
+    frame()
+    g.site_touch(51,971,pressed)
+    assert.deepEqual(save(),settled)
+    assert.equal(g.scene.value,51)
+  }
+  assert.equal(money(),before+1)
+}
+reload(parked)
+act(970)
+readout(/BOARD/)
+const boardEpoch=g.site_epoch.value
+tick(12,4)
+readout(/BRAKE/)
+const braking=g.site_epoch.value
+tick(30)
+readout(/BOARD/)
+for(const old of [braking,boardEpoch]){
+  g.site_touch(51,971,old)
+  assert.equal(g.scene.value,51,'Board after motion needs a new press')
+}
+const sameBoard=g.site_epoch.value
+tick(5)
+g.site_touch(51,971,sameBoard)
+assert.equal(g.scene.value,49)
+reload(parked)
+console.log('PASS held Brake never samples, unloads or boards, including Board to Brake to Board')
 // Take over during the flare, use actual held steering and vertical
 // thrust inputs to land north of the beacon. Return to this contact
 // point and verify that the stowed ship has never moved.

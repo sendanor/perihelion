@@ -144,9 +144,10 @@
 
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
-    ;; Only commit construction at the last displayed revision. Movement
+    ;; Only commit construction or rover context at the drawn revision. Movement
     ;; and editing remain immediate, even between two rendered frames.
-    (if (i32.or (i32.eq (local.get $id) (i32.const 957)) (i32.eq (local.get $id) (i32.const 1068)))
+    (if (i32.or (i32.eq (local.get $id) (i32.const 971))
+          (i32.or (i32.eq (local.get $id) (i32.const 957)) (i32.eq (local.get $id) (i32.const 1068))))
       (then (if (i32.ne (global.get $site_drawn) (global.get $site_epoch)) (then return))))
     ;; Retire the last presented menu before dispatch. A part choice, gift,
     ;; trade or sale can replace an offer without navigating to a new page.
@@ -243,15 +244,24 @@
 
   (global $site_drawn (mut i32) (i32.const -1))
 
+  ;; Since the last command, only the rover's context action can have
+  ;; changed independently. Map and Pause still belong to this panel.
+  (global $rover_revisions (mut i32) (i32.const 0))
+
   ;; Retire held controls on commands, navigation and direct selection changes.
   (func $site_changed
+    (global.set $rover_revisions (i32.const 0))
     (global.set $site_epoch (i32.add (global.get $site_epoch) (i32.const 1))))
 
   ;; @param page Page shown when the control was pressed.
   ;; @param id Command on that exact control.
   ;; @param epoch Last drawn revision before the press, never the release frame.
   (func $site_touch (export "site_touch") (param $page i32) (param $id i32) (param $epoch i32)
-    (if (i32.eq (local.get $epoch) (global.get $site_epoch))
+    (local $stable i32)
+    (local.set $stable (i32.and (i32.eq (local.get $page) (i32.const 51))
+      (i32.or (i32.eq (local.get $id) (i32.const 974)) (i32.eq (local.get $id) (i32.const 939)))))
+    (if (i32.le_u (i32.sub (global.get $site_epoch) (local.get $epoch))
+        (select (global.get $rover_revisions) (i32.const 0) (local.get $stable)))
       (then (call $touch_action (local.get $page) (local.get $id)))))
 
   ;; The mobile deck shares the visible action list with canvas and keyboard.
@@ -425,7 +435,7 @@
           (then (call $bug_do (select (i32.const 979) (i32.const 939) (i32.eq (global.get $scene) (i32.const 52)))) return))
         (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))
           (then (if (i32.eq (global.get $scene) (i32.const 52)) (then (call $bug_nudge (local.get $id)))) return))
-        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $bug_do (i32.const 972)) return))
+        (if (i32.eq (local.get $id) (i32.const 7)) (then (call $act (i32.const 972)) return))
         (if (i32.eq (local.get $id) (i32.const 8)) (then (call $bug_do (i32.const 974)) return))))
     (if (i32.ge_u (global.get $scene) (i32.const 48))
       (then

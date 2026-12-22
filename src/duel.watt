@@ -1,0 +1,227 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Local frame of the drifting freighter. X forward, Y right, Z down.
+  ;; 0 status, 4 elapsed ticks, 8 guidance, 12 charge, 16 heat, 20 hull,
+  ;; 24 rogue drive, 28 cooldown, 32 pulse flash, 36 hit, 40 incoming flash,
+  ;; 44 thermal trip, 48 yaw, 52 pitch (1/1024 degree), 56 position (m),
+  ;; 80 velocity (m/s), 104 observed drone position (m). Vectors are f64.
+  (global $duel i32 (i32.const 7103648))
+
+  (func $duel_get (param $offset i32) (result i32)
+    (i32.load (i32.add (global.get $duel) (local.get $offset))))
+  (func $duel_put (param $offset i32) (param $v i32)
+    (i32.store (i32.add (global.get $duel) (local.get $offset)) (local.get $v)))
+  (func $duel_status (result i32) (i32.load (global.get $duel)))
+  (func $duel_weapon (result i32)
+    (i32.and (i32.shr_u (i32.load (global.get $rig)) (i32.const 6)) (i32.const 3)))
+  (func $duel_utility (result i32)
+    (i32.and (i32.shr_u (i32.load (global.get $rig)) (i32.const 4)) (i32.const 3)))
+
+  ;; A repeating pass at the uncrewed freighter. Derive each sample from
+  ;; time so a staged record cannot move the drone to an easier position.
+  (func $duel_target (param $tick i32) (param $axis i32) (result f64)
+    (local $a i32) (local $s f64) (local $c f64)
+    (local.set $a (i32.div_u (i32.mul (local.get $tick) (i32.const 2048)) (i32.const 5)))
+    (call $steer_pair (local.get $a)) local.set $c local.set $s
+    (if (i32.eqz (local.get $axis))
+      (then (return (f64.add (f64.const 245) (f64.mul (f64.const 30) (local.get $c))))))
+    (if (i32.eq (local.get $axis) (i32.const 8))
+      (then (return (f64.mul (f64.const 72) (local.get $c)))))
+    (f64.mul (f64.const -35) (f64.sub (f64.mul (local.get $c) (local.get $c)) (f64.mul (local.get $s) (local.get $s)))))
+
+  (func $duel_track (param $tick i32)
+    (local $i i32)
+    (call $duel_put (i32.const 4) (local.get $tick))
+    (loop $axis
+      (f64.store offset=104 (i32.add (global.get $duel) (local.get $i)) (call $duel_target (local.get $tick) (local.get $i)))
+      (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24)))))
+
+  ;; The guide counter lives in the yard extension, 40 bytes before
+  ;; this record. Value 1 means the radio has just been switched on.
+  (func $duel_guide (result i32) (i32.load offset=24 (global.get $rig)))
+  (func $duel_start
+    (i32.store offset=24 (global.get $rig) (i32.const 0))
+    (memory.fill (global.get $duel) (i32.const 0) (i32.const 128))
+    (call $duel_put (i32.const 0) (i32.const 1))
+    (call $duel_put (i32.const 8) (i32.const 1))
+    (call $duel_put (i32.const 12) (i32.const 1000))
+    (call $duel_put (i32.const 20) (i32.const 100))
+    (call $duel_put (i32.const 24) (i32.const 100))
+    (call $duel_track (i32.const 0)))
+
+  (func $duel_camera
+    (call $fine_attitude (call $duel_get (i32.const 48)) (call $duel_get (i32.const 52)) (i32.const 0))
+    (memory.copy (i32.const 20072) (i32.add (global.get $duel) (i32.const 56)) (i32.const 24)))
+  (func $duel_delta (param $axis i32) (result f64)
+    (local $p i32)
+    (local.set $p (i32.add (global.get $duel) (local.get $axis)))
+    (f64.sub (f64.load offset=104 (local.get $p)) (f64.load offset=56 (local.get $p))))
+  (func $duel_range (result f64)
+    (call $sim_length (call $duel_delta (i32.const 0)) (call $duel_delta (i32.const 8)) (call $duel_delta (i32.const 16))))
+  (func $duel_projection (param $basis i32) (result f64)
+    (call $dot (local.get $basis) (call $duel_delta (i32.const 0)) (call $duel_delta (i32.const 8)) (call $duel_delta (i32.const 16))))
+  (func $duel_lock (result i32)
+    (local $r f64) (local $tether i32)
+    (if (i32.eqz (call $duel_weapon)) (then (return (i32.const 0))))
+    (local.set $tether (i32.eq (call $duel_weapon) (i32.const 2)))
+    (local.set $r (call $duel_range))
+    (if (f64.gt (local.get $r) (select (f64.const 390) (f64.const 320) (local.get $tether))) (then (return (i32.const 0))))
+    (call $duel_camera)
+    (f64.ge (call $duel_projection (i32.const 20000))
+      (f64.mul (local.get $r) (select (f64.const 0.975) (f64.const 0.997) (local.get $tether)))))
+
+  ;; Both steering modes obey the same turn limit. An input on either
+  ;; axis overrides that servo. Behind the ship, choose a side to turn.
+  (func $duel_turn (param $input i32) (param $basis i32) (result i32)
+    (local $err f64)
+    (if (i32.or (local.get $input) (i32.eqz (call $duel_get (i32.const 8)))) (then (return (local.get $input))))
+    (local.set $err (call $duel_projection (local.get $basis)))
+    (if (i32.and (i32.eq (local.get $basis) (i32.const 20024)) (f64.lt (call $duel_projection (i32.const 20000)) (f64.const 0)))
+      (then (return (select (i32.const -1536) (i32.const 1536) (f64.lt (local.get $err) (f64.const 0))))))
+    (call $clamp (i32.trunc_f64_s (f64.mul (f64.const 12000)
+        (f64.div (local.get $err) (f64.max (f64.const 1) (call $duel_range))))) (i32.const -1536) (i32.const 1536)))
+
+  (func $duel_fly (param $keys i32)
+    (local $i i32) (local $p i32) (local $v f64) (local $next f64) (local $step f64) (local $brake f64)
+    (call $duel_camera)
+    (call $duel_put (i32.const 48) (i32.rem_u (i32.add (i32.add (i32.const 368640) (call $duel_get (i32.const 48)))
+        (call $duel_turn (call $steer_input (local.get $keys) (i32.const 1) (global.get $steer_x)) (i32.const 20024))) (i32.const 368640)))
+    (call $duel_put (i32.const 52) (call $clamp (i32.add (call $duel_get (i32.const 52))
+        (call $duel_turn (call $steer_input (local.get $keys) (i32.const 64) (global.get $steer_y)) (i32.const 20048)))
+        (i32.const -92160) (i32.const 92160)))
+    (call $duel_camera)
+    (local.set $step (f64.div (call $sim_acceleration)
+      (select (f64.const 120) (f64.const 60) (i32.le_u (call $duel_get (i32.const 20)) (i32.const 50)))))
+    (if (i32.and (local.get $keys) (i32.const 8))
+      (then
+        (local.set $brake (f64.div (local.get $step) (f64.max (local.get $step)
+          (call $sim_length (f64.load offset=80 (global.get $duel)) (f64.load offset=88 (global.get $duel)) (f64.load offset=96 (global.get $duel))))))))
+    (loop $axis
+      (local.set $p (i32.add (global.get $duel) (local.get $i)))
+      (local.set $v (f64.load offset=80 (local.get $p)))
+      (local.set $next (f64.sub (local.get $v) (f64.mul (local.get $v) (local.get $brake))))
+      (if (i32.eq (i32.and (local.get $keys) (i32.const 12)) (i32.const 4))
+        (then (local.set $next (f64.add (local.get $v) (f64.mul (local.get $step) (f64.load offset=20000 (local.get $i)))))))
+      (f64.store offset=56 (local.get $p) (call $sim_advance (f64.load offset=56 (local.get $p)) (local.get $v) (local.get $next)))
+      (f64.store offset=80 (local.get $p) (local.get $next))
+      (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24)))))
+
+  ;; The tether follows a wider arc and draws more charge. A pulse can
+  ;; cycle quickly, but continuous fire trips the thermal cutout.
+  (func $duel_fire
+    (local $tether i32) (local $cost i32) (local $heat i32)
+    (if (call $duel_guide) (then return))
+    (if (i32.or (i32.eqz (call $duel_weapon)) (i32.or (call $duel_get (i32.const 28)) (call $duel_get (i32.const 44)))) (then return))
+    (local.set $tether (i32.eq (call $duel_weapon) (i32.const 2)))
+    (local.set $cost (select (i32.const 300) (i32.const 160) (local.get $tether)))
+    (if (i32.lt_u (call $duel_get (i32.const 12)) (local.get $cost)) (then return))
+    (call $duel_put (i32.const 12) (i32.sub (call $duel_get (i32.const 12)) (local.get $cost)))
+    (local.set $heat (i32.add (call $duel_get (i32.const 16)) (select (i32.const 120) (i32.const 210) (local.get $tether))))
+    (call $duel_put (i32.const 16) (call $clamp (local.get $heat) (i32.const 0) (i32.const 1000)))
+    (call $duel_put (i32.const 44) (i32.ge_u (local.get $heat) (i32.const 900)))
+    (call $duel_put (i32.const 28) (select (i32.const 96) (i32.const 36) (local.get $tether)))
+    (call $duel_put (i32.const 32) (i32.const 16))
+    (call $duel_put (i32.const 36) (call $duel_lock))
+    (if (call $duel_get (i32.const 36))
+      (then
+        (call $duel_put (i32.const 24) (i32.sub (call $duel_get (i32.const 24)) (select (i32.const 20) (i32.const 10) (local.get $tether))))
+        (if (i32.eqz (call $duel_get (i32.const 24))) (then (call $duel_put (i32.const 0) (i32.const 2)))))))
+
+  (func $duel_command (param $id i32)
+    (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
+    (if (i32.eq (local.get $id) (i32.const 1030)) (then (call $duel_put (i32.const 8) (i32.eqz (call $duel_get (i32.const 8))))))
+    (if (i32.eq (local.get $id) (i32.const 1031)) (then (call $duel_fire)))
+    (if (i32.eq (local.get $id) (i32.const 1032))
+      (then (i32.store offset=24 (global.get $rig) (i32.eqz (call $duel_guide)))))
+    (if (i32.eq (local.get $id) (i32.const 1038)) (then (call $duel_put (i32.const 0) (i32.const 4)))))
+
+  (func $duel_decay (param $offset i32) (param $amount i32)
+    (call $duel_put (local.get $offset) (call $clamp (i32.sub (call $duel_get (local.get $offset)) (local.get $amount))
+      (i32.const 0) (i32.const 1000))))
+
+  (func $duel_damage (param $config i32) (result i32)
+    (i32.sub (select (i32.const 18) (i32.const 22) (i32.and (local.get $config) (i32.const 1)))
+      (select (i32.const 10) (i32.const 0) (i32.and (local.get $config) (i32.const 16)))))
+
+  (func $duel_tick (param $keys i32)
+    (local $tick i32)
+    (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
+    (local.set $tick (i32.add (call $duel_get (i32.const 4)) (i32.const 1)))
+    (call $duel_track (local.get $tick))
+    (call $duel_fly (local.get $keys))
+    (call $duel_decay (i32.const 12) (i32.const -2))
+    (call $duel_decay (i32.const 16) (select (i32.const 4) (i32.const 2) (i32.eq (call $duel_utility) (i32.const 2))))
+    (if (i32.le_u (call $duel_get (i32.const 16)) (i32.const 300)) (then (call $duel_put (i32.const 44) (i32.const 0))))
+    (call $duel_decay (i32.const 28) (i32.const 1))
+    (call $duel_decay (i32.const 32) (i32.const 1))
+    (call $duel_decay (i32.const 40) (i32.const 1))
+    ;; Resolve incoming interference before the pilot's trigger on ties.
+    (if (i32.and (i32.eqz (i32.rem_u (local.get $tick) (i32.const 300))) (f64.le (call $duel_range) (f64.const 410)))
+      (then
+        (call $duel_put (i32.const 40) (i32.const 30))
+        (call $duel_decay (i32.const 20) (call $duel_damage (i32.load (global.get $rig))))))
+    (if (i32.or (i32.eqz (call $duel_get (i32.const 20))) (i32.ge_u (local.get $tick) (i32.const 1800)))
+      (then (call $duel_put (i32.const 0) (i32.const 3)) return))
+    (if (call $duel_guide)
+      (then
+        (i32.store offset=24 (global.get $rig) (i32.add (call $duel_guide) (i32.const 1)))
+        (if (i32.eq (call $duel_guide) (i32.const 601)) (then (call $duel_put (i32.const 0) (i32.const 5))))
+        return))
+    (if (i32.and (local.get $keys) (i32.const 256)) (then (call $duel_fire))))
+  ;; Check only staged bytes and the staged configuration. Never touch
+  ;; live attitude, resources or guide state when inspecting a save.
+  (func $duel_valid (param $p i32) (param $config i32) (result i32)
+    (local $status i32) (local $tick i32) (local $guide i32) (local $hull i32) (local $drive i32)
+    (local $weapon i32) (local $delay i32) (local $cool i32) (local $trip i32) (local $i i32) (local $q i32)
+    (local.set $status (i32.load (local.get $p)))
+    (local.set $guide (i32.load (i32.sub (local.get $p) (i32.const 40))))
+    (if (i32.eqz (local.get $status))
+      (then (return (i32.and (i32.eqz (local.get $guide)) (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 128)))))))
+    (local.set $tick (i32.load offset=4 (local.get $p)))
+    (local.set $hull (i32.load offset=20 (local.get $p)))
+    (local.set $drive (i32.load offset=24 (local.get $p)))
+    (local.set $weapon (i32.and (i32.shr_u (local.get $config) (i32.const 6)) (i32.const 3)))
+    (local.set $delay (select (i32.const 96) (i32.const 36) (i32.eq (local.get $weapon) (i32.const 2))))
+    (local.set $cool (i32.load offset=28 (local.get $p)))
+    (local.set $trip (i32.load offset=44 (local.get $p)))
+    (if (i32.or (i32.gt_u (local.get $status) (i32.const 5)) (i32.gt_u (local.get $tick) (i32.const 1800))) (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (local.get $guide) (i32.const 601)) (i32.gt_u (local.get $guide) (i32.add (local.get $tick) (i32.const 1)))) (then (return (i32.const 0))))
+    (if (i32.ne (i32.eq (local.get $status) (i32.const 5)) (i32.eq (local.get $guide) (i32.const 601))) (then (return (i32.const 0))))
+    (if (i32.ne (i32.eq (local.get $status) (i32.const 2)) (i32.eqz (local.get $drive))) (then (return (i32.const 0))))
+    (if (i32.ne (i32.eq (local.get $status) (i32.const 3)) (i32.or (i32.eqz (local.get $hull)) (i32.eq (local.get $tick) (i32.const 1800)))) (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (local.get $hull) (i32.const 100)) (i32.gt_u (local.get $drive) (i32.const 100))) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (i32.const 100) (local.get $hull))
+        (i32.mul (call $duel_damage (local.get $config)) (i32.div_u (local.get $tick) (i32.const 300)))) (then (return (i32.const 0))))
+    (if (local.get $hull)
+      (then (if (i32.rem_u (i32.sub (i32.const 100) (local.get $hull)) (call $duel_damage (local.get $config))) (then (return (i32.const 0))))))
+    (if (i32.gt_u (i32.or (i32.load offset=8 (local.get $p)) (i32.or (local.get $trip) (i32.load offset=36 (local.get $p)))) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (i32.load offset=12 (local.get $p)) (i32.const 1000))
+        (i32.gt_u (i32.load offset=16 (local.get $p)) (select (i32.const 1000) (i32.const 899) (local.get $trip)))) (then (return (i32.const 0))))
+    (if (i32.and (local.get $trip) (i32.le_u (i32.load offset=16 (local.get $p)) (i32.const 300))) (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (local.get $cool) (local.get $delay)) (i32.gt_u (i32.load offset=40 (local.get $p)) (i32.const 30))) (then (return (i32.const 0))))
+    (if (i32.ne (i32.load offset=32 (local.get $p))
+        (call $clamp (i32.sub (i32.add (local.get $cool) (i32.const 16)) (local.get $delay)) (i32.const 0) (i32.const 16))) (then (return (i32.const 0))))
+    (if (local.get $weapon)
+      (then
+        (if (i32.rem_u (local.get $drive) (i32.mul (local.get $weapon) (i32.const 10))) (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.sub (i32.const 100) (local.get $drive))
+            (i32.mul (i32.mul (local.get $weapon) (i32.const 10)) (i32.add (i32.const 1) (i32.div_u (local.get $tick) (local.get $delay))))) (then (return (i32.const 0))))
+        (if (i32.eqz (local.get $drive))
+          (then
+            (if (i32.or (local.get $guide) (i32.ne (local.get $cool) (local.get $delay))) (then (return (i32.const 0))))
+            (if (i32.eqz (i32.load offset=36 (local.get $p))) (then (return (i32.const 0)))))))
+      (else
+        (if (i32.or (i32.ne (local.get $drive) (i32.const 100)) (i32.ne (i32.load offset=12 (local.get $p)) (i32.const 1000))) (then (return (i32.const 0))))
+        (if (i32.or (local.get $cool) (i32.or (i32.load offset=16 (local.get $p)) (i32.load offset=36 (local.get $p)))) (then (return (i32.const 0))))))
+    (if (i32.ge_u (i32.load offset=48 (local.get $p)) (i32.const 368640)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.add (i32.load offset=52 (local.get $p)) (i32.const 92160)) (i32.const 184320)) (then (return (i32.const 0))))
+    (loop $axis
+      (local.set $q (i32.add (local.get $p) (local.get $i)))
+      (if (i32.eqz (f64.le (f64.abs (f64.load offset=56 (local.get $q))) (f64.const 10000))) (then (return (i32.const 0))))
+      (if (i32.eqz (f64.le (f64.abs (f64.load offset=80 (local.get $q))) (f64.const 600))) (then (return (i32.const 0))))
+      (if (f64.ne (f64.load offset=104 (local.get $q)) (call $duel_target (local.get $tick) (local.get $i))) (then (return (i32.const 0))))
+      (br_if $axis (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 24))))
+    (i32.const 1))
+)

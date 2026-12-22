@@ -53,7 +53,7 @@
   (func $way_predict
     (local $t i32) (local $start i32) (local $along f64) (local $across f64) (local $limit f64)
     (local.set $start (call $wx_time))
-    (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
+    (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (if (i32.eqz (call $landing)) (then (call $wx_start (global.get $sortie_budget))))
     (call $manual)
     (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
@@ -63,8 +63,12 @@
       (f64.sqrt (f64.add (call $sq (local.get $along)) (call $sq (local.get $across)))))))
     (block $stop (loop $sample
       (call $track_sample (local.get $t))
-      (br_if $stop (f64.ge (call $descent_dot (global.get $position) (global.get $target))
-        (f64.mul (call $length (global.get $position)) (local.get $limit))))
+      ;; The same radial projection occurs twice. An outbound burn can
+      ;; exhaust the return reserve merely reversing orbital velocity.
+      (br_if $stop (i32.and
+        (f64.ge (call $descent_dot (global.get $velocity) (global.get $target)) (f64.const -0.001))
+        (f64.ge (call $descent_dot (global.get $position) (global.get $target))
+          (f64.mul (call $length (global.get $position)) (local.get $limit)))))
       (br_if $stop (i32.ge_u (local.get $t) (i32.const 60000)))
       (loop $coast
         (call $wx_apply (i32.add (local.get $start) (local.get $t)))
@@ -74,7 +78,7 @@
       (br $sample)))
     (global.set $way_wait (local.get $t))
     (global.set $way_eta (call $land_trial (i32.const 2) (i32.add (local.get $start) (local.get $t))))
-    (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
+    (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 
   ;; @param x Chart pixel from the left.

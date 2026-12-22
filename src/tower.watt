@@ -7,12 +7,12 @@
   (import-source "jurisdiction.watt" "landing_breach" (func $surface_breach (param i32 i32 i32 i32 i32) (result i32)))
 
   ;; v6 +4024. Low two bits request a district, bit 2 acknowledges the call.
-  ;; Bits 4..5 bind this approach to a beacon, bit 6 to the active hull.
+  ;; Bits 4..5 bind this approach to a district, bit 6 to the active hull.
   ;; A zero word leaves old flight records byte-exact until the next live step.
   (global $tower_log i32 (i32.const 7104024))
   (global $tower_warn (mut i32) (i32.const 0))
 
-  ;; @returns {i32} Intended field, Coast 1 or Cape 2.
+  ;; @returns {i32} Intended authority, Coast 1, Cape 2 or Planetary 3.
   (func $tower_target (export "tower_target") (result i32)
     (test $initial_coast (args) (expect 1))
     (call $target_district (global.get $position)))

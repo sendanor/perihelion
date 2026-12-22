@@ -50,7 +50,7 @@
   (func $pass_predict
     (local $t i32) (local $start i32)
     (local.set $start (call $wx_time))
-    (memory.copy (i32.const 7159760) (global.get $position) (sizeof $FlightState))
+    (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (global.set $pass_coast (i32.const -1))
     (global.set $pass_cape (i32.const -1))
     (call $manual)
@@ -70,7 +70,7 @@
         (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
       (br $sample)))
     (call $wx_clear)
-    (memory.copy (global.get $position) (i32.const 7159760) (sizeof $FlightState))
+    (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 1)))
 
   ;; @param east Selected beacon. A manual lock may be below the horizon.

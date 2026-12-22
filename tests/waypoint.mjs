@@ -98,7 +98,7 @@ for(const from of [berth,orbit]){
     const wait=from===berth?18600:15000
     assert.equal(g.pass_left(),wait)
     const launch=snapshot(g),records=bases()
-    reject(184,0);reject(184,1);reject(184,65538)
+    reject(184,0);reject(184,1);reject(184,65538);reject(188,1);reject(252,1)
     reject(48,NaN,true);reject(64,z-0.01,true)
     reject(120,6)
     act(934)
@@ -165,6 +165,7 @@ chart()
 far()
 act(1203)
 assert.equal(g.tower_permit(),0)
+reject(4024-2304,0) // Erasing a modern address cannot manufacture a legacy grant.
 assert.equal(automatic(g),0)
 act(1131)
 assert.match(frame(),/REQUEST PLANETARY/)
@@ -191,3 +192,70 @@ for(const key of [28,29]){
 }
 console.log('PASS drag, cancel, stale launch, manual radio, beacon diversion, wet and dry poles')
 
+
+// The pin is 1.923 mm outside Cape. The original descent settled 7.664 mm
+// inside. Reject this automatic route before spending time, filing or firing.
+function border(from=berth){
+  chart(from)
+  g.pointer(110,170,1);g.pointer(96,169,0);g.pointer(96,169,2)
+}
+border()
+const prior=snapshot(g)
+assert.match(tap(118,197),/PLANETARY.*BORDER/)
+assert(!actionIds(g).includes(1201))
+g.touch_action(48,1201)
+assert.equal(g.scene.value,48)
+assert.deepEqual(snapshot(g),prior)
+act(1202)
+assert.equal(g.tower_permit(),3)
+assert.equal(automatic(g),0)
+for(const [x,y] of [[117,197],[119,197],[118,196],[118,198]]){
+  border()
+  tap(x,y)
+  act(1201)
+  advance(90)
+  load(snapshot(g))
+  for(let n=0;n<6000&&stage(g)===1;n++)g.update(0)
+  assert.equal(stage(g),3)
+  assert.equal(g.tower_target(),g.tower_below())
+  assert.equal(g.tower_strikes(),0)
+}
+console.log('PASS automatic guidance declines a border crossing, four neighbouring flights land with clearance')
+
+// Releasing a real clearance is still a choice. On the last 55 metres
+// fly by hand, applying only radial lift against gravity. The interception
+// hits once even when reloaded immediately before and after the salvo.
+const word=p=>new DataView(g.memory.buffer).getUint32(p,true)
+const height=()=>Math.hypot(...flight(g).slice(0,3))-10000
+for(const site of [1,2]){
+  chart()
+  if(site===2)tap(203,209)
+  act(1201)
+  for(let i=0;i<8000&&height()>55;i++)g.update(0)
+  assert.equal(g.tower_below(),site)
+  const power=word(108),funds=g.funds()
+  for(const id of [1131,1136,1137])act(id)
+  assert.equal(g.tower_permit(),0)
+  assert.equal(automatic(g),0)
+  const hit=Math.max(0,power-(site===2?6000:3000))
+  for(let i=1;i<=1800 && stage(g)===1;i++){
+    const [x,y,z,vx,vy,vz]=flight(g),h=height()
+    const down=-(x*vx+y*vy+z*vz)/(h+10000)
+    g.update(down>Math.sqrt(6*h+0.25)?128:0)
+    if(i===179||i===180){
+      load(snapshot(g))
+      assert.equal(g.wing_age(),i)
+      assert.equal(g.wing_zone(),site)
+      assert.equal(word(108),i===179?power:hit)
+      assert.equal(word(7103592),i===179?0:1)
+      assert.equal(g.tower_strikes(),0)
+    }
+  }
+  load(snapshot(g))
+  assert.equal(stage(g),3)
+  assert.equal(g.tower_breach(),site)
+  assert.equal(g.tower_strikes(),1)
+  assert.equal(g.funds(),funds-1)
+  assert.equal(word(108),hit)
+}
+console.log('PASS two manual free-pin finals with pursuit, one salvo and one citation each')

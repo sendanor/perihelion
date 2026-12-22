@@ -2,6 +2,8 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (global $way_border i32 (i32.const 7338934))
+  (data (i32.const 7338934) "BORDER / MOVE THE PIN\00")
   (data (i32.const 7338304) "REQUEST PLANETARY\00")
   (data (i32.const 7338330) "FREE PIN\00")
   (data (i32.const 7338360) "WILDERNESS / LIFT TO RETURN\00")
@@ -92,7 +94,9 @@
     (if (global.get $way_eta)
       (then (call $way_report))
       (else (call $text (i32.const 320) (i32.const 155)
-        (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200))) (global.get $gold))))
+        (select (global.get $way_border)
+          (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200)))
+          (i32.eq (global.get $trial_hazard) (global.get $way_border))) (global.get $gold))))
     (call $text (i32.const 320) (i32.const 211) (i32.const 7338850) (global.get $ice))
     (call $text (i32.const 320) (i32.const 233) (i32.const 7338680) (global.get $white))
     (call $button (i32.const 475) (i32.const 277) (i32.const 145) (i32.const 7338480) (i32.const 1202) (i32.const 0))

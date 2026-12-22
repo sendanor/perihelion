@@ -15,6 +15,10 @@
   ;; Snapshot before every 60 Hz step. No scratch state survives a step.
   (global $clear_prev i32 (i32.const 7149700))
   (global $clear_backup i32 (i32.const 7149800))
+
+  ;; Outer snapshot for mutually exclusive chart, orbit and weather plans.
+  ;; Nested clearance checks own clear_backup and never use this slot.
+  (global $orbit_backup i32 (i32.const 7159760))
   (func $land_departure
     (memory.copy (global.get $clear_prev) (global.get $position) (i32.const 24)))
 
@@ -150,7 +154,7 @@
   (func $pin_y (param $east i32) (result f64)
     (select (f64.const -1200) (f64.const 56) (local.get $east)))
 
-  ;; @param east Survey pin, Coast 0 or Cape 1.
+  ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @returns {i32} Whether the flight computer accepted these coordinates in metres.
   (func $aim_pin (param $east i32) (result i32)
     (if (i32.eq (local.get $east) (i32.const 2)) (then (return (call $way_arm))))
@@ -169,7 +173,7 @@
   (global $trial_hazard (mut i32) (i32.const 0))
   (global $trial_cost (mut f64) (f64.const 0))
 
-  ;; @param east Coast 0 or Cape 1.
+  ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @param start Forecast phase at ignition, including any orbital coast.
   ;; @returns {i32} Time to safe contact in ticks, or zero for an unsafe route.
   (func $land_trial (param $east i32) (param $start i32) (result i32)
@@ -191,6 +195,11 @@
                 (f64.le (call $land_range) (f64.const 16)))) (br $stop)))
           (br_if $stop (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
           (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))))))
+    ;; The legs may settle centimetres from the pin. A safe contact in a
+    ;; different district would be an unlicensed landing under this request.
+    (if (local.get $ok)
+      (then (if (i32.ne (call $tower_zone (global.get $position)) (call $tower_zone (global.get $target)))
+        (then (global.set $trial_hazard (global.get $way_border)) (local.set $ok (i32.const 0))))))
     (global.set $trial_cost (f64.sub (f64.load offset=96 (global.get $clear_backup)) (f64.load (global.get $reserve))))
     (call $wx_clear)
     (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))

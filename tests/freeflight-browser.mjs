@@ -198,7 +198,7 @@ async function phone() {
   await snap('brake')
   await page.waitForSelector('[data-action="1181"]',{timeout:14000})
   await touch('touchEnd')
-  await notice(/ORBIT SECURE/)
+  await notice(/ORBIT HELD\s*\/\s*END SORTIE RETURNS TO PORT/)
   await layout('orbit')
   const orbit=await page.evaluate(readShip)
   assert.equal(orbit.stage,4)

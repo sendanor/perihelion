@@ -15,7 +15,7 @@ function standalone() {
   return 'build/ascent.wasm'
 }
 
-const code = new WebAssembly.Module(readFileSync(process.env.ASCENT_WASM || standalone()))
+const code = new WebAssembly.Module(readFileSync(process.env.ASCENT_WASM || (process.argv.includes('--linked') ? 'dist/game.wasm' : standalone())))
 const base = Number(process.env.ASCENT_BASE || 7102304)
 function flight(record) {
   const g = new WebAssembly.Instance(code).exports

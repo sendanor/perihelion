@@ -2,6 +2,7 @@
 // and analog stick are also exercised independent of the title menu ordering.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {snapshot,importSave} from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const g = new WebAssembly.Instance(module).exports
@@ -23,7 +24,8 @@ function launch() {
   assert.equal(word(44),1)
 }
 g.boot(0)
-g.scene.value = 1
+for(let i=0;i<4;i++){g.frame(0);g.key(1)}
+assert.equal(g.scene.value,1)
 
 // All three axes move on the first tick. Even while the instruments round
 // to zero, the thrust vector and the forward camera vector must coincide.
@@ -62,8 +64,92 @@ for (let i=0; i<80; i++) {
 assert.equal(error,0)
 assert.deepEqual(rates(),[0,0,0])
 
-// TODO: Project the new forward vector onto the previous right and down axes after a roll.
-// Check keys, pointer and touch at quarter turns, intermediate banks and steep pitches.
+// Measure the nose against the previous optical axes, including after a
+// bank or pole crossing where a change of heading has no intuitive sign.
+const vector = address => [0,8,16].map(k=>real(address+k))
+const dot = (a,b) => a.reduce((n,x,i)=>n+x*b[i],0)
+let cases=0
+for(const pitch of [0,89,-89,90,-90]){
+  for(const roll of [0,45,90,135,180,225,270,315]){
+    const orient=()=>{
+      launch()
+      if(!pitch){
+        // Reproduce quarter and eighth turns with real helm inputs.
+        if(roll)tick(roll/1.5+2,128)
+        tick(18)
+        assert.equal(word(168),roll)
+      } else {
+        view.setInt32(96,17,true)
+        view.setInt32(164,pitch,true)
+        view.setInt32(168,roll,true)
+      }
+    }
+    orient()
+    g.frame(0)
+    const right=vector(20024),down=vector(20048)
+    for(const device of ['key','pointer','stick']){
+      for(const [mask,h,v] of [[1,-1,0],[2,1,0],[16,0,-1],[32,0,1]]){
+        orient()
+        if(device==='stick')g.touch_stick(60*h,60*v)
+        if(device==='pointer'){
+          g.pointer(320,158,1)
+          g.pointer(320+110*h,158+110*v,0)
+        }
+        const keys=device==='key'?mask:0
+        for(let i=0;i<5;i++)g.update(keys)
+        g.update(keys|4) // Last tick alone applies thrust along the new nose.
+        g.pointer(320,158,2)
+        g.frame(0)
+        const nose=vector(20000)
+        const x=dot(nose,right),y=dot(nose,down)
+        const context=JSON.stringify({pitch,roll,device,mask,x,y})
+        // Six eased impulses sum to 5427 fixed-point units at full
+        // travel or 4725 with the four-pixel touch dead zone.
+        const expected=Math.sin((device==='stick' ? 4725 : 5427)*Math.PI/(180*1024))
+        assert.ok(Math.abs(x*h+y*v-expected)<.002,context)
+        assert.ok(Math.abs(x*v-y*h)<.00025,context)
+        for(const [i,p] of [80,88,156].entries())
+          assert.ok(Math.abs(real(p)/g.speed()-real(20000+8*i))<1e-12,context)
+        cases++
+      }
+    }
+  }
+}
+console.log('PASS cockpit-relative optical axes and thrust in',cases,'banked and vertical turns')
+
+// Both poles are now representable. Reload with motion and held rates,
+// then compare the exact result of crossing the pole and levelling.
+for(const sign of [-1,1]){
+  launch()
+  view.setInt32(164,90*sign,true)
+  view.setInt32(168,90,true)
+  view.setInt32(3004,sign*1536,true)
+  const saved=snapshot(g)
+  const copy=new WebAssembly.Instance(module).exports
+  assert.equal(importSave(copy,saved),1)
+  assert.deepEqual(snapshot(copy),saved)
+  for(const mask of [sign>0?2:1,0,0,0]){
+    tick(1,mask)
+    copy.step(mask)
+  }
+  assert.deepEqual(snapshot(copy),snapshot(g))
+  assert.ok(Math.abs(angles()[1])<89)
+  g.command(2)
+  tick(240)
+  assert.deepEqual(angles(),[0,0,0])
+  assert.deepEqual(rates(),[0,0,0])
+  // Form valid checksums around a bad fractional or integral pitch.
+  for(const [degree,remainder] of [[90,1],[91,0]]){
+    launch()
+    view.setInt32(164,degree*sign,true)
+    view.setInt32(3008,remainder*sign,true)
+    const before=snapshot(copy)
+    assert.equal(importSave(copy,snapshot(g)),0)
+    assert.deepEqual(snapshot(copy),before)
+  }
+}
+console.log('PASS polar motion, cold continuation, malformed pitch rejection and autopilot recovery')
+
 // A grab on the canopy starts neutral. Moving a half stick produces
 // quarter speed. Pulling past the display edge saturates at full speed.
 launch()

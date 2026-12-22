@@ -59,7 +59,9 @@ for (let i=1; i<blocks.length; i++) {
 }
 function compile(name, code, target) {
   const sources = [];
-  const parts = compact(code, 2).map((entry,i) => {
+  // Coverage probes increase compiler fuel use. Split those diagnostics
+  // into one extra unit while keeping identical linked declarations.
+  const parts = compact(code, process.argv.includes('--instrumented') ? 3 : 2).map((entry,i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
     writeFileSync(file, header + '\n(module\n' + entry + ')\n');

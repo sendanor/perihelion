@@ -48,8 +48,8 @@ for(const file of ['flight','controller']){
   console.log(file,JSON.parse(readFileSync(root+'/'+path)).run.coverage)
 }
 const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio:'inherit',...opts})
-run(['scripts/build.mjs','--ledgers'])
-run([resolve('tests/link.mjs')])
+run(['scripts/build.mjs','--ledgers','--instrumented'])
+run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(ids.size)
 for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','ascent','descent','footprint']){
   run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs')],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})

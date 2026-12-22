@@ -142,9 +142,10 @@
     (call $panel (i32.sub (local.get $u) (i32.const 45)) (i32.sub (local.get $v) (i32.const 34)) (i32.const 90) (i32.const 14))
     (call $text (i32.sub (local.get $u) (local.get $half)) (i32.sub (local.get $v) (i32.const 30)) (local.get $ptr) (local.get $color)))
 
+  ;; Update the shared phone direction and draw the port on the current camera axes.
   (func $guide_port
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
-    (local $u i32) (local $v i32) (local $behind i32) (local $color i32)
+    (local $u i32) (local $v i32) (local $behind i32) (local $color i32) (local $depth f64)
     (local.set $x (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
     (local.set $y (f64.neg (f64.load (global.get $sim_y))))
     (local.set $z (f64.neg (f64.load (global.get $sim_z))))
@@ -155,15 +156,21 @@
         (local.set $x (select (f64.const 1) (f64.const -1) (i32.eq (call $course_port) (i32.const 1))))
         (local.set $y (f64.const 0))
         (local.set $z (f64.const 0))))
-    (local.set $behind (f64.lt (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0)))
-    (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
-    (if (local.get $behind)
+    (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
+    (local.set $behind (f64.lt (local.get $depth) (f64.const 0)))
+    (call $project_depth (local.get $x) (local.get $y) (local.get $z) (local.get $depth)) local.set $py local.set $px
+    ;; Projection also rejects points exactly abeam. Pick their real side
+    ;; using the right axis, but only label negative forward depth as aft.
+    (if (call $eye_clipped (local.get $depth))
       (then
         (local.set $px (select (f64.const 60) (f64.const 580)
             (f64.lt (call $dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))))
         (local.set $py (f64.const 158))))
-    (local.set $u (call $clamp (i32.trunc_sat_f64_s (local.get $px)) (i32.const 58) (i32.const 582)))
-    (local.set $v (call $clamp (i32.trunc_sat_f64_s (local.get $py)) (i32.const 108) (i32.const 219)))
+    (local.set $u (i32.trunc_sat_f64_s (local.get $px)))
+    (local.set $v (i32.trunc_sat_f64_s (local.get $py)))
+    (global.set $lock_turn (call $reticle_turn (local.get $u) (local.get $v) (local.get $behind)))
+    (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
+    (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 219)))
     (local.set $color (select (global.get $gold) (global.get $cyan) (local.get $behind)))
     (call $bracket (i32.sub (local.get $u) (i32.const 21)) (local.get $v) (i32.const -1) (local.get $color))
     (call $bracket (i32.add (local.get $u) (i32.const 21)) (local.get $v) (i32.const 1) (local.get $color))

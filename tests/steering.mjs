@@ -240,12 +240,25 @@ for(const ready of [1,0]){
   assert.equal(labels().get('45,330'),ready?'OFFLINE READY':'ONLINE ONLY')
 }
 g.scene.value=1
+// The same physical port moves to the other side of a banked cockpit.
+// Include both directions exactly abeam where perspective is undefined.
+for(const [yaw,roll,turn] of [
+  [0,0,4],[45,0,3],[315,0,5],[45,180,5],[315,180,3],
+  [90,0,3],[270,0,5],[127,0,9],[233,0,10],[127,180,10],[233,180,9]
+]){
+  launch()
+  view.setInt32(96,yaw,true)
+  view.setInt32(168,roll,true)
+  g.frame(0)
+  assert.equal(g.lock_turn.value,turn,'port at '+yaw+' bank '+roll)
+}
 launch()
 view.setFloat64(64,5600,true)
 view.setFloat64(72,0.09,true)
 view.setFloat64(80,10,true)
 assert.ok(Math.abs(g.margin()+21.91)<1e-8)
 const fast=labels()
+assert.equal(g.lock_turn.value,4,'use docking axis inside 0.1 m')
 assert.equal(fast.get('262,23'),'-')
 assert.equal(fast.get('269,23'),'21')
 assert.equal(pixel(299,145),0xfff9e45e)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -243,3 +243,35 @@ for(const ui of [0,1]){
   assert.equal(g.lock_lane(),0)
 }
 console.log('PASS expired camera hit, station warning during Match, cold replay and rebound')
+
+// A real PIPER projection can round to row -4096. That coordinate alone
+// cannot distinguish a forward contact from one behind the eye.
+for(const [steps,start] of [[57,16392],[58,15165]]){
+  resume(mill,1)
+  for(let i=0;i<steps;i++)g.update(32)
+  tick(start-word(0))
+  g.key(26)
+  act(1192)
+  for(let i=0;i<3;i++){
+    if(i===1)resume(snapshot(g),1)
+    g.hd.value=1
+    frame()
+    assert.equal(g.lock_turn.value,0,'PIPER above left at '+word(0))
+    assert.ok(textRuns(g).includes('PIPER 02'))
+    assert.ok(!textRuns(g).includes('SHIP AFT'))
+    tick(1)
+  }
+}
+// Switching from the far berth to the departure axis reverses the cue.
+resume(mill,1)
+for(let i=0;i<30;i++)g.update(2)
+tick(18)
+g.key(22)
+frame()
+assert.equal(g.course_port(),3)
+assert.equal(g.lock_turn.value,3)
+g.key(22)
+frame()
+assert.equal(g.course_port(),1)
+assert.equal(g.lock_turn.value,10)
+console.log('PASS forward PIPER on the clipped row, replay and berth retargeting')

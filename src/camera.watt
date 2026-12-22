@@ -32,9 +32,19 @@
 
   ;; The direction at infinity uses the same perspective as nearby geometry.
   (func $project (param $x f64) (param $y f64) (param $z f64) (result f64 f64)
-    (local $depth f64)
-    (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
-    (if (f64.lt (local.get $depth) (f64.const 0.001)) (then (return (f64.const -4096) (f64.const -4096))))
+    (call $project_depth (local.get $x) (local.get $y) (local.get $z)
+      (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z))))
+
+  ;; @param depth Forward component in metres. Below one millimetre the
+  ;; perspective divide is unstable. Never infer this condition from pixels.
+  ;; @returns {i32} Nonzero for points clipped at the eye.
+  (func $eye_clipped (param $depth f64) (result i32)
+    (f64.lt (local.get $depth) (f64.const 0.001)))
+
+  ;; Project a world displacement in metres with its known forward component.
+  ;; Return logical x/y pixels, or a pair outside the viewport when clipped.
+  (func $project_depth (param $x f64) (param $y f64) (param $z f64) (param $depth f64) (result f64 f64)
+    (if (call $eye_clipped (local.get $depth)) (then (return (f64.const -4096) (f64.const -4096))))
     (f64.add (f64.const 320) (f64.mul (f64.const 320) (f64.div (call $dot (i32.const 20024) (local.get $x) (local.get $y) (local.get $z)) (local.get $depth))))
     (f64.add (f64.const 158) (f64.mul (f64.const 320) (f64.div (call $dot (i32.const 20048) (local.get $x) (local.get $y) (local.get $z)) (local.get $depth)))))
 

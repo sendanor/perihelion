@@ -7,7 +7,7 @@
   ;; The render target is not part of any saved state.
   (global $blips i32 (i32.const 7126800))
 
-  ;; Current frame only. The phone crop can hide the actual reticle.
+  ;; Current ship or port reticle. The phone crop can hide the brackets.
   ;; The 3×3 grid runs from upper left (0) to lower right (8).
   ;; Aft left and right are separate to avoid aiming at a reflected point.
   (global $lock_turn (export "lock_turn") (mut i32) (i32.const 4))
@@ -23,23 +23,30 @@
     (i32.add (i32.ge_s (local.get $pixel) (i32.sub (local.get $centre) (i32.const 22)))
       (i32.gt_s (local.get $pixel) (i32.add (local.get $centre) (i32.const 22)))))
 
+  ;; @param u Unclipped horizontal pixel, or the side chosen for an aft target.
+  ;; @param v Unclipped vertical pixel in the current camera frame.
+  ;; @param behind Nonzero only when the target is behind the pilot.
+  ;; @returns {i32} Cockpit direction 0..8 or aft left/right 9..10.
+  (func $reticle_turn (param $u i32) (param $v i32) (param $behind i32) (result i32)
+    (select (select (i32.const 9) (i32.const 10) (i32.lt_s (local.get $u) (i32.const 320)))
+        (i32.add (call $lock_band (local.get $u) (i32.const 320))
+          (i32.mul (i32.const 3) (call $lock_band (local.get $v) (i32.const 158))))
+        (local.get $behind)))
+
   ;; @param id Identity that was projected in the last cockpit frame.
   ;; @param u Horizontal position, including points beyond the left/right edge.
-  ;; @param v Vertical position. A negative sentinel means behind the eye.
-  (func $lock_reticle (param $id i32) (param $u i32) (param $v i32)
+  ;; @param v Vertical position. Even -4096 can be a real projected row.
+  ;; @param depth Signed forward distance in metres before projection.
+  (func $lock_reticle (param $id i32) (param $u i32) (param $v i32) (param $depth f64)
     (local $behind i32)
-    (local.set $behind (i32.eq (local.get $v) (i32.const -4096)))
-    (if (local.get $behind) (then
+    (local.set $behind (f64.lt (local.get $depth) (f64.const 0)))
+    (if (call $eye_clipped (local.get $depth)) (then
       (local.set $u (select (i32.const 62) (i32.const 578) (f64.lt
         (call $dot (i32.const 20024) (call $lane_delta (call $lock_lane) (i32.const 0))
           (call $lane_delta (call $lock_lane) (i32.const 1)) (call $lane_delta (call $lock_lane) (i32.const 2)))
         (f64.const 0))))
       (local.set $v (i32.const 158))))
-    (global.set $lock_turn
-      (select (select (i32.const 9) (i32.const 10) (i32.lt_s (local.get $u) (i32.const 320)))
-        (i32.add (call $lock_band (local.get $u) (i32.const 320))
-          (i32.mul (i32.const 3) (call $lock_band (local.get $v) (i32.const 158))))
-        (local.get $behind)))
+    (global.set $lock_turn (call $reticle_turn (local.get $u) (local.get $v) (local.get $behind)))
     (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
     (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 234)))
     (call $bracket (i32.sub (local.get $u) (i32.const 22)) (local.get $v) (i32.const -1) (global.get $gold))
@@ -59,15 +66,15 @@
     (local.set $y (call $lane_delta (local.get $lane) (i32.const 1)))
     (local.set $z (call $lane_delta (local.get $lane) (i32.const 2)))
     (local.set $id (call $lane_id (local.get $lane)))
-    (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
+    (local.set $d (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
+    (call $project_depth (local.get $x) (local.get $y) (local.get $z) (local.get $d)) local.set $py local.set $px
     (local.set $u (i32.trunc_sat_f64_s (f64.nearest (local.get $px))))
     (local.set $v (i32.trunc_sat_f64_s (f64.nearest (local.get $py))))
     (if (i32.eq (local.get $id) (call $lock_id))
-      (then (call $lock_reticle (local.get $id) (local.get $u) (local.get $v))))
+      (then (call $lock_reticle (local.get $id) (local.get $u) (local.get $v) (local.get $d))))
     (i32.store (local.get $p) (i32.const 0))
     (if (i32.or (i32.ge_u (local.get $u) (i32.const 640))
         (i32.ge_u (i32.sub (local.get $v) (i32.const 40)) (i32.const 236))) (then return))
-    (local.set $d (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
     (if (f64.gt (f64.mul (f64.sub (local.get $d) (f64.const 68))
           (f64.promote_f32 (f32.load offset=2097152 (i32.shl (i32.add (local.get $u)
             (i32.mul (local.get $v) (i32.const 640))) (i32.const 2))))) (f64.const 1))

@@ -88,7 +88,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       e.preventDefault();
       unlock();
       b.setPointerCapture(e.pointerId);
-      if(stick)stick.tap=false;
       contacts.set(e.pointerId,{bits,el:b});
       mask|=bits;
       pulse|=bits;
@@ -103,6 +102,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     };
     return b;
   }
+  // A second finger can still steer or thrust but cancels acquisition.
+  shell.addEventListener('pointerdown',()=>{if(stick)stick.tap=false},true);
   function shipPoint(e){
     const rect=canvas.getBoundingClientRect();
     return [Math.floor(640*(e.clientX-rect.left)/rect.width),
@@ -111,7 +112,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   function steer(e) {
     if(!active || (screen()!==1 && screen()!==56 && !surfaceHelm())) return false;
     if(!steering()) return true;
-    if(e.type==='pointerdown' && stick)stick.tap=false;
     if(e.type==='pointerdown' && !stick && e.button===0) {
       unlock();
       const el=e.currentTarget, r=el.getBoundingClientRect();
@@ -129,7 +129,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     if(e.type!=='pointerdown' && e.type!=='pointermove') {
       const touch=stick;
       neutral();
-      if(touch.tap && e.type==='pointerup' && e.timeStamp-touch.start<400 && flying() &&
+      if(touch.tap && e.type==='pointerup' && canvas.hasPointerCapture(touch.id) &&
+         e.timeStamp-touch.start<400 && flying() &&
          touch.epoch===game.berth_epoch.value && actions.has(1190)){
         const [x,y]=shipPoint(e);
         if(game.ship_at(x,y)===touch.tap && game.pick_ship(x,y)){
@@ -360,7 +361,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       deck.append(rescue);
     }
     for(const [id,title] of actions){
-      const label=id===1120?'Free flight':id===20?'Map':
+      const label=id===1120?'Free flight':id===20?'Map':id===1190?'Contacts':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
       const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:s===62?id===1092:s===61?false:s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
@@ -768,8 +769,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
-    controls.children[0].disabled=tracking?!auto && !reachable:!!idle;
-    controls.children[5].disabled=!!idle;
+    const noPilot=tracking?!auto && !reachable:!!idle;
+    if(controls.children[0].disabled!==noPilot)controls.children[0].disabled=noPilot;
+    if(controls.children[5].disabled!==!!idle)controls.children[5].disabled=!!idle;
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
       controls.children[i].setAttribute('aria-pressed',String(on));
     setText(controls.children[3],fast?'Time ×2':'Time ×1');

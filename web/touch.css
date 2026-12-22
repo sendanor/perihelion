@@ -960,7 +960,7 @@ dialog.panorama {
 .phone .lane span {text-align:right;color:var(--ice)}
 .phone .lane small {color:var(--gold);font-size:12px}
 .phone .lane.reachable small {color:var(--glow)}
-.phone .lane[aria-pressed=true] {border-color:var(--glow);background:#10474e}
+.phone .lane[aria-pressed=true] {color:white;border-color:var(--glow);background:#10474e;box-shadow:none}
 .phone .lane:active :is(span,small) {color:inherit}
 @media (orientation:landscape) {
   .phone [data-mode=contacts] .lane-list {grid-template-columns:1fr 1fr}

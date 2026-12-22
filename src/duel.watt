@@ -9,13 +9,19 @@
   ;; 80 velocity (m/s), 104 observed drone position (m). Vectors are f64.
   (global $duel i32 (i32.const 7103648))
 
+  ;; Read an encounter word at a trusted byte offset, 0..52 in steps of four.
   (func $duel_get (param $offset i32) (result i32)
     (i32.load (i32.add (global.get $duel) (local.get $offset))))
+  ;; Update one live encounter word. The caller supplies an aligned byte offset in 0..52.
   (func $duel_put (param $offset i32) (param $v i32)
     (i32.store (i32.add (global.get $duel) (local.get $offset)) (local.get $v)))
+  ;; Read the encounter state. Codes 0 and 1 mean idle and active.
+  ;; Codes 2..5 mean drive disabled, loss, withdrawal or radio success pending settlement.
   (func $duel_status (result i32) (i32.load (global.get $duel)))
+  ;; Read the installed mount. Codes 0..2 mean unarmed, ion pulse or tether.
   (func $duel_weapon (result i32)
     (i32.and (i32.shr_u (i32.load (global.get $rig)) (i32.const 6)) (i32.const 3)))
+  ;; Read the installed utility. Codes 0..2 mean bare, field shield or radiator.
   (func $duel_utility (result i32)
     (i32.and (i32.shr_u (i32.load (global.get $rig)) (i32.const 4)) (i32.const 3)))
 
@@ -23,6 +29,9 @@
   ;; time so a staged record cannot move the drone to an easier position.
   (distinct $DuelTick i32)
   (distinct $AxisOffset i32)
+  ;; @param tick Elapsed encounter ticks at 60 Hz, from 0 through 1800.
+  ;; @param axis Byte offset in an XYZ vector, 0, 8 or 16.
+  ;; @returns {f64} Drone coordinate in metres relative to the freighter.
   (func $duel_target (param $tick $DuelTick) (param $axis $AxisOffset) (result f64)
     (local $a i32) (local $s f64) (local $c f64)
     (local.set $a (i32.div_u (i32.mul (unwrap $DuelTick (local.get $tick)) (i32.const 2048)) (i32.const 5)))
@@ -33,6 +42,7 @@
       (then (return (f64.mul (f64.const 72) (local.get $c)))))
     (f64.mul (f64.const -35) (f64.sub (f64.mul (local.get $c) (local.get $c)) (f64.mul (local.get $s) (local.get $s)))))
 
+  ;; Set the live encounter clock and refresh all three drone coordinates at the same tick.
   (func $duel_track (param $tick i32)
     (local $i i32)
     (call $duel_put (i32.const 4) (local.get $tick))
@@ -46,26 +56,36 @@
   ;; The refuge accepts a continuous, short-range identification signal.
   ;; The pilot can arm the radio early and concentrate on the approach.
   (func $at_hush (result i32) (i32.eq (i32.load offset=28 (global.get $rig)) (i32.const 5)))
+  ;; Return true while the Hush radio is armed, even outside recognition range.
   (func $hailing (result i32) (i32.and (call $at_hush) (i32.ne (call $duel_guide) (i32.const 0))))
+  ;; Return signed metres from pilot to beacon along the axis at byte offset 0, 8 or 16.
   (func $hush_delta (param $axis i32) (result f64)
     (f64.sub
       (select (f64.const 460) (select (f64.const -126) (f64.const 10) (i32.eq (local.get $axis) (i32.const 8))) (i32.eqz (local.get $axis)))
       (f64.load offset=56 (i32.add (global.get $duel) (local.get $axis)))))
+  ;; Measure pilot distance to the fixed Hush beacon in metres.
   (func $hush_range (result f64)
     (call $sim_length (call $hush_delta (i32.const 0)) (call $hush_delta (i32.const 8)) (call $hush_delta (i32.const 16))))
+  ;; Return true within the 410 m identification radius, including the boundary.
   (func $hush_close (result i32) (f64.le (call $hush_range) (f64.const 410)))
   ;; A dormant field mine drifts just off the escort's starting line.
   ;; The pilot can change course or accelerate past it under guidance.
   ;; On contact the radio drops and the capacitor drains for two seconds.
+  ;; Read the yard's mine outcome. Codes 0..2 mean unresolved, triggered or avoided.
   (func $duel_mine (result i32) (i32.load offset=56 (global.get $rig)))
+  ;; Read remaining capacitor and radio lockout in ticks, zero when clear.
   (func $duel_stun (result i32) (i32.load offset=60 (global.get $rig)))
+  ;; Return the mine's forward coordinate in metres as it drifts at −18 m/s.
   (func $duel_mine_x (result f64)
     (f64.sub (f64.const 126) (f64.mul (f64.const 0.3) (f64.convert_i32_u (call $duel_get (i32.const 4))))))
+  ;; Measure pilot distance to the drifting mine in metres, independent of its armed state.
   (func $duel_mine_range (result f64)
     (call $sim_length
       (f64.sub (call $duel_mine_x) (f64.load offset=56 (global.get $duel)))
       (f64.sub (f64.const -18) (f64.load offset=64 (global.get $duel)))
       (f64.sub (f64.const 12) (f64.load offset=72 (global.get $duel)))))
+  ;; Count down any stun. Check the 25 m trigger radius on ticks 60 through 540 inclusive.
+  ;; Record one contact or safe passage. Contact cancels radio and drains charge for 120 ticks.
   (func $duel_pass_mine (param $tick i32)
     (if (i32.lt_u (local.get $tick) (i32.const 60)) (then return))
     (if (call $duel_stun)
@@ -83,6 +103,8 @@
     (if (i32.ge_u (local.get $tick) (i32.const 540))
       (then (i32.store offset=56 (global.get $rig) (i32.const 2)))))
 
+  ;; Reset the 128-byte encounter and its yard radio, mine and stun fields.
+  ;; Enable guidance, fill charge and initialize both craft at tick zero.
   (func $duel_start
     (i64.store offset=56 (global.get $rig) (i64.const 0))
     (i32.store offset=24 (global.get $rig) (i32.const 0))
@@ -94,17 +116,23 @@
     (call $duel_put (i32.const 24) (i32.const 100))
     (call $duel_track (i32.const 0)))
 
+  ;; Overwrite the shared camera basis and eye with the pilot's attitude and position in the freighter frame.
   (func $duel_camera
     (call $fine_attitude (call $duel_get (i32.const 48)) (call $duel_get (i32.const 52)) (i32.const 0))
     (memory.copy (i32.const 20072) (i32.add (global.get $duel) (i32.const 56)) (i32.const 24)))
+  ;; Return signed metres from pilot to drone along the axis at byte offset 0, 8 or 16.
   (func $duel_delta (param $axis i32) (result f64)
     (local $p i32)
     (local.set $p (i32.add (global.get $duel) (local.get $axis)))
     (f64.sub (f64.load offset=104 (local.get $p)) (f64.load offset=56 (local.get $p))))
+  ;; Measure pilot distance to the tracked drone in metres.
   (func $duel_range (result f64)
     (call $sim_length (call $duel_delta (i32.const 0)) (call $duel_delta (i32.const 8)) (call $duel_delta (i32.const 16))))
+  ;; Project the drone offset in metres onto the camera unit vector at the supplied byte address.
   (func $duel_projection (param $basis i32) (result f64)
     (call $dot (local.get $basis) (call $duel_delta (i32.const 0)) (call $duel_delta (i32.const 8)) (call $duel_delta (i32.const 16))))
+  ;; Reject an absent mount or an out-of-range drone before refreshing the shared camera.
+  ;; Test the mounted weapon's firing cone without consuming charge.
   (func $duel_lock (result i32)
     (local $r f64) (local $tether i32)
     (if (i32.eqz (call $duel_weapon)) (then (return (i32.const 0))))
@@ -117,10 +145,13 @@
 
   ;; Both steering modes obey the same turn limit. An input on either
   ;; axis overrides that servo. Behind the ship, choose a side to turn.
+  ;; Project signed metres to the beacon while hailing Hush, otherwise to the drone.
   (func $aim_projection (param $basis i32) (result f64)
     (if (call $hailing) (then
       (return (call $dot (local.get $basis) (call $hush_delta (i32.const 0)) (call $hush_delta (i32.const 8)) (call $hush_delta (i32.const 16))))))
     (call $duel_projection (local.get $basis)))
+  ;; Return the turn for one tick in 1/1024 degree units. Manual input takes priority.
+  ;; Guidance uses the right or down vector at the supplied address and turns at most 1.5 degrees.
   (func $duel_turn (param $input i32) (param $basis i32) (result i32)
     (local $err f64)
     (if (i32.or (local.get $input) (i32.eqz (call $duel_get (i32.const 8)))) (then (return (local.get $input))))
@@ -130,6 +161,8 @@
     (call $clamp (i32.trunc_f64_s (f64.mul (f64.const 12000)
         (f64.div (local.get $err) (f64.max (f64.const 1) (select (call $hush_range) (call $duel_range) (call $hailing)))))) (i32.const -1536) (i32.const 1536)))
 
+  ;; Advance attitude, velocity and position by 1/60 s from the key mask and analog steering.
+  ;; Braking overrides thrust. Hull at or below 50 points halves acceleration.
   (func $duel_fly (param $keys i32)
     (local $i i32) (local $p i32) (local $v f64) (local $next f64) (local $step f64) (local $brake f64)
     (call $duel_camera)
@@ -157,6 +190,8 @@
 
   ;; The tether follows a wider arc and draws more charge. A pulse can
   ;; cycle quickly, but continuous fire trips the thermal cutout.
+  ;; Radio use, cooldown, thermal trip, insufficient charge or an empty mount prevent firing.
+  ;; Even a miss costs charge and adds heat. A hit can disable the opposing drive.
   (func $duel_fire
     (local $tether i32) (local $cost i32) (local $heat i32)
     (if (call $duel_guide) (then return))
@@ -176,6 +211,8 @@
         (call $duel_put (i32.const 24) (i32.sub (call $duel_get (i32.const 24)) (select (i32.const 20) (i32.const 10) (local.get $tether))))
         (if (i32.eqz (call $duel_get (i32.const 24))) (then (call $duel_put (i32.const 0) (i32.const 2)))))))
 
+  ;; Apply one action ID in an active encounter. The yard checks role eligibility.
+  ;; Ignore unknown commands and prevent radio activation during mine stun.
   (func $duel_command (param $id i32)
     (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
     (if (i32.eq (local.get $id) (i32.const 1030)) (then (call $duel_put (i32.const 8) (i32.eqz (call $duel_get (i32.const 8))))))
@@ -184,14 +221,18 @@
       (then (i32.store offset=24 (global.get $rig) (i32.eqz (call $duel_guide)))))
     (if (i32.eq (local.get $id) (i32.const 1038)) (then (call $duel_put (i32.const 0) (i32.const 4)))))
 
+  ;; Subtract from the specified encounter word and clamp to 0..1000. Negative amounts recharge.
   (func $duel_decay (param $offset i32) (param $amount i32)
     (call $duel_put (local.get $offset) (call $clamp (i32.sub (call $duel_get (local.get $offset)) (local.get $amount))
       (i32.const 0) (i32.const 1000))))
 
+  ;; Return hull points lost per incoming hit after accounting for the fitted hull and field shield.
   (func $duel_damage (param $config i32) (result i32)
     (i32.sub (select (i32.const 18) (i32.const 22) (i32.and (local.get $config) (i32.const 1)))
       (select (i32.const 10) (i32.const 0) (i32.and (local.get $config) (i32.const 16)))))
 
+  ;; Advance one active encounter tick (1/60 s) using the held key mask.
+  ;; Resolve movement, mine contact and incoming fire before a held trigger. Freeze terminal states.
   (func $duel_tick (param $keys i32)
     (local $tick i32)
     (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
@@ -224,11 +265,15 @@
     (if (call $duel_guide)
       (then (if (i32.eqz (call $at_hush)) (then (call $radio_tick))) return))
     (if (i32.and (local.get $keys) (i32.const 256)) (then (call $duel_fire))))
+  ;; Count one uninterrupted signal tick after arming. After 600 ticks, mark radio success.
   (func $radio_tick
     (i32.store offset=24 (global.get $rig) (i32.add (call $duel_guide) (i32.const 1)))
     (if (i32.eq (call $duel_guide) (i32.const 601)) (then (call $duel_put (i32.const 0) (i32.const 5)))))
   ;; Check only staged bytes and the staged configuration. Never touch
   ;; live attitude, resources or guide state when inspecting a save.
+  ;; @param p Candidate encounter byte address, 64 bytes after the yard record begins.
+  ;; @param config Fitted parts from the same candidate yard.
+  ;; @returns {i32} Zero for inconsistent outcomes, timers, damage, motion or drone coordinates.
   (func $duel_valid (param $p i32) (param $config i32) (result i32)
     (local $status i32) (local $tick i32) (local $guide i32) (local $hull i32) (local $drive i32)
     (local $weapon i32) (local $delay i32) (local $cool i32) (local $trip i32) (local $i i32) (local $q i32)

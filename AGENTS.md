@@ -1575,3 +1575,17 @@ summarizes the G01 connected career checks.
   Keep world, site and pad identity independent. Only completed pads are
   return targets. Determine policing from the actual location, including
   guarded uninhabited regions. See MAP02–03 and AT07.
+
+### Regression gates for combined builds
+
+- Keep the low-reserve launch, relay catalog and deck history probes in the
+  ledger build. Verify the four probe exports are absent in the public game.
+  Both statement diagnostics now reject any missed line. Do not equate
+  this selected subset with branch coverage or WATT's own line contract.
+- On the flight deck, a projected impact takes priority over brake margin.
+  Keep live countdowns outside status announcements. Compare the same
+  approach at normal speed and after a warp interruption.
+- Run `node tests/landing.mjs --fixtures` before the globe, orbital,
+  landing-time and notification browser tests. The collision browser test
+  uses `node tests/collision.mjs --fixtures`. Check command geometry before
+  tapping. A layout shift can turn a second tap into an unintended purchase.

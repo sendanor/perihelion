@@ -1162,15 +1162,23 @@ the browser host. Neither measures every branch.
 - Prior build `c5c085e28991a057` measured 4,332/4,424 in 32 files and
   12,572/12,891 in 86 files.
 
-Four statements are still unexecuted. [The regression check](../scripts/check-lines.mjs)
-reports these individually and fails on any new miss. A synthetic extra
-miss and a duplicate exception both failed. Keep the defensive paths.
+The four earlier gaps closed in the station-contact branch at `8fdd3dc`.
+The small diagnostic reached 4,982/4,982 selected statements. The larger one
+reached 15,580/15,580 in 121 files across 73 programs. This measures the
+selected statements in that revision. Branch coverage and WATT source-line
+thresholds are separate checks. New game modules must pass the same gates.
 
-| Source | Why it remains | Recheck when |
-| --- | --- | --- |
-| echo.watt 38 | The scan returns on a match or on exhausting the prefix. Every other iteration branches back. The trailing result is unreachable. | The loop gains a fall-through exit. |
-| lander.watt $land_launch reset and warning | The initial 800 reserve and fixed orbit clear both sites. The reset and warning are for an unsafe initial approach. Midflight refusals are exercised separately. | Adding another beacon, a launch obstruction or a variable starting reserve. |
-| relay.watt 35 | Five catalog entries cover all five unsigned remainders. The fallback handles an incomplete catalog. Both founders exercise all ranks and the upper five u32 inputs. | The catalog or rank rule changes. |
+[Ledger-only probes](../tests/recovery.mjs) exercise real production
+functions without exporting extra controls in the public Wasm. They check
+empty, mixed and exhausted deck histories, all five valid relay ranks,
+the sixth rank and the unsigned maximum. One metre per second of remaining
+delta-v must reject launch at both sites, report the unsafe route and
+zero the 128-byte excursion without changing either neighbour. A normal
+800 m/s launch must still succeed. Both diagnostics now use the same
+[gate](../scripts/check-lines.mjs) with no exceptions. A missing line,
+an inconsistent count and an empty report each fail a negative control.
+
+Historical results for individual files follow.
 
 | File | Hit / eligible | Successful and rejected cases |
 | --- | --- | --- |

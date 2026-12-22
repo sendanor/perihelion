@@ -534,6 +534,11 @@ After delivering the catalyst cells, open **Frontier (B) → Survey sites**.
 For materials choose **Coast → Open track → Extract**. That gives you
 12 ore. You can fly without ore and return later with supplies.
 
+Drag the survey, Veil or lander globe to see the other hemisphere.
+On a keyboard use the arrow keys to rotate and **R** to recentre.
+Tap a visible marker to change the preview. Dragging from a marker
+leaves the selection alone. You can still choose from the list.
+
 1. Open **Lander** and pick either globe marker or a preview button.
    Check the terrain, descent budget, heat and return reserve. Use the
    corresponding **Auto** button or **Manual** for the selected beacon.
@@ -541,6 +546,9 @@ For materials choose **Coast → Open track → Extract**. That gives you
    filing. See [surface radio](#surface-radio) for permission to land elsewhere.
 2. Take control with WASD or the touch stick. Use R to lift and Q to
    descend, or hold the matching touch controls. Press F for guidance.
+   Press **T** or tap **Time** to cycle between 1×, 2× and 4× on a
+   stable orbit or guided descent. The game returns to 1× at important
+   radio events, on takeover and by 250 m altitude on final approach.
    Switch sites during approach or abort to orbit. Aim for a speed of
    2 m/s or less within 16 m of the beacon. Pause to export a save.
 3. At touchdown open **Site Works**. Tap a plot or use the arrow keys,

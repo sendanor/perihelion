@@ -148,3 +148,28 @@ There is no runtime AI or external asset service.
 - See [PLAN.md](PLAN.md) for acceptance criteria and [AGENTS.md](AGENTS.md)
   for design sources, playtest goals, engineering
   lessons and WATT development feedback.
+
+## The Kestrel Charter
+
+After your first delivery, press **B** at Kestrel or Haven to open Frontier.
+The original adventure remains available with Enter. The charter reserves
+enough of your first payment for the story laboratory and passage.
+
+![Surveying a coastal deposit](docs/sites.png)
+
+- **Survey sites** to claim a seam, recover ore and earn credits.
+- **Research** an echo compass. Hire a team, choose a prediction and fly
+  freight along the two buoys. A confirmed model needs eight reserved plates
+  and time in flight to build. Fit the instrument at your next berth.
+- **Trade** water with Auriga. The first window opens in local year two.
+  A radio notice, delivery and payment happen at different times.
+- **District** advances local time with confirmation. Fund a replacement
+  supply before year 40 to keep the trams running past year 50.
+
+Take freight back to Haven, then return to Kestrel to check the mill report.
+Keep a save before major choices. Opening the charter upgrades your flight
+to v4. Before that, the game still writes v3. To use the original bitmap
+display append `?display=classic` to the URL.
+
+Run `node tests/charter.mjs --fixture` before `node tests/frontier-browser.mjs`.
+This generates a pre-charter save and imports it through Chrome while offline.

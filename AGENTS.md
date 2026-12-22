@@ -290,3 +290,48 @@ These are local callback and drawing measurements. Presented intervals on
 the target Pi, independent engine replication, novice trials and WATT source
 line coverage remain unmeasured. The test map gives examples and does not
 establish the 95% target.
+
+### Kestrel Charter · 2026-12-22 UTC
+
+The full design remains the active goal. PLAN.md gives its acceptance checks
+including G01, V01 and all 100 round references. Judge completion by observable
+behavior. In particular, keep the first adventure, the full game, exploratory
+comparisons and external playtest results distinct. The creator asked for
+modern visuals in WATT. Compare screenshots and frame timings after each change.
+Favor light scattering, actual geometry, motion and crisp instrument text.
+Retain the small software buffer and the optional original glyph path.
+
+Release `5c89881daf27e8bc` at `e1150bc` is public. Native and WATTLE builds
+matched (87,120-byte Wasm, 82 pages). npm test and the guest charter replay
+passed. Chrome 159 passed the public offline charter trip, legacy upgrade on
+retry, failed-update recovery, both replay fixtures and the first delivery.
+One local file-picker wait timed out before the separate successful retry.
+Use the README tests. The former 640 × 360 glyph reader runs on the classic
+display. Test the default 1280 × 720 compositor separately. WATT queues
+bounded text runs, copying temporary number strings at draw time. Avoid
+drawing labels that a later opaque panel would cover, since the text pass
+runs last. The standalone render cost for the new atmosphere increased by
+about 1.2 ms at p95 (120 warmed samples, varying direction and position).
+The new model lighting added about 1 ms at p95 (400 samples over one leg).
+Those are Node component checks, excluding browser presentation.
+
+- D1/D3. foundry.mjs compares renting, building, repair and transfer.
+  Reserving 8 plates out of 10 leaves two. A second order fails, including
+  after unloading. Cancellation before sampling returns the fee. The first
+  observation costs one credit. A second buoy tests a prediction. A completed
+  compass consumes power, adds heat and earns two credits on a good pass.
+- D2. quarry.mjs checks adjacent terrain samples and the 40/18/20/10 ledger.
+  charter.mjs restores the coastal harvest, active work and plate order through
+  the shipping save path. A site permit models access. Per-observer discovery
+  of buried structures remains open.
+- D4/D5. convoy.mjs tests window edges and receipt delays. calendar.mjs and
+  charter.mjs compare annual steps, a jump, and a year-20 restore through
+  years 50, 100 and 110. A time jump advances a finite service and route
+  manifest. The charter clock is bounded at 999 local years. It is separate
+  from ship ticks and supports five dispatches. This does not establish
+  unrestricted time or history scaling.
+- Round 100. Only a charter freight arrival triggers the later shortage.
+  Keep a dated report until docking, inspect the supply record to learn the
+  timing, then spend four ore to restore production. The original delivery
+  remains settled. The test checks the record and retry. A player's ability
+  to explain the two events remains unmeasured.

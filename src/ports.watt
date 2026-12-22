@@ -17,6 +17,9 @@
   (data (i32.const 5377610) "SYSTEM\00")
   (data (i32.const 5377630) "HOME DISTRICT\00")
 
+  (data (i32.const 5581300) "TWO MAPS\00")
+  (data (i32.const 5581350) "ECHO RELAY\00")
+  (data (i32.const 5581400) "WISP   /   INTERCEPT\00")
   ;; Orbit the occupied berth. Preserve the flight camera and backdrop.
   (func $port_model (param $now i32)
     (local $p i32) (local $f f64) (local $far i32)
@@ -30,8 +33,9 @@
     (local.set $p (i32.const 20000))
     (loop $axes
       (local.set $f (f64.load (local.get $p)))
-      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (f64.const -1640)))
+      (f64.store offset=72 (local.get $p) (f64.mul (local.get $f) (f64.const -2300)))
       (f64.store offset=24 (local.get $p) (f64.sub (f64.load offset=24 (local.get $p)) (f64.mul (f64.const 0.522) (local.get $f))))
+      (f64.store offset=48 (local.get $p) (f64.sub (f64.load offset=48 (local.get $p)) (f64.mul (f64.const 0.145) (local.get $f))))
       (br_if $axes (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 8))) (i32.const 20024))))
     (if (local.get $far) (then (f64.store (i32.const 20072) (f64.add (f64.const 5600) (f64.load (i32.const 20072))))))
     (global.set $model_time (i32.div_u (local.get $now) (i32.const 16)))
@@ -62,9 +66,11 @@
     (call $text (i32.const 20) (i32.const 53) (i32.const 5377150) (global.get $ice))
     (call $text (i32.const 99) (i32.const 53) (call $destination) (global.get $cyan))
     (if (call $system_id)
-      (then (call $text (i32.const 20) (i32.const 284) (i32.const 5377610) (global.get $ice))
-        (call $number (i32.const 72) (i32.const 284) (call $system_id) (global.get $gold)))
-      (else (call $text (i32.const 20) (i32.const 284) (i32.const 5377630) (global.get $ice))))
+      (then (call $text (i32.const 194) (i32.const 53) (i32.const 5377610) (global.get $ice))
+        (call $number (i32.const 238) (i32.const 53) (call $system_id) (global.get $gold))))
+    (call $button (i32.const 20) (i32.const 204) (i32.const 260) (i32.const 5581300) (i32.const 610) (i32.const 0))
+    (call $button (i32.const 20) (i32.const 235) (i32.const 260) (i32.const 5581350) (i32.const 611) (i32.const 0))
+    (call $button (i32.const 20) (i32.const 266) (i32.const 260) (i32.const 5581400) (i32.const 612) (i32.const 0))
     (call $type (i32.const 308) (i32.const 53) (i32.const 5377580) (i32.const 2) (i32.const 12) (global.get $white))
     (loop $offer
       (local.set $y (i32.add (i32.const 84) (i32.mul (local.get $i) (i32.const 55))))

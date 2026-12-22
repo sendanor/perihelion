@@ -843,6 +843,7 @@
         (then (call $model_rock (local.get $r))))
       (local.set $i (i32.add (local.get $i) (i32.const 1)))
       (br_if $belt (i32.lt_u (local.get $i) (i32.const 256))))
+    (call $drift_model)
     (call $model_station (i32.const 0))
     (call $model_station (i32.const 1))
     (call $model_ship (i32.const 4980) (f32.const 130) (f32.const -52) (f32.const 1) (i32.const 1))

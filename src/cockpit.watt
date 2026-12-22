@@ -204,7 +204,7 @@
 
   (func $cockpit
     (if (call $flying)
-      (then (call $flightView) (if (call $system_id) (then (call $survey_hud)) (else (call $scienceHUD))))
+      (then (call $flightView) (if (call $system_id) (then (call $survey_hud) (call $drift_hud)) (else (call $scienceHUD))))
       (else (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4)) (then (call $chapter)) (else (call $stationView))))))
 
   (func $logView

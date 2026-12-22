@@ -79,6 +79,7 @@
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
     (global.set $cue (i32.const 1))
+    (if (i32.eq (local.get $id) (i32.const 585)) (then (call $drift_act (local.get $id)) return))
     (if (i32.ge_u (local.get $id) (i32.const 99)) (then (call $frontier_act (local.get $id)) return))
     (if (i32.ge_u (local.get $id) (i32.const 50)) (then (call $voy_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1)) (then (call $go (i32.const 1)) (return)))
@@ -166,7 +167,8 @@
 
   (func $key (export "key") (param $id i32)
     (if (i32.eq (global.get $scene) (i32.const 27)) (then return))
-    (if (i32.and (i32.ne (call $system_id) (i32.const 0)) (i32.eq (local.get $id) (i32.const 11))) (then return))
+    (if (i32.and (i32.ne (call $system_id) (i32.const 0)) (i32.eq (local.get $id) (i32.const 11)))
+      (then (if (i32.eq (global.get $scene) (i32.const 1)) (then (call $drift_act (i32.const 585)))) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 21)) (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4)))
       (then (call $frontier_act (i32.add (local.get $id) (i32.const 237))) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 1)) (i32.eq (local.get $id) (i32.const 19)))
@@ -241,6 +243,7 @@
       (if (i32.ne (i32.load (global.get $sim_pulse)) (local.get $signal)) (then (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))
       (if (i32.or (i32.ne (i32.load (global.get $sim_phase)) (local.get $old)) (i32.ne (call $flying) (local.get $flyingBefore)))
         (then (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))
+      (if (i32.eq (global.get $warp) (i32.const 1)) (then return))
       (br_if $tick (local.tee $n (i32.sub (local.get $n) (i32.const 1))))))
 
 

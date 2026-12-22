@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'dist/game.wasm'))
-const { attitude, nebula, planet, sky, memory } = new WebAssembly.Instance(module).exports
+const game = new WebAssembly.Instance(module).exports
+const { attitude, nebula, planet, memory } = game
 const image = new Uint32Array(memory.buffer, 65536, 640 * 360)
 const eye = new Float64Array(memory.buffer, 20072, 3)
 const sector = new DataView(memory.buffer)
@@ -45,12 +46,24 @@ for (const id of [0,1,2]) {
   attitude(0,0,0)
   image.fill(background)
   planet(0)
-  sky(0,0,0)
   views.push(image.slice())
 }
 const limb = 100 * 640 + 418
 assert.notEqual(views[0][limb],views[1][limb])
 assert.notEqual(views[0][limb],views[2][limb])
-const flank = 110 * 640 + 90
-assert.ok((views[0][flank] & 255) > (views[2][flank] & 255))
+// Compare the corona of each actual primary. sky() alone renders the
+// Observatory eclipse demonstration regardless of the current route.
+game.boot(0)
+for(const key of [1,1,1,1]){game.frame(0);game.key(key)}
+function corona(id,x,y){
+  sector.setUint32(2600,id,true)
+  game.frame(0)
+  return image[y*640+x]
+}
+const haven=corona(0,90,110)
+const lyra=corona(2,113,197)
+assert.ok((haven & 255)>(haven>>16 & 255),'Haven has a warm corona')
+assert.ok((lyra>>16 & 255)>(lyra & 255),'Lyra has a blue corona')
+assert.ok((haven & 255)>(lyra & 255))
+assert.equal(corona(0,90,110),haven,'home light restored on return')
 console.log('PASS celestial dust, stars, memory bounds, camera, sector color and light')

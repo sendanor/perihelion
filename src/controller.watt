@@ -4,16 +4,21 @@
 
 (module
   ;; LARK v1, recovered at Echo. Pure and bounded, no memory, imports or loops.
-  ;; Coordinates and elapsed ticks come from the public navigation stream.
-  ;; Request codes 0 wait, 1 expose, 2 return to the cradle.
+  ;; @param version Navigation interface version. Only 1 is supported.
+  ;; @param budget Controller allowance per evaluation. Requires at least 32 units.
+  ;; @param elapsed Unsigned ticks since launch at 60 Hz. Return at 5400.
+  ;; @param charge Remaining probe energy. One exposure consumes 20 units.
+  ;; @param track Whole metres along the Echo survey route.
+  ;; @param band Window 1 spans 2700 to 3200 m, window 2 spans 3200 to 3700 m.
+  ;; @returns {i32} Request 0 to wait, 1 to expose or 2 to return. Invalid version, budget or band returns -1.
   (func $schedule (export "schedule") (param $version i32) (param $budget i32)
     (param $elapsed i32) (param $charge i32) (param $track i32) (param $band i32) (result i32)
-    (test (args 1 32 900 60 2900 1) (expect 1))
-    (test (args 1 32 900 60 2900 2) (expect 0))
-    (test (args 1 32 900 60 3400 2) (expect 1))
-    (test (args 1 32 5400 60 2900 1) (expect 2))
-    (test (args 2 32 900 60 2900 1) (expect -1))
-    (test (args 1 31 900 60 2900 1) (expect -1))
+    (test $first_window (args 1 32 900 60 2900 1) (expect 1))
+    (test $second_window_early (args 1 32 900 60 2900 2) (expect 0))
+    (test $second_window (args 1 32 900 60 3400 2) (expect 1))
+    (test $return_at_5400 (args 1 32 5400 60 2900 1) (expect 2))
+    (test $unsupported_version (args 2 32 900 60 2900 1) (expect -1))
+    (test $budget_below_minimum (args 1 31 900 60 2900 1) (expect -1))
     (if (i32.or (i32.ne (local.get $version) (i32.const 1)) (i32.lt_u (local.get $budget) (i32.const 32))) (then (return (i32.const -1))))
     (if (i32.gt_u (i32.sub (local.get $band) (i32.const 1)) (i32.const 1)) (then (return (i32.const -1))))
     (if (i32.or (i32.ge_u (local.get $elapsed) (i32.const 5400)) (i32.lt_u (local.get $charge) (i32.const 20))) (then (return (i32.const 2))))

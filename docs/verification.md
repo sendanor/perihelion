@@ -527,6 +527,74 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 2fc964412abda7e3
+
+The [eight paired views](regions.png) follow the same founder with the same
+five plots at Coast and Cape. The updated cutaway uses the ice gate and
+basalt meshes seen on the surface. The outer shelf compresses unoccupied
+ground to keep the building scale. The survey inset and the construction
+coordinates retain real distances. In the landscape the three ranges
+sample world positions with decreasing detail. Snow collects along the
+crests at Coast. Erosion leaves two resistant beds at Cape. The blend
+returns to ordinary rock between 256 and 512 metres from each beacon.
+The opposite hemisphere has neither beacon's local relief.
+
+[Regional replay](../tests/regions.mjs) with `--turn --state-only` compared
+all 16 saves against the weather build. Two 180-step rover turns in each
+build returned the 960 cached heights to their starting values. The new
+cameras passed the ordinary frame, geometry and save comparison across
+the subsequent gesture fix. Differences in the [cutaway](../tests/base.mjs)
+and skyline are deliberate. The two sites share a planet. Identification
+on a second planet and recognition by an independent player remain open.
+
+### Mobile inspection
+
+[Camera tests](../tests/lens-browser.mjs) opened the snow and lightning
+checkpoints offline in Chrome 159. Each layout handled all five plots,
+close and wide presets, dragging, pinch, cancellation and Back. The
+first numerical column is the former height. The second is the measured
+viewport after fitting the focal length. The third is the new multiplier
+relative to the 280 px camera.
+
+| Screen in CSS pixels | Previous height | New height | Focal ratio |
+|---|---:|---:|---:|
+| 320 × 568 | 250 | 401 | 0.618 |
+| 390 × 844 | 304 | 677 | 0.446 |
+| 568 × 320 | 165 | 261 | 0.966 |
+| 844 × 390 | 245 | 331 | 0.878 |
+
+[Coast in portrait](inspect-coast.png) and [Cape in landscape](inspect-cape.png)
+show the controls outside the terrain viewport. Keeping them visible
+makes rotation, zoom and Back available on the first frame. Widening
+the lens trades some pixel density for more ground and sky in portrait.
+The flight camera and rover ignore the inspection multiplier.
+
+In `6aa5495`, moving both fingers 80 CSS pixels at constant 120 px
+separation could zoom out. Chrome delivered one move before the other
+and the radius was clamped between the two. The new [regression test](../tests/base.mjs)
+failed on that build. In `8454ca6` the starting radius survives until the
+gesture ends. Both movement directions and both clamp limits now return
+to the original depth. The integrated browser pass covered eight layouts.
+
+### Terrain and horizon measurements
+
+The [right column of the horizon study](#surface-horizon-study) shipped
+in the local build after a motion comparison in `37a1bb3`. Run
+`tests/horizon.mjs` after generating the landing, freeflight and weather
+fixtures. With COMPARE_WASM set to the weather game, the rim change
+alone preserved depth and saves in 393 frame pairs. Those include two
+full turns and both directions across 109/110/111 and 419/420/421 m.
+At and above 420 m the sampled frames matched the old pixels. On the
+far side the dry control fell from 184 to 130 while water went from 194
+to 160. The two turns took 32.07 and 31.78 ms p95 respectively for the
+old and adjusted renderers on the development host.
+
+Distant oblique water edges can still show stepped turquoise bands.
+A trial that blended all shoreline samples beyond 40 m changed 26,917
+orbital pixels and left visible steps. Keep it out of the game. For
+the next trial constrain the filter to grazing rays and preserve the
+wet test, depth and near-field material response.
+
 ## Development build 977a67fbe28d135c
 
 Local weather reached the playable home world in `05a58f2`. The current
@@ -654,9 +722,9 @@ angular offset and the complement of the climb fraction in the haze
 denominator after the initial 1. This reached 130 with 5,358 changed
 pixels on the dry control. The orbital frame was unchanged. All nine
 sampled views retained depth and save bytes, and the six far-side
-flights passed. Prefer the narrower adjustment for a moving-camera
-trial. Revisit if the shoreline loses its glint, mountains shimmer or
-the frame cost rises. No change to production rendering from this study.
+flights passed. The [later motion comparison](#terrain-and-horizon-measurements)
+covers the narrower adjustment. The original weather package retains its
+original rendering.
 
 ## Development build 7e5300b5994925dc
 

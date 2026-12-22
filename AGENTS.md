@@ -1187,6 +1187,19 @@ summarizes the G01 connected career checks.
   --bench. COMPARE_WASM points to the previous binary for a no-change
   refactor. Use --baseline on its own for pre-change measurements.
   Never infer that two landscapes are recognizable from a pixel diff.
+  Use --turn for full-circle profile equality. For intentional artwork
+  changes add --state-only to compare the 16 saves against COMPARE_WASM.
+  Keep the ordinary frame and geometry comparisons for refactors.
+- The 3D terrain, meshes, ridge cache and contact shadows must use one
+  focal length. Only Inspect 3D adopts the phone aperture. A cutaway
+  may compress the gaps outside the building site. The navigation map,
+  terrain picker, clearances and building coordinates remain metric.
+  Keep each region visible at the same viewing direction after a turn.
+- Measure a pinch from the radius at capture. Chrome may deliver each
+  finger separately at the same timestamp. Applying incremental zoom
+  after clamping loses the original radius. Try parallel two-finger
+  motion, both zoom limits, cancellation and release in lens-browser.mjs.
+  Check the 320 and 390 CSS pixel sizes in both orientations offline.
 - Use the actual site pointer for local terrain, even when another beacon
   is selected. Maintain the 5 m half-width and 3.9 m top of the basalt
   exclusions. The Coast pressure gate is at (74, 50) with a 4.6 m top.

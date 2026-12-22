@@ -35,7 +35,9 @@ moving even when Ambient Motion is off. In the
 a pressure breach or loss of electrical power puts the crew on bottled air.
 The [weather build](docs/verification.md#development-build-977a67fbe28d135c)
 adds [departure forecasts](#choose-your-weather) and changing conditions
-between orbit and the ground.
+between orbit and the ground. In the [surface update](docs/verification.md#development-build-2fc964412abda7e3)
+you can identify Coast by its ice gate and Cape by its layered basalt.
+Open **Base Ops → Inspect 3D** to orbit a building and pinch to zoom.
 
 ## Free flight
 
@@ -686,7 +688,7 @@ a lift, select **Build lift** separately.
    **Build draft** spends 10 ore for this layout. Give the crew ten
    seconds on site to finish all five pieces.
 5. From the ship, open **Base Ops → Inspect 3D**. Drag to orbit a building,
-   drag up to zoom in or use WASD. Step between completed plots. You can
+   spread two fingers to zoom in or use WASD. Step between completed plots. You can
    also inspect the same base remotely from **Coast Link** or **Cape Link**.
 6. Choose **Lift off** for guidance or **Manual lift** to release the gear
    with R or Lift. See [the launch sequence](docs/surface.md#fly-back-by-hand).

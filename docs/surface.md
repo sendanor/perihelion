@@ -54,8 +54,13 @@ shows current work. Construction advances only while landed at that site.
 
 ## Inspect the construction
 
-Open **Base Ops → Inspect 3D**. Swipe sideways to orbit and vertically to
-zoom, or use A/D and W/S. Step through the finished pieces in build order.
+In **Base Ops**, look for the pressure door between the blue ice fins
+at Coast or the broken basalt shelves at Cape. The cutaway brings the
+outcrops closer to the buildings. Use the survey grid to judge distance.
+
+Open **Inspect 3D**. Swipe sideways to orbit. Spread two fingers to
+move closer or pinch to pull back. A vertical drag also zooms. With a
+keyboard, use A/D and W/S. Step through finished pieces in build order.
 The sloped arrays power the site. Lit walkway arms follow connected plots.
 The first three ore units light storage bays, and staffing changes the
 laboratory windows. **Wide view** shows the relationship to the landing

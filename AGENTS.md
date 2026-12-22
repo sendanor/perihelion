@@ -1471,7 +1471,24 @@ summarizes the G01 connected career checks.
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
   Use four retail, five selected and eight full-coverage parts for this build.
-  Copy radiopath.watt and impact.watt into WATTLE alongside the other game imports.
+  Copy radiopath.watt, impact.watt and salvo.watt into WATTLE alongside the other game imports.
+
+### Survey selection and the cost of focus
+
+- Use the visible action ID to resolve focus after a chart tap. A hidden site
+  removes a slot. The old site number can point at a purchase once the list
+  collapses. Test with enough money to complete the unintended purchase.
+- After changing projection, check the pin, text, focused button, Enter
+  and packed save together. Run `node tests/landing.mjs --fixtures` followed
+  by `node tests/globes.mjs --sweep` on both builds. A successful preview
+  alone missed a four-credit lift purchase on Ridge.
+- Preserve the continuous re-entry comparison in `tests/reentry.mjs`.
+  Its two safe burn times are reproducible samples. Calculate new guidance
+  from live flight state and never use either test time as a schedule.
+- Clear only the depth rows owned by a view. The camera backup has a
+  single slot. Complete restoration before starting another camera pass.
+  Compare identical input sequences, saved bytes and rendered frames
+  before and after refactoring shared drawing functions.
 
 ### Planetary weather
 

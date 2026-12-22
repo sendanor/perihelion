@@ -527,6 +527,77 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 2ab4ea4e6ba69383
+
+Local package from `1c327e4`, checked separately from the Sites release.
+The four WATTLE units passed 100, 96, 74 and 38 tests. Each unit and the
+linked game matched the pinned native compiler. The 368,182-byte game
+has SHA-256 `3e8c1413a151d5dde1e31590cffa8e8c784153e5375d740ebea902300ba0522f`.
+The [update test](../tests/update.mjs) rejected incorrect successful
+responses. [Two tabs](../tests/rollout.mjs) kept the last delivery through
+the offline handover from `b6705457988df257`.
+
+- [Station contact](../tests/collision.mjs) includes a repeatable Kestrel
+  collision after disengaging at 100 m. The core, back wall and rings
+  stop the ship. The fast-time command stays at 1× during an active warning.
+  [Muted phone trials](../tests/collision-browser.mjs) cover both ports
+  and no target in both views across four phone layouts. Moving ships and
+  struts still need physical contact tests.
+- [Orbit controls](../tests/orbits.mjs) retain the previous arrival when
+  cancelling a return plan. Old return plans with no radio record grant
+  no clearance. [Landing time](../tests/landing-time.mjs) at 4× stopped
+  at the reply on tick 90. Coast and Cape returned to normal on final
+  at ticks 2,475 and 3,193 and touched down at ticks 3,368 and 4,157.
+  [Re-entry](../tests/reentry.mjs) tested two valid coast intervals of
+  34,800 and 36,000 ticks after ascent. Reopening Survey Sites still
+  resets the sortie. See FL06a in the [roadmap](../PLAN.md).
+- [Charts](../tests/globes.mjs) with `--sweep` exercised 361 drag vectors
+  on each of two selectable globes in both interface modes. All 2,286
+  visible label centres selected their own sites and retained the same
+  save after Enter. At Ridge, five credits and 24 ore survived Enter.
+  Choosing Build Lift separately left one credit. The [browser checks](../tests/globes-browser.mjs)
+  include the Veil, both poles, cancelled drags and rotated phones.
+- In the [notice checks](../tests/notices-browser.mjs), repeating a
+  rejected build after 180 ms leaves the mount alone. A visible notice
+  survives a collapsed report. The live region was checked in the DOM.
+  A user study with a screen reader is still outstanding.
+
+The [depth and camera replay](../tests/view-depth.mjs) compared `ca8d864`
+with its parent. All 560 frames and corresponding saves matched, including
+the boundaries of the depth buffer and the restored camera. The timings
+below are host measurements of 80 frame calls per scene, in milliseconds.
+They do not measure display latency or physical phone performance.
+
+| Scene | Previous p95 | Shared drawing helpers p95 |
+| --- | ---: | ---: |
+| Duel | 17.72 | 16.39 |
+| Building | 2.14 | 2.03 |
+| Driving | 28.36 | 27.19 |
+| Approach | 13.71 | 13.32 |
+| Cape interceptors | 20.48 | 20.12 |
+| Base | 3.21 | 3.22 |
+| Kestrel | 25.55 | 22.17 |
+
+## Candidate b6705457988df257
+
+The v35 candidate `5c7fa5e` is staged against the public v34 package.
+The clean native suite passed. WATTLE passed 252 tests in four units.
+The linked game is 355,884 bytes with SHA-256
+`cbca0b58ee3d077525cbfcddf3b8f1d68f1485fae262456acab5ecfd47626aae`.
+The two campaign diagnostics reached 4,978/4,981 and 15,442/15,446
+before the remaining guard cases were added on develop.
+
+[Mayday](../tests/mayday.mjs) exercises contact, pursuit and an explicitly
+accepted service. [Chrome](../tests/mayday-browser.mjs) exercised the
+offline channel. [Steering](../tests/steering.mjs) compared 480 banked
+motions against the old camera axes. The [photo check](../tests/photo.mjs)
+compared 60 more turns. [Phone controls](../tests/access-browser.mjs)
+include locked routes, changing target in View and fullscreen refusal.
+The [receipt test](../tests/tower-browser.mjs) separated citations from
+hits in 24 cases during and after the flash. The independent
+[depth check](../tests/defence-render.mjs) rejects a patrol silhouette
+behind the warning panel and checks the phone crop across 240 frames.
+
 ## Sites v34
 
 The public release `8b2edc9096e5594d` corrects shield warnings and
@@ -1117,14 +1188,14 @@ does not exercise the cockpit or deliver a rescue service.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 33/33 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 35/35, impact 159/159, salvo 4/4 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the fourteen units.
+WATTLE rejected one extra unexecuted statement in each of the sixteen units. Exchanging a weapon and a shield also fails at compile time.
 They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant and a body radius distinct from a radio range.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes

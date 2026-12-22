@@ -24,7 +24,8 @@ the update to download, close all game tabs, then open it again.
 The [public game](https://sunwake.quest/) is on [v34](docs/verification.md#sites-v34).
 The following guide describes the develop branch. Mayday and the revised
 flight controls are in the v35 candidate. Station collisions, transaction
-feedback and the orbital view are in the next development build.
+feedback, rotating maps, accelerated descent and the orbital view are in
+[the next development build](docs/verification.md#development-build-2ab4ea4e6ba69383).
 
 ## Free flight
 
@@ -539,7 +540,10 @@ For materials choose **Coast → Open track → Extract**. That gives you
 Drag the survey, Veil or lander globe to see the other hemisphere.
 On a keyboard use the arrow keys to rotate and **R** to recentre.
 Tap a visible marker to change the preview. Dragging from a marker
-leaves the selection alone. You can still choose from the list.
+leaves the selection alone. Enter confirms the highlighted site. To buy
+a lift, select **Build lift** separately.
+
+![Coast selected on the rotating landing globe in landscape mode](docs/landing-globe.png)
 
 1. Open **Lander** and pick either globe marker or a preview button.
    Check the terrain, descent budget, heat and return reserve. Use the

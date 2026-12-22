@@ -68,16 +68,29 @@
   ;; 28 final automatic weather receipt. All dates after enrollment are >0.
   ;; 32 delivery year. The signed registry at 36..51 travels intact.
   ;; The original crew and debts are historical, even if radio is lost.
+  ;; tests/flotilla.mjs checks the live clocks, stores, lending and staged records across reloads.
   (global $sable i32 (i32.const 7101280))
+  ;; Read one word from the live 256-byte record. Callers supply an aligned byte offset in 0..252.
   (func $sable_read (param $offset i32) (result i32)
     (i32.load (i32.add (global.get $sable) (local.get $offset))))
+  ;; Return the charter year of enrollment plus one. Zero means no call taken.
   (func $sable_start (result i32) (i32.load (global.get $sable)))
+  ;; Return one for a tow to Pell, including after arrival. A sealed berth stays at Tern.
   (func $sable_move (result i32) (i32.eq (call $sable_read (i32.const 12)) (i32.const 1)))
   ;; Tern's caldera season is determined by the chart key.
+  ;; @param key Chart key used as the noise seed. Tern uses 2.
+  ;; @returns {i32} Whole charter years before the low berth closes, from 10 through 13.
   (func $ash_span (export "ash_span") (param $key i32) (result i32)
+    (test $pell_shortest_season (args 1) (expect 10))
+    (test $tern_closes_after_eleven_years (args 2) (expect 11))
+    (test $wisp_longest_season (args 3) (expect 13))
+    (test $twelve_year_season (args 8) (expect 12))
     (i32.add (i32.const 10) (i32.and (call $sky_noise (local.get $key)) (i32.const 3))))
+  ;; Decode a nonzero enrollment stamp and return the first year closed to Tern approaches.
   (func $ash_limit (param $stamp i32) (result i32)
     (i32.add (i32.sub (local.get $stamp) (i32.const 1)) (call $ash_span (i32.const 2))))
+  ;; Return zero before closure. From closure onward, report the last open year
+  ;; even when the charter clock jumps past the deadline in a single step.
   (func $ash_final (param $stamp i32) (param $y i32) (result i32)
     (local $end i32)
     (local.set $end (call $ash_limit (local.get $stamp)))
@@ -85,15 +98,21 @@
       (i32.ge_u (local.get $y) (local.get $end))))
   ;; Eight percentage points of direct light lost per year. The old
   ;; gauge saturates at 80%. Keep its last reading after the limit.
+  ;; Before enrollment the sky is clear. The gauge reaches its cap before Tern closes.
   (func $sable_dim (export "sable_dim") (result i32)
     (if (i32.eqz (call $sable_start)) (then (return (i32.const 0))))
     (call $sky_limit (i32.mul (i32.const 8) (i32.sub (i32.add (call $year) (i32.const 1))
       (call $sable_start))) (i32.const 80)))
+  ;; Update the enrolled fleet's weather receipt before the charter clock advances.
+  ;; Only the destination year matters. The result is independent of the old year.
   (func $flotilla_time (param $old i32) (param $new i32)
     (if (call $sable_start)
       (then (i32.store offset=28 (global.get $sable) (call $ash_final (call $sable_start) (local.get $new))))))
 
-  ;; The old registry pings twice, first over Tern, then off Pell.
+  ;; The old registry pings over Tern before it can answer off Pell.
+  ;; On outbound flights at x >= 2700 m, record and announce Tern once per eligible
+  ;; year until a decision or closure. Record Pell only on the first eligible pass.
+  ;; Each new ping requests a save.
   (func $flotilla_tick
     (if (i32.eqz (call $sable_start)) (then return))
     (if (i32.ne (i32.load (global.get $sim_port)) (i32.const 1)) (then return))
@@ -112,13 +131,18 @@
         (i32.store offset=16 (global.get $sable) (call $year))))
     (global.set $io (i32.const 1)))
 
+  ;; After a Tern decision, Pell can answer three years after a tow starts or two after sealing.
   (func $sable_due (result i32)
     (i32.add (call $sable_read (i32.const 8)) (select (i32.const 3) (i32.const 2) (call $sable_move))))
   ;; Three years on the ferry calendar, eighteen months aboard the
   ;; unassisted caravan. Ideal 0.866c cruise, neglect acceleration.
+  ;; Return completed charter years of the tow, capped at three. Zero without a tow.
   (func $sable_leg (export "sable_leg") (result i32)
     (select (call $sky_limit (i32.sub (call $year) (call $sable_read (i32.const 8))) (i32.const 3))
       (i32.const 0) (call $sable_move)))
+  ;; @param aboard Zero selects pilot time. Any other value selects Ark time.
+  ;; @returns {i32} Months since the Tern decision, or zero while undecided.
+  ;; Ark accrues six fewer months per year only during the tow.
   (func $sable_months (export "sable_months") (param $aboard i32) (result i32)
     (if (i32.eqz (call $sable_read (i32.const 12))) (then (return (i32.const 0))))
     (i32.sub (i32.mul (i32.const 12) (i32.sub (call $year) (call $sable_read (i32.const 8))))
@@ -128,14 +152,19 @@
   (func $sable_left (result i32)
     (if (call $sable_move) (then (return (i32.sub (i32.const 52) (i32.mul (call $sable_leg) (i32.const 6))))))
     (select (i32.const 40) (i32.const 70) (call $sable_read (i32.const 12))))
+  ;; A recorded Wisp delivery adds five kits to each hull once, regardless of elapsed years.
   (func $sable_bonus (result i32)
     (select (i32.const 5) (i32.const 0) (call $sable_read (i32.const 32))))
+  ;; Return Ark 07's remaining cells and kits together, including any Wisp delivery.
   (func $sable_stores (export "sable_stores") (result i32)
     (i32.add (call $sable_left) (call $sable_bonus)))
+  ;; Return Pell's stores including delivered kits. Ark costs never draw on Pell.
   (func $sable_pell (export "sable_pell") (result i32)
     (i32.add (i32.const 50) (call $sable_bonus)))
   ;; Both branches ring three bells. Only lending changes during a
   ;; blackout. The joint license changes practice once, from old shares.
+  ;; @param pell Zero selects Ark households. Any other value selects Pell.
+  ;; @returns {i32} Percent lending maps, initially 80 for both hulls.
   (func $sable_lending (export "sable_lending") (param $pell i32) (result i32)
     (if (i32.or (call $sable_read (i32.const 4)) (i32.lt_u (call $year) (call $sable_start)))
       (then (return (i32.const 80))))
@@ -148,6 +177,11 @@
           (i32.add (i32.const 20) (i32.div_u (i32.const 60) (i32.const 5))) (local.get $pell)))))
     (select (i32.const 80) (i32.const 20) (local.get $pell)))
 
+  ;; Validate a staged fleet without changing the live record or credit balance.
+  ;; @param p Caller-owned address with 256 readable bytes.
+  ;; @param year Candidate charter year in 0..999.
+  ;; @returns {i32} One for an empty record or consistent history and registry with zero padding.
+  ;; Invalid years, out-of-order receipts, altered debts or nonzero padding return zero.
   (func $flotilla_valid (export "flotilla_valid") (param $p i32) (param $year i32) (result i32)
     (local $start i32) (local $a i32) (local $b i32) (local $plan i32) (local $offer i32) (local $vote i32) (local $i i32)
     (if (i32.gt_u (local.get $year) (i32.const 999)) (then (return (i32.const 0))))
@@ -185,12 +219,19 @@
       (br_if $padding (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 256))))
     (i32.const 1))
 
+  ;; Require the named system key and its far berth. The ferry landing alone does not count.
   (func $sable_at (param $key i32) (result i32)
     (i32.and (i32.eq (call $system_id) (local.get $key)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2))))
+  ;; Allow a Tern decision only while docked there in the year of the latest ping.
   (func $sable_berth (result i32)
     (i32.and (call $sable_at (i32.const 2)) (i32.eq (call $year) (call $sable_read (i32.const 8)))))
+  ;; Require a recorded Pell approach and a current Pell berth. The caller checks for a prior vote.
   (func $sable_vote (result i32)
     (i32.and (call $sable_at (i32.const 1)) (i32.ne (call $sable_read (i32.const 16)) (i32.const 0))))
+  ;; Commit one eligible caravan choice while docked and request a save.
+  ;; @param id Call (780-781), Tern response (782-783), Pell proposal (784-785) or Wisp delivery (786).
+  ;; Unavailable or repeated choices leave credits and history unchanged.
+  ;; Insufficient spendable credits also raise the panel warning.
   (func $flotilla_act (export "flotilla_act") (param $id i32)
     (local $n i32)
     (if (i32.or (call $flying) (i32.load (global.get $veilTimer))) (then return))
@@ -229,16 +270,20 @@
     (call $earn (select (i32.const 3) (i32.const 1) (i32.eq (local.get $n) (i32.const 1))))
     (global.set $io (i32.const 1)))
 
+  ;; Draw a NUL-terminated label and integer value in the map column at pixel row y.
   (func $sable_data (param $y i32) (param $name i32) (param $n i32)
     (call $text (i32.const 29) (local.get $y) (local.get $name) (global.get $ice))
     (call $number (i32.const 217) (local.get $y) (local.get $n) (global.get $gold)))
+  ;; Draw one NUL-terminated story line in the right column at pixel row y.
   (func $sable_line (param $y i32) (param $name i32)
     (call $text (i32.const 278) (local.get $y) (local.get $name) (global.get $white)))
+  ;; Draw the labeled choice at pixel row y and register its action ID for this frame.
   (func $sable_button (param $y i32) (param $name i32) (param $id i32)
     (call $button (i32.const 278) (local.get $y) (i32.const 343) (local.get $name) (local.get $id) (i32.const 0)))
 
   ;; Both worlds use their flight textures. The rim reddens as ash
   ;; mounts. Position on the route changes only with calendar time.
+  ;; Use frame time in milliseconds for globe motion only. Reduced motion freezes the globes.
   (func $sable_map (param $now i32)
     (local $i i32) (local $x i32) (local $y i32) (local $ash i32) (local $end i32) (local $dim i32)
     (if (i32.eqz (global.get $motion)) (then (local.set $now (i32.const 0))))
@@ -293,6 +338,7 @@
         (call $sable_data (i32.const 260) (i32.const 7060630) (; PILOT MONTHS SINCE ;) (call $sable_months (i32.const 0)))
         (call $sable_data (i32.const 276) (i32.const 7060700) (; ARK MONTHS SINCE ;) (call $sable_months (i32.const 1))))))
 
+  ;; Read the live registry and berth to draw the current report and register available choices.
   (func $sable_story
     (local $vote i32)
     (call $text (i32.const 278) (i32.const 55) (i32.const 7060770) (; SABLE FLEET   /   TWO HEIRS ;) (global.get $cyan))
@@ -361,6 +407,8 @@
     (call $sable_button (i32.const 209) (i32.const 7063290) (; PROPOSE A CHART ALLIANCE   /   +3 CR IF SIGNED ;) (i32.const 784))
     (call $sable_button (i32.const 237) (i32.const 7063360) (; CARRY THE MERGER BID   /   +1 CR ;) (i32.const 785)))
 
+  ;; Draw the caravan panel and append its controls without advancing the fleet.
+  ;; @param now Animation time in milliseconds, independent of charter years.
   (func $flotilla_draw (export "flotilla_draw") (param $now i32)
     (call $sable_map (local.get $now))
     (call $sable_story)

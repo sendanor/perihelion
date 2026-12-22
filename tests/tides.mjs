@@ -130,6 +130,7 @@ assert.doesNotMatch(market(), /SALT|PRESS FILTER/)
 reject(813)
 act(811)
 assert.equal(g.tides_cargo(), 1)
+assert.match(market(), /RETURN STEEL TO KESTREL/)
 reject(811)
 act(812)
 assert.equal(g.tides_cargo(), 0)
@@ -166,6 +167,7 @@ for (let i = 1; i <= 2; i++) {
   restore()
   bad(4, 0)
   bad(8, 1)
+  bad(16, g.year() + 2) // first shift beyond the last dated year
   assert.equal(g.tides_stock(), 25000 - 6250 * i)
   assert.equal(g.tides_power(), 30 - 15 * i)
   assert.equal(g.tides_cargo(), 2)
@@ -206,7 +208,10 @@ for (const [year, field] of [50, 60, 70, 30, 40].entries()) {
   assert.equal(g.tides_field(year), field)
   assert.equal(g.tides_bill(year), share * cost + (100 - share) * 10)
   assert.equal(g.tides_active(), +open)
-  if (!open) reject(813)
+  if (!open) {
+    assert.match(market(), /FIELD OUT OF RANGE/)
+    reject(813)
+  }
 }
 act(813)
 bad(32, 3)

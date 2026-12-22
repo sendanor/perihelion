@@ -26,7 +26,7 @@ const enter = ()=>key(1)
 const select = id=>{
   g.frame(1000)
   const choices = []
-  for(let i=0;i<32;i++) {
+  for(let i=0;i<g.actionCount.value;i++) {
     const p = 10000+20*i
     if(word(p+16)===id){
       const xy=[word(p)+3,word(p+4)+3]
@@ -68,9 +68,92 @@ for(const invalid of [charter.slice(0,-1),charter.slice(0,before.length),charter
   assert.equal(load(invalid),0)
   assert.deepEqual(save(),charter)
 }
+// Check the actual hint or missing option, and that drawing it leaves
+// both the charter ledger and the stored flight untouched.
+function panel(hint, absent) {
+  const prior=save()
+  g.hd.value=1
+  g.frame(1000)
+  const ram=new Uint8Array(g.memory.buffer)
+  const runs=Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+i*128
+    return Buffer.from(g.memory.buffer,p+16,ram[p+14]).toString()
+  })
+  g.hd.value=0
+  assert.ok(runs.includes(hint),runs.join(' | '))
+  if(absent!==undefined){
+    const actions=Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+    assert.ok(!actions.includes(absent))
+  }
+  assert.deepEqual(save(),prior)
+}
+function resumeCharter() {
+  g=fresh()
+  assert.equal(load(charter),1)
+  g.boot(1)
+  enter()
+  base()
+}
+
+// A charter can't omit its first dated mill report or claim a later
+// receipt before any freight. Snapshot recomputes the checksum.
+for(const [field,bad] of [[3216,0],[3220,word(3216)]]){
+  const v=new DataView(g.memory.buffer)
+  const old=word(field)
+  v.setUint32(field,bad,true)
+  const invalid=save()
+  v.setUint32(field,old,true)
+  assert.equal(load(invalid),0)
+  assert.deepEqual(save(),charter)
+}
+
+select(104)
+wait(214)
+assert.equal(g.funds(),0)
+wait(211)
+back()
+select(103)
+panel('NEED 1 CR. TRY MINING OR FREIGHT.',180)
+g.advance(993)
+assert.equal(g.year(),995)
+panel('NO MORE DEPARTURES',180)
+
+// Come home without visiting a mine. Auditing the shortage unlocks
+// resupply, but retrying empty cannot settle the station's account.
+resumeCharter()
+back()
+enter()
+select(53)
+fly(0)
+enter()
+select(60)
+fly(2)
+base()
+select(105)
+assert.equal(word(3212),3)
+assert.equal(g.ore(),0)
+const empty=save()
+select(105)
+panel('MINE FOUR ORE FIRST. DOCK AT KESTREL TO SEND.')
+assert.deepEqual(save(),empty)
+
+resumeCharter()
 select(101)
+for(const [site,hint] of [[2,'OPEN ORBIT FIRST'],[3,'OPEN COAST FIRST']]){
+  select(110+site)
+  panel(hint)
+  const blocked=save()
+  select(114)
+  assert.deepEqual(save(),blocked)
+}
 select(111)
 select(114)
+assert.equal(g.funds(),1)
+back()
+select(104)
+panel('Y40 SUPPLY NEEDS 2 SPENDABLE CREDITS.',214)
+back()
+select(101)
 select(115)
 assert.equal(g.ore(),12)
 reload()

@@ -32,6 +32,19 @@ const denied = id => {
   act(id)
   assert.deepEqual(save(),s,'blocked '+id)
 }
+function report(){
+  const before=save()
+  g.hd.value=1
+  g.frame(1000)
+  g.runsDrawn.value=0
+  g.passage_draw(380)
+  g.hd.value=0
+  assert.deepEqual(save(),before)
+  return Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return Buffer.from(g.memory.buffer,p+16,view().getUint8(p+14)).toString()
+  }).join('\n')
+}
 const fly = port => {
   const start = word(0)
   key(7)
@@ -114,6 +127,24 @@ const hired=fly(2)
 assert.ok(fitted<hired && hired<standard)
 act(753)
 cash(160)
+
+// Only docked pilots can order work. Hiring the second rail crosses
+// the 80-credit fitting threshold on the trip back to Haven.
+reload(haven)
+act(751)
+act(755)
+act(758)
+assert.match(report(),/DOCK AT HAVEN OR KESTREL/)
+denied(757)
+fly(2)
+cash(90)
+assert.doesNotMatch(report(),/INSUFFICIENT TRADING CREDIT/)
+act(758)
+fly(0)
+cash(70)
+assert.match(report(),/INSUFFICIENT TRADING CREDIT/)
+denied(756)
+assert.equal(word(book+20),2)
 
 // A competitor takes only an unclaimed seal. Compare a copy run to a
 // previously reserved delivery and a forfeited handling fee.

@@ -1049,7 +1049,9 @@
     (call $trail_place (local.get $x) (local.get $y) (local.get $z)
       (f32.demote_f64 (f64.load (global.get $position))) (f32.demote_f64 (f64.load offset=8 (global.get $position)))
       (local.get $dx) (local.get $dy))
-    (if (f32.gt (f32.max (f32.abs (global.get $model_x)) (f32.abs (global.get $model_y))) (f32.const 3.8))
+    ;; Keep the feet visible at diagonal approaches to the rover stop.
+    (if (f32.gt (f32.add (f32.mul (global.get $model_x) (global.get $model_x))
+          (f32.mul (global.get $model_y) (global.get $model_y))) (f32.const 22.09))
       (then (if (call $landing) (then (call $trail_lander)))))
     (call $trail_place (local.get $x) (local.get $y) (local.get $z)
       (local.get $sx) (local.get $sy) (local.get $dx) (local.get $dy))

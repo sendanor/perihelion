@@ -138,7 +138,7 @@
     (call $bug_brake)
     (i32.store offset=20 (global.get $bug) (local.get $goal))
     (if (i32.eq (call $bug_path (call $bug_here) (local.get $goal)) (i32.const 65535))
-      (then (global.set $warning (i32.const 7132600)) return))
+      (then (call $panel_result (global.get $blocked) (i32.const 7132600)) return))
     (i32.store offset=16 (global.get $bug) (local.get $mode))
     (i32.store offset=24 (global.get $bug) (call $bug_here)))
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
@@ -199,14 +199,77 @@
   (func $bug_turn (param $delta i32)
     (i32.store offset=8 (global.get $bug) (i32.rem_u (i32.add
       (i32.add (call $bug_yaw) (i32.const 360)) (local.get $delta)) (i32.const 360))))
+  (distinct $RoverRadius f64)
+  ;; @param x East offset of the rover from the obstacle at tick start, in metres.
+  ;; @param y North offset at tick start, in metres.
+  ;; @param dx Proposed east travel for this tick, in metres.
+  ;; @param dy Proposed north travel for this tick, in metres.
+  ;; @param radius Padded radius around the object in metres.
+  ;; @returns {i32} One if the segment enters the open disc. A legacy save
+  ;; inside may move outward or tangentially but cannot travel deeper.
+  (func $rover_enters (export "rover_enters") (param $x f64) (param $y f64)
+      (param $dx f64) (param $dy f64) (param $radius $RoverRadius) (result i32)
+    (test $inward (args 5 0 -0.2 0 5) (expect 1))
+    (test $touch (args 6 0 -1 0 5) (expect 0))
+    (test $cross (args -6 0 12 0 5) (expect 1))
+    (test $graze (args -6 5 12 0 5) (expect 0))
+    (test $graze_inside (args -6 4.999999 12 0 5) (expect 1))
+    (test $northbound (args 0 -5 0 0.1 5) (expect 1))
+    (test $legacy_escape (args -1 0 -1 0 5) (expect 0))
+    (test $legacy_inward (args 0 -1 0 0.1 5) (expect 1))
+    (test $legacy_center (args 0 0 0.1 0 5) (expect 0))
+    (test $stationary (args 5 0 0 0 5) (expect 0))
+    (local $dot f64) (local $t f64) (local $r f64)
+    (local.set $dot (f64.add (f64.mul (local.get $x) (local.get $dx)) (f64.mul (local.get $y) (local.get $dy))))
+    (if (f64.ge (local.get $dot) (f64.const 0)) (then (return (i32.const 0))))
+    (local.set $t (f64.min (f64.const 1) (f64.div (f64.neg (local.get $dot))
+      (f64.add (f64.mul (local.get $dx) (local.get $dx)) (f64.mul (local.get $dy) (local.get $dy))))))
+    (local.set $x (f64.add (local.get $x) (f64.mul (local.get $dx) (local.get $t))))
+    (local.set $y (f64.add (local.get $y) (f64.mul (local.get $dy) (local.get $t))))
+    (local.set $r (unwrap $RoverRadius (local.get $radius)))
+    (f64.lt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $y) (local.get $y)))
+      (f64.mul (local.get $r) (local.get $r))))
+
+  ;; @param x Proposed east position, in metres from the beacon.
+  ;; @param y Proposed north position, in metres from the beacon.
+  ;; @returns {i32} Obstruction notice, or zero. Include rover clearance
+  ;; around the landing feet and the rock that remains after sampling.
+  (func $bug_obstacle (param $x f32) (param $y f32) (result i32)
+    (local $dx f64) (local $dy f64)
+    (local.set $dx (f64.promote_f32 (f32.sub (local.get $x) (call $bug_x))))
+    (local.set $dy (f64.promote_f32 (f32.sub (local.get $y) (call $bug_y))))
+    (if (call $rover_enters (f64.promote_f32 (f32.sub (call $bug_x) (call $bug_home_x)))
+          (f64.promote_f32 (f32.sub (call $bug_y) (call $bug_home_y)))
+          (local.get $dx) (local.get $dy) (wrap $RoverRadius (f64.const 4.8)))
+      (then (return (i32.const 7133880))))
+    (if (call $rover_enters (f64.promote_f32 (f32.sub (call $bug_x) (f32.const 168)))
+          (f64.promote_f32 (f32.sub (call $bug_y) (call $bug_lode)))
+          (local.get $dx) (local.get $dy) (wrap $RoverRadius (f64.const 3)))
+      (then (return (i32.const 7133940))))
+    (i32.const 0))
+
   ;; Commit the proposed beacon-relative position in metres. A blocked or out-of-bounds
   ;; destination leaves position unchanged, stops steering and raises a warning.
   (func $bug_move (param $x f32) (param $y f32)
+    (local $notice i32) (local $probe f32)
+    ;; Probe one full wheel step even when starting from rest. A held
+    ;; drive command must not inch forward after braking. Reverse and
+    ;; steering take effect immediately without a saved contact latch.
+    (if (call $bug_mode)
+      (then (local.set $notice (call $bug_obstacle (local.get $x) (local.get $y))))
+      (else
+        (local.set $probe (f32.copysign (f32.const 0.2) (f32.load offset=12 (global.get $bug))))
+        (if (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0))
+          (then (local.set $notice (call $bug_obstacle
+            (f32.add (call $bug_x) (f32.mul (local.get $probe) (call $bug_east)))
+            (f32.add (call $bug_y) (f32.mul (local.get $probe) (call $bug_north)))))))))
+    (if (local.get $notice)
+      (then (call $bug_brake) (call $panel_result (global.get $blocked) (local.get $notice)) return))
     (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
       (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
-      (then (call $bug_brake) (global.set $warning (i32.const 7132660)) return))
+      (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132660)) return))
     (if (call $bug_blocked (global.get $foot_base) (call $bug_cell (local.get $x) (local.get $y)))
-      (then (call $bug_brake) (global.set $warning (i32.const 7132600)) return))
+      (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132600)) return))
     (f32.store (global.get $bug) (local.get $x))
     (f32.store offset=4 (global.get $bug) (local.get $y)))
   ;; Advance one 1/60 s steering tick. Turn up to 3 degrees, approach at up to 12 m/s
@@ -237,7 +300,7 @@
         (if (i32.eq (local.get $cell) (call $bug_goal)) (then (call $bug_arrive) return))
         (local.set $cell (call $bug_path (local.get $cell) (call $bug_goal)))
         (if (i32.ge_u (local.get $cell) (i32.const 1976))
-          (then (call $bug_brake) (global.set $warning (i32.const 7132600)) return))
+          (then (call $bug_brake) (call $panel_result (global.get $blocked) (i32.const 7132600)) return))
         (i32.store offset=24 (global.get $bug) (local.get $cell)) return))
     (local.set $delta (call $sim_error (call $bug_bearing (local.get $x) (local.get $y)) (call $bug_yaw)))
     (call $bug_turn (call $clamp (local.get $delta) (i32.const -3) (i32.const 3)))

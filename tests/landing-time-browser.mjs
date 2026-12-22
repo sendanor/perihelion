@@ -54,6 +54,22 @@ async function open(mobile){
       assert.equal((await primary.innerText()).trim().toLowerCase(),name)
       assert.equal(await credits(),balance)
       await shot('rover-'+name+'-'+width)
+      if(process.argv.includes('--stop')){
+        await page.keyboard.down('w')
+        const notice=page.locator('.feedback[data-kind="Blocked"]')
+        try{
+          await notice.waitFor()
+          await wait(400)
+          assert.match(await notice.innerText(),name==='unload'?/LANDER STOP/:/ROCK STOP/)
+          assert.equal((await primary.innerText()).trim().toLowerCase(),name)
+          assert.equal(await credits(),balance)
+          const b=await primary.boundingBox()
+          assert.equal(b.y,r.y)
+          assert.equal(b.height,r.height)
+          assert(await notice.evaluate(el=>el.clientHeight>=el.scrollHeight && el.clientWidth>=el.scrollWidth))
+          await shot('stop-'+name+'-'+width)
+        }finally{await page.keyboard.up('w')}
+      }
       await primary.tap()
       await label(name==='unload'?'board':'brake')
       assert.equal(await credits(),balance+Number(name==='unload'))

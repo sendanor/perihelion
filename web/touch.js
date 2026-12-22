@@ -713,6 +713,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       helm.append(pad,engines);
     } else helm.hidden=true;
     deck.append(telemetry,note,helm,controls);
+    if(driving())note.after(feedback);
   }
   function landingStatus(runs){
     if(rangeBadge)rangeStatus();

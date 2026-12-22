@@ -88,6 +88,7 @@ const reticle=isolate('reticle',pure('lockglass',['lock_band'])+
   fixtureFunction('camera','eye_clipped',[
     ['eye','0',1],['just_inside','0.000999',1],['visible_boundary','0.001',0]
   ]))
+const obstacle=isolate('obstacle',pure('trail',['rover_enters'],['RoverRadius']))
 const duration=isolate('duration',pure('siteworks',['works_ticks'],['ModuleOre','WorkTicks']))
 const journal=isolate('journal',pure('register',['book_year_valid','book_stamp_valid'],
   ['BuildYear','SaveYear','LogYear','LogStamp']))
@@ -107,10 +108,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -147,6 +148,14 @@ writeFileSync('build/optics-shifted.watt',shifted)
 check('build/optics-shifted.watt',1,'polar_weight@south_blend',16)
 console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
 
+const wrongTangent=obstacle.replace('(f64.lt ','(f64.le ')
+assert.notEqual(wrongTangent,obstacle)
+writeFileSync('build/obstacle-wrong.watt',wrongTangent)
+check('build/obstacle-wrong.watt',1,'rover_enters@graze',9)
+const wrongRadius=obstacle.replace('(unwrap $RoverRadius (local.get $radius))','(local.get $radius)')
+writeFileSync('build/obstacle-unit.watt',wrongRadius)
+assert.match(check('build/obstacle-unit.watt',2),/TYPE_MISMATCH/)
+console.log('PASS rover radius unit and exact tangent reject broken controls')
 const wrongDuration=duration.replace('$lab_duration (args 3) (expect 180)','$lab_duration (args 3) (expect 179)')
 assert.notEqual(wrongDuration,duration)
 writeFileSync('build/duration-wrong.watt',wrongDuration)

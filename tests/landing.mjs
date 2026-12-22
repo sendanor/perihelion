@@ -112,6 +112,46 @@ function finishRoute(){
   assert.equal(mode(),0,'rover reaches destination')
   return n
 }
+// A stop must not trade, board or collect. Exercise both directions after
+// loading, with the original cargo still in place.
+reload(parked)
+act(970)
+for(const shipStop of [false,true]){
+  act(972)
+  finishRoute()
+  const arrived=save(), cargo=core()
+  const radius=shipStop?4.8:3
+  const range=()=>shipStop?Math.hypot(px()-(v().getFloat64(ship,true)-56),py()-(v().getFloat64(ship+8,true)-56))
+    :Math.hypot(px()-168,py()-32)
+  assert.ok(range()<=6.4 && range()>radius)
+  for(const key of [4,8]){
+    reload(arrived)
+    if(key===8)tick(90,1)
+    let braking=false
+    for(let i=0;i<110;i++){
+      tick(1,key)
+      const stopped=v().getFloat32(ship+144,true)===0
+      if(braking)assert.ok(stopped,'continuing to hold the wheel cannot restart motion')
+      braking=stopped
+      assert.ok(range()>=radius,'stop outside obstacle at tick '+i)
+    }
+    const stop=range()
+    assert.ok(stop<radius+0.21)
+    assert.equal(v().getFloat32(ship+144,true),0)
+    readout(shipStop?/LANDER STOP/:/ROCK STOP/)
+    reload()
+    tick(60,key)
+    assert.equal(range(),stop)
+    assert.equal(money(),before)
+    assert.equal(core(),cargo)
+    assert.equal(g.scene.value,51)
+    tick(40,key===4?8:4)
+    assert.ok(range()>stop+2,'reverse out from stop')
+  }
+  reload(arrived)
+  act(971)
+}
+console.log('PASS rover stops at landing gear and crystal both ways, cold restart and escape')
 // A held Brake is not consent to collect, sell or board after arrival.
 // Use the original touch revision, with and without a newly drawn frame.
 for(const redraw of [false,true]){
@@ -207,7 +247,15 @@ const paused=save()
 tick(30)
 assert.deepEqual(save(),paused)
 reload(drive)
-// The rover brakes instead of reversing beyond the survey edge.
+// Reverse into the hull, then take a clear line around it to the west edge.
+tick(80,8)
+readout(/LANDER STOP/)
+assert.ok(px()>4.7)
+reload(drive)
+tick(40,1)
+tick(70,4)
+act(971)
+tick(40,2)
 tick(450,8)
 assert.ok(px()>=-32 && px()<-31)
 tick(1)
@@ -225,7 +273,7 @@ reload()
 act(971)
 assert.equal(core(),1,'one core only')
 tick(90,1)
-tick(861,4)
+tick(835,4) // brake about six metres out, before the landing feet
 act(971)
 assert.ok(Math.hypot(px(),py())<7,'turned around and drove back')
 act(971)

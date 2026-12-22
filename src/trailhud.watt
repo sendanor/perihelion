@@ -57,6 +57,8 @@
   (data (i32.const 7133730) "CREW RETURNING TO SHIP\00")
   (data (i32.const 7133760) "LAB UNLOAD   /   3 CR\00")
   (data (i32.const 7133790) "FIELD KIT UNLOAD   /   1 CR\00")
+  (data (i32.const 7133880) "LANDER STOP   /   STEER CLEAR\00")
+  (data (i32.const 7133940) "ROCK STOP   /   STEER CLEAR\00")
   (data (i32.const 7133830) "CREW DRIVING   /   RETURN TO SHIP\00")
 
   ;; Return the label address for action 971. Braking takes priority during travel or guidance.
@@ -73,7 +75,6 @@
   ;; Return a status text address. Warnings override route and sampling prompts.
   ;; Preview the local payout at unloading range without crediting it.
   (func $bug_status (result i32)
-    (if (global.get $warning) (then (return (global.get $warning))))
     (if (i32.eq (call $bug_mode) (i32.const 2))
       (then (return (select (i32.const 7133730) (i32.const 7132400) (call $bug_core)))))
     (if (call $bug_mode) (then (return (i32.const 7132520))))
@@ -133,7 +134,9 @@
       (i32.le_u (i32.add (local.get $dir) (i32.const 2)) (i32.const 4)))
       (f64.abs (f64.convert_i32_s (local.get $dir))))
     (call $land_gauge (i32.const 500) (i32.const 7132300) (f64.convert_i32_u (call $credits)))
-    (call $text (i32.const 16) (i32.const 304) (call $bug_status) (global.get $cyan))
+    (if (global.get $warning)
+      (then (call $panel_note (i32.const 16) (i32.const 304) (global.get $blocked) (global.get $warning)))
+      (else (call $text (i32.const 16) (i32.const 304) (call $bug_status) (global.get $cyan))))
     (call $button (i32.const 12) (i32.const 328) (i32.const 120) (call $bug_action) (i32.const 971) (i32.const 0))
     (call $button (i32.const 138) (i32.const 328) (i32.const 120) (i32.const 7132100) (i32.const 972) (i32.const 0))
     (call $button (i32.const 264) (i32.const 328) (i32.const 120) (i32.const 7132120) (i32.const 973) (i32.const 0))

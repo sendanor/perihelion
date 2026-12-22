@@ -376,7 +376,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 26 WATT coverage minimums and checks that adding an
+`npm test` includes 27 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.

@@ -3,10 +3,7 @@
 
 (module
   (data (i32.const 7334000) "MAYDAY\00")
-  (data (i32.const 7334030) "MANUAL / SOS Y\00")
-  (data (i32.const 7334060) "MATCH / SOS Y\00")
-  (data (i32.const 7334090) "AUTO / SOS Y\00")
-  (data (i32.const 7334120) "HAVEN  /  KESTREL    +    RESCUE BAND\00")
+  (data (i32.const 7334030) "SOS Y\00")
   (data (i32.const 7334180) "RETURN TO FLIGHT\00")
   (data (i32.const 7334210) "NEXT SHIP\00")
   (data (i32.const 7334240) "SEND MAYDAY\00")
@@ -36,7 +33,7 @@
   (data (i32.const 7335010) "HULL PATCH  /  1 KIT  /  1 CR  /  3 SEC\00")
   (data (i32.const 7335060) "NO FUEL AVAILABLE OR TANK FULL\00")
   (data (i32.const 7335110) "NO DAMAGE, SPARE KIT OR FREE CREDIT\00")
-  (data (i32.const 7335160) "TRY ANOTHER SHIP OR RESUME AND RETRY\00")
+  (data (i32.const 7335160) "CHOOSE A SHIP OR RETURN TO FLIGHT\00")
   (data (i32.const 7335210) "CANCEL SERVICE\00")
   (data (i32.const 7335240) "UNITS\00")
   (data (i32.const 7335270) "TOW SEC\00")
@@ -49,12 +46,9 @@
   (data (i32.const 7335600) "CONTACT LOST. CLOSE AND RETRY.\00")
   (data (i32.const 7335650) "OFFER EXPIRED. NO CHARGE.\00")
   (data (i32.const 7335700) "RESUME TO WAIT. Y REOPENS MAYDAY.\00")
-  (data (i32.const 7335750) "YOUR FUEL IS UNCHANGED.\00")
   (data (i32.const 7335800) "TOW IN PROGRESS / Y TO CANCEL\00")
   (data (i32.const 7335850) "REPLY RECEIVED / RESCUER INBOUND\00")
   (data (i32.const 7335900) "ALONGSIDE / MAYDAY Y FOR OPTIONS\00")
-  (data (i32.const 7335950) "END CALL FOR ANOTHER RESPONDER\00")
-  (data (i32.const 7336000) "NO SERVICE ORDERED.\00")
   (data (i32.const 7336050) "PAUSE > RESCUE TUG FOR RECOVERY\00")
 
   ;; @returns {i32} Display row for the current channel stage.
@@ -147,7 +141,8 @@
         (if (local.get $s) (then (call $aid_read (i32.const 187) (i32.const 7334670)
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
     (call $text (i32.const 55) (i32.const 207)
-      (select (select (i32.const 7334730) (i32.const 7334770) (global.get $aid_quote))
+      (select (select (i32.const 7334730) (select (i32.const 7334770) (i32.const 7335160)
+        (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 4))) (global.get $aid_quote))
         (i32.const 7336050) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $gold))
     (call $aid_choices (local.get $s) (local.get $link)))
 )

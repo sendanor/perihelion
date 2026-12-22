@@ -24,7 +24,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   const contacts=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
-  let iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice, radio;
+  let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, advice, radio;
   let shownEpoch;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
@@ -256,7 +256,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   // Keep the tower conversation separate from overheard traffic.
   // Read only the paused frame. WATT controls permissions and timing.
   function radioReport(runs){
-    const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(y===35?' · ':' ').replace(/\s+/g,' ');
+    const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(y===35||screen()===66&&y===69?' · ':' ').replace(/\s+/g,' ');
     const rows=[35,69,85,116,133,151,170,187,207];
     const parts=rows.map(row);
     const key=parts.join('|');
@@ -299,6 +299,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     } else {
       if(s===9)note.textContent='Choose your pilot';
       deck.append(note,controls);
+    }
+    if(s===66){
+      const rescue=node('canvas','responder');
+      rescue.width=248;
+      rescue.height=146;
+      rescue.setAttribute('aria-hidden','true');
+      aidImage=rescue.getContext('2d',{alpha:false});
+      deck.append(rescue);
     }
     for(const [id,title] of actions){
       const label=id===1120?'Free flight':id===20?'Map':
@@ -686,6 +694,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
     }
+    if(s===66)aidImage.putImageData(pixels,-350,-95,350,95,248,146);
     if(!changed && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);

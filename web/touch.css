@@ -798,3 +798,20 @@ dialog.panorama {
   .phone [data-mode=flight] .readings button {font-size:11px;padding-inline:4px;min-width:44px}
   .phone [data-mode=flight] .readings div {letter-spacing:0}
 }
+
+.phone #shell[data-page="66"] .responder {
+  grid-area:1/1;width:100%;height:100%;object-fit:contain;pointer-events:none;
+  background:transparent;border-radius:8px;
+}
+.phone #shell[data-page="66"] .brief {grid-area:2/1}
+.phone #shell[data-page="66"] .choices {grid-area:3/1}
+@media (orientation:portrait) {
+  .phone #shell[data-page="66"] #deck {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
+  .phone #shell[data-page="66"] .responder {max-height:210px;align-self:end}
+}
+@media (orientation:landscape) {
+  .phone #shell[data-page="66"] #deck {grid-template-rows:minmax(0,1fr) auto;gap:8px}
+  .phone #shell[data-page="66"] .responder {grid-area:1/2}
+  .phone #shell[data-page="66"] .choices {grid-area:2/2}
+  .phone #shell[data-page="66"] .brief {grid-area:1/1/3/2}
+}

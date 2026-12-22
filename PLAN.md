@@ -1,7 +1,7 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) reviewed here is `7896e6b40fcedcbb`
+[public release](https://sunwake.quest/) reviewed here is `0142af0fc11277e9`
 on 2026-12-22. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
@@ -109,10 +109,9 @@ open under M01.
 - [x] **Y01 · Done · Build a ship.** From a home shipyard preview two distinct hulls, select propulsion, utility, hardpoint and paint, compare mass, thrust, power and cost. Build from materials, reject incompatible or unaffordable fits without charging and keep the named ship and equipment through refit and offline reload. Compare actual acceleration under equal cargo. [Build test](tests/shipyard.mjs)
 - [x] **Y02 · Done · Arm and fly.** Make the equipment visible. Test two distinct fictional weapons, heat, energy, defenses and a peaceful exit. Aim with help and by hand in 3D, disable a drone, take damage and recover. Resume an encounter offline with no duplicated outcome or lost equipment. Verify [keyboard](tests/shipyard-keys.mjs) and [touch](tests/shipyard-browser.mjs).
 - [ ] **Y03 · Open · Ship history and trade.** Compare a second build with a refit, transfer an existing vessel and recover it with the original identity, equipment, maintenance record and significant voyages intact. Test both founders. See 006, 012 and 045.
-
 - [x] **Y04 · Done · Contracts and pursuit.** [Protect a trader or raid it](tests/shipyard.mjs). Verify that a radio rescue pays the same as disabling a drone. Enlist and resign. Reject raiding in uniform, track wanted status through a flight, escalate from police to Navy and test flight, surrender, restitution and disabling the pursuer. Pay only once per leg.
 - [x] **Y05 · Done · Drifting mine.** [Fly the Navy escort](tests/duel.mjs) with manual and assisted controls. Compare impact with a near miss, interrupt guidance and charge, resume after a hit, then complete a rescue without firing. Keep the warning visible on phones.
-- [ ] **Y06 · Open · Hidden bases.** Discover an unlisted facility through play. Identify its defense in the 3D view. Test a peaceful approach, retreat and hostile response. Retain the discovery and consequences across a return and offline reload. Avoid disclosing it in unexplored charts.
+- [x] **Y06 · Done · Hidden bases.** Discover an unlisted facility through play. Identify its defense in the 3D view. Test a peaceful approach, retreat and hostile response. Retain the discovery and consequences across a return and offline reload. Avoid disclosing it in unexplored charts. [Hush](src/refuge.watt) opens via a radio rescue. [Tests](tests/shipyard.mjs) compare free repairs with permanent lockdown. This is one scripted orbital encounter. Player-built orbital stations remain separate.
 - [ ] **Y07 · Open · Route security.** Carry jurisdiction and an incident from a planet into normal traffic. See police launch or request Navy help in flight. Vary hazards with the route, provide warning and allow evasive flight. Check a peaceful civilian journey with no required combat. Current pursuit starts on the next home docking.
 
 ## Decisions and deferred ideas

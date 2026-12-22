@@ -60,7 +60,7 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The shipyard release `7896e6b40fcedcbb` reached 3,987/4,077 selected
+The Hush release `0142af0fc11277e9` reached 4,023/4,113 selected
 statement lines (97.8%) across 27 files. Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
@@ -75,8 +75,8 @@ renderers, audio and other WATT files are outside this measure.
 | calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
 | legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
 | refit | 149/151 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
-| shipyard | 154/158 | Build, reject a fit, pay and restore, raid, escape patrol and surrender. |
-| duel | 170/178 | Linked encounter, guidance, heat, damage, drifting mine and staged restore. The standalone duel test is outside this count. |
+| shipyard | 175/179 | Fit, payment, raid, pursuit, retreat, guarded approach, free repair and lockdown. |
+| duel | 185/193 | Linked encounter, guidance, heat, damage, drifting mine, short-range signal and staged restore. The standalone duel test is outside this count. |
 | records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
 | foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
 | passage | 148/150 | Signed and unclaimed offers, blocked refits and rail payments. |

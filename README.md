@@ -168,6 +168,9 @@ node tests/landing-browser.mjs
 node tests/beacons.mjs --browser
 node tests/freeflight-browser.mjs
 node tests/base-browser.mjs
+node tests/shipyard.mjs --fixtures
+node tests/shipyard-keys.mjs
+node tests/shipyard-browser.mjs
 node tests/inspection.mjs
 node tests/trail-browser.mjs
 node tests/public.mjs
@@ -202,6 +205,8 @@ The build splits the generated WATT into three units with matching signatures
 and memory layout. Each has the dependencies needed by its embedded tests.
 `scripts/link.mjs` combines the compiled bodies, rejects missing or conflicting
 definitions, and validates the final module. Use the linked file for play.
+The native test run also emits the embedded test suites and replays them
+against the linked game using WATT's `--target`.
 
 ## Inside the game
 
@@ -375,6 +380,26 @@ and reaches 390 m, but consumes more energy. To flee, switch off aim
 assistance, turn away from the pursuing ship and accelerate.
 
 ![Freighter escort with the tether mounted](docs/escort.png)
+
+<details>
+<summary>After a radio rescue · the hidden beacon</summary>
+
+On the contracts board choose **Hush / Follow Beacon**. The spinning ring
+houses a hidden repair service. Its guard challenges approaching ships.
+
+Tap **Hail** to send the rescued crew's code. With aim assistance on, the
+ship turns toward the receiver. Hold **Thrust** until **Hush M** drops
+below 410, then hold **Brake**. Keep the radio on and stay in range for
+ten seconds. The green receiver means Hush recognizes the code. Finish
+the call to unlock free repairs on the contracts board.
+
+You can disengage and try again. Hitting the guard ends negotiations for
+that attempt. Disabling it pays 3 CR for salvage and **permanently seals
+Hush** for this pilot. Neither outcome consumes another escort contract.
+
+![Hailing Hush from inside its radio range](docs/hush.png)
+
+</details>
 
 ## Crossing the Veil
 

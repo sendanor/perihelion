@@ -918,3 +918,36 @@ summarizes the G01 connected career checks.
   p95 of 5.37 ms for Manta design and 16.21 ms for an active encounter.
   Core gzip level 9 with the worker was 1,180,813 bytes. Keep browser
   presentation and hardware studies separate from these diagnostics.
+
+## Hush · 0142af0fc11277e9
+
+- Verified Sites v23 on the custom domain and original address. Both served
+  the correct game, metadata, sitemap and offline worker. Live Chrome ran
+  touch and desktop shipyard journeys including police fire and Navy retreat.
+- A successful radio rescue reveals a beacon. At Hush, point the assisted
+  helm and the transmitting reticle at the same receiver. An early version
+  kept following the guard after hail, costing an unarmed pilot a hit.
+  Test the switch at the first return shot and verify that the guard holds
+  fire in range. Flying outside 410 m resets the uninterrupted signal.
+  Leave retreat reversible. Keep access or lockdown in the v6 extension
+  at +3776, beyond the cleared encounter. Continue validating zero padding
+  from +3780. Hush is a scripted approach. See Y07 for moving patrols.
+- Chrome touch completed a radio rescue, followed the beacon, hailed,
+  thrust and braked to gain clearance with the browser offline. Node checks cover
+  unarmed approach, a hit, retreat, offline transfer, free service after
+  damage on another flight and the armed alternative with a single payout.
+  All four v23 shipyard saves loaded and repacked unchanged.
+- The clean 0c694fa build and WATTLE matched all 288,364 Wasm bytes,
+  SHA-256 `938ccd1ee62f23f4c11dd7dd922f2bdd609775c21dd74d0dd177ba674572e728`.
+  Native WATT ran all 178 generated unit tests locally and again against the
+  actual linked module. Keep both. A valid Wasm file alone cannot prove
+  correct function selection. WATTLE passed its three suites, the Veil,
+  landing and shipyard tests.
+- Node 24, HD on, 40 warmups then 120 update/frame pairs during assisted
+  approach gave local p95 11.19 ms. Core gzip level 9 with the worker
+  was 1,181,820 bytes. Retain the narrow portrait check. Before hailing,
+  the guard is centered and part of the ring can be outside the viewport.
+  Hailing brings the receiver into the assisted view.
+- The combined native run was interrupted by SIGTERM after all 178
+  unit assertions. Repeated strict lint on all three units and ran all
+  56 remaining Node test commands separately. Both steps passed.

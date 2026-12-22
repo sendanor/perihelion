@@ -1,5 +1,6 @@
 ;; Copyright Sendanor <info@sendanor.fi>
 ;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
 
 (module
   ;; In the 5,600 m co-rotating home corridor, port 1

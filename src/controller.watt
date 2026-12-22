@@ -1,5 +1,6 @@
 ;; Copyright Sendanor <info@sendanor.fi>
 ;; SPDX-License-Identifier: FSL-1.1-MIT
+;; @coverage lines >= 100%
 
 (module
   ;; LARK v1, recovered at Echo. Pure and bounded, no memory, imports or loops.

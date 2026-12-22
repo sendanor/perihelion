@@ -6,8 +6,12 @@
   ;; a later coast home (longest synodic period plus transit < 286000).
   ;; Only the current pace and the deliberate override prompt are transient.
   (global $nav_speed (export "nav_speed") (mut i32) (i32.const 1))
+  ;; @returns {i32} Tank contents including reserved fuel units.
   (func $nav_fuel (result i32) (i32.load (global.get $sim_fuel)))
+  ;; @returns {i32} Persisted contact status 0..5. An override prompt stays transient.
   (func $nav_radio (result i32) (i32.load offset=36 (global.get $nav)))
+  ;; @param track Survey target 1..3.
+  ;; @returns {i32} Address of its last outbound match tick. A zero word means never visited.
   (func $nav_log (param $track i32) (result i32)
     (i32.add (i32.const 7103976) (i32.mul (local.get $track) (i32.const 4))))
 
@@ -20,19 +24,28 @@
     (test $lighter (args 1000 7.6) (expect 8))
     (i32.trunc_sat_f64_u (f64.ceil (f64.div (f64.convert_i32_u (i32.mul (local.get $dv) (i32.const 60)))
       (f64.mul (local.get $accel) (f64.const 1000))))))
+  ;; @param fast Zero for coast, one for the shorter powered arc.
+  ;; @param arrival Zero for injection, one for capture. Inbound travel reverses the impulse order.
+  ;; @returns {i32} Fuel units at current thrust and loaded mass.
   (func $nav_price (param $fast i32) (param $arrival i32) (result i32)
     (call $nav_units (call $nav_cost (call $nav_track) (local.get $fast)
       (i32.xor (call $nav_inbound) (local.get $arrival))) (call $sim_acceleration)))
+  ;; @returns {i32} Fuel cost for one leg, rounding the two impulses individually.
   (func $nav_total (param $fast i32) (result i32)
     (i32.add (call $nav_price (local.get $fast) (i32.const 0)) (call $nav_price (local.get $fast) (i32.const 1))))
+  ;; @returns {i32} Required tank level including a coast home on outbound flights.
   (func $nav_need (result i32)
     (i32.add (call $nav_total (call $nav_fast))
       (select (i32.const 0) (call $nav_total (i32.const 0)) (call $nav_inbound))))
+  ;; @param end Last tick of the proposed arc, already checked for wraparound.
+  ;; @param back Nonzero on the last leg, where no return window needs reserving.
   (func $nav_room (param $end i32) (param $back i32) (result i32)
     (i32.le_u (local.get $end) (select (i32.const 0xffffff00) (i32.const 0xfffb6b20) (local.get $back))))
+  ;; @returns {i32} One if fuel and the remaining unsigned clock admit this plan and its return.
   (func $nav_afford (result i32)
     (i32.and (i32.ge_u (call $nav_fuel) (call $nav_need))
       (i32.and (i32.gt_u (call $nav_end) (call $nav_now)) (call $nav_room (call $nav_end) (call $nav_inbound)))))
+  ;; @param arrival Debit the selected impulse once at injection (0) or capture (1).
   (func $nav_pay (param $arrival i32)
     (local $cost i32)
     (local.set $cost (call $nav_price (call $nav_fast) (local.get $arrival)))
@@ -50,21 +63,25 @@
     (global.set $count (i32.const 0))
     (global.set $warning (i32.const 0))
     (global.set $io (i32.const 1)))
+  ;; Clear departure tick, initial tank and contact for replanning. Preserve direction and surveys.
   (func $nav_reset
     (i32.store offset=16 (global.get $nav) (i32.const 0))
     (i32.store offset=20 (global.get $nav) (i32.const 0))
     (i32.store offset=36 (global.get $nav) (i32.const 0))
     (call $nav_stop (i32.const 0)))
+  ;; Select the inner platform from a home berth and enter the planner.
   (func $nav_open
     (if (i32.eqz (call $at_home_port)) (then return))
     (call $rig_save)
     (i32.store (global.get $nav) (i32.const 1))
     (call $nav_reset)
     (call $go (i32.const 63)))
+  ;; Release the active route on return to the landing chart. Keep earlier surveys and fines.
   (func $nav_close
     (call $nav_reset)
     (memory.fill (global.get $nav) (i32.const 0) (i32.const 12))
     (call $go (i32.const 48)))
+  ;; Commit the launch tick and tank level only if feasible. Wait for a separate burn command.
   (func $nav_launch
     (if (i32.eqz (call $nav_afford)) (then return))
     (i32.store offset=16 (global.get $nav) (call $nav_start))
@@ -78,6 +95,7 @@
   ;; The last possible miss still has its guaranteed coast home.
   (func $nav_replot_ok (param $s i32) (result i32)
     (i32.and (i32.le_u (local.get $s) (i32.const 3)) (call $nav_room (call $nav_now) (i32.eqz (call $nav_inbound)))))
+  ;; Advance ship, voyage and district clocks by one 60 Hz tick without control input.
   (func $nav_clock
     (call $step (i32.const 0))
     (call $voy_tick)
@@ -99,6 +117,7 @@
     (global.set $cue (i32.const 5))
     (global.set $warning (i32.const 5))
     (local.get $hi))
+  ;; Advance a wait or transfer up to the next decision. Pause at a shadow boundary or intercept.
   (func $nav_tick
     (local $stage i32) (local $end i32) (local $stop i32) (local $left i32)
     (local.set $stage (call $nav_stage))

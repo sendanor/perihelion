@@ -61,6 +61,9 @@
     (i32.and (i32.eq (local.get $tank) (i32.sub (local.get $before) (local.get $paid)))
       (i32.ge_u (i32.load offset=144 (global.get $file)) (local.get $paid))))
 
+  ;; @param p Candidate orbital record at v6 extension offset 3956. Never promote it during validation.
+  ;; @param chart Candidate chart address, used to exclude incompatible voyages.
+  ;; @returns {i32} Zero on inconsistent history, fuel expenditure, radio state or orbital timing.
   (func $nav_valid (param $p i32) (param $chart i32) (result i32)
     (local $track i32) (local $back i32) (local $fast i32) (local $s i32) (local $now i32)
     (local $radio i32) (local $stamp i32) (local $start i32) (local $end i32)

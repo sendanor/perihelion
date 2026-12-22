@@ -81,6 +81,7 @@
   ;; The same rows feed the canvas and the phone's text display.
   (func $nav_line (param $y i32) (param $label i32) (param $color i32)
     (call $text (i32.const 324) (local.get $y) (local.get $label) (local.get $color)))
+  ;; Draw an integer beside its label in a shared canvas and touch transcript row.
   (func $nav_read (param $y i32) (param $label i32) (param $value i32)
     (call $nav_line (local.get $y) (local.get $label) (global.get $ice))
     (call $number (i32.const 430) (local.get $y) (local.get $value) (global.get $white)))
@@ -90,6 +91,7 @@
   (data (i32.const 7147800) "\01\02\00\01\02\00\03\04\02\04\04\05\03\00\02\03\02\01\03")
   (data (i32.const 7147832) "TO YOU / BERTH ASSIGNED\00")
   (data (i32.const 7147864) "TO YOU / MOORING SECURE\00")
+  ;; @param id Action 1101..1119. Keep its assigned slot even if an adjacent action disappears.
   (func $nav_btn (param $label i32) (param $id i32)
     (local $slot i32)
     (local.set $slot (i32.load8_u (i32.add (i32.const 7147800) (i32.sub (local.get $id) (i32.const 1101)))))
@@ -97,10 +99,12 @@
       (select (i32.const 316) (i32.const 284) (i32.ge_u (local.get $slot) (i32.const 3)))
       (i32.const 98) (local.get $label) (local.get $id) (i32.const 0)))
 
+  ;; @returns {i32} Label address for a body ID from home (0) through Thorn (3).
   (func $nav_name (param $id i32) (result i32)
     (if (i32.eqz (local.get $id)) (then (return (i32.const 7145560))))
     (if (i32.eq (local.get $id) (i32.const 3)) (then (return (i32.const 7145528))))
     (select (i32.const 7145464) (i32.const 7145496) (i32.eq (local.get $id) (i32.const 1))))
+  ;; Show ticks including the wait and both fuel charges for one proposed route.
   (func $nav_quote (param $y i32) (param $fast i32)
     (local $color i32)
     (local.set $color (select (global.get $gold) (global.get $ice) (i32.eq (local.get $fast) (call $nav_fast))))
@@ -110,6 +114,7 @@
     (call $text (i32.const 478) (local.get $y) (i32.const 7146360) (local.get $color))
     (call $number (i32.const 520) (local.get $y) (call $nav_total (local.get $fast)) (local.get $color)))
 
+  ;; Offer departure only for a valid window, with the coast reserve shown separately.
   (func $nav_choices
     (local $last i32)
     (call $nav_quote (i32.const 100) (i32.const 0))
@@ -134,6 +139,7 @@
         (if (i32.lt_u (call $nav_fuel) (i32.const 10000)) (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
         (call $nav_btn (i32.const 7146008) (i32.const 1111)))))
 
+  ;; Render the post-match radio exchange or the uncrewed rock and expose only available actions.
   (func $nav_hail
     (local $r i32)
     (local.set $r (call $nav_radio))
@@ -173,6 +179,7 @@
             (if (call $nav_inbound) (then (call $nav_btn (i32.const 7147480) (i32.const 1111))))))))
     (if (i32.eqz (call $nav_inbound)) (then (call $nav_btn (i32.const 7145976) (i32.const 1110)))))
 
+  ;; @param s Active stage 1..6. Show countdown and commands up to the next decision.
   (func $nav_run (param $s i32)
     (local $left i32)
     (call $nav_line (i32.const 100) (i32.add (i32.const 7146584) (i32.mul (i32.sub (local.get $s) (i32.const 1)) (i32.const 32))) (global.get $gold))
@@ -198,6 +205,7 @@
     (if (call $nav_replot_ok (local.get $s)) (then (call $nav_btn (i32.const 7145880) (i32.const 1107))))
     (if (i32.eq (local.get $s) (i32.const 5)) (then (call $nav_btn (i32.const 7145912) (i32.const 1108)))))
 
+  ;; Render the orbital chart and route controls from the same campaign instant.
   (func $nav_draw
     (local $s i32)
     (local.set $s (call $nav_stage))

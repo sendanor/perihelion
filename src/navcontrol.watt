@@ -33,6 +33,7 @@
     (i32.store offset=36 (global.get $nav) (local.get $code))
     (call $nav_stop (i32.const 7)))
 
+  ;; @param id Planning action. Keep the track locked while away from home, including on replot.
   (func $nav_plan (param $id i32)
     (if (i32.eq (local.get $id) (i32.const 1103)) (then (call $nav_launch) return))
     (if (i32.eq (local.get $id) (i32.const 1102))
@@ -44,6 +45,7 @@
         (i32.store (global.get $nav) (i32.add (i32.const 1) (i32.rem_u (call $nav_track) (i32.const 3))))))))
     (call $nav_reset))
 
+  ;; @param id Visible orbital command. Gate the time multiplier and each impulse on its current phase.
   (func $nav_act (param $id i32)
     (local $s i32)
     (local.set $s (call $nav_stage))

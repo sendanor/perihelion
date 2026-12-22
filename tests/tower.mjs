@@ -395,3 +395,39 @@ until(()=>stage()===3)
 assert.equal(g.funds(),2)
 assert.equal(g.tower_strikes(),0)
 console.log('PASS 16 m final call, repeated Enter, guidance resume and return from ascent')
+
+// The last centimetres can lie just outside the normal 16 m shortcut.
+// A legal route reaches the pad in two ticks. The old 90-tick delay
+// charged the player despite guidance being in control at touchdown.
+function shortFinal(x,h,vx,vz,eta,remaining=90){
+  cold(silent)
+  if(remaining){
+    radio()
+    act(1134)
+    tick(90-remaining)
+    channel(1,remaining)
+  }
+  position(x,56,h,vz)
+  motion()[3]=vx
+  const flight=motion().slice()
+  g.key(7)
+  assert.equal(guided(),1)
+  assert.deepEqual(motion(),flight,'flight preview must not consume fuel or move the ship')
+  channel(1,eta<=remaining?0:remaining)
+  cold()
+  tick(eta-1)
+  assert.equal(stage(),1)
+  tick(1)
+  assert.equal(stage(),3)
+  assert.equal(g.tower_strikes(),0)
+  assert.equal(g.funds(),2)
+}
+shortFinal(39.999,0.015,0.1,-0.5,2,0)
+shortFinal(39.999,0.015,0.1,-0.5,2,1)
+shortFinal(39.999,0.015,0.1,-0.5,2,2)
+shortFinal(39.999,0.015,0.1,-0.5,2,3)
+shortFinal(39.999,0.015,0.1,-0.5,2)
+shortFinal(56,2.5,2,-3,89)
+shortFinal(56,8,5,-9,90)
+shortFinal(55,1.75,0,-2,91)
+console.log('PASS short assisted finals at two ticks and both sides of the radio deadline')

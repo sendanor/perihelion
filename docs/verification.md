@@ -594,6 +594,15 @@ The original-source lint gate accepted 147 modules, 69 clean, with
 588 missing documentation and 99 missing inline test findings still
 tracked by name. No new exceptions were added.
 
+**Diagnostic builds.** With the additional tests through `61ac8d2`,
+the selected run reached 5,133/5,133 counted statement lines in 39
+files. The full run reached 16,773/16,773 in 133 files with 79
+programs. The storm time-limit branch needs the delayed departure in
+the selected run too. These are statement counts. Keep the 27/27
+WATT gate for the standalone field separate. A test-only ledger
+export exercises an unaffordable forecast at both pads and then
+retries with a full reserve, without changing production exports.
+
 **Optical cost.** With other builds active, the paired Node replay above
 used the same pose for a front and a calm clock. It alternated 40 warmups
 and 80 timed HD touch frames per state. Values below are milliseconds

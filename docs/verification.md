@@ -356,10 +356,10 @@ on Cape close inspection. A paired test on physical hardware is open.
 
 ## M01a Phone views
 
-Build `e4f1406354a6ad73` from 557c3c7 reproduced all 13 files after
+Build `4bbc5e28607d9fcc` from 9d09bdd reproduced all 13 files after
 a clean Git archive build. The native and WATTLE games match at 319,976
 bytes, SHA-256 `ec2ce0567c1b71281d00bcdf3076edcfab9134e70aefbf3e3875420f5d559c8a`.
-The nine offline assets total 1,202,599 bytes at gzip level 9.
+The nine offline assets total 1,202,722 bytes at gzip level 9.
 
 [Chrome 159](../tests/view-browser.mjs) used local builds, a clean profile
 and offline reload after worker activation. These are CSS viewport sizes
@@ -384,6 +384,9 @@ Use Controls for the complete map or report. Revisit the crop when adding
 wider instruments, or if physical testers lose the plot inset.
 
 The live View kept warnings, brake, landing abort and pause available.
+In the initial cut the engines hid the right end of the FLOW scale.
+The test projects rows 235–256 through the real canvas bounds and
+checks clearance against the full-speed bars on all four displays.
 Look opened a paused panorama. Swiping, rotating and pressing W left the
 save unchanged before Resume in all five scenes. A second touch could
 not hide held controls. The 320×568 fullscreen test rotated to 568×320
@@ -393,16 +396,43 @@ request stayed in settings, desktop Escape left fullscreen. The separate
 the signal, five cells, guild access and offline resume. Physical phone
 and complete career testing remain open under M01.
 
+## F05a Orbital predictions
+
+The [ephemeris](../src/ephemeris.watt) uses the polar plane of the
+lander, a 10 km sphere and the same gravitational parameter of
+150,000,000 m³/s². Both slots and the rock use a single unsigned
+60 Hz epoch. Reduce it modulo the orbital period before conversion to
+floating point. This preserves one-tick resolution beyond 2⁵³ ticks.
+The provisional periods give exact repeatable phases. Revisit the
+slots if the player needs an inclined orbit or another parent.
+
+| Candidate | Period in ticks | Radius in m | First shadow tick | First sunlit tick |
+| --- | ---: | ---: | ---: | ---: |
+| Inner berth | 48,000 | 13,447.364 | 32,654 | 43,636 |
+| Outer berth | 60,000 | 15,604.284 | 27,646 | 37,717 |
+| Rock | 72,000 | 17,621.032 | 70,808 | 7,627 |
+
+The rock starts in shadow. The [reference test](../tests/ephemeris.mjs)
+calculates each circular radius independently, compares both velocity
+components, and tests ray clearance to the sun on every tick of one
+revolution per body. Maximum disagreement was below 3×10⁻¹¹ m and
+3×10⁻¹³ m/s. Native and WATTLE modules were byte-identical.
+Both rejected a 42nd uncovered line. The test reopens the eight-byte
+epoch in a new instance, including the maximum unsigned 64-bit value.
+It does not exercise a campaign save. This experiment is outside the
+playable release. Validate the real clock, select a transfer, fly both
+burns and verify actual fuel and event stops before closing F05a.
+
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 41/41 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
 116/116 for descent, including the fixture functions. The raw strata,
 footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
-WATTLE rejected one extra unexecuted statement in each of the eight units.
+WATTLE rejected one extra unexecuted statement in each of the nine units.
 They also rejected a sample used as a blend weight with TYPE_MISMATCH.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes
@@ -421,7 +451,7 @@ standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
 - `npm run coverage` reached 4,862/4,865 selected statement lines across
-  39 files in build `e4f1406354a6ad73`. It inserts hit bytes in a separate
+  39 files in build `4bbc5e28607d9fcc`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported

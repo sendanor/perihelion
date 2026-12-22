@@ -1168,7 +1168,7 @@ summarizes the G01 connected career checks.
   the new target. Keep non-spending movement responsive. Verify installed,
   recorded and retrieved equipment in the view as well as in the save.
 
-### Phone views and numeric controls · e4f1406354a6ad73
+### Phone views and numeric controls · 4bbc5e28607d9fcc
 
 - The creator wants more terrain on small screens, compact controls and
   an option to hide them. Keep browser fullscreen separate from camera
@@ -1187,3 +1187,18 @@ summarizes the G01 connected career checks.
   coordinates can each pass 18/18 lines. Check numerical outcomes for
   key 1, the next lattice row and a fraction west of zero. Re-run the
   three mutation controls in both CLI and WATTLE.
+- Check peak meter bounds as well as button centres. The FLOW bars
+  reach row 235 at full speed. Keep thrust and brake clear of both
+  columns after scaling the portrait canvas.
+
+### Orbital navigation · round 043
+
+- The small ephemeris.watt experiment uses unsigned 60 Hz ticks. Reduce
+  before converting to f64. Keep direction and units consistent with
+  descent.watt and the lighting vector in landscape.watt. Use the same
+  epoch for both station slots and the rock. Never derive it from a
+  browser frame time, a local countdown or a frame-dependent clock.
+- The standalone WATT module has a 41/41 floor and an independent
+  180,000-tick reference in tests/ephemeris.mjs. Keep it separate from
+  campaign coverage until it is linked. Test a genuine restored flight
+  and charges against the plotted burns before accepting F05a.

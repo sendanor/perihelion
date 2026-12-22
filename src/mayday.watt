@@ -1,0 +1,114 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "radiopath.watt" "rescue_leg" (func $may_leg (param f64 f64 f64 f64 f64 f64) (result i32)))
+  (import-source "radiopath.watt" "radio_route" (func $may_path (param i32 i32 i32) (result i32)))
+
+  ;; 64 bytes above the defence strings. Stage, ship, sent tick, stage age,
+  ;; three responder coordinates, order size, used fuel, parts, return port,
+  ;; reported speed and tank. The two stock counters survive a closed call.
+  (global $aid i32 (i32.const 7333800))
+  (global $aid_pick (mut i32) (i32.const 1))
+  (global $aid_quote (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Idle, calling, inbound, alongside, working, delivered, lost or stale.
+  (func $aid_stage (export "aid_stage") (result i32)
+    (test $quiet_channel (args) (expect 0))
+    (i32.load (global.get $aid)))
+
+  ;; @returns {i32} Live responder or the preview selection. 1 tug, 2 tanker, 3 workshop.
+  (func $aid_ship (export "aid_ship") (result i32)
+    (test $first_frequency (args) (expect 1))
+    (select (i32.load offset=4 (global.get $aid)) (global.get $aid_pick) (call $aid_stage)))
+
+  ;; @returns {i32} Only the original two-port lane has this rescue flotilla.
+  (func $aid_lane (result i32)
+    (i32.and (call $flying) (i32.eqz (i32.or (call $system_id) (i32.load (global.get $voy_sector))))))
+
+  ;; @returns {i32} Port code at transmission. A later course change cannot change the tow.
+  (func $aid_port (result i32)
+    (select (i32.load offset=52 (global.get $aid))
+      (select (i32.const 1) (i32.const 3) (f64.gt (f64.load (global.get $sim_x)) (f64.const 2800))) (call $aid_stage)))
+
+  ;; @returns {f64} Dispatch position in metres. Only the tug has two depots.
+  (func $aid_origin (result f64)
+    (select (call $sim_port_x (call $aid_port))
+      (select (f64.const 0) (f64.const 5600) (i32.eq (call $aid_ship) (i32.const 2)))
+      (i32.eq (call $aid_ship) (i32.const 1))))
+
+  ;; @param x Receiver relative to the 300 m rock off the lane at (2800,600,0).
+  ;; @param y Receiver north in metres. All dispatch transmitters lie in the XY plane.
+  ;; @returns {i32} Radio leg from the pilot to a station or relay, with 8 km reach.
+  (func $aid_uplink (param $x f64) (param $y f64) (result i32)
+    (local $a f64) (local $b f64) (local $c f64)
+    (local.set $a (f64.sub (f64.load (global.get $sim_x)) (f64.const 2800)))
+    (local.set $b (f64.sub (f64.load (global.get $sim_y)) (f64.const 600)))
+    (local.set $c (f64.load (global.get $sim_z)))
+    (call $may_leg (local.get $a) (local.get $b) (local.get $c)
+      (f64.sub (local.get $x) (local.get $a)) (f64.sub (local.get $y) (local.get $b))
+      (f64.neg (local.get $c))))
+
+  ;; @returns {i32} Direct 1, moving Kite relay 2, shadow -1 or beyond reach 0.
+  ;; Kite orbits once per 24 seconds. Both legs sample the same campaign tick.
+  (func $aid_link (export "aid_link") (result i32)
+    (test $haven_dispatch (args) (expect 1))
+    (local $angle i32) (local $x f64) (local $y f64) (local $base f64)
+    (local.set $angle (i32.rem_u (i32.div_u (i32.load (i32.const 0)) (i32.const 4)) (i32.const 360)))
+    (local.set $x (f64.mul (f64.const 1400) (call $sim_sine (i32.add (local.get $angle) (i32.const 90)))))
+    (local.set $y (f64.mul (f64.const 1400) (call $sim_sine (local.get $angle))))
+    (local.set $base (f64.sub (call $aid_origin) (f64.const 2800)))
+    (call $may_path (call $aid_uplink (local.get $base) (f64.const -600))
+      (call $aid_uplink (local.get $x) (local.get $y))
+      (call $may_leg (local.get $x) (local.get $y) (f64.const 0)
+        (f64.sub (local.get $base) (local.get $x)) (f64.sub (f64.const -600) (local.get $y))
+        (f64.const 0))))
+
+  ;; Close without replenishing the donor. An open order is never a debt.
+  (func $aid_close
+    (memory.fill (global.get $aid) (i32.const 0) (i32.const 44))
+    (memory.fill (i32.add (global.get $aid) (i32.const 52)) (i32.const 0) (i32.const 12))
+    (global.set $io (i32.const 1)))
+
+  ;; @param stage Start a fresh interval in simulation ticks and checkpoint the transition.
+  (func $aid_set (param $stage i32)
+    (i32.store (global.get $aid) (local.get $stage))
+    (i32.store offset=12 (global.get $aid) (i32.const 0))
+    (global.set $cue (i32.const 3))
+    (global.set $io (i32.const 1)))
+
+  ;; Broadcast position, speed and remaining propellant. No service is selected.
+  (func $aid_send
+    (i32.store offset=4 (global.get $aid) (call $aid_ship))
+    (i32.store offset=8 (global.get $aid) (i32.load (i32.const 0)))
+    (i32.store offset=52 (global.get $aid) (call $aid_port))
+    (i32.store offset=56 (global.get $aid) (i32.trunc_f64_u (call $speed)))
+    (i32.store offset=60 (global.get $aid) (i32.load (global.get $sim_fuel)))
+    (f64.store offset=16 (global.get $aid) (call $aid_origin))
+    (call $aid_set (i32.const 1)))
+
+  ;; @returns {f64} Separation in metres from the live rescue craft or preview depot.
+  (func $aid_distance (result f64)
+    (call $sim_length
+      (f64.sub (select (f64.load offset=16 (global.get $aid)) (call $aid_origin) (call $aid_stage)) (f64.load (global.get $sim_x)))
+      (f64.sub (f64.load offset=24 (global.get $aid)) (f64.load (global.get $sim_y)))
+      (f64.sub (f64.load offset=32 (global.get $aid)) (f64.load (global.get $sim_z)))))
+
+  ;; @param p Coordinate address. Move towards the target without overshooting.
+  ;; @param end Target in metres.
+  ;; @param ratio Fraction of remaining distance this tick, in (0,1].
+  (func $aid_move (param $p i32) (param $end f64) (param $ratio f64)
+    (f64.store (local.get $p) (f64.add (f64.load (local.get $p))
+      (f64.mul (local.get $ratio) (f64.sub (local.get $end) (f64.load (local.get $p)))))))
+
+  ;; Chase the actual ship at 600 m/s. Lose contact if the player pulls away.
+  (func $aid_chase
+    (local $ratio f64)
+    (local.set $ratio (f64.div (f64.const 10) (f64.max (f64.const 10) (call $aid_distance))))
+    (call $aid_move (i32.const 7333816) (f64.load (global.get $sim_x)) (local.get $ratio))
+    (call $aid_move (i32.const 7333824) (f64.load (global.get $sim_y)) (local.get $ratio))
+    (call $aid_move (i32.const 7333832) (f64.load (global.get $sim_z)) (local.get $ratio))
+    (if (f64.lt (local.get $ratio) (f64.const 1))
+      (then (if (i32.ne (call $aid_stage) (i32.const 2)) (then (call $aid_set (i32.const 7)))))
+      (else (if (i32.eq (call $aid_stage) (i32.const 2)) (then (call $aid_set (i32.const 3)))))))
+)

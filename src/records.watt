@@ -87,6 +87,7 @@
   ;; steering. Keep the original cargo and target choice. Save one tug call.
   (func $rescue
     (if (i32.eqz (call $flying)) (then return))
+    (call $aid_close)
     (call $shore) (call $steer_clear) (call $course_release)
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))

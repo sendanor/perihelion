@@ -1,0 +1,97 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @returns {i32} A single tow, propellant units, or a repair kit. Zero means
+  ;; unavailable. Never promise fuel outside the donor's 3000-unit allocation.
+  (func $aid_offer (result i32)
+    (local $free i32)
+    (if (i32.eq (call $aid_ship) (i32.const 1)) (then (return (i32.const 1))))
+    (if (i32.eq (call $aid_ship) (i32.const 3)) (then
+      (return (i32.and (call $rig_get (i32.const 8))
+        (i32.and (i32.eqz (i32.load offset=48 (global.get $aid))) (i32.gt_u (call $funds) (i32.const 0)))))))
+    (local.set $free (call $clamp (i32.sub (i32.const 10000) (i32.load (global.get $sim_fuel)))
+      (i32.const 0) (i32.load (global.get $sim_depot))))
+    (call $clamp (local.get $free) (i32.const 0)
+      (call $clamp (i32.sub (i32.const 3000) (i32.load offset=44 (global.get $aid))) (i32.const 0) (i32.const 1500))))
+
+  ;; @returns {i32} True only during an approved tow. The tug owns translation.
+  (func $aid_towing (result i32)
+    (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (call $aid_ship) (i32.const 1))))
+
+  ;; @returns {f64} Metres to a rescue mooring 24 m off the agreed dock.
+  (func $aid_home (result f64)
+    (call $sim_length (f64.sub (call $aid_origin) (f64.load (global.get $sim_x)))
+      (f64.sub (f64.const 24) (f64.load (global.get $sim_y))) (f64.load (global.get $sim_z))))
+
+  ;; @param p Player coordinate in metres. Advance both craft and record the
+  ;; actual velocity so breaking the tow preserves momentum.
+  ;; @param v Player velocity field in metres per second.
+  ;; @param end Rescue mooring coordinate in metres.
+  ;; @param ratio Fraction of distance covered this tick.
+  (func $aid_pull (param $p i32) (param $v i32) (param $end f64) (param $ratio f64)
+    (local $old f64)
+    (local.set $old (f64.load (local.get $p)))
+    (call $aid_move (local.get $p) (local.get $end) (local.get $ratio))
+    (f64.store (local.get $v) (f64.mul (f64.const 60) (f64.sub (f64.load (local.get $p)) (local.get $old)))))
+
+  ;; Tow at 240 m/s, releasing at rest outside the capture radius. Never
+  ;; consume a berth permit, grant a delivery or change the player's fuel.
+  (func $aid_tow
+    (local $ratio f64)
+    (local.set $ratio (f64.div (f64.const 4) (f64.max (f64.const 4) (call $aid_home))))
+    (call $aid_pull (global.get $sim_x) (global.get $sim_vx) (call $aid_origin) (local.get $ratio))
+    (call $aid_pull (global.get $sim_y) (global.get $sim_vy) (f64.const 24) (local.get $ratio))
+    (call $aid_pull (global.get $sim_z) (global.get $sim_vz) (f64.const 0) (local.get $ratio))
+    (call $aid_chase)
+    (if (f64.eq (local.get $ratio) (f64.const 1)) (then
+      (memory.fill (global.get $sim_vx) (i32.const 0) (i32.const 16))
+      (f64.store (global.get $sim_vz) (f64.const 0))
+      (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
+      (call $aid_set (i32.const 5)))))
+
+  ;; @param n Accepted amount. Revalidate at completion, then commit both
+  ;; sides once. A changed offer never substitutes a smaller transfer.
+  (func $aid_deliver (param $n i32)
+    (if (i32.ne (local.get $n) (call $aid_offer)) (then (call $aid_set (i32.const 7)) return))
+    (if (i32.eq (call $aid_ship) (i32.const 2))
+      (then
+        (i32.store offset=44 (global.get $aid) (i32.add (i32.load offset=44 (global.get $aid)) (local.get $n)))
+        (i32.store (global.get $sim_depot) (i32.sub (i32.load (global.get $sim_depot)) (local.get $n)))
+        (i32.store (global.get $sim_fuel) (i32.add (i32.load (global.get $sim_fuel)) (local.get $n))))
+      (else
+        (drop (call $spend (i32.const 1)))
+        (i32.store offset=48 (global.get $aid) (i32.const 1))
+        (call $rig_put (i32.const 8) (i32.const 0))))
+    (call $aid_set (i32.const 5)))
+
+  ;; Advance after player physics, never from drawing. Leave 1 second for
+  ;; the reply and at least one tick between the answer and rendezvous.
+  (func $aid_tick
+    (local $s i32) (local $age i32)
+    (local.set $s (call $aid_stage))
+    (if (i32.gt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 3)) (then return))
+    (local.set $age (i32.add (i32.load offset=12 (global.get $aid)) (i32.const 1)))
+    (i32.store offset=12 (global.get $aid) (local.get $age))
+    (if (i32.eq (local.get $s) (i32.const 1)) (then
+      (if (i32.le_s (call $aid_link) (i32.const 0)) (then (call $aid_set (i32.const 6)) return))
+      (if (i32.eq (local.get $age) (i32.const 60)) (then (call $aid_set (i32.const 2)))) return))
+    (if (call $aid_towing) (then (call $aid_tow) return))
+    (if (i32.and (i32.eq (local.get $s) (i32.const 2)) (i32.ge_u (local.get $age) (i32.const 3600)))
+      (then (call $aid_set (i32.const 6)) return))
+    (call $aid_chase)
+    (if (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (local.get $age) (i32.const 180)))
+      (then (call $aid_deliver (i32.load offset=40 (global.get $aid))))))
+
+  ;; Require a displayed and still valid quote. Stop autopilot only when
+  ;; the player actually accepts towing. Refuelling never steers the ship.
+  (func $aid_accept
+    (if (i32.or (i32.eqz (global.get $aid_quote)) (i32.ne (global.get $aid_quote) (call $aid_offer)))
+      (then (call $aid_set (i32.const 7)) return))
+    (i32.store offset=40 (global.get $aid) (global.get $aid_quote))
+    (call $aid_set (i32.const 4))
+    (if (call $aid_towing) (then
+      (call $steer_clear)
+      (call $course_release)
+      (i32.store (global.get $sim_mode) (i32.const 0)))))
+)

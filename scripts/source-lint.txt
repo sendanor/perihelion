@@ -66,8 +66,6 @@ src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
 src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_render $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
 src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_draw $legacy_note $legacy_valid $tram_cells
 src/legacy.watt NO_INLINE_TEST $beacon_on $tram_cells
-src/manifest.watt MISSING_DOC $file_sum $pack $unpack
-src/manifest.watt NO_INLINE_TEST $pack $unpack
 src/models.watt MISSING_DOC $model_axes $model_plus $model_random
 src/music.watt NO_INLINE_TEST $music
 src/navplot.watt NO_INLINE_TEST $nav_light

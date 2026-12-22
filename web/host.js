@@ -373,7 +373,7 @@ async function start() {
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
   // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
-  staging = new Uint8Array(game.memory.buffer, 5440000, 9612);
+  staging = new Uint8Array(game.memory.buffer, 5440000, 9684);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {

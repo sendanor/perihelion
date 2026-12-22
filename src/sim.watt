@@ -179,6 +179,8 @@
     (if (i32.eqz (call $dock_ready)) (then return))
     (local.set $permit (call $berth_admit (local.get $entry)))
     (if (i32.eqz (i32.and (local.get $permit) (i32.const 1))) (then return))
+    (if (call $aid_towing) (then return))
+    (if (call $aid_stage) (then (call $aid_close)))
     (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
@@ -461,7 +463,9 @@
     (i32.store (global.get $sim_power) (select (i32.const 10000) (i32.add (local.get $power) (i32.const 2))
         (i32.gt_u (local.get $power) (i32.const 9998))))
     (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
-      (then (call $sim_fly (local.get $keys))))
+      (then
+        (if (i32.eqz (call $aid_towing)) (then (call $sim_fly (local.get $keys))))
+        (if (call $aid_stage) (then (call $aid_tick)))))
     (if (i32.eq (i32.load (global.get $sim_due)) (i32.load (i32.const 0)))
       (then
         (i32.store (global.get $sim_due) (i32.const 0))

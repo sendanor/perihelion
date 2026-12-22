@@ -101,4 +101,20 @@
     (if (i32.eq (local.get $direct) (i32.const 1)) (then (return (i32.const 1))))
     (select (i32.const 2) (local.get $direct)
       (i32.and (i32.eq (local.get $uplink) (i32.const 1)) (i32.eq (local.get $downlink) (i32.const 1)))))
+
+  ;; @param x Transmitter east of the lane rock in metres.
+  ;; @param y Transmitter north in metres.
+  ;; @param z Transmitter height in metres.
+  ;; @param dx East displacement to receiver in metres.
+  ;; @param dy North displacement in metres.
+  ;; @param dz Vertical displacement in metres.
+  ;; @returns {i32} Clear, out of range or blocked on the 8 km rescue band.
+  (func $rescue_leg (export "rescue_leg") (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result i32)
+    (test $rock (args -400 299 0 800 0 0) (expect -1))
+    (test $rim (args -400 300 0 800 0 0) (expect 1))
+    (test $limit (args 400 0 0 8000 0 0) (expect 1))
+    (test $beyond (args 400 0 0 8001 0 0) (expect 0))
+    (call $radio_leg (local.get $x) (local.get $y) (local.get $z) (local.get $dx) (local.get $dy) (local.get $dz)
+      (wrap $BodyRadius (f64.const 300)) (wrap $RadioRange (f64.const 8000))))
 )

@@ -2,6 +2,7 @@
 // visible actions. A sealed lot belongs to the site, a warrant to the pilot.
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import {checkPatrolFrame} from './dispatch-frame.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'dist/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 let g=fresh()
@@ -110,6 +111,7 @@ for(const site of [1,2]){
   assert.equal(g.dispatch_age(),460)
   assert.equal(word(7103952),site)
   assert.ok(g.dispatch_range()>160)
+  checkPatrolFrame(code,save(),460,1,site===1?'COAST ':'CAPE ')
   if(process.argv.includes('--fixtures'))writeFileSync('build/customs-alert-'+site+'.sav',save())
   for(let n=0;n<1800 && g.scene.value===1;n++)g.update(0)
   assert.equal(g.scene.value,56)

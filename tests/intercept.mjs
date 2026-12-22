@@ -1,6 +1,7 @@
 // Compare public flight controls and campaign dispatch against the independent
 // patrol module, including a full export and restore before contact.
 import assert from 'node:assert/strict'
+import {checkPatrolFrame} from './dispatch-frame.mjs'
 import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 const sibling='../watt/target/debug/watt'
@@ -58,8 +59,9 @@ function track(level,turn,rejoin=false) {
       m=new DataView(g.memory.buffer)
       assert.deepEqual(save(g),prior,'resume preserves flight and launch clock')
     }
-    if(!turn && age===570 && process.argv.includes('--fixtures')){
-      writeFileSync(level===1?'build/dispatch-police.sav':'build/dispatch-navy.sav',save(g))
+    if(!turn && age===570){
+      checkPatrolFrame(code,save(g),age,level)
+      if(process.argv.includes('--fixtures'))writeFileSync(level===1?'build/dispatch-police.sav':'build/dispatch-navy.sav',save(g))
     }
     if(age>=0 && age<1800){
       assert.equal(g.dispatch_age(),age)

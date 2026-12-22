@@ -42,6 +42,7 @@
   (data (i32.const 7007220) "AHEAD\00")
   (data (i32.const 7007280) "ENTRY 24\00")
   (data (i32.const 7007340) "F  DRILL    ENTER  USE    E  SURFACE\00")
+  (data (i32.const 7007400) "C\00")
   (func $ice_label (param $start i32) (param $i i32) (result i32)
     (i32.add (local.get $start) (i32.mul (local.get $i) (i32.const 60))))
   (func $ice_button (param $x i32) (param $w i32) (param $id i32)

@@ -244,9 +244,6 @@
   (func $land_update (param $keys i32)
     (local $stage i32) (local $result i32) (local $t i32)
     (local.set $stage (call $landing))
-    (if (i32.eq (global.get $scene) (i32.const 62))
-      (then
-        (if (global.get $ice_ticks) (then (global.set $ice_ticks (i32.sub (global.get $ice_ticks) (i32.const 1))))) return))
     (if (i32.eq (global.get $scene) (i32.const 54))
       (then (call $lens_tick (local.get $keys)) (if (local.get $stage) (then (call $works_tick))) return))
     (if (i32.eq (global.get $scene) (i32.const 53))

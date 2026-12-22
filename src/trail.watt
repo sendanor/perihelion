@@ -244,7 +244,7 @@
     (global.set $io (i32.const 1))
     (if (i32.eq (global.get $scene) (i32.const 52))
       (then
-        (if (i32.eq (local.get $id) (i32.const 1090)) (then (call $bug_select (i32.const 895))))
+        (if (i32.eq (local.get $id) (i32.const 1090)) (then (global.set $item (i32.const 0)) (call $bug_select (i32.const 895))))
         (if (i32.and (i32.eq (local.get $id) (i32.const 1091)) (call $ice_mouth)) (then (call $ice_enter) return))
         (if (i32.eq (local.get $id) (i32.const 976)) (then (call $bug_select (call $bug_mine))))
         (if (i32.eq (local.get $id) (i32.const 977)) (then (call $bug_select (call $bug_ship))))

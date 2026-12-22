@@ -245,6 +245,8 @@
           (then (global.set $transit (call $clamp (i32.add (i32.const 5000) (i32.mul (i32.sub (local.get $x) (i32.const 320)) (i32.const 9))) (i32.const 2500) (i32.const 7500))))))))
 
   (func $key (export "key") (param $id i32)
+    (if (i32.and (i32.eq (global.get $scene) (i32.const 52)) (i32.eq (local.get $id) (i32.const 9)))
+      (then (if (i32.eqz (call $cape)) (then (call $bug_do (select (i32.const 1091) (i32.const 1090) (call $ice_mouth))))) return))
     (if (i32.eq (global.get $scene) (i32.const 62))
       (then
         (if (i32.eq (local.get $id) (i32.const 2)) (then (call $pause) return))
@@ -360,6 +362,9 @@
         (global.set $tilt (call $clamp (i32.add (global.get $tilt)
           (i32.sub (i32.and (i32.shr_u (local.get $keys) (i32.const 3)) (i32.const 1)) (i32.and (i32.shr_u (local.get $keys) (i32.const 2)) (i32.const 1)))) (i32.const -100) (i32.const 100)))))
     (if (i32.eq (global.get $scene) (i32.const 56)) (then (call $rig_tick (local.get $keys)) return))
+    (if (i32.eq (global.get $scene) (i32.const 62))
+      (then
+        (if (global.get $ice_ticks) (then (global.set $ice_ticks (i32.sub (global.get $ice_ticks) (i32.const 1))))) return))
     (if (i32.ge_u (global.get $scene) (i32.const 55)) (then return))
     (if (i32.ge_u (global.get $scene) (i32.const 49)) (then (call $land_update (local.get $keys)) return))
     (if (i32.eq (global.get $scene) (i32.const 27)) (then (call $veil_cross) return))

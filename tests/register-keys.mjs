@@ -21,6 +21,7 @@ try {
     await wait(350)
   }
   const snap=name=>canvas.screenshot({path:'build/registry-desktop-'+name+'.png'})
+  await wait(450)
   await click(105,276)
   const [picker]=await Promise.all([page.waitForEvent('filechooser'),click(285,204)])
   await picker.setFiles(resolve('build/register-yard.sav'))
@@ -37,24 +38,24 @@ try {
   await click(314,332)
   await click(234,336)
   await snap('plans')
-  await click(324,336)
+  await click(96,336) // Commission
   await expect(4,1)
-  await click(229,336)
+  await click(334,336) // Board Petrel
   await expect(0,1)
   await snap('moored')
-  await click(375,336)
+  await click(492,336) // Offer Peregrine
   await page.keyboard.press('Escape')
   await wait(300)
-  await click(380,336)
+  await click(492,336)
   await snap('offer')
-  await click(445,336)
+  await click(368,336) // Transfer
   await expect(4,2)
   await snap('sold')
-  await click(330,336)
+  await click(96,336) // Buy back
   await expect(4,1)
-  await click(225,336)
+  await click(390,336) // Board Peregrine
   await expect(0,0)
-  await click(88,336)
+  await click(243,336) // Show the other ship
   await snap('back')
   await expect(72,2)
   assert.deepEqual(errors,[])

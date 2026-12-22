@@ -6,6 +6,16 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL || 'http://127.0.0.1:4173/'
 
+// Read requested journal words from one persisted snapshot. Callers own
+// the field offsets and expectations, including after a change of helm.
+function registryWords(page,...offsets){
+  return page.evaluate(offsets=>{
+    const raw=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+    const record=new DataView(raw.buffer,raw.length-4100+3780)
+    return offsets.map(offset=>record.getUint32(offset,true))
+  },offsets)
+}
+
 async function desktop(){
   const p=await browser.newPage({viewport:{width:1280,height:720}})
   await p.goto(url)
@@ -23,11 +33,7 @@ async function desktop(){
     await p.waitForTimeout(350)
   }
   async function ownership(title,helm=0){
-    const registers=await p.evaluate(()=>{
-      const raw=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
-      const reg=new DataView(raw.buffer,raw.length-4100+3780)
-      return [reg.getUint32(4,true),reg.getUint32(0,true)]
-    })
+    const registers=await registryWords(p,4,0)
     assert.deepEqual(registers,[title,helm])
   }
   const menu=(x,y)=>canvas.click({position:{x:box.width*x/640,y:box.height*y/360}})
@@ -88,10 +94,7 @@ try {
         b.scrollWidth>b.clientWidth || (s===56 && (r.top<0 || r.bottom>innerHeight)))
     }).map(b=>b.textContent),s),[])
   }
-  const field=offset=>page.evaluate(offset=>{
-    const raw=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
-    return new DataView(raw.buffer).getUint32(raw.length-4100+3780+offset,true)
-  },offset)
+  const field=async offset=>(await registryWords(page,offset))[0]
   await page.goto(url)
   await ready()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))

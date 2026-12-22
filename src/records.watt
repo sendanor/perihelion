@@ -78,7 +78,10 @@
     (i32.store (global.get $sim_power) (i32.const 10000))
     (i32.store (global.get $sim_heat) (i32.const 0)))
 
+  (data (i32.const 7291700) "TUG RELEASED. TAB TO PICK A TARGET.\00")
   ;; TODO: Deliver only the accepted service. Recheck supplies and preserve the job across reloads without repeating the transfer or fee.
+  ;; Refill at the launch point, recall an active survey and clear thrust and
+  ;; steering. Keep the original cargo and target choice. Save one tug call.
   (func $rescue
     (if (i32.eqz (call $flying)) (then return))
     (call $shore) (call $steer_clear) (call $course_release)
@@ -90,7 +93,8 @@
     (f64.store (global.get $sim_x) (select (f64.const 0) (f64.const 5600) (i32.eq (i32.load (global.get $sim_port)) (i32.const 1))))
     (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
     (if (i32.eq (i32.load (global.get $voy_probe)) (i32.const 1)) (then (i32.store (global.get $voy_probe) (i32.const 4))))
-    (global.set $warp (i32.const 1)) (global.set $io (i32.const 1)) (call $go (i32.const 1)) (call $message (i32.const 43303) (; TUG RELEASED. PRESS F TO FOLLOW THE ROUTE. ;)))
+    (global.set $warp (i32.const 1)) (global.set $io (i32.const 1)) (call $go (i32.const 1)) (call $message
+      (select (i32.const 7291700) (i32.const 43303) (call $course_idle))))
 
   (func $entry (param $y i32) (param $time i32) (param $label i32)
     (if (i32.eqz (local.get $time)) (then return))
@@ -132,6 +136,7 @@
     (call $button (i32.const 427) (i32.const 308) (i32.const 175) (i32.const 44141) (; BACK TO SHIP ;) (i32.const 52) (i32.const 0)))
 
   ;; TODO: Offer only what the responder can provide. Quote on-site repair, refuelling or a tow to a named nearby base separately, with time, price and a decline option.
+  ;; Show the effects of the immediate return. Keep cancellation first in focus order.
   (func $towView
     (call $dialog (i32.const 44154) (; CALL A RESCUE TUG? ;))
     (call $text (i32.const 157) (i32.const 121) (i32.const 44173) (; RETURN TO YOUR LAUNCH POINT WITH A FULL TANK. ;) (global.get $white))
@@ -149,6 +154,7 @@
   (func $offlineStatus
     (call $text (i32.const 45) (i32.const 330) (select (i32.const 44327) (; OFFLINE READY ;) (i32.const 44341) (; ONLINE ONLY ;) (global.get $cacheReady)) (select (global.get $mint) (global.get $ice) (global.get $cacheReady))))
   ;; TODO: Send Mayday over a reachable radio link. Neither the call nor the responder's arrival authorizes work or payment.
+  ;; Offer a tug while flying unless the pause menu must show a warning instead.
   (func $pauseTools
     (if (i32.and (call $flying) (i32.eqz (global.get $warning)))
       (then (call $button (i32.const 157) (i32.const 272) (i32.const 326) (i32.const 44353) (; RESCUE TUG   /   RETURN TO LAUNCH ;) (i32.const 82) (i32.const 0)))

@@ -298,17 +298,21 @@
 
   ;; Plot the ship on the 5600 m corridor. Back stays first in focus order so Enter cannot divert.
   (func $routeView
-    (local $x i32)
+    (local $x i32) (local $metres i32)
+    ;; Use whole metres for the readout and marker. The eclipse clock uses
+    ;; legacy basis points and cannot be converted back without rounding.
+    (local.set $metres (call $clamp (i32.trunc_sat_f64_s (f64.load (global.get $sim_x)))
+      (i32.const 0) (i32.const 5600)))
     (call $dialog (i32.const 19233) (; ORBITAL ROUTE ;))
     (call $text (i32.const 157) (i32.const 112) (call $nearPort) (global.get $gold))
     (call $text (i32.const 404) (i32.const 112) (call $farPort) (global.get $gold))
     (call $box (i32.const 166) (i32.const 146) (i32.const 308) (i32.const 1) (global.get $edge))
     (call $box (i32.const 166) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))
     (call $box (i32.const 466) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))
-    (local.set $x (i32.add (i32.const 166) (i32.div_s (i32.mul (call $progress) (i32.const 300)) (i32.const 10000))))
+    (local.set $x (i32.add (i32.const 166) (i32.div_s (i32.mul (local.get $metres) (i32.const 300)) (i32.const 5600))))
     (call $box (local.get $x) (i32.const 140) (i32.const 8) (i32.const 13) (global.get $cyan))
     (call $text (i32.const 157) (i32.const 172) (i32.const 19247) (; TRACK POSITION M ;) (global.get $ice))
-    (call $number (i32.const 272) (i32.const 172) (i32.div_s (i32.mul (call $progress) (i32.const 56)) (i32.const 100)) (global.get $white))
+    (call $number (i32.const 272) (i32.const 172) (local.get $metres) (global.get $white))
     (call $text (i32.const 157) (i32.const 190) (i32.const 19264) (; PORT SEPARATION   5600 M ;) (global.get $ice))
     (if (call $system_id)
       (then (call $text (i32.const 157) (i32.const 210) (i32.const 5374000) (global.get $ice))

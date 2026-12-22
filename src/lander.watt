@@ -8,6 +8,8 @@
   ;; 7 rover, 8 route map, 9 facility operations.
   (global $land_stage i32 (i32.const 7102424))
   (global $land_clock i32 (i32.const 7102428))
+  ;; A display preference for this approach only. Never pack it in the flight record.
+  (global $land_rate (mut i32) (i32.const 1))
   ;; @returns {i32} Saved excursion stage, zero when the lander is stowed.
   (func $landing (result i32) (i32.load (global.get $land_stage)))
   ;; @returns {i32} One if the selected beacon is Cape. A manual touchdown may be elsewhere.
@@ -199,11 +201,43 @@
     (call $land_stage_set (i32.const 1))
     (call $go (i32.const 49)))
 
+  ;; Reset on controls, scene changes, radio replies and browser focus loss.
+  (func $land_realtime (export "land_realtime")
+    (global.set $land_rate (i32.const 1)))
+
+  ;; @param radius Distance from the planet centre in metres.
+  ;; @param dv Remaining thrust reserve in m/s.
+  ;; @param heat Thermal load in instrument units. Thrust derates above 2000.
+  ;; @returns {i32} One outside the final 250 m with reserve and thermal headroom.
+  (func $land_headroom (export "land_headroom") (param $radius f64) (param $dv f64) (param $heat f64) (result i32)
+    (test $outside_final (args 10251 81 1799) (expect 1))
+    (test $on_final (args 10250 81 1799) (expect 0))
+    (test $low_reserve (args 10251 80 1799) (expect 0))
+    (test $hot_approach (args 10251 81 1800) (expect 0))
+    (i32.and (f64.gt (local.get $radius) (f64.const 10250))
+      (i32.and (f64.gt (local.get $dv) (f64.const 80)) (f64.lt (local.get $heat) (f64.const 1800)))))
+
+  ;; @returns {i32} Only a guided approach or an unpowered, verified orbit may run fast.
+  ;; Recheck live instruments between ticks, even if the last painted button is stale.
+  (func $land_can_speed (result i32)
+    (if (i32.or (i32.ne (global.get $scene) (i32.const 49)) (i32.ne (call $landing) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (if (i32.or (global.get $warning) (call $wing_zone)) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load (global.get $automatic)))
+      (then (if (i32.eqz (call $pilot_orbit (global.get $position))) (then (return (i32.const 0))))))
+    (call $land_headroom (call $length (global.get $position))
+      (f64.load (global.get $reserve)) (f64.load (global.get $heat))))
+
   ;; @param id Command selected in the briefing, flight or surface interface.
   ;; Route it according to the active scene and stage. Leaving orbit or recovery
   ;; clears the flight bytes while preserving both construction records.
   (func $land_act (param $id i32)
     (local $s i32)
+    (if (i32.eq (local.get $id) (i32.const 1180))
+      (then
+        (global.set $land_rate (select (i32.shl (global.get $land_rate) (i32.const 1)) (i32.const 1)
+          (i32.and (call $land_can_speed) (i32.lt_u (global.get $land_rate) (i32.const 4))))) return))
+    (call $land_realtime)
     (local.set $s (call $landing))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.eq (local.get $s) (i32.const 3)))
       (then (if (i32.or (call $seal_question) (i32.lt_u (i32.sub (local.get $id) (i32.const 1006)) (i32.const 3)))
@@ -286,10 +320,26 @@
       (i32.ne (i32.and (local.get $keys) (local.get $plus)) (i32.const 0))
       (i32.ne (i32.and (local.get $keys) (local.get $minus)) (i32.const 0))))))
 
+  ;; @param keys Current pilot controls. Steering preempts every extra tick.
+  ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.
+  (func $land_update (param $keys i32)
+    (local $left i32) (local $wait i32)
+    (if (i32.ne (global.get $land_rate) (i32.const 1))
+      (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
+        (then (call $land_realtime)))))
+    (local.set $left (global.get $land_rate))
+    (loop $batch
+      (local.set $wait (call $tower_wait))
+      (call $land_step (local.get $keys))
+      (if (i32.eq (global.get $land_rate) (i32.const 1)) (then return))
+      (if (i32.or (i32.eq (local.get $wait) (i32.const 1)) (i32.eqz (call $land_can_speed)))
+        (then (call $land_realtime) return))
+      (br_if $batch (local.tee $left (i32.sub (local.get $left) (i32.const 1))))))
+
   ;; @param keys Held pilot controls for a 60 Hz simulation tick.
   ;; Advance the active excursion. A soft contact is provisional until the
   ;; obstacle, water and rescue checks have settled the final stage.
-  (func $land_update (param $keys i32)
+  (func $land_step (param $keys i32)
     (local $stage i32) (local $result i32) (local $t i32)
     (local.set $stage (call $landing))
     (if (i32.eq (global.get $scene) (i32.const 54))
@@ -449,6 +499,27 @@
     (call $number (local.get $x) (i32.const 28)
       (i32.trunc_sat_f64_u (f64.add (local.get $v) (f64.const 0.5))) (global.get $white)))
 
+  (data (i32.const 7122700) "TIME X1 T\00")
+  (data (i32.const 7122716) "TIME X2 T\00")
+  (data (i32.const 7122732) "TIME X4 T\00")
+  (data (i32.const 7122748) "TIME X1\00")
+
+  ;; Reserve a slot next to Radio. Keep the hub at real time on final
+  ;; approach and leave the five lower controls in their original positions.
+  (func $land_time_button
+    (local $label i32)
+    (local.set $label (select (i32.const 7122700)
+      (select (i32.const 7122716) (i32.const 7122732) (i32.eq (global.get $land_rate) (i32.const 2)))
+      (i32.eq (global.get $land_rate) (i32.const 1))))
+    (if (i32.eqz (call $land_can_speed)) (then (local.set $label (i32.const 7122748))))
+    (if (global.get $touchUI)
+      (then (call $touch_label (local.get $label))
+        (call $hit (i32.const 448) (i32.const 300) (i32.const 62) (i32.const 22) (i32.const 1180)) return))
+    (if (i32.eq (local.get $label) (i32.const 7122748))
+      (then (call $text (i32.const 456) (i32.const 308) (local.get $label) (global.get $ice)))
+      (else (call $button (i32.const 448) (i32.const 300) (i32.const 62)
+        (local.get $label) (i32.const 1180) (i32.const 0)))))
+
   ;; Draw the lander, its current instruments and the controls for this stage.
   (func $land_draw
     (local $s i32) (local $label i32)
@@ -501,4 +572,5 @@
     (call $text (i32.const 108) (i32.const 304) (select (global.get $warning) (local.get $label) (global.get $warning)) (global.get $cyan))
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $tower_band)))
     (if (i32.eq (local.get $s) (i32.const 3)) (then (call $tower_receipt)))
-    (call $button (i32.const 518) (i32.const 328) (i32.const 110) (i32.const 7121100) (i32.const 939) (i32.const 0))))
+    (call $button (i32.const 518) (i32.const 328) (i32.const 110) (i32.const 7121100) (i32.const 939) (i32.const 0))
+    (if (i32.eq (local.get $s) (i32.const 1)) (then (call $land_time_button)))))

@@ -1,5 +1,6 @@
 // Start a new career or import a v3 berth. Drive only the actual UI actions.
 // --fixtures emits real saves for offline Chrome and touch runs.
+import {landingTime} from './landing-time.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -67,6 +68,7 @@ act(931)
 assert.equal(save()[28],6)
 assert.equal(stage(),1)
 fixture('orbit')
+landingTime(fresh,save())
 tick(2110)
 frame()
 fixture('air')

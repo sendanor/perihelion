@@ -58,6 +58,7 @@
       (then (call $berth_reset)))
     (if (i32.or (i32.eq (local.get $to) (i32.const 65)) (i32.eq (global.get $scene) (i32.const 65)))
       (then (call $tower_reset)))
+    (call $land_realtime)
     (global.set $nav_speed (i32.const 1))
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $nav_track) (i32.const 0)))
       (then (local.set $to (i32.const 63))))
@@ -141,6 +142,7 @@
     (if (i32.and (i32.eq (global.get $scene) (i32.const 48)) (i32.eq (local.get $id) (i32.const 1138)))
       (then (call $land_launch (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1131)) (then (call $tower_open) return))
+    (if (i32.eq (local.get $id) (i32.const 1180)) (then (call $land_act (local.get $id)) return))
     (if (i32.eq (global.get $scene) (i32.const 64)) (then (call $berth_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1124)) (then (call $berth_open) return))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1120)) (i32.const 4))
@@ -357,6 +359,7 @@
             (i32.eq (global.get $scene) (i32.const 48)))) return))
         (if (i32.eq (global.get $scene) (i32.const 49))
           (then
+            (if (i32.eq (local.get $id) (i32.const 10)) (then (call $land_act (i32.const 1180)) return))
             (if (i32.eq (local.get $id) (i32.const 7)) (then (call $land_act (i32.const 934)) return))
             (if (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4)) (then return))))
         (if (i32.and (i32.eq (global.get $scene) (i32.const 54))

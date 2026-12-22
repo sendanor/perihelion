@@ -235,7 +235,7 @@ function release() {
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
 
-const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51;
+const steerable = () => game.scene.value === 1 || game.scene.value === 49 || game.scene.value === 51 || game.scene.value === 54;
 
 function bind() {
   window.onkeydown = event => {

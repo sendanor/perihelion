@@ -95,6 +95,7 @@ function remote(){
   act(992)
   assert.equal(g.scene.value,53)
   assert.equal(stage(),0)
+  inspect(false)
 }
 function back(){
   for(const s of [48,17,16,1]){
@@ -108,6 +109,39 @@ function land(){
   tick(4500)
   act(980)
   assert.equal(stage(),9)
+}
+function inspect(local){
+  const before=save()
+  act(1001)
+  assert.equal(g.scene.value,54)
+  const shot=()=>{
+    frame()
+    return Buffer.from(new Uint8Array(g.memory.buffer,65536+2560*50,2560*210))
+  }
+  const first=shot()
+  act(1003)
+  assert.ok(!shot().equals(first))
+  act(1002)
+  assert.ok(shot().equals(first))
+  act(1004)
+  const close=shot()
+  assert.ok(!close.equals(first))
+  g.pointer(330,170,1)
+  g.pointer(160,170,0)
+  g.pointer(160,170,2)
+  const side=shot()
+  assert.ok(!side.equals(close))
+  g.pointer(450,200,0)
+  assert.ok(shot().equals(side),'pointer release stops orbiting')
+  act(1005)
+  const wide=shot()
+  assert.ok(!wide.equals(side))
+  tick(30,5)
+  assert.ok(!shot().equals(wide))
+  if(local)g.key(2)
+  else act(949)
+  assert.equal(g.scene.value,53)
+  assert.deepEqual(save(),before,'inspection must preserve a completed base')
 }
 function start(iris=false, cape=false){
   g=fresh()
@@ -146,6 +180,7 @@ function start(iris=false, cape=false){
   assert.equal(stage(),9)
   tick(480)
   assert.equal(g.ore(),2)
+  inspect(true)
   assert.equal(at((cape?512:0)+364),iris?2:1)
 }
 start()

@@ -312,3 +312,16 @@ body:not(.phone) #credits {
     grid-template-columns:repeat(3,minmax(0,1fr))
   }
 }
+
+/* Keep the inspection lens interactive. Native buttons replace both strips. */
+.phone #shell[data-page="54"] #view {width:100%;aspect-ratio:640/286;align-self:center}
+.phone #shell[data-page="54"] canvas {
+  position:absolute;left:0;top:-11.19%;width:100%;max-height:none;touch-action:none
+}
+.phone #shell[data-page="54"] .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.phone #shell[data-page="54"] .choices :last-child {grid-column:1/-1}
+.phone #shell[data-page="54"] button {min-height:44px;padding:7px;font-size:13px}
+@media (orientation:landscape) {
+  .phone #shell[data-page="54"] #view {width:min(65%,220dvh)}
+  .phone #shell[data-page="54"] #deck {padding:10px}
+}

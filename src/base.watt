@@ -99,6 +99,7 @@
     (local $p i32) (local $idx i32) (local $stock i32) (local $s i32) (local $local i32)
     (local.set $p (global.get $foot_base))
     (local.set $idx (call $base_index))
+    (if (i32.eq (local.get $id) (i32.const 1001)) (then (call $lens_open) return))
     (local.set $local (i32.eq (call $landing) (i32.const 9)))
     (if (i32.eq (local.get $id) (i32.const 949))
       (then

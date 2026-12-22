@@ -155,6 +155,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
     if(s===1) return runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
       .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
     // Keep the selected tool's name even when it also labels a button.
+    if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30}:r);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The report is typeset below the miniature. Keep stock counts and
@@ -342,6 +343,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        s===54?'Drag horizontally to orbit the module and vertically to zoom.':
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');

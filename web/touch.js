@@ -772,13 +772,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
   }
   // WATT owns the reserve and crew demand. Announce fault transitions,
   // leaving the per-second countdown outside the live region.
+  const airLabels=['Air loop OK','Power loss','Hull leak','No power + leak','Suit only'];
+  const airAdvice=['Release thrust','Mayday for repair','Coast + Mayday','Pause for rescue'];
   function lifeStatus(mayday){
     const fault=game.life_fault();
     life.classList.toggle('fault',!!fault);
     setText(air,fault?'Air '+game.life_seconds()+'s':'');
-    const label=['Air loop OK','Power loss','Hull leak','No power + leak','Suit only'];
-    const advice=['Release thrust','Mayday for repair','Mayday for repair','Pause for rescue'];
-    const message=fault?label[fault]+' · '+advice[game.cabin_advice(fault,game.life_cause(),Number(mayday))]:
+    const message=fault?airLabels[fault]+' · '+airAdvice[game.cabin_advice(fault,game.life_cause(),Number(mayday))]:
       'Air loop OK · Crew '+game.life_crew();
     setText(loop,message);
   }

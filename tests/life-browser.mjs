@@ -1,4 +1,4 @@
-// Generate course-dry.sav and life-{leak,suit}.sav with
+// Generate course-dry.sav and life-{blower,combined,leak,suit}.sav with
 // node tests/course.mjs --fixtures and node tests/life.mjs --fixtures.
 // Open each in a fresh offline profile. No injected game state.
 import assert from 'node:assert/strict'
@@ -90,6 +90,35 @@ async function flight(name,hud,report){
   }finally{await page.close()}
 }
 
+// The first second has both a power failure and a leak. Capture the
+// three-digit clock and advice in the same frame before power returns.
+async function combined(){
+  const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
+  const tap=id=>page.locator('#deck [data-action="'+id+'"]').tap()
+  page.setDefaultTimeout(12000)
+  try{
+    await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
+    await page.waitForSelector('#shell[data-mode=home]')
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.context().setOffline(true)
+    await tap(4)
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),tap(9)])
+    await chooser.setFiles(resolve('build/life-combined.sav'))
+    const report=await page.waitForFunction(()=>{
+      const strip=document.querySelector('.life-support')
+      if(!strip?.textContent.includes('No power + leak'))return false
+      const box=strip.getBoundingClientRect()
+      return [strip.textContent,box.left>=0 && box.right<=innerWidth &&
+        strip.scrollWidth<=strip.clientWidth+1 && strip.scrollHeight<=strip.clientHeight+1]
+    })
+    const [message,fits]=await report.jsonValue()
+    assert.match(message,/Air 17[89]s.*No power \+ leak · Coast \+ Mayday/)
+    assert.equal(fits,true)
+    await page.locator('.life-support').filter({hasText:'Hull leak · Mayday for repair'}).waitFor()
+    console.log('PASS combined fault with three-digit clock and repair after blower restart')
+  }finally{await page.close()}
+}
+
 // An intact hull only needs blower power. The recovery tick must not
 // restart a held keyboard command, even when the touch controls light up.
 async function heldDrive(key){
@@ -134,6 +163,7 @@ async function heldDrive(key){
 }
 
 try{
+  await combined()
   await heldDrive('w')
   await heldDrive('s')
   await flight('course-dry',/Air loop OK · Crew 1/,/AIR LOOP OK AIR RESERVE SEC 180 CREW 1/)

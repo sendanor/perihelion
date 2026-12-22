@@ -40,3 +40,12 @@ for(const [name,count] of Object.entries({controller:4,flight:17,samples:18,inte
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+// Keep a scalar import ABI but reject swapping two same-width arguments
+// inside the typed interpolation kernel, before any pixels are produced.
+const samples=readFileSync('src/samples.watt','utf8')
+const wrong=samples.replace('(wrap $Weight (local.get $f))','(wrap $Sample (local.get $f))')
+assert.notEqual(wrong,samples)
+writeFileSync('build/wrong-sample.watt',wrong)
+assert.match(check('build/wrong-sample.watt',2),/TYPE_MISMATCH/)
+console.log('PASS interpolating with a sample in place of a weight fails at compile time')

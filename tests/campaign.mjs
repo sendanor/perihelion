@@ -1,5 +1,5 @@
 // Exercise player actions via the shipping WATT interface in both runtimes.
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
@@ -143,7 +143,13 @@ async function journey({binary,origin,mode,close}, capture = null) {
 }
 const cases = [[0,0,false],[1,1,true],[0,2,false],[1,3,false]].map(([origin,mode,close])=>({binary,origin,mode,close}))
 const reports = []
-for(const scenario of cases) reports.push(await journey(scenario))
+function saveSight(g,name){
+  if(!['shadow','echo','meridian'].includes(name))return
+  const size=g.pack()
+  writeFileSync('build/'+name+'-flight.sav',new Uint8Array(g.memory.buffer,5440000,size))
+}
+for(const scenario of cases) reports.push(await journey(scenario,
+  process.argv.includes('--vistas') && scenario.mode===1 ? saveSight : null))
 const fixture = JSON.parse(readFileSync(new URL('fixtures/silent-orbit-03.json',import.meta.url)))
 assert.deepEqual(reports,fixture.expected,'campaign transaction or save hash changed')
 console.log('PASS campaign schema',fixture.schema,'Lark version',fixture.lark,reports.length,'journeys')

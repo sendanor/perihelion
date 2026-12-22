@@ -14,6 +14,11 @@ for(const [name,position] of [['launch',0],['cruise',2300],['totality',4930],['a
   assert.ok(Math.abs(g.progress()-position)<5)
   saves.push([name,Buffer.from(new Uint8Array(g.memory.buffer,5440000,g.pack()))])
 }
+// Import normal campaign saves from node tests/campaign.mjs --vistas.
+if(process.argv.includes('--systems')){
+  for(const name of ['shadow','echo','meridian'])
+    saves.push([name,readFileSync('build/'+name+'-flight.sav')])
+}
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   for(const mobile of [false,true]){
@@ -54,6 +59,24 @@ try {
       if(mobile)await page.waitForSelector('#shell[data-mode="flight"]')
       await wait(260)
       await page.screenshot({path:'build/view-'+(mobile?'phone-':'')+name+'.png'})
+      if(name==='meridian'){
+        // Verify the ordinary save importer reached Lyra and the projected
+        // primary is still visible above the phone controls at mid-flight.
+        const light=await canvas.evaluate(canvas=>{
+          const x=136/640, y=197/360
+          const ctx=canvas.getContext('2d')
+          const rect=canvas.getBoundingClientRect()
+          return {
+            rgb:Array.from(ctx.getImageData(x*canvas.width,y*canvas.height,1,1).data).slice(0,3),
+            clear:document.elementFromPoint(rect.x+x*rect.width,rect.y+y*rect.height)===canvas,
+          }
+        })
+        assert.ok(light.clear && light.rgb.every(v=>v>175),JSON.stringify(light))
+        if(mobile)await page.getByRole('button',{name:'Photo',exact:true}).tap()
+        else await page.keyboard.press('v')
+        await wait(350)
+        await page.screenshot({path:'build/view-'+(mobile?'phone-':'')+'meridian-photo.png'})
+      }
     }
     assert.deepEqual(errors,[])
     await page.close()

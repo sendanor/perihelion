@@ -100,6 +100,22 @@
   (data (i32.const 7048540) "TURN THEN THRUST   /   STAY BEYOND 240 M\00")
   (data (i32.const 7048600) "AFT\00")
 
+  (data (i32.const 7048800) "COAST POLICE  / M\00")
+  (data (i32.const 7048840) "CAPE POLICE   / M\00")
+  (data (i32.const 7048880) "COAST NAVY    / M\00")
+  (data (i32.const 7048920) "CAPE NAVY     / M\00")
+  (func $dispatch_label (result i32)
+    (local $navy i32)
+    (local.set $navy (i32.eq (call $dispatch_level) (i32.const 2)))
+    (if (i32.eqz (call $customs_site))
+      (then (return (select (i32.const 7048440) (i32.const 7048400) (local.get $navy)))))
+    (i32.add (select (i32.const 7048880) (i32.const 7048800) (local.get $navy))
+      (select (i32.const 40) (i32.const 0) (i32.eq (call $customs_site) (i32.const 2)))))
+  (func (export "dispatch_range") (result i32)
+    (i32.trunc_sat_f64_u (call $sim_length
+      (f64.sub (call $dispatch_axis (i32.const 0)) (f64.load (global.get $sim_x)))
+      (f64.sub (call $dispatch_axis (i32.const 1)) (f64.load (global.get $sim_y)))
+      (f64.sub (call $dispatch_axis (i32.const 2)) (f64.load (global.get $sim_z))))))
   (func $dispatch_hud
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
     (local $u i32) (local $v i32) (local $r i32) (local $c i32) (local $span i32)
@@ -108,13 +124,15 @@
     (local.set $z (f64.sub (call $dispatch_axis (i32.const 2)) (f64.load (global.get $sim_z))))
     (local.set $r (i32.trunc_sat_f64_u (call $sim_length (local.get $x) (local.get $y) (local.get $z))))
     (local.set $c (select (global.get $orange) (global.get $gold) (i32.lt_u (local.get $r) (i32.const 600))))
-    (call $panel (i32.const 66) (i32.const 51) (i32.const 207) (i32.const 21))
-    (call $box (i32.const 66) (i32.const 51) (i32.const 3) (i32.const 21) (local.get $c))
-    (call $text (i32.const 77) (i32.const 58)
-      (select (i32.const 7048440) (i32.const 7048400) (i32.eq (call $dispatch_level) (i32.const 2))) (local.get $c))
-    (call $number (i32.const 193) (i32.const 58) (call $clamp (local.get $r) (i32.const 0) (i32.const 99999)) (global.get $white))
+    (if (i32.eqz (global.get $touchUI)) (then
+      (call $panel (i32.const 66) (i32.const 51) (i32.const 207) (i32.const 21))
+      (call $box (i32.const 66) (i32.const 51) (i32.const 3) (i32.const 21) (local.get $c))
+      (call $text (i32.const 77) (i32.const 58)
+        (call $dispatch_label) (local.get $c))
+      (call $number (i32.const 193) (i32.const 58) (call $clamp (local.get $r) (i32.const 0) (i32.const 99999)) (global.get $white))
+    ))
     (if (f64.le (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))
-      (then (call $text (i32.const 242) (i32.const 58) (i32.const 7048600) (local.get $c)) return))
+      (then (if (i32.eqz (global.get $touchUI)) (then (call $text (i32.const 242) (i32.const 58) (i32.const 7048600) (local.get $c)))) return))
     (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
     ;; Keep a lock through the crossing. Scale brackets to the actual
     ;; wingspan and keep off-axis cues inside the clear part of the glass.

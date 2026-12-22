@@ -10,7 +10,7 @@ const root=resolve('build/lines')
 const cli=process.env.WATT || '../watt/target/debug/watt'
 const env={...process.env,WATT:cli.includes('/')?resolve(cli):cli}
 delete env.GAME_WASM
-const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander','trail','base','pilot','clearance','duel','shipyard','register','fitters']
+const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander','trail','base','pilot','clearance','duel','shipyard','register','fitters','customs','dispatch','intercept']
 const bodies=new Set(['func','loop','block','then','else'])
 const skip=new Set(['test','local','param','result','export','import','type'])
 const ids=new Map()
@@ -51,7 +51,7 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers','--instrumented'])
 run([resolve('tests/link.mjs'),'--instrumented'])
 const hit=new Uint8Array(ids.size)
-for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','sitepreview','beacons','clearance','freeflight','shipyard','register','fitters','ascent','descent','footprint']){
+for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','cancel','base','sitepreview','beacons','clearance','freeflight','shipyard','register','fitters','customs','ascent','descent','footprint']){
   run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs')],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,ids.size)

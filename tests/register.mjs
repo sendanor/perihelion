@@ -1,0 +1,333 @@
+// Two owners. Trade the original Kite at Haven, fly the second ship,
+// then recover the first with the same equipment, damage and service due.
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'dist/game.wasm'))
+const fresh = () => new WebAssembly.Instance(module).exports
+let g = fresh()
+const word = p => new DataView(g.memory.buffer).getUint32(p,true)
+const rig = offset => word(7103584+offset)
+const register = offset => word(7103780+offset)
+const scene = expected => assert.equal(g.scene.value,expected,'current scene')
+const save = () => new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+function load(bytes) {
+  new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
+  return g.unpack(bytes.length)
+}
+function reload(bytes=save()) {
+  g=fresh()
+  assert.equal(load(bytes),1,'can transfer to another pilot profile')
+  g.boot(1)
+  g.frame(0)
+  g.key(1)
+  assert.deepEqual(save(),bytes,'resuming must preserve all records')
+}
+function fixture(name) {
+  if(process.argv.includes('--fixtures'))writeFileSync('build/register-'+name+'.sav',save())
+}
+// Reseal the outer envelope so rejection must come from the staged records.
+function invalid(offset,value) {
+  const prior=save(), bytes=prior.slice(), data=new DataView(bytes.buffer)
+  assert.equal(bytes[28],6)
+  data.setUint32(bytes.length-4100+3780+offset,value,true)
+  let sum=0x811c9dc5
+  for(const byte of bytes.subarray(0,-4))sum=Math.imul(sum^byte,16777619)
+  data.setUint32(bytes.length-4,sum,true)
+  assert.equal(load(bytes),0,'reject registry+'+offset+' = '+value)
+  assert.deepEqual(save(),prior,'failed import must be atomic')
+}
+function offered() {
+  const before=save()
+  g.frame(160)
+  assert.deepEqual(save(),before,'drawing must preserve flight and mission records')
+  return Array.from({length:g.actionCount.value},(_,i)=>word(10016+20*i))
+}
+function act(id) {
+  const choices=offered()
+  assert.ok(choices.includes(id),'action '+id+' absent in scene '+g.scene.value+' with '+choices)
+  g.touch_action(g.scene.value,id)
+}
+function tick(n,mask=0) {
+  while(n-->0)g.update(mask)
+}
+function dock(port) {
+  for(let n=0;n<8000 && word(44)!==port;n++)g.update(0)
+  assert.equal(word(44),port)
+}
+function yard() {
+  scene(1)
+  g.key(19)
+  act(106)
+  scene(22)
+}
+function design() {
+  yard()
+  act(1010)
+  scene(55)
+}
+function missions() {
+  act(1018)
+  scene(57)
+}
+function launch() {
+  scene(1)
+  g.key(1)
+  act(word(44)===2?53:60)
+  assert.ok(word(44)&1)
+}
+function ledger() {
+  act(1040)
+  scene(58)
+}
+function inspect() {
+  design()
+  ledger()
+}
+function fly(port,restart) {
+  launch()
+  g.key(7)
+  tick(600)
+  if(restart)reload()
+  dock(port)
+  scene(1)
+}
+function unchanged(actions) {
+  const before=save()
+  for(const id of actions){
+    act(id)
+    assert.deepEqual(save(),before,'unexpected mutation on action '+id)
+  }
+}
+function unavailable(id) {
+  const before=save(), s=g.scene.value
+  offered()
+  g.touch_action(s,id)
+  scene(s)
+  assert.deepEqual(save(),before,'stale or blocked action '+id)
+}
+function waitTwoYears() {
+  g.key(19)
+  for(const id of [104,211,216])act(id)
+  g.key(2)
+  g.key(2)
+  scene(1)
+}
+const fields=(offset,count)=>Array.from({length:count},(_,i)=>register(offset+i*4))
+const activeGear=()=>[...Array.from({length:7},(_,i)=>word(3460+i*4)),rig(0),rig(4),rig(8)]
+const storedGear=()=>fields(16,10)
+
+function start(origin) {
+  g=fresh()
+  g.boot(0)
+  for(const key of [1,1,1,1,7]){
+    g.frame(0)
+    if(g.scene.value===9)act(50+origin)
+    else g.key(key)
+  }
+  dock(2)
+  g.key(1)
+  tick(180)
+  assert.equal(word(2604),origin)
+  assert.equal(word(60),5)
+  g.key(19)
+  for(const id of [101,111,114,115,115,115])act(id)
+  g.key(2)
+  g.key(2)
+  waitTwoYears()
+  assert.equal(g.year(),2)
+  yard()
+  for(const id of [261,1010,1014,1016])act(id)
+  assert.equal(g.refit_mass(),820)
+  assert.equal(g.ore(),29)
+  assert.equal(g.funds(),2)
+  ledger()
+  unchanged([1041]) // Enough ore, too little credit.
+  reload()
+  fly(0,true)
+  assert.equal(g.refit_thrust(),4200)
+  design()
+  missions()
+  act(1020)
+  tick(1200,256)
+  act(1039)
+  assert.equal(g.refit_thrust(),3360)
+  assert.equal(g.funds(),8)
+  assert.equal(rig(40),2)
+  reload()
+}
+
+// Even an owned hull must be at the current port. Buying a second
+// Kite leaves no spare credit, so proceeds alone cannot reverse a sale.
+function limits(twoShips) {
+  reload(twoShips)
+  fly(2,false)
+  inspect()
+  assert.equal(register(4),1)
+  assert.equal(register(8),0)
+  unavailable(1042)
+  reload(twoShips)
+  yard()
+  act(261)
+  assert.equal(g.funds(),0)
+  act(1010)
+  ledger()
+  act(1043)
+  act(1044)
+  assert.equal(g.funds(),3)
+  assert.equal(register(4),2)
+  unavailable(1045)
+  reload(twoShips)
+}
+
+function trade(origin) {
+  start(origin)
+  if(!origin)fixture('yard')
+  const original=activeGear()
+  assert.deepEqual(original,[2,1,1,1,0,0,1,64,1,1])
+  inspect()
+  unchanged([1046,1046])
+  act(1041)
+  scene(58)
+  assert.equal(g.funds(),4)
+  assert.equal(g.ore(),23)
+  assert.deepEqual(fields(0,4),[0,1,0,2])
+  assert.deepEqual(activeGear(),original)
+  const petrel=storedGear()
+  assert.equal(petrel[0],0)
+  assert.equal(petrel[7],513)
+  unavailable(1041)
+  reload()
+  inspect()
+  for(const [offset,value] of [[0,2],[4,3],[8,1],[12,3],[16,3],[20,1],[44,2],[52,2],
+      [60,4],[64,3],[68,4],[76,3],[80,4],[84,4],[116,4]])invalid(offset,value)
+
+  // A swap carries both hull histories but cannot unlock a second payout.
+  const history=fields(56,8)
+  assert.equal(register(60),1)
+  assert.equal(register(64),2)
+  assert.equal(register(68),3)
+  assert.equal(register(80),3)
+  act(1042)
+  scene(58)
+  assert.equal(register(0),1)
+  assert.deepEqual(storedGear(),original)
+  assert.deepEqual(activeGear(),petrel)
+  assert.deepEqual(fields(88,8),history)
+  assert.equal(g.refit_mass(),1225)
+  assert.equal(g.refit_thrust(),6000)
+  limits(save())
+  design()
+  missions()
+  assert.equal(rig(12),1)
+  assert.equal(rig(40),2)
+  unchanged([1020])
+  act(1029)
+  ledger()
+  unchanged([1043,1048])
+  unavailable(1044)
+  unchanged([1043])
+  reload()
+  inspect()
+  unavailable(1044) // Confirmation never survives a reload.
+  act(1043)
+  act(1044)
+  assert.equal(register(4),2)
+  assert.equal(g.funds(),7)
+  assert.equal(register(104),1)
+  assert.equal(register(108),2)
+  invalid(104,0)
+  invalid(4,1)
+  assert.deepEqual(storedGear(),original)
+  unavailable(1044)
+  unavailable(1042)
+  if(!origin)fixture('sold')
+  return save()
+}
+
+// Two legs on the Petrel. A distant owner cannot recover the Peregrine
+// from Kestrel. A second escort at Haven spends the new opportunity.
+function recover(sold,restart) {
+  reload(sold)
+  const original=storedGear(), history=fields(88,8)
+  fly(2,restart)
+  assert.equal(register(60),3)
+  inspect()
+  unavailable(1042)
+  unavailable(1045)
+  act(1047)
+  scene(55)
+  act(1019)
+  g.key(2)
+  g.key(2)
+  waitTwoYears()
+  assert.equal(g.year(),4)
+  fly(0,restart)
+  assert.deepEqual(storedGear(),original)
+  assert.deepEqual(fields(88,8),history)
+  assert.equal(register(60),1)
+  assert.equal(register(64),4)
+  assert.equal(word(3468),2)
+  design()
+  missions()
+  act(1020)
+  act(1032)
+  tick(300)
+  if(restart)reload()
+  tick(300)
+  act(1039)
+  assert.equal(rig(12),2)
+  assert.equal(rig(40),4)
+  assert.equal(register(68),5)
+  act(1029)
+  ledger()
+  const balance=g.funds()
+  act(1045)
+  assert.equal(g.funds(),balance-4)
+  assert.equal(register(4),1)
+  unavailable(1045)
+  if(restart){
+    reload()
+    inspect()
+  }
+  act(1042)
+  scene(58)
+  assert.equal(register(0),0)
+  assert.deepEqual(activeGear(),original)
+  assert.equal(g.refit_thrust(),3360)
+  assert.equal(g.refit_mass(),820)
+  assert.equal(register(24),2)
+  assert.equal(register(44),513)
+  assert.equal(register(68),3)
+  assert.equal(register(100),5)
+  assert.equal(register(72),2)
+  invalid(72,1)
+  assert.equal(register(76),4)
+  assert.equal(rig(40),4)
+  invalid(24,1) // Both ships' freight legs must support the pilot's last job.
+  act(1047)
+  missions()
+  unchanged([1020,1021])
+  act(1025)
+  assert.equal(g.funds(),balance-5)
+  assert.equal(g.refit_thrust(),4200)
+  assert.equal(register(56),1)
+  assert.equal(register(84),5)
+  act(1029)
+  act(1019)
+  act(263)
+  assert.equal(g.refit_thrust(),6000)
+  assert.equal(g.funds(),balance-6)
+  assert.equal(word(3480),1)
+  reload()
+  return save()
+}
+
+for(const origin of [0,1]){
+  const sold=trade(origin)
+  const uninterrupted=recover(sold,false)
+  assert.deepEqual(recover(sold,true),uninterrupted,'flight, escort and purchase must replay exactly')
+  assert.equal(word(2604),origin)
+  if(!origin)fixture('recovered')
+}
+console.log('PASS both pilots, construction, swap, sale, repurchase, maintenance and shared job limits')

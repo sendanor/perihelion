@@ -235,13 +235,18 @@ function radio(){
   assert.match(transcript(),/ANSWERED .* NO PERMIT/)
   act(1116)
   assert.match(transcript(),funds?/STRIKE AND 1 CR/:/CITATION ONLY/)
+  const charged=word(108),armed=nav(8)!==0||nav(0)===1
+  assert.match(transcript(),armed?/ION BATTERY/:/UNARMED/)
   act(1117)
+  const remaining=armed?Math.max(0,charged-6000):charged
+  assert.equal(word(108),remaining)
   const ticket=save()
   g.touch_action(63,1117)
   frame()
   g.touch_action(63,1117)
   assert.deepEqual(save(),ticket)
   resume()
+  assert.equal(word(108),remaining)
   assert.equal(nav(40),strikes+1)
   assert.equal(nav(36),funds?4:5)
   assert.equal(g.funds(),Math.max(0,funds-1))

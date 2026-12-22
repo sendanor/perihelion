@@ -32,7 +32,11 @@
   (data (i32.const 7298650) "PERMIT    /   EXPIRED\00")
   (data (i32.const 7298700) "PERMIT    /   PRE-BOOKED\00")
   (data (i32.const 7298750) "S LEFT\00")
-  (data (i32.const 7298770) "FORCE DOCK   /   CITATION AND 1 CR FINE. FINE WAIVED IF OUT OF FUNDS.\00")
+  (data (i32.const 7298770) "CANNON FIRE / HULL AND POWER LOSS. CITATION AND 1 CR IF ABLE.\00")
+  (data (i32.const 7333000) "ION FIRE / POWER LOSS. CITATION AND 1 CR IF ABLE.\00")
+  (data (i32.const 7333060) "CANNON HIT / HULL DAMAGED\00")
+  (data (i32.const 7333100) "ION HIT / POWER DRAIN\00")
+  (data (i32.const 7333140) "SHIELD HIT / POWER DRAIN\00")
   (data (i32.const 7298850) "RETURN TO FLIGHT TO DOCK OR FLY ON.\00")
   (data (i32.const 7298910) "AUTOPILOT WILL HOLD WITHOUT A PERMIT. YOU CAN TURN AWAY.\00")
   (data (i32.const 7298980) "BACK TO FLIGHT\00")
@@ -67,6 +71,11 @@
     (call $panel (i32.const 24) (i32.const 52) (i32.const 331) (i32.const 23))
     (call $text (i32.const 34) (i32.const 60)
       (select (i32.const 7297550) (i32.const 7297600) (i32.eq (call $berth_fine) (i32.const 1))) (global.get $gold))
+    (if (global.get $salvo) (then
+      (call $panel (i32.const 360) (i32.const 52) (i32.const 184) (i32.const 23))
+      (call $text (i32.const 370) (i32.const 60)
+        (select (i32.const 7333140) (select (i32.const 7333100) (i32.const 7333060)
+          (i32.eq (global.get $emitter) (i32.const 1))) (call $screened)) (global.get $orange))))
     (call $number (i32.const 286) (i32.const 60) (call $berth_strikes) (global.get $white)))
 
   ;; @param status Active channel 0..4. Only granted and booked approaches may dock automatically.
@@ -120,7 +129,7 @@
       (call $number (i32.const 237) (i32.const 187) (call $berth_seconds) (global.get $white))
       (call $text (i32.const 261) (i32.const 187) (i32.const 7298750) (global.get $ice))))
     (call $text (i32.const 94) (i32.const 207)
-      (select (i32.const 7298770)
+      (select (select (i32.const 7298770) (i32.const 7333000) (i32.eq (call $port_gun) (i32.const 2)))
         (select (i32.const 7298850) (i32.const 7298910) (call $berth_permitted (local.get $status))) (global.get $berth_warn))
       (select (global.get $orange) (global.get $gold) (global.get $berth_warn))))
 

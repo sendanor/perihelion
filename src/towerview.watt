@@ -7,8 +7,14 @@
   (data (i32.const 7331420) "RADIO L / WAIT\00")
   (data (i32.const 7331440) "RADIO L / CLEAR\00")
   (data (i32.const 7331460) "RADIO L / ZONE\00")
-  (data (i32.const 7331500) "NO CLEARANCE / 1 CR RISK\00")
-  (data (i32.const 7331540) "WRONG ZONE / 1 CR RISK\00")
+  (data (i32.const 7331500) "NO PERMIT\00")
+  (data (i32.const 7333260) "/ 1 JET / FIRE IN\00")
+  (data (i32.const 7333300) "/ 2 JETS / FIRE IN\00")
+  (data (i32.const 7333340) "S\00")
+  (data (i32.const 7333360) "/ JET HIT / HULL DAMAGED\00")
+  (data (i32.const 7333400) "/ JET HIT / SHIELD HELD\00")
+  (data (i32.const 7333440) "/ HOLD FOR CLEARANCE\00")
+  (data (i32.const 7331540) "WRONG ZONE\00")
   (data (i32.const 7331580) "CITATION / 1 CR PAID\00")
   (data (i32.const 7331620) "CITATION / FINE WAIVED\00")
   (data (i32.const 7331660) "TOTAL\00")
@@ -34,8 +40,8 @@
   (data (i32.const 7332420) "CLEARED\00")
   (data (i32.const 7332440) "RESUME FLIGHT. REPLY IN\00")
   (data (i32.const 7332480) "MS\00")
-  (data (i32.const 7332500) "LANDING WITHOUT LOCAL CLEARANCE RISKS A CITATION AND 1 CR FINE.\00")
-  (data (i32.const 7332580) "RELEASE TO MANUAL. UNLICENSED LANDING COSTS 1 CR IF AVAILABLE.\00")
+  (data (i32.const 7332500) "NO PERMIT / JETS FIRE AFTER 3 S OR ON LANDING. 1 CR IF ABLE.\00")
+  (data (i32.const 7332580) "RELEASE TO MANUAL. EXPECT INTERCEPTORS AND A 1 CR FINE.\00")
   (data (i32.const 7332660) "REQUEST COAST\00")
   (data (i32.const 7332680) "REQUEST CAPE\00")
   (data (i32.const 7332700) "ASK BELOW / MANUAL\00")
@@ -54,17 +60,31 @@
     (if (call $tower_wait) (then (return (i32.const 7331420))))
     (select (i32.const 7331460) (i32.const 7331440) (call $tower_caution)))
 
+  ;; Remaining flight seconds round up. The pilot can still call the local tower.
+  (func $wing_warning
+    (if (i32.eqz (call $wing_zone))
+      (then (call $text (i32.const 80) (i32.const 56) (i32.const 7333440) (global.get $gold)) return))
+    (if (i32.ge_u (call $wing_age) (i32.const 180))
+      (then (call $text (i32.const 80) (i32.const 56)
+        (select (i32.const 7333400) (i32.const 7333360) (call $screened)) (global.get $orange)) return))
+    (call $text (i32.const 80) (i32.const 56)
+      (select (i32.const 7333300) (i32.const 7333260) (i32.eq (call $wing_zone) (i32.const 2))) (global.get $gold))
+    (call $number (i32.const 194) (i32.const 56)
+      (i32.div_u (i32.sub (i32.const 239) (call $wing_age)) (i32.const 60)) (global.get $white))
+    (call $text (i32.const 201) (i32.const 56) (i32.const 7333340) (global.get $white)))
+
   ;; Keep row 285 for the flight director. Touch uses the same warning
   ;; at row 56 but presents it on the phone deck above the controls.
   (func $tower_band
     (if (i32.eqz (call $tower_offer (i32.const 1131))) (then return))
     (if (call $tower_caution) (then
       (if (i32.eqz (global.get $touchUI)) (then
-        (call $panel (i32.const 8) (i32.const 49) (i32.const 160) (i32.const 21))))
+        (call $panel (i32.const 8) (i32.const 49) (i32.const 230) (i32.const 21))))
       (call $text (i32.const 16) (i32.const 56)
         (select (i32.const 7331540) (i32.const 7331500)
           (i32.and (i32.ne (call $tower_permit) (i32.const 0)) (i32.eqz (call $tower_wait))))
-        (global.get $orange))))
+        (global.get $orange))
+      (call $wing_warning)))
     (if (global.get $touchUI)
       (then (call $touch_label (call $tower_label))
         (call $hit (i32.const 518) (i32.const 300) (i32.const 110) (i32.const 22) (i32.const 1131)))

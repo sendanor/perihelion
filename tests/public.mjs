@@ -13,7 +13,7 @@ try {
   page.on('pageerror', e=>errors.push(e.message))
   page.on('requestfailed', r=>{
     const url=new URL(r.url())
-    if(url.origin===new URL(urlRoot).origin && ['/','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
+    if(url.origin===new URL(urlRoot).origin && ['/','/license.txt','/host.js','/touch.js','/touch.css','/game.wasm','/title.png','/portraits.png'].includes(url.pathname))
       errors.push(url.pathname+' '+r.failure()?.errorText)
   })
   page.on('console', c=>{
@@ -29,7 +29,7 @@ try {
   const remote = await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch('./game.wasm')).arrayBuffer())))
   const local=readFileSync('dist/game.wasm')
   assert.ok(Buffer.from(remote).equals(local),'Live module differs from local build ('+remote.length+' vs '+local.length+' bytes)')
-  for(const name of ['sw.js','host.js','touch.js','touch.css','title.png','portraits.png']){
+  for(const name of ['sw.js','license.txt','host.js','touch.js','touch.css','title.png','portraits.png']){
     const digest=await page.evaluate(async path=>{
       const response=await fetch('./'+path)
       const bytes=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
@@ -53,6 +53,7 @@ try {
   const port = await page.evaluate(()=>atob(localStorage.getItem('sunwake.flight')).charCodeAt(44))
   assert.equal(port,1)
   await page.context().setOffline(true)
+  assert.equal(await page.evaluate(async()=> (await fetch('./license.txt')).text()),readFileSync('LICENSE','utf8'))
   await page.reload()
   await ready()
   await page.keyboard.press('Enter')

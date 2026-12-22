@@ -37,7 +37,7 @@ function measure(name,source){
 }
 
 mkdirSync(root+'/build',{recursive:true})
-for(const folder of ['scripts','src','web'])cpSync(folder,root+'/'+folder,{recursive:true})
+for(const folder of ['scripts','src','web','LICENSE'])cpSync(folder,root+'/'+folder,{recursive:true})
 for(const file of files){
   const path=root+'/src/'+file+'.watt'
   writeFileSync(path,measure(file,readFileSync(path,'utf8')))

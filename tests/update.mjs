@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
 let broken = false, missed = false
-const types = new Map([['index.html','text/html'],['sw.js','text/javascript'],
+const types = new Map([['license.txt','text/plain'],['index.html','text/html'],['sw.js','text/javascript'],
   ['host.js','text/javascript'],['touch.js','text/javascript'],['touch.css','text/css'],['title.png','image/png'],['portraits.png','image/png'],['game.wasm','application/wasm']])
 const server = createServer((request,response) => {
   if (request.url === '/index.html') return response.writeHead(307,{Location:'/'}).end()

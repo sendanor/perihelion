@@ -45,6 +45,17 @@ absolute paths, agent conversations or machine credentials.
   Keep WATT authoritative for actions, steering curves and simulation ticks.
   Review the phone layout in both orientations at 320 and 390 CSS pixels
   on the shorter side. Keep the name clear of the sunlit planet.
+- License Sunwake Quest under [FSL-1.1-MIT](LICENSE). Each version gains
+  the MIT license on the second anniversary of its own availability. Keep
+  the official license in the repository and distribute it as `license.txt`
+  with the public build. Begin every WATT source file, including generated
+  modules, with these lines. The build checks the headers under `src/`.
+
+  ```watt
+  ;; Copyright Sendanor <info@sendanor.fi>
+  ;; SPDX-License-Identifier: FSL-1.1-MIT
+  ```
+
 - Preserve © 2026 Sendanor and info@sendanor.fi on title, pause and settings.
   Keep canonical links, static metadata, structured data and share URLs
   on https://sunwake.quest/. Never put a save or query string in a share.

@@ -4,7 +4,7 @@ const prefix = 'sunwake:' + base + ':';
 const release = prefix + '__VERSION__';
 // Sites redirects /index.html to /. A redirected Response cannot satisfy a
 // navigation request in manual redirect mode. Fetch the canonical URL directly.
-const files = ['', 'host.js', 'touch.js', 'touch.css', 'game.wasm', 'title.png', 'portraits.png'];
+const files = ['', 'license.txt', 'host.js', 'touch.js', 'touch.css', 'game.wasm', 'title.png', 'portraits.png'];
 const urls = files.map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {

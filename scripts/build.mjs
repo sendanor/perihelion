@@ -80,6 +80,8 @@ for (const name of ['title.png', 'portraits.png', 'index.html', 'host.js', 'touc
   else copyFileSync('web/' + name, 'dist/' + name);
   version.update(readFileSync('dist/' + name));
 }
+copyFileSync('LICENSE', 'dist/license.txt');
+version.update(readFileSync('dist/license.txt'));
 const worker = readFileSync('web/sw.js', 'utf8');
 const id = version.update(worker).digest('hex').slice(0, 16);
 writeFileSync('dist/sw.js', worker.replaceAll('__VERSION__', id));

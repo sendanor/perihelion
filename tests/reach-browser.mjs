@@ -43,7 +43,7 @@ try {
   await open('build/berth.sav')
   await reach()
   await snap('reach')
-  const p95=await page.evaluate(async ()=>{
+  const measure=()=>page.evaluate(async ()=>{
     const intervals=[]
     let last
     for(let i=0;i<121;i++){
@@ -53,7 +53,7 @@ try {
     }
     return intervals.sort((a,b)=>a-b)[113]
   })
-  console.log('The Reach orbital chart p95 over 120 callbacks',p95)
+  console.log('The Reach orbital chart p95 over 120 callbacks',await measure())
   for(const [index,name,hits] of [
     [1,'caravan',[[418,218]]],
     [2,'tides',[[419,142]]],
@@ -64,6 +64,7 @@ try {
     await tap(463,62+51*index)
     await snap(name)
     for(const [x,y] of hits)await tap(x,y)
+    if(index===3)console.log('Pilot Guild hull p95 over 120 callbacks',await measure())
     await snap(name+'-signed')
     await key('Escape')
   }

@@ -112,7 +112,43 @@
   ;; Reuse the flight mesh, camera and reciprocal-depth buffer in a separate
   ;; off-axis view. The camera orbits the keel. Restore the pilot's lens
   ;; before leaving. Frame-local depth rows 0..39 are outside the viewport.
+  ;; Recessed radiator channels, flight deck glazing, low-profile service
+  ;; doors and rows of metallic ribs. Only needed in the turntable view.
+  (func $yard_trim (param $kit i32)
+    (local $i i32) (local $x f32) (local $s f32) (local $y f32) (local $tint i32)
+    (local.set $tint (select (i32.const 0x197aff) (i32.const 0xf2be26) (i32.eq (local.get $kit) (i32.const 1))))
+    (call $model_box (f32.const -21) (f32.const -8) (f32.const -8.3) (f32.const 26) (f32.const 16) (f32.const 1) (i32.const 0x493326))
+    (loop $ribs
+      (local.set $x (f32.add (f32.const -21) (f32.mul (f32.const 2.2) (f32.convert_i32_u (local.get $i)))))
+      (call $model_box (local.get $x) (f32.const -7.5) (f32.const -8.8) (f32.const 1.45) (f32.const 15) (f32.const 1) (i32.const 0x958779))
+      (br_if $ribs (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 12))))
+    (call $model_box (f32.const -22) (f32.const -2.7) (f32.const -9.5) (f32.const 29) (f32.const 5.4) (f32.const 2) (i32.const 0xdcd4c9))
+    (call $model_box (f32.const -20) (f32.const -0.5) (f32.const -9.65) (f32.const 22) (f32.const 1) (f32.const 1) (local.get $tint))
+    (call $model_box (f32.const 8.6) (f32.const -7.4) (f32.const -10.2) (f32.const 8.8) (f32.const 14.8) (f32.const 1) (i32.const 0x995433))
+    (call $model_box (f32.const 9) (f32.const -6.5) (f32.const -10.3) (f32.const 1.15) (f32.const 13) (f32.const 1) (i32.const 0xfbdd9b))
+    (call $model_box (f32.const 8) (f32.const -0.6) (f32.const -10.4) (f32.const 10) (f32.const 1.2) (f32.const 1) (i32.const 0x473025))
+    (local.set $s (f32.const -1))
+    (loop $flank
+      (local.set $y (f32.mul (local.get $s) (f32.const 5.5)))
+      (call $model_box (f32.const 17) (local.get $y) (f32.const -6.5) (f32.const 15) (local.get $s) (f32.const 6) (i32.const 0x645546))
+      (call $model_box (f32.const 19) (local.get $y) (f32.const -6.7) (f32.const 12) (local.get $s) (f32.const 1) (local.get $tint))
+      (call $model_glint (f32.const 32.5) (local.get $y) (f32.const -4) (f32.const 5) (i32.const 0xffcb80))
+      (local.set $i (i32.const 0))
+      (loop $vents
+        (local.set $x (f32.add (f32.const -16.8) (f32.mul (f32.const 3) (f32.convert_i32_u (local.get $i)))))
+        (call $model_box (local.get $x) (f32.mul (local.get $s) (f32.const 27)) (f32.const -5.8)
+          (f32.const 1.35) (f32.mul (local.get $s) (f32.const 1.1)) (f32.const 6) (i32.const 0xaf967d))
+        (call $model_box (f32.sub (local.get $x) (f32.const 23)) (f32.mul (local.get $s) (f32.const 9))
+          (f32.const -7.8) (f32.const 1.3) (f32.mul (local.get $s) (f32.const 8)) (f32.const 1) (i32.const 0x9c917b))
+        (br_if $vents (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6))))
+      (local.set $s (f32.add (local.get $s) (f32.const 2)))
+      (br_if $flank (f32.le (local.get $s) (f32.const 1)))))
+
   (func $refit_model (param $now i32)
+    (if (global.get $hd)
+      (then (call $film (local.get $now) (i32.const -1)))
+      (else (call $yard_pass (local.get $now)))))
+  (func $yard_pass (param $now i32)
     (local $i i32) (local $x i32) (local $y i32) (local $p i32) (local $s f32) (local $kitId i32)
     (local $f f64)
     (local.set $kitId (i32.load (global.get $kit)))
@@ -135,6 +171,7 @@
     (global.set $model_light (i32.const 256))
     (global.set $model_time (i32.const 0))
     (call $model_ship (i32.const 4720) (f32.const 0) (f32.const 0) (f32.const 1) (i32.eq (local.get $kitId) (i32.const 1)))
+    (call $yard_trim (local.get $kitId))
     (if (i32.eq (local.get $kitId) (i32.const 2))
       (then
         ;; The Kite carries a pearlescent annular sail. One revolved profile,

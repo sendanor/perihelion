@@ -33,6 +33,17 @@ const inspectYard=()=>{
     break
   }
   assert.equal(g.scene.value,22)
+  g.hd.value=1
+  g.frame(1000)
+  assert.equal(g.film_width.value,640)
+  const detail=new Uint32Array(g.memory.buffer,7340032,640*472)
+  const first=detail.slice()
+  assert.ok(first.some((c,i)=>i%2 && c!==first[i-1]))
+  g.frame(4200)
+  assert.ok(detail.some((c,i)=>c!==first[i]))
+  g.frame(1000)
+  assert.ok(detail.every((c,i)=>c===first[i]))
+  g.hd.value=0
   key(2);key(2)
   assert.equal(g.scene.value,1)
   assert.deepEqual(save(),before,'looking at the hull cannot buy or repair it')

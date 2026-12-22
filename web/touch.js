@@ -552,7 +552,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
     const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
     const guidance=game.pass_left() ?
-      [runs.find(r=>r.x===16&&r.y===304)?.t,'Ignition in '+Math.ceil(game.pass_left()/60)+' s'].join(' · ') :
+      [runs.find(r=>r.x===16&&r.y===304)?.t,'Ignition in '+game.nav_seconds(game.pass_left())+' s'].join(' · ') :
       cue?[runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · '):status;
     const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
     note.classList.toggle('tower-alert',!!warning);

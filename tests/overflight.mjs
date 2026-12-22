@@ -45,7 +45,9 @@ export function overflight(fresh,climb,cape,reference){
   act(995)
   act(930)
   unchanged(hold)
-  act(940)
+  if(cape)act(940)
+  else g.key(2)
+  assert.equal(g.scene.value,49)
   unchanged(hold)
   plan()
   act(cape?932:931)
@@ -84,7 +86,7 @@ export function overflight(fresh,climb,cape,reference){
   assert.equal(stage(g),3)
   assert.deepEqual(snapshot(g),reference,'same touchdown as manually timed burn')
   load(order)
-  for(const [offset,value] of [[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){
+  for(const [offset,value] of [[2480,1],[2476,60001],[2476,0xffffffff],[2416,1],[4024,0],[4024,(cape?1:2)]]){
     const edited=order.slice()
     new DataView(edited.buffer).setUint32(edited.length-4100+offset,value,true)
     reseal(edited)
@@ -119,5 +121,45 @@ export function overflight(fresh,climb,cape,reference){
   assert.equal(g.tower_permit(),cape?2:0)
   assert.equal(flight(g)[6],1500)
   load(snapshot(g))
+  if(!cape){
+    // A lower reserve can fund one pass but not the other. The forecast
+    // must not depend on the original 800 m/s launch budget.
+    load(hold)
+    new Float64Array(g.memory.buffer,7102304,14)[12]=200
+    const light=snapshot(g)
+    load(light)
+    plan()
+    act(932)
+    assert.equal(g.scene.value,48)
+    unchanged(light)
+    act(931)
+    assert.equal(g.pass_left(),35400)
+    const onlyCoast=snapshot(g)
+    act(935)
+    assert.deepEqual(snapshot(g),onlyCoast,'unavailable diversion keeps current guidance')
+    // Re-plan on a later pass while the other approach is already visible.
+    load(hold)
+    plan()
+    act(932)
+    advance(34800)
+    act(936)
+    const near=snapshot(g)
+    plan()
+    unchanged(near)
+    act(931)
+    assert.equal(automatic(g),1)
+    assert.equal(g.pass_left(),0)
+    advance(4847)
+    assert.deepEqual(snapshot(g),reference,'immediate burn from live orbit')
+    // A valid but exhausted save cannot authorize a burn on stale advice.
+    load(order)
+    advance(delay-1)
+    new Float64Array(g.memory.buffer,7102304,14)[12]=0
+    load(snapshot(g))
+    advance(1)
+    assert.equal(automatic(g),0)
+    assert.equal(g.pass_left(),0)
+    assert.equal(stage(g),1)
+  }
   console.log('PASS '+(cape?'Cape':'Coast')+' live orbit, coast '+delay+', ×32, abort, cold restores and manual comparison')
 }

@@ -1,0 +1,76 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Project each tested position onto the sphere along its local vertical.
+  ;; The 101 three-word samples at [7339232,7339838) belong to the paused
+  ;; chart. Store signed metres, Y down as in globe_site. Never serialize.
+  (global $track_origin i32 (i32.const 7339232))
+
+  ;; @param t Preview ticks elapsed. Every 600 ticks advances six bytes.
+  (func $track_sample (param $t i32)
+    (local $p i32) (local $scale f64)
+    (local.set $p (i32.add (global.get $track_origin) (i32.div_u (local.get $t) (i32.const 100))))
+    (local.set $scale (f64.div (f64.const 10000) (call $length (global.get $position))))
+    (i32.store16 (local.get $p) (i32.trunc_sat_f64_s (f64.nearest
+      (f64.mul (local.get $scale) (f64.load (global.get $position))))))
+    (i32.store16 offset=2 (local.get $p) (i32.trunc_sat_f64_s (f64.nearest
+      (f64.mul (f64.neg (local.get $scale)) (f64.load offset=8 (global.get $position))))))
+    (i32.store16 offset=4 (local.get $p) (i32.trunc_sat_f64_s (f64.nearest
+      (f64.mul (local.get $scale) (f64.load offset=16 (global.get $position)))))))
+
+  ;; @param a Previous chart pixel.
+  ;; @param b Next chart pixel.
+  ;; @param i Step in thirty-seconds of the projected segment.
+  ;; @returns {i32} Interpolated chart coordinate, nearest pixel.
+  (func $track_pixel (export "track_pixel") (param $a i32) (param $b i32) (param $i i32) (result i32)
+    (test $start (args 250 100 0) (expect 250))
+    (test $midpoint (args 100 201 16) (expect 151))
+    (test $reverse (args 290 162 24) (expect 194))
+    (i32.shr_s (i32.add (i32.const 16) (i32.add (i32.shl (local.get $a) (i32.const 5))
+      (i32.mul (i32.sub (local.get $b) (local.get $a)) (local.get $i)))) (i32.const 5)))
+
+  ;; @param a Previous horizontal pixel.
+  ;; @param b Previous vertical pixel.
+  ;; @param x Next horizontal pixel.
+  ;; @param y Next vertical pixel. The gap at each end marks ten seconds.
+  (func $track_leg (param $a i32) (param $b i32) (param $x i32) (param $y i32)
+    (local $i i32) (local $u i32) (local $v i32)
+    (local.set $i (i32.const 4))
+    (loop $line
+      (local.set $u (call $track_pixel (local.get $a) (local.get $x) (local.get $i)))
+      (local.set $v (call $track_pixel (local.get $b) (local.get $y) (local.get $i)))
+      (call $pixel (local.get $u) (i32.add (local.get $v) (i32.const 1)) (global.get $ink))
+      (call $pixel (local.get $u) (local.get $v) (global.get $cyan))
+      (br_if $line (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 29)))))
+
+  ;; @param delay Nonnegative coast duration in ticks for the selected pin.
+  ;; Use the same camera as the markers. Break a path at the hidden hemisphere
+  ;; so that turning the chart never joins two points through the globe.
+  (func $track_draw (param $delay i32)
+    (local $p i32) (local $end i32) (local $x f64) (local $y f64) (local $z f64)
+    (local $d f64) (local $u i32) (local $v i32) (local $a i32) (local $b i32)
+    (local.set $p (global.get $track_origin))
+    (local.set $end (i32.add (local.get $p) (i32.div_u (local.get $delay) (i32.const 100))))
+    (loop $path
+      (local.set $x (f64.convert_i32_s (i32.load16_s (local.get $p))))
+      (local.set $y (f64.convert_i32_s (i32.load16_s offset=2 (local.get $p))))
+      (local.set $z (f64.convert_i32_s (i32.load16_s offset=4 (local.get $p))))
+      (local.set $d (call $globe_dot (i32.const 7339048) (local.get $x) (local.get $y) (local.get $z)))
+      (if (f64.lt (local.get $d) (f64.const 8000))
+        (then (local.set $a (i32.const 0)))
+        (else
+          (local.set $u (i32.add (i32.const 154) (call $pin_project
+            (call $globe_dot (i32.const 7339000) (local.get $x) (local.get $y) (local.get $z)) (local.get $d))))
+          (local.set $v (i32.add (i32.const 170) (call $pin_project
+            (call $globe_dot (i32.const 7339024) (local.get $x) (local.get $y) (local.get $z)) (local.get $d))))
+          (if (local.get $a) (then (call $track_leg (local.get $a) (local.get $b) (local.get $u) (local.get $v))))
+          (if (i32.eq (local.get $p) (global.get $track_origin))
+            (then (call $quarry_target (local.get $u) (local.get $v) (global.get $cyan))))
+          (if (i32.eq (local.get $p) (local.get $end))
+            (then (call $lamp_glow (local.get $u) (local.get $v) (i32.const 10) (global.get $gold))
+              (call $quarry_target (local.get $u) (local.get $v) (global.get $gold))))
+          (local.set $a (local.get $u))
+          (local.set $b (local.get $v))))
+      (br_if $path (i32.le_u (local.tee $p (i32.add (local.get $p) (i32.const 6))) (local.get $end)))))
+)

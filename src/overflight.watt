@@ -54,6 +54,7 @@
     (global.set $pass_cape (i32.const -1))
     (call $manual)
     (block $end (loop $sample
+      (call $track_sample (local.get $t))
       (if (i32.lt_s (global.get $pass_coast) (i32.const 0))
         (then (if (call $land_permit (i32.const 0)) (then (global.set $pass_coast (local.get $t))))))
       (if (i32.lt_s (global.get $pass_cape) (i32.const 0))

@@ -67,7 +67,7 @@ function compile(name, code, target) {
   const sources = [];
   // Keep the larger surface renderer and coverage builds within compiler fuel.
   const plan = {};
-  const units = process.argv.includes('--full-lines') ? 10 : process.argv.includes('--instrumented') ? 6 : 5;
+  const units = process.argv.includes('--full-lines') ? 12 : process.argv.includes('--instrumented') ? 6 : 5;
   const parts = compact(code, units).map(({source:entry, definitions},i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';

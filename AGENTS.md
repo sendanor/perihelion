@@ -52,7 +52,9 @@ absolute paths, agent conversations or machine credentials.
   Normally request docking and inhabited landing clearance. Keep physical
   readiness independent, allow a deliberate breach and apply its visible
   consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
-  Preserve rescue and peaceful routes. Follow AT00–AT03 in PLAN.md.
+  Preserve rescue and peaceful routes. Follow AT00–AT05 in PLAN.md.
+  Offer undocking without a destination. A Mayday should lead to a real
+  rendezvous and tow over in-world radio, even with no internet connection.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

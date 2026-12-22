@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 const code = new WebAssembly.Module(readFileSync(process.env.FOOTPRINT_WASM || 'build/footprint.wasm'))
 function site() {
   const g = new WebAssembly.Instance(code).exports
-  const memory = new Uint8Array(g.memory.buffer)
+  // In the instrumented game the standalone site still owns the first page.
+  const memory = new Uint8Array(g.memory.buffer,0,65536)
+  memory.fill(0,0,290)
   const height = new DataView(g.memory.buffer,128,162)
   const vertex = (x,y,dm) => height.setInt16(2*(9*y+x),dm,true)
   memory.fill(0xa5,290)

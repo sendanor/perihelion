@@ -10,7 +10,7 @@ const root=resolve('build/lines')
 const cli=process.env.WATT || '../watt/target/debug/watt'
 const env={...process.env,WATT:cli.includes('/')?resolve(cli):cli}
 delete env.GAME_WASM
-const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch']
+const files=['sim','frontier','manifest','convoy','voyage','quarry','calendar','legacy','refit','records','foundry','passage','flotilla','tides','guild','watch','ascent','descent','footprint','siteworks','lander']
 const bodies=new Set(['func','loop','block','then','else'])
 const skip=new Set(['test','local','param','result','export','import','type'])
 const ids=new Map()
@@ -25,9 +25,9 @@ function measure(name,source){
     if(stack.includes('func') && bodies.has(stack.at(-1)) && !skip.has(op)){
       const key=name+':'+line
       if(!ids.has(key)) ids.set(key,ids.size)
-      // One private byte per source line in the unused last page.
-      assert.ok(ids.size<32000)
-      out+=source.slice(last,match.index)+'(i32.store8 (i32.const '+(7300000+ids.get(key))+') (i32.const 1)) '
+      // Use the gap between the coast camera backup and 3D terrain picker.
+      assert.ok(ids.size<8000)
+      out+=source.slice(last,match.index)+'(i32.store8 (i32.const '+(7292000+ids.get(key))+') (i32.const 1)) '
       last=match.index
     }
     stack.push(op)
@@ -51,8 +51,8 @@ const run=(args,opts={})=>execFileSync(process.execPath,args,{cwd:root,env,stdio
 run(['scripts/build.mjs','--ledgers'])
 run([resolve('tests/link.mjs')])
 const hit=new Uint8Array(ids.size)
-for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch']){
-  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs')],{env:{...env,LINE_COUNT:String(ids.size)}})
+for(const name of ['sim','migration','steering','replay','ui','campaign','recovery','quarry','convoy','calendar','foundry','charter','refit','rover','veil','sight','relay','drift','passage','flotilla','tides','guild','watch','landing','ascent','descent','footprint']){
+  run(['--import',resolve('scripts/collect.mjs'),resolve('tests/'+name+'.mjs')],{env:{...env,ASCENT_WASM:'dist/game.wasm',DESCENT_WASM:'dist/game.wasm',FOOTPRINT_WASM:'dist/game.wasm',LINE_COUNT:String(ids.size)}})
   const flags=readFileSync(root+'/build/hits.bin')
   assert.equal(flags.length,ids.size)
   flags.forEach((v,i)=>{hit[i]|=v})

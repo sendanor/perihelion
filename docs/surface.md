@@ -10,6 +10,17 @@ the rescue tug after a hard landing. Each beacon keeps a separate outpost.
 
 ![Approach to the island in the orbital flight view](coast.png)
 
+## Fly back by hand
+
+**Manual lift** arms the controls. **Stand down** cancels before release.
+Hold R or Lift to about 300 m, then W or stick forward until track speed
+reaches about 119 m/s. Coast to 1,850 m and hold Q or Descend to brake
+the climb. Follow the actual gauges if you take over mid-flight. F toggles
+guidance. The gold ticks mark 2 km and 112 m/s. Capture also requires low
+vertical speed and an orbit whose lowest point clears the atmosphere.
+**Manual re-entry** resumes at the same position, velocity, heat and fuel.
+Landing hints still require quick corrections near the ground.
+
 ## Your first five pieces
 
 This layout takes ten ore and ten seconds of construction time. Plan a pad
@@ -19,6 +30,18 @@ Each room needs a shared edge with a corridor. Blue indicates a draft, gold
 shows current work. Construction advances only while landed at that site.
 
 ![Finished pad, corridor, power unit, store and lab in Site Works](outpost.png)
+
+## Inspect the construction
+
+Open **Base Ops → Inspect 3D**. Swipe sideways to orbit and vertically to
+zoom, or use A/D and W/S. Step through the finished pieces in build order.
+The sloped arrays power the site. Lit walkway arms follow connected plots.
+The first three ore units light storage bays, and staffing changes the
+laboratory windows. **Wide view** shows the relationship to the landing
+strip. The same geometry appears from the rover and ship. Remote viewing
+leaves the lander at home and advances no construction.
+
+![Inspecting an occupied lab and its cargo store](inspection.png)
 
 ## Run a radio lab
 
@@ -147,11 +170,16 @@ to check those two modules alone.
   both site records byte for byte. Run `node tests/trail-browser.mjs`
   with the same fixtures for an offline crew run and return by touch.
 
+- [Hand flight](../tests/freeflight.mjs) pilots both sites on local axes.
+  [Clearance](../tests/clearance.mjs) checks hazards between ticks.
+  [Beacons](../tests/beacons.mjs) compares the preview to the actual flight.
+  Run the [Chrome sequence](../README.md#build-and-play-locally) to verify
+  the continuous touch launch, desktop braking and both inspection views.
+
 ## Still on the roadmap
 
-Flight contact uses a smooth sphere. The visible relief and structures do
-not obstruct the lander yet. The survey globe remains illustrative. The two
-landing sites share world positions, obstacles and buildings with the
-rover. The older quarry expeditions have separate maps. Manual ascent,
-flight route safety and moving equipment between ships remain open. See
+Flight contact uses a smooth sphere with separate volumes for buildings,
+outcrops, the mast and deposits. Water is hazardous. The distant ridges
+and fine gravel are visual. The older quarry expeditions have separate maps.
+Equipment transfer and buried and orbital bases remain open. See
 [F01–F06](../PLAN.md#next-playable-releases).

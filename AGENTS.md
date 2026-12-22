@@ -856,3 +856,36 @@ summarizes the G01 connected career checks.
   disconnection. The game launched and resumed offline on both.
   On the custom domain, base-browser.mjs and sitepreview.mjs --browser
   also passed. Keep the 320 px thumb scroll and matched camera tests.
+
+## Coastal flight and inspection · 2026-12-22
+
+- Creator priorities apply after touchdown too. Match orbital quality in
+  the scenery and in close views of the base itself. Use the same meshes
+  and completed plots for inspection, rover and flight. Keep a legible
+  schematic in the builder. Show occupancy and inventory in the geometry.
+- The creator also requested ship construction, weapons and customization.
+  See PLAN S01–S03, 012 and 045. Preserve the named keel and peaceful play.
+  Compare fictional effects, resources and flight assists. Build and test a
+  playable encounter. Keep geometry, handling and installed gear in sync.
+- Native npm test passed. Clean archive 8ac282f, native and WATTLE
+  produced 265,329 identical Wasm bytes, SHA-256
+  `ea9ce7074f2cddca92de2ce7974e6843349568f5c5b78baa2e3523d1f44f93ac`.
+  Use three matching WATT units for shipping and coverage. WATTLE passed
+  all three object tests, landing, Base Ops and free flight. All 20 v21
+  surface and base checkpoints loaded and repacked byte for byte.
+- Chrome offline passed landing, rover, globe, Base Ops and inspection,
+  including rotation, thumb drag, cancellation and keyboard orbit. A full
+  touch launch reached 1,993 m with 270 m/s reserve. The independent manual
+  tests give periapsis 1,538 m and 1,537 m. The descent hints remain
+  demanding. A pilot following cues at 300 ms intervals made 137 changes
+  in an experiment and failed at 350 ms. Retain the novice check.
+- Node 24, HD on, 40 warmups then 120 update/frame pairs, p95 in ms
+  9.39 in entry, 19.85 parked, 20.12 driving out of the yard and 23.24
+  rotating around the occupied lab. Core gzip level 9 total with the
+  worker was 1,169,936 bytes. These are local diagnostics.
+- The old ship raster clipped roofs and foundations outside rows 40–275.
+  Change viewport, scanline stamps, reciprocal depth and lights together.
+  Restore the ship bounds after the land pass. Sample nearby gravel more
+  densely. Keep the angular ridge profile out of the pixel loop. Distant
+  mountains are silhouettes, surface contact still uses a spherical shell.
+  Snap only rover camera XY to 1/4096 m, leaving the flight state exact.

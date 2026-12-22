@@ -162,7 +162,13 @@ node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs
 node tests/landing.mjs --fixtures
+node tests/base.mjs --fixtures
+node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
+node tests/beacons.mjs --browser
+node tests/freeflight-browser.mjs
+node tests/base-browser.mjs
+node tests/inspection.mjs
 node tests/trail-browser.mjs
 node tests/public.mjs
 GAME_URL=https://sunwake.quest/ node tests/sharing.mjs
@@ -252,8 +258,9 @@ After delivering the catalyst cells, open **Frontier (B) → Survey sites**.
 For materials choose **Coast → Open track → Extract**. That gives you
 12 ore. You can fly without ore and return later with supplies.
 
-1. Choose **Lander → Coast / Auto** or **Cape / Auto**. Each starts in
-   orbit. **Manual** starts with Coast selected and guidance off.
+1. Open **Lander** and pick either globe marker or a preview button.
+   Check the terrain, descent budget, heat and return reserve. Use the
+   corresponding **Auto** button or **Manual** for the selected beacon.
 2. Take control with WASD or the touch stick. Use R to lift and Q to
    descend, or hold the matching touch controls. Press F for guidance.
    Switch sites during approach or abort to orbit. Aim for a speed of
@@ -266,8 +273,14 @@ For materials choose **Coast → Open track → Extract**. That gives you
    F4 and a lab at E3. Use **Undo last** to revise an unpaid draft.
    **Build draft** spends 10 ore for this layout. Give the crew ten
    seconds on site to finish all five pieces.
-5. Choose **Back to ship → Lift off**. Once in orbit, choose **Survey
-   sites**. Visit the coast again to see the outpost from the air.
+5. From the ship, open **Base Ops → Inspect 3D**. Drag to orbit a building,
+   drag up to zoom in or use WASD. Step between completed plots. You can
+   also inspect the same base remotely from **Coast Link** or **Cape Link**.
+6. Choose **Lift off** for guidance or **Manual lift** to release the gear
+   with R or Lift. See [the launch sequence](docs/surface.md#fly-back-by-hand).
+   Return to **Survey sites** or start another descent from the saved orbit.
+
+![A working Coast lab, its store and illuminated walkways](docs/inspection.png)
 
 ![The lander approaching Coast from orbit](docs/coast.png)
 

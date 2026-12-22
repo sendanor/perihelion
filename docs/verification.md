@@ -60,8 +60,8 @@ byte before folded statements in each function and control body, before
 the build flattens them. A line with multiple statements counts once if any
 runs. Operands, declarations, standalone stack tokens and tests are excluded.
 
-The observatory release `25ecc713305547d5` reached 3,490/3,561 selected
-statement lines (98.0%) across 23 files. Branch coverage, the browser host, dedicated
+The surface release `8e9e8edba49eb2ef` reached 3,658/3,736 selected
+statement lines (97.9%) across 25 files. Branch coverage, the browser host, dedicated
 renderers, audio and other WATT files are outside this measure.
 
 | File | Hit / eligible | Successful and rejected cases |
@@ -86,9 +86,11 @@ renderers, audio and other WATT files are outside this measure.
 | descent | 71/71 | Orbit, change target, refuse the far side, replay pilot thrust and compare soft and hard contact. |
 | footprint | 69/69 | Both pickers, all 4,096 pad and corridor pairs, exclusions and slope limits. |
 | siteworks | 215/217 | Draft, undo, charge once, build in order, refund only unfinished pieces and reject forged reservations across both sites. |
-| lander | 205/210 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
+| pilot | 43/44 | Both manual ascents, bound orbit and touch thrust. The polar fallback is untested. |
+| clearance | 74/75 | Water, mast, basalt, structures, retarget refusal and dry reserve. |
+| lander | 255/265 | Import a berth, pause, retarget, return, visit the second site and reject malformed trajectories. |
 | trail | 209/212 | Direct drive, map taps and arrows, crew round trip, manual override, real ship coordinates, impossible route rejection and a single payment. |
-| base | 105/105 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
+| base | 106/106 | Public contract, refusal, founder and date checks, shared reservations, actual and predicted pulses, field trial and resupply. |
 
 Other rules have functional controls. Test pairs include operational and
 rejected states in beacon (tow, claims, overdue confirmation), habitat

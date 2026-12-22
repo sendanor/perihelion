@@ -16,6 +16,14 @@ for(const name of runtime){
 for(const name of ['game.wasm','touch.js','title.png','portraits.png','license.txt']){
   assert.ok(bytes(name).equals(read(name)),name)
 }
+// The first playable frame must provide every API the controls invoke.
+const api=new Map(WebAssembly.Module.exports(new WebAssembly.Module(bytes('game.wasm')))
+  .map(({name,kind})=>[name,kind]))
+for(const client of ['host.js','touch.js']){
+  for(const [,name] of bytes(client).toString().matchAll(/\bgame\.(\w+)\s*\(/g)){
+    assert.equal(api.get(name),'function',client+' requires game.'+name+'()')
+  }
+}
 const artwork=readFileSync('docs/artwork.md','utf8').split('\n')
 for(const name of ['title.png','portraits.png','sunwake-eclipse.png','sunwake-square.png']){
   const hash=createHash('sha256').update(bytes(name)).digest('hex')

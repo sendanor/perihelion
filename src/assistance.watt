@@ -92,6 +92,7 @@
     (i32.store offset=40 (global.get $aid) (global.get $aid_quote))
     (call $aid_set (i32.const 4))
     (if (call $aid_towing) (then
+      (call $lock_release)
       (call $steer_clear)
       (call $course_release)
       (i32.store (global.get $sim_mode) (i32.const 0)))))

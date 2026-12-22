@@ -1,0 +1,133 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; v6 +4060. A passage is scoped to the home corridor. The interrupted
+  ;; port choice stays at +4000 for release, with any old permit revoked.
+  (global $tracked i32 (i32.const 7104060))
+  (global $lock_press (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Saved passage identity or zero without a ship lock.
+  (func $lock_id (export "lock_id") (result i32)
+    (test $initial (args) (expect 0))
+    (i32.load (global.get $tracked)))
+
+  ;; @returns {i32} Lane index 0..5, or -1 without a lock.
+  (func $lock_lane (export "lock_lane") (result i32)
+    (test $unassigned (args) (expect -1))
+    (select (i32.and (call $lock_id) (i32.const 7)) (i32.const -1) (call $lock_id)))
+
+  ;; @param lane Traffic slot on the current home route.
+  ;; @returns {i32} Current passage, never a station approach number.
+  (func $lane_id (param $lane i32) (result i32)
+    (call $passage_id (local.get $lane) (i32.load (i32.const 0))))
+
+  ;; @returns {i32} Only the post-delivery home lane can identify contacts.
+  (func $lock_allowed (result i32)
+    (i32.and (call $course_switchable) (i32.eqz (call $aid_towing))))
+
+  ;; @param p Candidate course flags at v6 +4000, already checked for home
+  ;; system and sector, post-delivery phase and a ship in flight.
+  ;; @returns {i32} The exact passage must exist at the saved tick. No
+  ;; simultaneous docking hold, clearance or outstanding request is valid.
+  (func $lock_valid (param $p i32) (result i32)
+    (local $id i32)
+    (local.set $id (i32.load offset=60 (local.get $p)))
+    (i32.and (i32.eq (local.get $id) (call $passage_id (i32.and (local.get $id) (i32.const 7))
+        (i32.load (global.get $file))))
+      (i32.and (i32.le_u (i32.load (local.get $p)) (i32.const 2))
+        (i32.eq (i32.load offset=4 (local.get $p))
+          (select (i32.const 0) (i32.const 32) (i32.eq (i32.load (local.get $p)) (i32.const 1)))))))
+
+  ;; @param lane Index 0..5.
+  ;; @returns {i32} A current guidance trial. An unreachable ship is still observable.
+  (func $lane_ready (export "lane_ready") (param $lane i32) (result i32)
+    (test $no_flight (args 0) (expect 0))
+    (if (i32.and (call $lock_allowed) (i32.lt_u (local.get $lane) (i32.const 6)))
+      (then (return (call $follow_ready (call $lane_id (local.get $lane))))))
+    (i32.const 0))
+
+  ;; Clear the lock before towing, on pilot release, or at expiry.
+  ;; Save the new manual state without changing the velocity vector.
+  (func $lock_release
+    (if (call $lock_id) (then
+      (i32.store (global.get $tracked) (i32.const 0))
+      (i32.store (global.get $sim_mode) (i32.const 0))
+      (global.set $warp (i32.const 1))
+      (global.set $io (i32.const 1)))))
+
+  ;; A new traversal in the same lane is a different ship. Lose the lock
+  ;; before the controller computes any thrust for the new tick.
+  (func $lock_tick
+    (if (call $lock_id) (then
+      (if (i32.or (i32.eqz (call $lock_allowed))
+          (i32.ne (call $lock_id) (call $lane_id (call $lock_lane))))
+        (then (call $lock_release) (call $message (i32.const 7125900)))))))
+
+  ;; @param id Identity that the pilot actually saw on the chart or camera.
+  ;; @returns {i32} One if accepted. Acquire passively, even from a guided
+  ;; approach. Keep the old control mode on repeated taps of the same ship.
+  (func $lock_take (param $id i32) (result i32)
+    (if (i32.or (i32.eqz (call $lock_allowed)) (i32.eqz (local.get $id))) (then (return (i32.const 0))))
+    (if (i32.ne (local.get $id) (call $lane_id (i32.and (local.get $id) (i32.const 7))))
+      (then (return (i32.const 0))))
+    (if (i32.ne (local.get $id) (call $lock_id)) (then
+      (call $frontier_init)
+      (call $course_release)
+      (call $berth_clear (select (i32.const 0) (i32.const 32)
+        (i32.eq (i32.load (global.get $course)) (i32.const 1))))
+      (i32.store (global.get $tracked) (local.get $id))
+      (i32.store (global.get $sim_mode) (i32.const 0))
+      (global.set $timeout (i32.const 0))
+      (global.set $warp (i32.const 1))
+      (call $rig_save)))
+    (call $go (i32.const 1))
+    (i32.const 1))
+
+  ;; @param id 1190 opens the paused plot. 1191..1196 select a passage.
+  ;; 1197 releases it. The route and time are unchanged by Back.
+  (func $lock_action (param $id i32)
+    (if (i32.eqz (call $lock_allowed)) (then return))
+    (if (i32.eq (local.get $id) (i32.const 1190))
+      (then (call $go (i32.const 69)) return))
+    (if (i32.ne (global.get $scene) (i32.const 69)) (then return))
+    (if (i32.eq (local.get $id) (i32.const 1197))
+      (then (call $lock_release) (call $go (i32.const 1)) return))
+    (drop (call $lock_take (call $lane_id (i32.sub (local.get $id) (i32.const 1191))))))
+
+  ;; @param lane Home traffic slot.
+  ;; @param axis Ship position X, Y or Z in metres.
+  ;; @returns {f64} Signed component of the displacement from our cockpit.
+  (func $lane_delta (param $lane i32) (param $axis i32) (result f64)
+    (f64.sub (call $passage_state (call $lane_id (local.get $lane)) (i32.load (i32.const 0)) (local.get $axis))
+      (f64.load (select (global.get $sim_z) (select (global.get $sim_y) (global.get $sim_x) (local.get $axis))
+        (i32.eq (local.get $axis) (i32.const 2))))))
+
+  ;; @param lane Home slot, 0..5.
+  ;; @returns {f64} Current line-of-sight distance in metres.
+  (func $lane_range (export "lane_range") (param $lane i32) (result f64)
+    (call $sim_length (call $lane_delta (local.get $lane) (i32.const 0))
+      (call $lane_delta (local.get $lane) (i32.const 1)) (call $lane_delta (local.get $lane) (i32.const 2))))
+
+  ;; @param lane Home slot, 0..5. These vessels move along X only.
+  ;; @returns {f64} Range rate in metres per second. Positive means opening.
+  (func $lane_rate (export "lane_rate") (param $lane i32) (result f64)
+    (f64.div
+      (f64.sub (f64.mul (call $lane_delta (local.get $lane) (i32.const 0))
+          (f64.sub (call $passage_state (call $lane_id (local.get $lane)) (i32.load (i32.const 0)) (i32.const 3))
+            (f64.load (global.get $sim_vx))))
+        (f64.add (f64.mul (call $lane_delta (local.get $lane) (i32.const 1)) (f64.load (global.get $sim_vy)))
+          (f64.mul (call $lane_delta (local.get $lane) (i32.const 2)) (f64.load (global.get $sim_vz)))))
+      (f64.max (f64.const 0.000001) (call $lane_range (local.get $lane)))))
+
+  ;; @param lane Home slot, 0..5.
+  ;; @returns {i32} Horizontal bearing in degrees clockwise from +X.
+  (func $lane_bearing (export "lane_bearing") (param $lane i32) (result i32)
+    (local $x f64) (local $y f64)
+    (local.set $x (call $lane_delta (local.get $lane) (i32.const 0)))
+    (local.set $y (call $lane_delta (local.get $lane) (i32.const 1)))
+    (if (f64.eq (f64.add (f64.abs (local.get $x)) (f64.abs (local.get $y))) (f64.const 0))
+      (then (return (i32.const 0))))
+    (i32.rem_u (i32.shr_u (i32.add (i32.const 369152) (call $steer_bearing (local.get $x) (local.get $y)))
+      (i32.const 10)) (i32.const 360)))
+)

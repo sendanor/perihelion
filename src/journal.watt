@@ -140,6 +140,7 @@
     (select (i32.const 38249) (; MERIDIAN ;) (i32.const 38258) (; KESTREL MILL ;) (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))))
   ;; @returns {i32} Address of the berth or approach label. Use NO TARGET during a free departure.
   (func $destination (result i32)
+    (if (call $lock_id) (then (return (call $passage_label (call $lock_id)))))
     (if (call $course_idle) (then (return (i32.const 7291300))))
     (select (call $farPort) (call $nearPort) (i32.lt_u (i32.sub (call $course_port) (i32.const 1)) (i32.const 2))))
 

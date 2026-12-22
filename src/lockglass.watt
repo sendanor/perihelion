@@ -1,0 +1,96 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Per-frame sensor hits in [7126800,7126896). Six 16-byte slots
+  ;; contain a passage ID, projected x/y and a picking radius in pixels.
+  ;; The render target is not part of any saved state.
+  (global $blips i32 (i32.const 7126800))
+
+  ;; @param id Identity that was projected in the last cockpit frame.
+  ;; @param u Horizontal position, including points beyond the left/right edge.
+  ;; @param v Vertical position. A negative sentinel means behind the eye.
+  (func $lock_reticle (param $id i32) (param $u i32) (param $v i32)
+    (local $behind i32)
+    (local.set $behind (i32.eq (local.get $v) (i32.const -4096)))
+    (if (local.get $behind) (then
+      (local.set $u (select (i32.const 62) (i32.const 578) (f64.lt
+        (call $dot (i32.const 20024) (call $lane_delta (call $lock_lane) (i32.const 0))
+          (call $lane_delta (call $lock_lane) (i32.const 1)) (call $lane_delta (call $lock_lane) (i32.const 2)))
+        (f64.const 0))))
+      (local.set $v (i32.const 158))))
+    (local.set $u (call $clamp (local.get $u) (i32.const 58) (i32.const 582)))
+    (local.set $v (call $clamp (local.get $v) (i32.const 108) (i32.const 234)))
+    (call $bracket (i32.sub (local.get $u) (i32.const 22)) (local.get $v) (i32.const -1) (global.get $gold))
+    (call $bracket (i32.add (local.get $u) (i32.const 22)) (local.get $v) (i32.const 1) (global.get $gold))
+    (if (i32.eqz (call $dispatch_level)) (then
+      (call $targetLabel (local.get $u) (local.get $v)
+        (select (i32.const 7126100) (call $passage_label (local.get $id)) (local.get $behind)) (global.get $gold)))))
+
+  ;; @param lane Traffic slot projected on the current camera basis.
+  ;; @param p Destination in the display-only blip buffer.
+  ;; Reject centres behind nearer solid geometry, allowing the depth of
+  ;; the ship itself. A clipped tracking bracket is never a tap target.
+  (func $lock_project (param $lane i32) (param $p i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $d f64)
+    (local $px f64) (local $py f64) (local $u i32) (local $v i32) (local $id i32)
+    (local.set $x (call $lane_delta (local.get $lane) (i32.const 0)))
+    (local.set $y (call $lane_delta (local.get $lane) (i32.const 1)))
+    (local.set $z (call $lane_delta (local.get $lane) (i32.const 2)))
+    (local.set $id (call $lane_id (local.get $lane)))
+    (call $project (local.get $x) (local.get $y) (local.get $z)) local.set $py local.set $px
+    (local.set $u (i32.trunc_sat_f64_s (f64.nearest (local.get $px))))
+    (local.set $v (i32.trunc_sat_f64_s (f64.nearest (local.get $py))))
+    (if (i32.eq (local.get $id) (call $lock_id))
+      (then (call $lock_reticle (local.get $id) (local.get $u) (local.get $v))))
+    (i32.store (local.get $p) (i32.const 0))
+    (if (i32.or (i32.ge_u (local.get $u) (i32.const 640))
+        (i32.ge_u (i32.sub (local.get $v) (i32.const 40)) (i32.const 236))) (then return))
+    (local.set $d (call $dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z)))
+    (if (f64.gt (f64.mul (f64.sub (local.get $d) (f64.const 68))
+          (f64.promote_f32 (f32.load offset=2097152 (i32.shl (i32.add (local.get $u)
+            (i32.mul (local.get $v) (i32.const 640))) (i32.const 2))))) (f64.const 1))
+      (then return))
+    (i32.store (local.get $p) (local.get $id))
+    (i32.store offset=4 (local.get $p) (local.get $u))
+    (i32.store offset=8 (local.get $p) (local.get $v))
+    (i32.store offset=12 (local.get $p) (call $clamp
+      (i32.trunc_sat_f64_u (f64.div (f64.const 11000) (local.get $d))) (i32.const 12) (i32.const 46))))
+
+  ;; Bind the six selectable centres to this frame, before drawing controls.
+  (func $lock_scan
+    (local $i i32)
+    (loop $contacts
+      (call $lock_project (local.get $i) (i32.add (global.get $blips) (i32.shl (local.get $i) (i32.const 4))))
+      (br_if $contacts (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6)))))
+
+  ;; @param x Logical cockpit pixel.
+  ;; @param y Logical cockpit row.
+  ;; @returns {i32} Closest visible passage, zero on a miss or outside flight.
+  (func $ship_at (export "ship_at") (param $x i32) (param $y i32) (result i32)
+    (test $not_flying (args 320 158) (expect 0))
+    (local $p i32) (local $dx i32) (local $dy i32) (local $d i32)
+    (local $best i32) (local $id i32) (local $r i32)
+    (if (i32.or (i32.ne (global.get $scene) (i32.const 1)) (i32.eqz (call $lock_allowed))) (then (return (i32.const 0))))
+    (if (i32.or (i32.ge_u (local.get $x) (i32.const 640))
+      (i32.ge_u (i32.sub (local.get $y) (i32.const 40)) (i32.const 232))) (then (return (i32.const 0))))
+    (local.set $p (global.get $blips))
+    (local.set $best (i32.const 2200))
+    (loop $hits
+      (if (i32.load (local.get $p)) (then
+        (local.set $dx (i32.sub (local.get $x) (i32.load offset=4 (local.get $p))))
+        (local.set $dy (i32.sub (local.get $y) (i32.load offset=8 (local.get $p))))
+        (local.set $r (i32.load offset=12 (local.get $p)))
+        (local.set $d (i32.add (i32.mul (local.get $dx) (local.get $dx)) (i32.mul (local.get $dy) (local.get $dy))))
+        (if (i32.and (i32.lt_u (local.get $d) (local.get $best)) (i32.le_u (local.get $d) (i32.mul (local.get $r) (local.get $r))))
+          (then (local.set $best (local.get $d)) (local.set $id (i32.load (local.get $p)))))))
+      (br_if $hits (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 16))) (i32.const 7126896))))
+    (local.get $id))
+
+  ;; @param x Release position in logical pixels.
+  ;; @param y Release row in logical pixels.
+  ;; @returns {i32} One if the displayed contact is still current.
+  (func $pick_ship (export "pick_ship") (param $x i32) (param $y i32) (result i32)
+    (test $no_contact (args 0 0) (expect 0))
+    (call $lock_take (call $ship_at (local.get $x) (local.get $y))))
+)

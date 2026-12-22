@@ -238,7 +238,11 @@
       (then
         (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
           (then
-            (if (i32.and (call $course_idle) (i32.eq (local.get $id) (i32.const 2))) (then return))
+            (if (i32.and (call $course_idle) (i32.eq (local.get $id) (i32.const 2)))
+              (then
+                (if (i32.eqz (call $lock_id)) (then return))
+                (if (i32.ne (i32.load (global.get $sim_mode)) (i32.const 2))
+                  (then (if (i32.eqz (call $follow_ready (call $lock_id))) (then return))))))
             (call $course_release)
             (local.set $want (i32.sub (i32.const 4) (local.get $id)))
             (i32.store (global.get $sim_mode) (select (i32.const 0) (local.get $want)
@@ -521,19 +525,21 @@
     (if (i32.or (local.get $keys) (i32.or (global.get $steer_x) (global.get $steer_y)))
       (then (call $course_release) (i32.store (global.get $sim_mode) (i32.const 0))))
     (local.set $pilot (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
-    (call $sim_steer (local.get $keys) (local.get $pilot))
-    (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
-      (then
-        (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_braking))
-            (f64.max (call $range) (f64.const 1))))))
-    (if (i32.or (i32.load (global.get $sim_mode)) (i32.and (local.get $keys) (i32.const 8)))
-      (then
-        (call $sim_drive
-          (f64.sub (f64.mul (local.get $ratio) (f64.sub (call $sim_target) (f64.load (global.get $sim_x)))) (local.get $vx))
-          (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
-          (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
-      (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))
-    ;; TODO: Sweep moving ships and other solid bodies alongside the station envelopes.
+    (if (i32.and (local.get $pilot) (i32.ne (call $lock_id) (i32.const 0)))
+      (then (call $follow_drive))
+      (else
+        (call $sim_steer (local.get $keys) (local.get $pilot))
+        (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
+          (then
+            (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_braking))
+                (f64.max (call $range) (f64.const 1))))))
+        (if (i32.or (i32.load (global.get $sim_mode)) (i32.and (local.get $keys) (i32.const 8)))
+          (then
+            (call $sim_drive
+              (f64.sub (f64.mul (local.get $ratio) (f64.sub (call $sim_target) (f64.load (global.get $sim_x)))) (local.get $vx))
+              (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
+              (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
+          (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))))
     ;; TODO: Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))
@@ -558,6 +564,7 @@
     (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return)))
     (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return)))
     (i64.store (i32.const 0) (i64.add (i64.load (i32.const 0)) (i64.const 1)))
+    (call $lock_tick)
     (i32.store (global.get $sim_burn) (i32.const 0))
     (local.set $heat (i32.load (global.get $sim_heat)))
     (local.set $power (i32.load (global.get $sim_power)))

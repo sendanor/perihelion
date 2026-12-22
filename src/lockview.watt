@@ -1,0 +1,140 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (data (i32.const 7125400) "IBIS 01\00")
+  (data (i32.const 7125420) "PIPER 02\00")
+  (data (i32.const 7125440) "LYRA 03\00")
+  (data (i32.const 7125460) "ATLAS 04\00")
+  (data (i32.const 7125480) "OSPREY 05\00")
+  (data (i32.const 7125500) "SWIFT 06\00")
+  (data (i32.const 7125520) "CONTACTS  K\00")
+  (data (i32.const 7125540) "HOME TRAFFIC\00")
+  (data (i32.const 7125560) "SELECT A SHIP TO TRACK   /   F TO FOLLOW\00")
+  (data (i32.const 7125610) "CALL SIGN\00")
+  (data (i32.const 7125630) "TYPE\00")
+  (data (i32.const 7125650) "RANGE M\00")
+  (data (i32.const 7125670) "RATE M/S\00")
+  (data (i32.const 7125690) "BRG\00")
+  (data (i32.const 7125710) "GUIDANCE\00")
+  (data (i32.const 7125730) "CARGO\00")
+  (data (i32.const 7125750) "SCOUT\00")
+  (data (i32.const 7125770) "READY\00")
+  (data (i32.const 7125790) "TRACK ONLY\00")
+  (data (i32.const 7125810) "RELEASE LOCK\00")
+  (data (i32.const 7125830) "BACK\00")
+  (data (i32.const 7125850) "MATCHED   /   HOLDING FORMATION\00")
+  (data (i32.const 7125900) "CONTACT LOST   /   MANUAL FLIGHT\00")
+  (data (i32.const 7125950) "TRACKING ONLY   /   NO SAFE INTERCEPT\00")
+  (data (i32.const 7126000) "SHIP LOCK   /   F TO FOLLOW   /   K CONTACTS\00")
+  (data (i32.const 7126050) "RENDEZVOUS   /   F TO DISENGAGE\00")
+  (data (i32.const 7126100) "SHIP AFT\00")
+  (data (i32.const 7126120) "SHIP LOCK   /   TAB FOR PORT   /   K CONTACTS\00")
+  (data (i32.const 7126170) "BRG DEG\00")
+  (data (i32.const 7126190) "FOLLOW F\00")
+  (data (i32.const 7126210) "CONTACTS\00")
+  (data (i32.const 7126230) "LOCKED\00")
+  (data (i32.const 7126250) "PAUSED\00")
+  (data (i32.const 7126270) "LOCK\00")
+  (data (i32.const 7126290) "SELECT\00")
+  (data (i32.const 7126310) "RATE   + OPENING   /   - CLOSING\00")
+  (data (i32.const 7126350) "+\00")
+  (data (i32.const 7126380) "WING 02\00")
+
+  ;; @param lane Slot 0..5, static display name only. The lock binds
+  ;; to the generation as well as this reusable callsign.
+  ;; @returns {i32} String address or zero for an unknown slot.
+  (func $lane_name (export "lane_name") (param $lane i32) (result i32)
+    (test $first (args 0) (expect 7125400))
+    (test $last (args 5) (expect 7125500))
+    (test $invalid (args 6) (expect 0))
+    (select (i32.add (i32.const 7125400) (i32.mul (local.get $lane) (i32.const 20)))
+      (i32.const 0) (i32.lt_u (local.get $lane) (i32.const 6))))
+
+  ;; @param id Passing ship seen or predicted by the sensor.
+  ;; @returns {i32} Static label for this passage's lane.
+  (func $passage_label (param $id i32) (result i32)
+    (call $lane_name (i32.and (local.get $id) (i32.const 7))))
+
+  ;; @param lane Chart row or selected contact.
+  ;; @param x First column of signed range rate, in logical pixels.
+  ;; @param y Baseline shared by the remaining telemetry in the row.
+  (func $lock_rate (param $lane i32) (param $x i32) (param $y i32)
+    (local $v f64)
+    (local.set $v (f64.nearest (call $lane_rate (local.get $lane))))
+    (if (f64.ne (local.get $v) (f64.const 0))
+      (then (call $text (local.get $x) (local.get $y)
+        (select (i32.const 17641) (i32.const 7126350) (f64.lt (local.get $v) (f64.const 0))) (global.get $gold))))
+    (call $number (i32.add (local.get $x) (i32.const 7)) (local.get $y)
+      (i32.trunc_sat_f64_u (f64.abs (local.get $v))) (global.get $white)))
+
+  ;; @param i Home slot 0..5 in a paused, fixed order list.
+  (func $lock_row (param $i i32)
+    (local $y i32) (local $ready i32)
+    (local.set $y (i32.add (i32.const 106) (i32.mul (local.get $i) (i32.const 30))))
+    (call $button (i32.const 81) (local.get $y) (i32.const 110) (call $lane_name (local.get $i))
+      (i32.add (local.get $i) (i32.const 1191)) (i32.const 0))
+    (local.set $y (i32.add (local.get $y) (i32.const 7)))
+    (call $text (i32.const 207) (local.get $y)
+      (select (i32.const 7125730) (i32.const 7125750)
+        (i32.trunc_sat_f64_u (call $passage_state (call $lane_id (local.get $i)) (i32.load (i32.const 0)) (i32.const 6)))) (global.get $ice))
+    (call $number (i32.const 275) (local.get $y)
+      (i32.trunc_sat_f64_u (f64.nearest (call $lane_range (local.get $i)))) (global.get $white))
+    (call $lock_rate (local.get $i) (i32.const 350) (local.get $y))
+    (call $number (i32.const 423) (local.get $y) (call $lane_bearing (local.get $i)) (global.get $white))
+    (local.set $ready (call $lane_ready (local.get $i)))
+    (call $text (i32.const 479) (local.get $y)
+      (select (i32.const 7125770) (i32.const 7125790) (local.get $ready))
+      (select (global.get $mint) (global.get $ice) (local.get $ready)))
+    (if (i32.eq (call $lock_lane) (local.get $i)) (then
+      (call $box (i32.const 73) (i32.sub (local.get $y) (i32.const 7)) (i32.const 3) (i32.const 22) (global.get $mint)))))
+
+  ;; Paused overlay. Keep data columns aligned, with the current lock
+  ;; separate from the keyboard's tentative focus.
+  (func $lock_chart
+    (local $i i32)
+    (memory.copy (i32.const 65536) (i32.const 1048576) (i32.const 921600))
+    (call $panel (i32.const 55) (i32.const 21) (i32.const 530) (i32.const 319))
+    (call $type (i32.const 80) (i32.const 38) (i32.const 7125540) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $text (i32.const 520) (i32.const 41) (i32.const 7126250) (global.get $gold))
+    (call $text (i32.const 81) (i32.const 63) (i32.const 7125560) (global.get $mint))
+    (call $text (i32.const 364) (i32.const 63) (i32.const 7126310) (global.get $ice))
+    (call $box (i32.const 79) (i32.const 77) (i32.const 480) (i32.const 1) (global.get $edge))
+    (call $text (i32.const 81) (i32.const 87) (i32.const 7125610) (global.get $gold))
+    (call $text (i32.const 207) (i32.const 87) (i32.const 7125630) (global.get $gold))
+    (call $text (i32.const 275) (i32.const 87) (i32.const 7125650) (global.get $gold))
+    (call $text (i32.const 350) (i32.const 87) (i32.const 7125670) (global.get $gold))
+    (call $text (i32.const 423) (i32.const 87) (i32.const 7125690) (global.get $gold))
+    (call $text (i32.const 479) (i32.const 87) (i32.const 7125710) (global.get $gold))
+    (loop $rows
+      (call $lock_row (local.get $i))
+      (br_if $rows (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6))))
+    (if (call $lock_id) (then
+      (call $button (i32.const 81) (i32.const 298) (i32.const 235) (i32.const 7125810) (i32.const 1197) (i32.const 0))))
+    (call $button (i32.const 324) (i32.const 298) (i32.const 235) (i32.const 7125830) (i32.const 1) (i32.const 0)))
+
+  ;; @returns {i32} Current guidance or range limit, below urgent alarms.
+  ;; @param ready Set when following or a fresh guidance trial succeeded.
+  (func $lock_status (param $ready i32) (result i32)
+    (if (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))
+      (then (return (select (i32.const 7125850) (i32.const 7126050) (call $follow_matched)))))
+    (select (i32.const 7126000) (i32.const 7125950) (local.get $ready)))
+
+  ;; Replace station-specific range, speed and brake margin with range
+  ;; rate and bearing. The alarm always owns the last field in danger.
+  (func $lock_gauges (param $risk i32)
+    (local $lane i32)
+    (local.set $lane (call $lock_lane))
+    (call $text (i32.const 118) (i32.const 9) (i32.const 7125650) (global.get $ice))
+    (call $number (i32.const 118) (i32.const 23) (i32.trunc_sat_f64_u
+      (f64.nearest (call $lane_range (local.get $lane)))) (global.get $white))
+    (call $text (i32.const 194) (i32.const 9) (i32.const 7125670) (global.get $ice))
+    (call $lock_rate (local.get $lane) (i32.const 194) (i32.const 23))
+    (if (local.get $risk)
+      (then
+        (call $text (i32.const 262) (i32.const 9) (i32.const 7336460) (global.get $orange))
+        (call $text (i32.const 262) (i32.const 23) (global.get $alarm_bearing) (global.get $orange)))
+      (else
+        (call $text (i32.const 262) (i32.const 9) (i32.const 7126170) (global.get $ice))
+        (call $number (i32.const 262) (i32.const 23) (call $lane_bearing (local.get $lane)) (global.get $cyan)))))
+)

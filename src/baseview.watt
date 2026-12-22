@@ -84,6 +84,149 @@
         (call $box (i32.const 17) (i32.const 74) (i32.const 4) (i32.const 5) (global.get $ink))
         (call $box (i32.const 20) (i32.const 74) (i32.const 1) (i32.const 5) (global.get $cyan)))))
 
+  ;; The lander's models use positive Z down. Centre a 4 px/m relief at
+  ;; 80 m eye distance along the same sight line as the building camera.
+  (func $bv_anchor (param $east f32) (param $north f32) (param $down f32)
+    (global.set $model_x (f32.sub (local.get $east) (f32.const 13.312)))
+    (global.set $model_y (f32.add (local.get $north) (f32.const 62.592)))
+    (global.set $model_z (f32.add (local.get $down) (f32.const 48))))
+
+  ;; Cut an uneven south edge through the platform. Meltwater exposes a
+  ;; thin copper shelf at Coast. Cape fractures in deep, dark steps.
+  (func $bv_strata (param $coast i32)
+    (local $i i32) (local $salt i32) (local $x f32) (local $y f32)
+    (local $end f32) (local $bottom f32) (local $span f32) (local $c i32)
+    (loop $slice
+      (local.set $salt (call $sky_noise (i32.add (local.get $i) (i32.const 23))))
+      (local.set $x (f32.sub (f32.mul (f32.convert_i32_u (local.get $i)) (f32.const 2)) (f32.const 32)))
+      (local.set $span (f32.sub (f32.const 18) (f32.mul (f32.const 0.011) (f32.mul (local.get $x) (local.get $x)))))
+      (local.set $y (f32.sub (f32.neg (local.get $span))
+        (f32.mul (f32.const 0.013) (f32.convert_i32_u (local.get $salt)))))
+      (local.set $end (f32.add (local.get $span) (f32.const 7)))
+      (local.set $bottom (f32.add (f32.const 5)
+        (f32.mul (f32.convert_i32_u (local.get $salt)) (select (f32.const 0.011) (f32.const 0.014) (local.get $coast)))))
+      (local.set $c (call $glass_mix
+        (select (i32.const 0xff653219) (i32.const 0xff2e1d18) (local.get $coast))
+        (select (i32.const 0xffe6a959) (i32.const 0xff675044) (local.get $coast)) (local.get $salt)))
+      (call $trail_facet
+        (local.get $x) (f32.add (local.get $y) (f32.const 1.1)) (local.get $bottom)
+        (f32.add (local.get $x) (f32.const 2)) (local.get $end)
+        (local.get $x) (local.get $y) (f32.const 2.5)
+        (f32.add (local.get $x) (f32.const 2)) (local.get $end)
+        (global.get $ink) (local.get $c) (i32.const 0xff3f2014)
+        (global.get $ink) (i32.const 0xff67341b)
+        (select (i32.const 0xfe375e86) (i32.const 0xfe503730) (local.get $coast)))
+      (br_if $slice (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 32)))))
+
+  ;; Alpha 254 marks exposed soil after the rooms and HD edge resolve.
+  ;; Mixed edge pixels already have opaque mean colour. Sample the fixed
+  ;; survey projection once per remaining point, restoring alpha 255.
+  (func $bv_surface (param $coast i32)
+    (local $i i32) (local $slot i32) (local $x f32) (local $y f32)
+    (local $n f32) (local $rift f32) (local $light f32) (local $c i32)
+    ;; Rows 90..239 enclose the top. Skip the report half of each line.
+    (local.set $i (i32.mul (i32.const 90) (i32.const 640)))
+    (loop $points
+      (local.set $slot (i32.shl (local.get $i) (i32.const 2)))
+      (if (i32.eq (i32.load8_u offset=65539 (local.get $slot)) (i32.const 254))
+        (then
+          (local.set $x (f32.convert_i32_s (i32.sub (i32.rem_u (local.get $i) (i32.const 640)) (i32.const 158))))
+          (local.set $y (f32.convert_i32_s (i32.sub (i32.div_u (local.get $i) (i32.const 640)) (i32.const 158))))
+          (local.set $n (f32.add (call $planet_noise (f32.mul (local.get $x) (f32.const 0.036))
+              (f32.mul (local.get $y) (f32.const 0.068)))
+            (f32.mul (call $planet_noise (f32.mul (local.get $x) (f32.const 0.123))
+              (f32.mul (local.get $y) (f32.const 0.232))) (f32.const 0.4))))
+          (local.set $rift (call $sample_unit (f32.sub (f32.const 1)
+            (f32.mul (f32.const 14) (f32.abs (f32.sub (local.get $n) (f32.const 0.87)))))))
+          (local.set $c (call $glass_mix
+            (select (i32.const 0x283254) (i32.const 0x382119) (local.get $coast))
+            (select (i32.const 0x528ad4) (i32.const 0xa57d66) (local.get $coast))
+            (i32.trunc_f32_s (f32.mul (local.get $n) (f32.const 180)))))
+          (local.set $c (call $glass_mix (local.get $c)
+            (select (i32.const 0x8bc4ef) (i32.const 0xf4ddaf) (local.get $coast))
+            (i32.trunc_f32_s (f32.mul (local.get $rift) (f32.const 115)))))
+          ;; A cool shadow underneath the enlarged foundations.
+          (local.set $light (call $sample_unit
+            (f32.add (f32.mul (f32.mul (local.get $x) (local.get $x)) (f32.const 0.000079))
+              (f32.mul (f32.mul (local.get $y) (local.get $y)) (f32.const 0.00024)))))
+          (i32.store offset=65536 (local.get $slot) (call $model_shade (local.get $c)
+            (i32.add (i32.add (i32.const 50) (i32.shr_u (call $sky_noise (local.get $i)) (i32.const 2)))
+              (i32.trunc_f32_s (f32.mul (local.get $light) (f32.const 159))))))))
+      (local.set $i (i32.add (local.get $i)
+        (select (i32.const 325) (i32.const 1) (i32.eq (i32.rem_u (local.get $i) (i32.const 640)) (i32.const 315)))))
+      (br_if $points (i32.lt_u (local.get $i) (i32.mul (i32.const 240) (i32.const 640))))))
+
+  ;; A fan of tilted, split ice at the western cave apron. Tip heights and
+  ;; fracture planes belong to the site, independent of the display clock.
+  (func $bv_ice
+    (local $i i32) (local $s i32) (local $x f32) (local $y f32) (local $h f32)
+    (loop $ridge
+      (local.set $s (call $sky_noise (i32.add (local.get $i) (i32.const 89))))
+      (local.set $x (f32.sub (f32.mul (f32.const 2.7) (f32.convert_i32_u (local.get $i))) (f32.const 32)))
+      (local.set $y (f32.sub (f32.const 19) (f32.mul (f32.const 0.010) (f32.mul (local.get $x) (local.get $x)))))
+      (local.set $h (f32.mul (f32.const -0.016) (f32.convert_i32_u (local.get $s))))
+      (call $trail_facet
+        (local.get $x) (f32.sub (local.get $y) (f32.const 6)) (f32.const 3)
+        (f32.add (local.get $x) (f32.const 6)) (f32.add (local.get $y) (f32.const 5))
+        (f32.add (local.get $x) (f32.mul (local.get $x) (f32.const 0.085))) (local.get $y) (local.get $h)
+        (f32.add (local.get $x) (f32.add (f32.const 0.8) (f32.mul (local.get $x) (f32.const 0.085)))) (f32.add (local.get $y) (f32.const 1.8))
+        (global.get $ink) (call $glass_mix (i32.const 0xff743718) (i32.const 0xffdf8f3d) (local.get $s))
+        (i32.const 0xff653110) (i32.const 0xff723518) (i32.const 0xfffaedad) (i32.const 0xfffffadc))
+      (br_if $ridge (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 20))))
+    (call $bv_anchor (f32.const -27) (f32.const -5) (f32.const 2.5))
+    (call $model_box (f32.const -4.6) (f32.const -4.4) (f32.const -0.08)
+      (f32.const 6.5) (f32.const 8.8) (f32.const 0.2) (i32.const 0xe7bd68))
+    (call $ice_gate)
+    (call $model_box (f32.const 1.24) (f32.const -2.35) (f32.const -4.18)
+      (f32.const 0.1) (f32.const 4.7) (f32.const 0.18) (i32.const 0xebff78))
+    (call $model_glint (f32.const 1.37) (f32.const -2.25) (f32.const -4.24) (f32.const 1.6) (i32.const 0xf9fc77))
+    (call $model_glint (f32.const 1.37) (f32.const 2.25) (f32.const -4.24) (f32.const 1.6) (i32.const 0xf9fc77)))
+
+  ;; @param p Site block. Draw the same rock exclusions as the descent
+  ;; view. Pin outcrops just beyond the magnified rooms on each side.
+  ;; The north offset is relative to plot row 3 at 4 m per row here.
+  (func $bv_outcrops (param $p i32) (param $coast i32)
+    (local $i i32) (local $west i32) (local $x f32) (local $y f32)
+    (loop $rocks
+      (if (i32.load8_u offset=64 (i32.add (local.get $p) (local.get $i)))
+        (then
+          (local.set $west (i32.lt_u (i32.and (local.get $i) (i32.const 7)) (i32.const 4)))
+          (local.set $x (select (f32.const -25) (f32.const 25) (local.get $west)))
+          (local.set $y (f32.sub (f32.mul (call $bv_y (local.get $i)) (f32.const 0.25)) (f32.const 12)))
+          (call $bv_anchor (local.get $x) (local.get $y) (f32.const 2.5))
+          (if (local.get $coast)
+            (then (call $trail_basalt))
+            (else
+              (call $cape_columns)
+              (call $bv_anchor (f32.mul (local.get $x) (f32.const 0.94))
+                (f32.add (local.get $y) (f32.const 6)) (f32.const 0.4))
+              (call $cape_columns)))))
+      (br_if $rocks (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 64)))))
+
+  ;; Borrow the basis only for this pass. The inset stays metric. As on
+  ;; a cutaway map, shorten empty distances between the occupied plots
+  ;; and the west gate or the southwest and northeast basalt outcrops.
+  (func $bv_relief (param $p i32) (param $coast i32)
+    (local $x f32) (local $y f32) (local $z f32) (local $sign f32)
+    (local.set $x (global.get $model_x))
+    (local.set $y (global.get $model_y))
+    (local.set $z (global.get $model_z))
+    (local.set $sign (global.get $model_sign))
+    (global.set $model_sign (f32.const 1))
+    (call $save_view_axes)
+    (call $land_axis (i32.const 20000) (f32.const -0.1664) (f32.const 0.7824) (f32.const -0.6))
+    (call $land_axis (i32.const 20024) (f32.const 0.978) (f32.const 0.208) (f32.const 0))
+    (call $land_axis (i32.const 20048) (f32.const 0.1248) (f32.const -0.5868) (f32.const -0.8))
+    (call $bv_anchor (f32.const 0) (f32.const 0) (f32.const 0))
+    (call $bv_strata (local.get $coast))
+    (if (local.get $coast) (then (call $bv_ice)))
+    (call $bv_outcrops (local.get $p) (local.get $coast))
+    (call $restore_view_axes)
+    (global.set $model_x (local.get $x))
+    (global.set $model_y (local.get $y))
+    (global.set $model_z (local.get $z))
+    (global.set $model_sign (local.get $sign)))
+
   ;; A copper crust over fractured blue ice, or mineral caps over columnar
   ;; basalt. The cut varies with survey coordinates, never the build order.
   (func $bv_foundation (param $t i32) (param $coast i32)
@@ -252,6 +395,9 @@
       (if (i32.eq (local.get $pass) (i32.const 1)) (then
         (global.set $model_face (i32.const 0))
         (memory.fill (i32.const 33000) (i32.const 0) (i32.const 3312))
+        (call $clear_view_depth)
+        (call $bv_relief (local.get $p) (local.get $coast))
+        ;; Draw paid modules at the original inspection scale.
         (call $clear_view_depth)))
       (local.set $i (i32.const 0))
       (loop $tiles
@@ -288,6 +434,7 @@
               (then (i32.store offset=167936 (local.get $i)
                 (call $glass_mix (local.get $t) (local.get $k) (i32.const 128)))))
             (br_if $resolve (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 604160))))))
+      (if (i32.eq (local.get $pass) (i32.const 1)) (then (call $bv_surface (local.get $coast))))
       (br_if $passes (i32.lt_u (local.tee $pass (i32.add (local.get $pass) (i32.const 1))) (i32.const 3))))
     (global.set $sample_x (local.get $a))
     (global.set $sample_y (local.get $b))

@@ -197,12 +197,33 @@ function diorama(cape){
   const shots=[]
   for(const hd of [0,1]){
     g.hd.value=hd
+    const basis=new Float64Array(g.memory.buffer,20000,9)
+    g.attitude(124,67,24)
+    const expected=basis.slice()
     frame()
+    assert.deepEqual(basis,expected,'table restores all three flight camera axes')
     const rgb=new Uint32Array(g.memory.buffer,65536,640*360)
     const cell=t=>rgb[(95-6*(t>>3))*640+25+6*(t&7)]
     for(let t=0;t<64;t++)assert.equal(cell(t)===0xffb7f972,layout[t]!==0,'completed plot '+t)
     for(const t of cape?[8,47]:[13,56])assert.equal(cell(t),cape?0xffdbbe9b:0xff5589ce)
     assert.equal(rgb[76*640+20]===0xfff9e45e,!cape,'the gate belongs to Coast')
+    // The survey inset and the lit modules can both differ without either
+    // terrain mesh being present. Look outside their bounds at each edge.
+    const count=(x,y,w,h,test)=>{
+      let hits=0
+      for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++){
+        const c=rgb[640*v+u]
+        if(test(c&255,c>>>8&255,c>>>16&255))hits++
+      }
+      return hits
+    }
+    const ledge=count(246,108,43,35,(r,g,b)=>g>150&&b>120)
+    assert.equal(ledge>100,cape,'pale caps on the northeast basalt ledge')
+    const ice=count(52,100,75,27,(r,g,b)=>b>100)
+    assert.equal(ice>400,!cape,'split ice under the western survey inset')
+    const gate=count(23,138,40,28,(r,g,b)=>g>140&&b>g+18&&g>r+42)
+    assert.equal(gate>40,!cape,'frosted apron outside the pressure door')
+    assert.ok(rgb.every(c=>c>>>24===255),'no unresolved material markers')
     shots.push(rgb.slice(100*640,250*640).filter((_,i)=>i%640<316))
   }
   g.hd.value=0
@@ -387,7 +408,7 @@ const capeView=diorama(true)
 assert.deepEqual(capeView.layout,coastView.layout)
 for(const hd of [0,1]){
   const difference=coastView.shots[hd].reduce((n,c,i)=>n+(c!==capeView.shots[hd][i]),0)
-  assert.ok(difference>1000,'matching structures need distinct geological sections: '+difference)
+  assert.ok(difference>9000,'matching structures need distinct geological sections: '+difference)
 }
 act(981)
 act(983)

@@ -13,7 +13,8 @@ Listen for a repeating signal. You can finish the job without investigating it.
 
 The public game is currently on Sites v24. The ship registry, local Kite
 service, surface warrants, in-flight patrols, underground labs, Flare Watch
-and the Icefall expedition are available on develop.
+and the Icefall expedition are available on develop. The new small-screen
+controls and browser fullscreen are also in that build.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
@@ -22,9 +23,22 @@ and the Icefall expedition are available on develop.
 Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
 Drag the stick or the sky while holding **Thrust** or **Brake** with your
 other thumb. Tap **Autopilot** to let the ship fly and dock. Steer to take
-over. Use **Full view** in portrait or rotate to landscape for the eclipse.
+over. Rotate to landscape for the eclipse, or use **Wide** in portrait
+(**Full view** in Sites v24).
 Tap **Repeating pulse** to investigate. At Kestrel tap **Transfer cargo**.
 The flight journal and Frontier open after the mill restarts.
+
+**More room on a phone.** In the develop build, tap **View** in flight,
+on approach, in the rover, in Base Ops or in Icefall. You can still steer
+by dragging the scene. In the rover, drag up or down to drive or reverse.
+**Controls** restores the full panel, including reports and the cave map.
+Use **Look** in the expanded view to pause and swipe across the scene.
+**Resume** returns to the controls. On tall screens the enlarged Base Ops
+model also scrolls sideways. Swipe to its left edge to see the plot inset.
+
+**Fullscreen** in Settings or Pause uses the browser's fullscreen mode
+when supported. Choose **Exit fullscreen** there or press Escape. The
+camera controls work even if the browser declines the request.
 
 **Moving a save.** The [original Sites address](https://sunwake.jheusala.chatgpt.site/)
 and [sunwake.quest](https://sunwake.quest/) have separate browser storage.
@@ -75,7 +89,7 @@ The shadow crosses the Haven–Kestrel route. Echo sees the same sun from
 another direction. At Lyra Gate, look left of Meridian for the comet.
 Its blue ion tail points away from the star. The dust bends back toward
 the rings. As you approach, watch the comet shift against the distant sun.
-On a phone, use **Full view** or turn to landscape.
+On a phone, use **Wide** or turn to landscape.
 
 ## Photo mode
 
@@ -184,6 +198,7 @@ node tests/traces.mjs
 node tests/underground-browser.mjs
 node tests/icewalk.mjs --fixtures
 node tests/icewalk-browser.mjs --round-trip
+node tests/view-browser.mjs
 node tests/shipyard.mjs --fixtures
 node tests/shipyard-keys.mjs
 node tests/shipyard-browser.mjs

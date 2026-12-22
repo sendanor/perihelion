@@ -7,12 +7,13 @@ mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Tested locally** on 2026-12-22, build `8dbc79bdf7ce7f8c` includes the
+**Tested locally** on 2026-12-22, build `e4f1406354a6ad73` includes the
 [registry and workshop](README.md#ship-registry-and-kite-workshop) and
 [home patrols](README.md#patrols-and-ground-warrants), plus two levels of
 [underground construction](README.md#build-beneath-the-ice),
-[Flare Watch](README.md#flare-watch) and the
-[Icefall expedition](README.md#icefall-expedition). Publication is pending.
+[Flare Watch](README.md#flare-watch), the
+[Icefall expedition](README.md#icefall-expedition) and
+[expanded mobile views](README.md#play-by-touch). Publication is pending.
 The checklist below tracks the develop branch.
 
 **Can I play without weapons?** Yes. Open **Frontier → Shipyard → Build Ship / Contracts**
@@ -118,7 +119,7 @@ open under M01.
 - [ ] **F05b · Open · Construct and operate the station.** Use the same predictions for the build view and cockpit. Fly to a connected berth, decline a hazardous capture, then dock and transfer stock once. Compare a staffed berth with a deserted one, record the supply trip and return from another system to the same ledger. Verify touch and keyboard routes.
 - [ ] **F06 · Open · Transfer a real installation.** Trade with a friendly operator. Compare founding, purchase, restoration, lease and an optional disputed acquisition of the same kind of base. Settle control, access, staff choices, agreements and debts independently. Reject conflicting titles. Visit after transfer and verify exactly one owner and a peaceful route.
 - [ ] **M01 · Partial · Complete touch and accessibility coverage.** On physical phones and in Chrome at 320 and 390 CSS pixels on the short side, finish a career including fieldwork, building and recovery without a keyboard. Test simultaneous steering, cancellation, rotation, long reports, mute, reduced motion and offline restoration. Include a second pilot’s instrument profile.
-- [ ] **M01a · Open · Give the terrain room on small screens.** Collapse secondary actions and reports. Hide the controls for a scenic view with a one-tap return. Preserve the target, warnings, brake, abort and pause during flight. Prevent a change during steering or a held engine command. Keep camera width independent of optional browser fullscreen. Enter and leave fullscreen by touch, handle denial and desktop Escape. Measure terrain and visible landmarks in flight, rover, Base Ops and Icefall at 320 and 390 CSS pixels in both orientations. Rotate during a hold, cancel input and resume offline.
+- [x] **M01a · Done · Give the terrain room on small screens.** Collapse secondary actions and reports. Hide the controls for a scenic view with a one-tap return. Preserve the target, warnings, brake, abort and pause during flight. Prevent a change during steering or a held engine command. Keep camera width independent of optional browser fullscreen. Enter and leave fullscreen by touch, handle denial and desktop Escape. Measure terrain and visible landmarks in flight, rover, Base Ops and Icefall at 320 and 390 CSS pixels in both orientations. Rotate during a hold, cancel input and resume offline. [Desktop and touch checks](tests/view-browser.mjs) · [Flight](tests/mobile.mjs) · [Measurements](docs/verification.md#m01a-phone-views). Physical devices and full careers remain under M01.
 - [ ] **M02 · Partial · Show a living system in flight.** Fly to moving planets and stations from different bearings. Distinguish destinations by geology, orbital arrangement, traffic, light and silhouette. Show the same installation from approach, ground and return. Derive transits from local geometry where supported. Compare phone and desktop frame costs with V06. Keep the home eclipse local.
 
 - [ ] **M03 · Partial · Match orbital detail across the game.** Use the same simple pad, store and rover route in two regions on one planet and on a second planet. From gameplay, capture approach, construction, rover, close exterior and interior views including the natural cave. Hide names and instruments for comparison. An observer must match each region and landmark across the views by terrain silhouette, materials, lighting and local details. Compare the finish with the orbital approach at the same display size. Inspect motion for sliding geometry, shimmer, clipping and abrupt detail changes. Repeat with the instruments visible and readable on desktop and at 320 and 390 CSS pixels in both orientations. Log frame times, memory and any tradeoffs against R03. Coast and Cape share one planet. [Eight paired views](docs/regions.png) now cover the editor, approach, operations, inspection and rover. [Repeat the comparison](tests/regions.mjs). Cross-planet evidence and a blind recognition check are still missing.

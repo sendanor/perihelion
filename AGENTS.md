@@ -1167,3 +1167,23 @@ summarizes the G01 connected career checks.
   target on a turn, step or scene change. Accept it only after drawing
   the new target. Keep non-spending movement responsive. Verify installed,
   recorded and retrieved equipment in the view as well as in the save.
+
+### Phone views and numeric controls · e4f1406354a6ad73
+
+- The creator wants more terrain on small screens, compact controls and
+  an option to hide them. Keep browser fullscreen separate from camera
+  width. Enter only on a user gesture and support refusal, rotation and
+  touch exit. Measure the footer before the test driver can scroll to it.
+- View keeps time running, steering and critical flight commands available.
+  Never change the layout under a held stick or engine. Look freezes the
+  last frame and isolates pans from gameplay. Discard elapsed time before
+  resuming. Keep the full set of actions a single tap away from View.
+- Test the actual visible subject. Enlarging the Icefall canvas first
+  pushed the instrument outside the crop. Keep its lamp and casing inside
+  the portrait and landscape views. For the tall Base Ops view, limit
+  the swipe to the 316-pixel model column and end above row 254. Check
+  tests/view-browser.mjs with the landing, base and icewalk fixtures.
+- A zero hash multiplier, a unit row stride and truncating negative
+  coordinates can each pass 18/18 lines. Check numerical outcomes for
+  key 1, the next lattice row and a fraction west of zero. Re-run the
+  three mutation controls in both CLI and WATTLE.

@@ -354,6 +354,45 @@ the cost of mineral sampling and columns separately before adding rocks
 or increasing resolution. The earlier concurrent run reached 38.43 ms
 on Cape close inspection. A paired test on physical hardware is open.
 
+## M01a Phone views
+
+Build `e4f1406354a6ad73` from 557c3c7 reproduced all 13 files after
+a clean Git archive build. The native and WATTLE games match at 319,976
+bytes, SHA-256 `ec2ce0567c1b71281d00bcdf3076edcfab9134e70aefbf3e3875420f5d559c8a`.
+The nine offline assets total 1,202,599 bytes at gzip level 9.
+
+[Chrome 159](../tests/view-browser.mjs) used local builds, a clean profile
+and offline reload after worker activation. These are CSS viewport sizes
+before and after tapping View. Smaller overlays in landscape can expose
+more terrain without changing the box. A larger crop alone can lose a
+landmark at the side of the frame.
+
+| Scene | 320 × 568 | 390 × 844 | 568 × 320 | 844 × 390 |
+| --- | --- | --- | --- | --- |
+| Flight | 320×178 → 320×382 | 390×409 → 390×658 | 568×184 | 844×254 |
+| Rover and lander | 320×283 → 320×430 | 390×516 → 390×706 | 568×192 | 844×262 |
+| Base Ops | 267×176 → 320×211 | 390×257 → 390×390 | 273×179 → 341×224 | 405×267 → 506×333 |
+| Icefall | 320×194 → 320×300 | 390×393 → 390×456 | 295×320 → 364×320 | 439×390 → 540×390 |
+
+Checked Kestrel Mill, the coastal runway, the rover crystal, the helipad
+and the seismometer. In the first Icefall layout, a flexible command
+deck took room away from the cave. Giving surplus space to the viewport
+and moving the mount closer to the centre of its cabinet kept the lamp
+and casing visible. The test samples the amber light and checks the crop
+at all four sizes. Tall Base Ops can pan the model to reveal the plot inset.
+Use Controls for the complete map or report. Revisit the crop when adding
+wider instruments, or if physical testers lose the plot inset.
+
+The live View kept warnings, brake, landing abort and pause available.
+Look opened a paused panorama. Swiping, rotating and pressing W left the
+save unchanged before Resume in all five scenes. A second touch could
+not hide held controls. The 320×568 fullscreen test rotated to 568×320
+and checked links and buttons before tapping Exit fullscreen. A denied
+request stayed in settings, desktop Escape left fullscreen. The separate
+[touch delivery](../tests/mobile.mjs) exercised rotation during a hold,
+the signal, five cells, guild access and offline resume. Physical phone
+and complete career testing remain open under M01.
+
 ## Critical rules and measurement boundaries
 
 WATT measured controller 4/4, flight 17/17, samples 18/18 and intercept 28/28. Each
@@ -365,6 +404,13 @@ footprint and descent modules reached 22/86, 71/78 and 3/107.
 Keep the four fixture thresholds on the tested copies. Both native and
 WATTLE rejected one extra unexecuted statement in each of the eight units.
 They also rejected a sample used as a blend weight with TYPE_MISMATCH.
+Three mutations kept samples at 18/18 but failed named assertions. For an
+independent reference, 32-bit multiplication and shifts give high bytes
+104 for key 1, 71 for key 307, 54 for −1, 0 for 0 and 41 for 306.
+Scale by the f32 constant 0.003921569. Interpolating the latter two
+adjacent pairs (−1, 0) and (306, 307) at 0.75 then blending at 0.5
+gives 0.1509803980588913 at (−0.25, 0.5). These checks catch a zero
+multiplier, a changed row stride and truncation in place of floor.
 `npm test` runs the positive and negative controls. Check results in
 [coverage-thresholds](../tests/coverage-thresholds.mjs).
 
@@ -375,7 +421,7 @@ standalone stack tokens and tests are excluded. Both diagnostics omit
 the browser host. Neither measures every branch.
 
 - `npm run coverage` reached 4,862/4,865 selected statement lines across
-  39 files in build `8dbc79bdf7ce7f8c`. It inserts hit bytes in a separate
+  39 files in build `e4f1406354a6ad73`. It inserts hit bytes in a separate
   four-unit build. Three units exhausted the WATT 6604aca compiler fuel
   while extracting embedded tests. See `build/lines/coverage.json` and the table below.
 - `npm run coverage:full` used six separate build units and exported

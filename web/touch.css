@@ -250,7 +250,7 @@ body:not(.phone) #credits {
 }
 .phone #shell[data-mode=map] #deck {padding:8px}
 .phone #shell[data-mode=map] .choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.phone #shell[data-mode=map] .choices :last-child:nth-child(odd) {grid-column:1/-1}
+.phone #shell[data-mode=map]:not([data-page="60"]) .choices :last-child:nth-child(odd) {grid-column:1/-1}
 .phone #shell[data-mode=map] button {min-height:44px;padding:4px;font-size:12px;overflow-wrap:anywhere}
 @media (orientation:portrait) {
   .phone #shell[data-mode=landing].wide #view {height:min(100%,39.68vw);align-self:center}
@@ -426,4 +426,20 @@ body:not(.phone) #credits {
   .phone #shell[data-page="58"] .owner {margin-bottom:4px}
   .phone #shell[data-page="58"] .keel {margin-top:4px}
   .phone #shell[data-page="58"] .keel span:first-child {font-size:15px}
+}
+
+/* Keep the cutaway and plan on the same 380 × 266 crop. Host pointer
+   coordinates come from the transformed canvas, including after rotation. */
+.phone #shell[data-page="60"] #view {aspect-ratio:380/266}
+.phone #shell[data-page="60"] canvas {width:168.421%;transform:translateY(-47.5%)}
+.phone #shell[data-page="60"] .choices {grid-template-columns:repeat(12,minmax(0,1fr))}
+.phone #shell[data-page="60"] .choices button {grid-column:span 4}
+.phone #shell[data-page="60"] .choices button.step {grid-column:span 3;order:1}
+.phone #shell[data-page="60"] .choices button[data-action="1070"] {grid-column:1 / span 3}
+.phone #shell[data-page="60"] .choices button:is([data-action="1066"],[data-action="1067"],[data-action="1068"]) {order:-1}
+.phone #shell[data-page="60"] .choices button[aria-pressed=true] {
+  background:#10414b;color:var(--glow);border-color:#5ac8ca;box-shadow:inset 0 0 10px #43bec526
+}
+@media (orientation:landscape) {
+  .phone #shell[data-page="60"] #view {width:min(53%,134dvh)}
 }

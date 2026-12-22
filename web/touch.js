@@ -30,7 +30,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
   const piloting=()=>screen()===49 && actions.has(934);
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
-  const surfaceMap=()=>screen()===50 || screen()===52;
+  const surfaceMap=()=>screen()===50 || screen()===52 || screen()===60;
   const dueling=()=>screen()===56 && actions.has(1030);
   const steering=()=>flying() || piloting() || driving() || dueling();
   let lateral=0;
@@ -175,8 +175,15 @@ export function touchDeck(game, canvas, unlock, outputs) {
       return r;
     });
     const map=surfaceMap();
-    if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const used=new Set([...actions.values()].map(t=>t.trim()));
+    if(s===60){
+      // Keep WATT's selected tool name even though it also labels a button.
+      const tool=runs.find(r=>r.x===394 && r.y===140);
+      for(const b of controls.querySelectorAll('.tool')){
+        b.setAttribute('aria-pressed',String(actions.get(Number(b.dataset.action)).trim()===tool?.t));
+      }
+      runs=runs.filter(r=>r===tool || ((r.x>=380 || r.y<38 || r.y>=304) && !used.has(r.t)));
+    } else if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const rows=[];
     for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
@@ -223,9 +230,13 @@ export function touchDeck(game, canvas, unlock, outputs) {
     }
     for(const [id,title] of actions){
       const label=caption(title);
-      const primary=s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
+      const primary=s===60?id===1068:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===48?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
+      if(s===60){
+        if(id>=1061 && id<=1065)b.classList.add('tool');
+        if(id>=1070 && id<=1073)b.classList.add('step');
+      }
       if(s===9){
         b.prepend(node('span','portrait'));
         b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
@@ -428,6 +439,7 @@ export function touchDeck(game, canvas, unlock, outputs) {
       canvas.setAttribute('aria-label',s===48?'Tap Coast or Cape to preview its approach.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
+        s===60?'Tap the cutaway or plan to select a cell. Choose a tool and check the ore cost before building.':
         s===58?'Drag to turn the registered ship. Switch records to compare.':
         s===22?'Installed fairing and hull. See the report for the service history.':
         s===55?'Drag to turn your design. Tap a part to cycle options.':

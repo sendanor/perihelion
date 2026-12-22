@@ -102,6 +102,20 @@ async function open(mobile){
         await expectLabel('manual')
         console.log('PASS held takeover and fresh guidance',width,height,ascent?'climb':'descent')
       }
+      // The rover X coordinate occupies the launch switch's storage.
+      // Moving it must leave the pending map tap and screen controls intact.
+      await restore('parked')
+      await page.locator('[data-action="970"]').tap()
+      const map=page.locator('[data-action="974"]')
+      await map.waitFor()
+      await page.locator('.viewtools #fullscreen').waitFor()
+      const r=await map.boundingBox()
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]})
+      await page.keyboard.down('w')
+      try{await wait(400)}finally{await page.keyboard.up('w')}
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await page.waitForSelector('#shell[data-page="52"]')
+      console.log('PASS rover map while moving',width,height)
     }
     assert.deepEqual(errors,[])
     await page.close()

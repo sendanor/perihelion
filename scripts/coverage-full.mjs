@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync, existsSync
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import {checkLines} from './check-lines.mjs'
 
 const root = resolve('build/full-lines')
 const sibling = '../watt/target/debug/watt'
@@ -90,3 +91,4 @@ for(const [name,rows] of ids){
 }
 writeFileSync(root+'/coverage.json',JSON.stringify(report,null,2))
 console.log(tests.length,'tests,',covered+'/'+count,'selected statement lines in',ids.size,'files')
+checkLines(report)

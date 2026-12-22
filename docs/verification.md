@@ -1,0 +1,88 @@
+# Sunwake verification ledger
+
+The [roadmap](../PLAN.md) defines the pass condition for each control.
+This ledger preserves the comparison that informed the implementation.
+The version column identifies the evidence, including earlier builds for
+historical comparisons. Test names refer to `tests/*.mjs`. Commands,
+environment and limits are in [AGENTS.md](../AGENTS.md).
+
+| ID | Version | Control and expectation | Observed result and decision |
+| --- | --- | --- | --- |
+| A01 | 27948c98cbb81e00 | Build native and WATTLE units and compare the linked game | Identical Wasm. Keep both builds in release checks. |
+| A02 | aef2c045a59bde68 | Clean checkout of compiler and game should reproduce six files | All six matched. Repeat when the compiler changes. |
+| A03 | 27948c98cbb81e00 | ui and veil compare burn and coast and take saves around HD draws | Instruments change and saves agree. Guard the labels separately. |
+| A04 | 27948c98cbb81e00 | sim compares two braking forces and rejects fuel-free thrust | Stops at 1,000 and 2,000 m. Retain the solver for guidance. |
+| A05 | 27948c98cbb81e00 | replay compares a continuous flight and a reload with warp | Tick 120,000 state and event hashes agree. Keep the fixture frozen. |
+| B01 | aef2c045a59bde68 | manual and sim compare direct control and guidance near capture | Braking from 130 m/s succeeded. Retain pilot override. |
+| B02 | 27948c98cbb81e00 | sim and recovery reload around delivery and processing | Five cells consumed once. Keep production independent of payment animation. |
+| B03 | 27948c98cbb81e00 | sim and replay compare signal choices and normal delivery | The mill still processes the same five cells. Defer the pruning decision to S02. |
+| B04 | eb3d6915a642fb04 | vistas, sky and ui compare totality, launch and observatory | The corona survives dimming. Keep the preview independent of the pilot save. |
+| B05 | aef2c045a59bde68 | browser and update interrupt connectivity or fetching Wasm | The complete cache remains playable. Activate only after every asset arrives. |
+| B06 | 27948c98cbb81e00 | migration and veil load old and corrupt records | Compatible history restores. Malformed imports fail. Keep atomic promotion. |
+| B07 | 27948c98cbb81e00 | steering compares taps, held turns, release and capture | Fractional yaw and damping pass. Keep sub-degree state in saves. |
+| B08 | eb3d6915a642fb04 | manual and vistas compare desktop, touch and landscape | Manual and assisted approaches remained readable. Keep HD glyphs and classic fallback. |
+| B09 | eb3d6915a642fb04 | camera, planet, models and vistas compare orientations and routes | Depth and lighting vary with approach. Keep extra samples near berths. |
+| C01 | 27948c98cbb81e00 | campaign and veil fly both origins | Both can restore production. Retain independent starts. |
+| C02 | 01296f0e0aa28142 | sight compares mute, motion and observatory profiles | No hidden reading leaked. Keep alternate cues downstream of authorization. |
+| C03 | aef2c045a59bde68 | campaign compares investigation and courier choices | Both routes end and permit further work. Keep investigation optional. |
+| C04 | 01296f0e0aa28142 | campaign and relay compare archive evidence with a live reply | Prior activity and present research remain distinct. Require evidence before the follow-up. |
+| C05 | 01296f0e0aa28142 | relay and recovery compare repaired and unserviced hardware | Repair leaves one spare. Decline preserves return travel. Keep repair separate from permission. |
+| C06 | 01296f0e0aa28142 | relay compares private and shared outcomes before and after funding | Tide readings preserve location rights. Keep publication scoped. |
+| C07 | 27948c98cbb81e00 | campaign and recovery compare expiry, recovery and in-flight reload | Reservations and evidence survive. Retain direct fallback. |
+| C08 | 27948c98cbb81e00 | campaign compares direct observations and Lark-assisted observations | The recovered schedule runs in the bounded controller. Keep the version pin. |
+| C09 | 27948c98cbb81e00 | controller and recovery reject excess budget and duplicate commands | Rejections leave the job recoverable. Keep authority in the flight engine. |
+| C10 | 01296f0e0aa28142 | charter rechecks an old log after a later shortage | The dated report persists until return. Retain the original restart. |
+| C11 | 27948c98cbb81e00 | recovery and veil repeat work and revisit ports | Later fares settle once each. Keep an exit at each berth. |
+| C12 | aef2c045a59bde68 | campaign compares four journeys and three endings | Ending depends on earned knowledge and permissions. Keep flight available afterward. |
+| C13 | 27948c98cbb81e00 | recovery tries rescue, expiry, equipment and fare limits | Unaffordable work is refused. Keep the protected passage balance. |
+| D01 | 01296f0e0aa28142 | charter compares baseline and instrumented freight | A powered reading earns extra credits. Keep unmodified freight viable. |
+| D02 | 27948c98cbb81e00 | veil compares direct and indirect travel and interrupts both | Chart gates costs and restores a crossing. Retain return margin. |
+| D03 | 01296f0e0aa28142 | charter compares funded and unfunded district histories | The same skyline changes after a century. Preserve a pinned view for comparison. |
+| D04 | 01296f0e0aa28142 | foundry compares lease, ownership, failure and a second measurement | Only the verified route builds working equipment. Retain the negative observation. |
+| D05 | 01296f0e0aa28142 | sight and quarry compare survey order and revisits | Stocks remain 40/18/20/10. Keep survey visibility independent of ownership. |
+| D06 | 01296f0e0aa28142 | foundry compares competing orders and acquisition methods | Two plates remain after the first order. Keep explicit staff and inventory reservations. |
+| D07 | 27948c98cbb81e00 | convoy probes opening and closing edges and repeated dispatch | Freight conserves 110 units. Keep notices separate from physical cargo. |
+| D08 | 01296f0e0aa28142 | calendar and charter compare annual steps, jumps, reload and resupply | First stops are years 50 and 110. Preserve the stop when local service resumes. |
+
+The tests establish behavior for their fixtures. The Pi presentation study,
+novice arms, voluntary continuation and an independent player explanation of
+the second stoppage have no recorded observations. No design decision in
+this ledger relies on a claimed outcome from those studies.
+
+## Critical rules and measurement boundaries
+
+Run `npm run coverage` after building WATT. The runner works under
+`build/lines` and leaves the shipping module untouched. See
+`build/lines/coverage.json` for every missing source line in the selected
+files. WATT itself measured 17/17 flight lines and 4/4 controller lines.
+Those are the pure libraries. For the larger game we insert a private hit
+byte before folded statements in each function and control body, before
+the build flattens them. A line with multiple statements counts once if any
+runs. Operands, declarations, standalone stack tokens and tests are excluded.
+
+Far Side at d76b0c8 with additional shipyard and journal checks reached
+1,589/1,642 selected statement lines (96.8%). This is a scoped line measure,
+not branch coverage. No line percentage is inferred for rendering, audio,
+the browser host or the other WATT files.
+
+| File | Hit / eligible | Successful and rejected cases |
+| --- | --- | --- |
+| sim | 312/324 | sim, steering and replay compare burn and coast, braking and zero thrust, capture and overshoot, delivery and duplicate processing. Some malformed event histories remain uncovered. |
+| frontier | 86/87 | charter and recovery check repeated settlement, fare holds, and spending above free credit. |
+| manifest | 72/74 | veil and relay compare valid v2–v6 imports with truncation, impossible dates, altered measurements and unknown bytes, including recomputed checksums. |
+| convoy | 117/119 | convoy checks exact route boundaries, pending cargo, settlement, duplicate dispatch and insufficient stock. |
+| voyage | 152/152 | recovery and campaign compare paid lab and gate travel with retry, expiry and inconsistent balances. |
+| quarry | 181/182 | quarry and sight check accessible deposits, forbidden extraction, power limits and revisited stock. |
+| calendar | 185/186 | calendar and charter compare jumps with annual steps, timely with late contracts and supply with shutdown. |
+| legacy | 82/86 | charter checks one-time reactivation, early and late replacement and revenue. Some malformed pins remain untested. |
+| refit | 116/118 | refit checks three fairings, declined purchases, service, sale and illegal degradation. |
+| records | 68/72 | recovery verifies freight, tow, retry and unchanged history. Depot rollover remains unmeasured. |
+| foundry | 218/242 | foundry checks competing orders, team reservations, one assembly per batch, power refusal and a paid reading. Several display branches remain unmeasured. |
+
+Other rules have functional controls. Test pairs include operational and
+rejected states in beacon (tow, claims, overdue confirmation), habitat
+(heat and water), crew (delegation limits), survey (missing baseline),
+bulletin (license withdrawal), relic (power and repair), drift (packet
+budget and duplicate delivery), garden (sealed routes), boundary (abort
+reserve), signals (spending limits) and archive (insufficient capacity).
+

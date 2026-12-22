@@ -32,7 +32,7 @@
   (data (i32.const 7298650) "PERMIT    /   EXPIRED\00")
   (data (i32.const 7298700) "PERMIT    /   PRE-BOOKED\00")
   (data (i32.const 7298750) "S LEFT\00")
-  (data (i32.const 7298770) "NO PERMIT   /   FORCE DOCK FOR A CITATION AND 1 CR FINE IF AVAILABLE.\00")
+  (data (i32.const 7298770) "FORCE DOCK   /   CITATION AND 1 CR FINE. FINE WAIVED IF OUT OF FUNDS.\00")
   (data (i32.const 7298850) "RETURN TO FLIGHT TO DOCK OR FLY ON.\00")
   (data (i32.const 7298910) "AUTOPILOT WILL HOLD WITHOUT A PERMIT. YOU CAN TURN AWAY.\00")
   (data (i32.const 7298980) "BACK TO FLIGHT\00")
@@ -43,14 +43,22 @@
   (data (i32.const 7299080) "FORCE DOCK\00")
   (data (i32.const 7299100) "HOLD   /   RADIO L FOR PERMIT\00")
 
+  (data (i32.const 7299150) "L RADIO / NONE\00")
+  (data (i32.const 7299170) "L RADIO / WAIT\00")
+  (data (i32.const 7299190) "L RADIO / CLEAR\00")
+  (data (i32.const 7299210) "L RADIO / LAPSE\00")
+  (data (i32.const 7299230) "L RADIO / SLOT\00")
+
   ;; Place Radio between the patrol and observation channels. Keep the
   ;; target brackets clear and leave the storage failure banner on top.
   (func $berth_band
     (local $status i32)
     (local.set $status (call $berth_status))
     (if (i32.lt_s (local.get $status) (i32.const 0)) (then return))
-    (call $button (select (i32.const 32) (i32.const 286) (global.get $storageError)) (select (i32.const 243) (i32.const 51) (global.get $storageError))
-      (i32.const 166) (i32.add (i32.const 7297400) (i32.mul (local.get $status) (i32.const 30)))
+    (call $button (select (i32.const 362) (i32.const 286) (global.get $storageError)) (i32.const 51)
+      (select (i32.const 100) (i32.const 166) (global.get $storageError))
+      (select (i32.add (i32.const 7299150) (i32.mul (local.get $status) (i32.const 20)))
+        (i32.add (i32.const 7297400) (i32.mul (local.get $status) (i32.const 30))) (global.get $storageError))
       (i32.const 1124) (i32.and (call $dock_ready) (i32.eqz (call $berth_permitted (local.get $status))))))
 
   ;; Keep the earlier citation visible after reloading or docking again.
@@ -131,12 +139,24 @@
         (then (call $button (i32.const 402) (i32.const 272) (i32.const 144) (i32.const 7299080) (i32.const 1130) (i32.const 0)))
         (else (call $button (i32.const 248) (i32.const 272) (i32.const 144) (i32.const 7299060) (i32.const 1128) (i32.const 0)))))))
 
-  ;; Scene 64 uses the paused backdrop. The touch deck reads the report through row 212.
+  (global $berth_camera (mut i32) (i32.const -1))
+  ;; Freeze the actual station or sky on entry. Reuse the first sampling
+  ;; buffer after the 3D resolve until a command changes the radio epoch.
+  (func $berth_backdrop
+    (if (i32.ne (global.get $berth_camera) (global.get $berth_epoch)) (then
+      (call $space (select (i32.load (i32.const 0)) (i32.const 0) (global.get $motion)))
+      (memory.copy (i32.const 5636096) (i32.const 167936) (i32.const 604160))
+      (global.set $berth_camera (global.get $berth_epoch))))
+    (call $deck (i32.const 0) (i32.const 40))
+    (memory.copy (i32.const 167936) (i32.const 5636096) (i32.const 604160))
+    (call $deck (i32.const 276) (i32.const 84)))
+
+  ;; Scene 64. The touch deck reads the report through row 212.
   (func $berth_draw
     (local $s i32) (local $ready i32)
     (local.set $s (call $berth_status))
     (local.set $ready (call $dock_ready))
-    (memory.copy (i32.const 65536) (i32.const 1048576) (i32.const 921600))
+    (call $berth_backdrop)
     (call $panel (i32.const 70) (i32.const 16) (i32.const 500) (i32.const 300))
     (call $type (i32.const 94) (i32.const 35) (i32.const 7297650) (i32.const 2) (i32.const 12) (global.get $white))
     (call $text (i32.const 465) (i32.const 35) (i32.const 7297670) (global.get $gold))

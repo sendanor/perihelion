@@ -34,6 +34,8 @@ function silhouette(g,touch){
   let left=640,right=0,near=0
   for(let i=0;i<z.length;i++){
     if(z[i]<=0)continue
+    if(!touch && i%640>=8 && i%640<238 && i>=9*640 && i<30*640)
+      assert.fail('patrol hidden behind the warning at tick '+g.wing_age())
     near=Math.max(near,z[i])
     left=Math.min(left,i%640)
     right=Math.max(right,i%640)
@@ -65,6 +67,8 @@ for(const touch of [1,0]){
     }
     assert.deepEqual(ship[0],ship[1],'divergent lander at tick '+i)
   }
+  games[0].frame(240)
+  silhouette(games[0],touch)
   assert.equal(games[0].wing_age(),240)
   assert.equal(games[1].wing_age,undefined,'expected a pre-interception baseline')
   console.log('Cape frame ms',touch?'touch':'desktop',{current:stats(times[0]),v32:stats(times[1])})

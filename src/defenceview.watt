@@ -84,7 +84,8 @@
     (local.set $d (f32.convert_i32_s (i32.sub (i32.const 210) (local.get $t))))
     (local.set $d (f32.add (f32.const 259) (f32.mul (f32.const 0.036) (f32.mul (local.get $d) (local.get $d)))))
     (local.set $u (i32.add (i32.const 320) (i32.mul (local.get $side) (i32.add (i32.const 93) (i32.div_u (local.get $t) (i32.const 4))))))
-    (local.set $v (i32.add (select (i32.const 88) (i32.const 75) (i32.eq (local.get $side) (i32.const 1))) (i32.div_u (local.get $t) (i32.const 5))))
+    ;; Keep the full bank below the desktop warning, including the port wing.
+    (local.set $v (i32.add (select (i32.const 88) (i32.const 93) (i32.eq (local.get $side) (i32.const 1))) (i32.div_u (local.get $t) (i32.const 5))))
     ;; Compact portrait can show only the central 140 scene pixels.
     ;; Keep a margin for the outer wing through the full bank.
     (if (global.get $touchUI) (then

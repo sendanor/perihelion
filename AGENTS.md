@@ -1470,8 +1470,8 @@ summarizes the G01 connected career checks.
   charter to store a first-flight rescue. Keep import boundary tests on
   the linked game. Inlining unpack includes every validator in one unit
   and exceeded the 131069-token limit with the full statement probes.
-  Use four retail, five selected and nine full-coverage parts for this build.
-  Copy radiopath.watt, impact.watt and salvo.watt into WATTLE alongside the other game imports.
+  Use five retail, six selected and ten full-coverage parts for this build.
+  Copy radiopath.watt, impact.watt, salvo.watt and flyby.watt into WATTLE alongside the other game imports.
 
 ### Survey selection and the cost of focus
 
@@ -1505,6 +1505,24 @@ summarizes the G01 connected career checks.
   single slot. Complete restoration before starting another camera pass.
   Compare identical input sequences, saved bytes and rendered frames
   before and after refactoring shared drawing functions.
+
+### Moving traffic
+
+- Track physical ships with the saved flight tick even when ambient motion
+  is off. Feed the same tick to each supersample and to the still camera.
+  The shipyard model is stationary. Only a passage on a lane is moving.
+- Six home lanes each recycle every 13,920 ticks. The low three ID bits
+  identify the lane. The next bits identify this traversal. Check the
+  system, sector and passage age at both endpoints before sweeping,
+  pursuing or restoring a target. Zero coordinates alone cannot indicate
+  expiry. A negative age rejects a stale or future passage.
+- Reduce an unsigned tick before adding the phase. Test both sides of
+  all six replacements and the clock limit. A sweep between different
+  passages would invent 17,398.75 m of travel in one tick.
+- With WATT 6604aca, use scalar import-source adapters at distinct-type
+  boundaries. Reversed semantic types must fail inside the module.
+  The four-part compiler exhausted its budget in test-name extraction.
+  Follow game.link.json for WATTLE instead of assuming a fixed unit count.
 
 ### Planetary weather
 

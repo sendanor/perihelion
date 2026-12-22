@@ -527,9 +527,56 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Development build 6c0c92c189ea8acb
+
+Local flight code at `d830906`. [Passing ships](../src/flyby.watt) use
+a stable passage ID for each traversal. A ship moving at 75 m/s travels
+1.25 m per tick. The last pose of one ship and first pose of its replacement
+are 17,398.75 m apart. The first ID expires at that transition. A cold
+instance can recover the same passage from an ID and tick. This test uses
+an isolated record. Player locks are still absent from the campaign save.
+
+[Lane tests](../tests/flyby.mjs) cover 167,040 poses over two periods on
+each lane, including the end of the unsigned clock, and 18 replacement
+boundaries. [Model tests](../tests/models.mjs) hold cosmetic time still
+while advancing the simulated traffic, then check both rollover points
+on six lanes. The slipway renders the same mesh at a fixed origin.
+
+Run `node tests/traffic-frames.mjs PREVIOUS.wasm` to compare against the
+return-flight build below. The local comparison found identical 640 × 360
+frames for 19 ticks, three sectors, two directions and both drawing modes
+(228 pairs) with ambient motion on. The 95th percentile of the model
+draw calls was 10.17 ms before and 10.94 ms after on a busy build host.
+This is a renderer comparison. It excludes sky, HUD, presentation and
+physical handset performance. A second comparison against the same
+WATTLE bytes measured 5.21 and 5.00 ms as host load fell. These timings
+do not establish a performance improvement.
+
+The selected measurement covered 5,070/5,070 statement lines in 39
+files. The full diagnostic exercised 16,114/16,114 in 125 files across
+74 programs. The separate WATT measurement covers 39/39 lines in
+flyby.watt. Both checks are deterministic. Neither measures all branches.
+
+WATT 6604aca used five shipping units. The four-unit trial exhausted
+compiler fuel while extracting test names. The linked binary is 371,814
+bytes, SHA-256 `4a7467063484e17d02167631a130b60aeba12bf250d4bab37433837d0cf75615`.
+The WATTLE units passed 84, 57, 108, 30 and 47 tests (326 total).
+The separate flyby suite has 34 cases. Both compilers produced the
+same 662-byte traffic module. All 19 WATTLE coverage gates rejected
+a deliberately unexecuted line.
+
+Chrome 159 exercised the two-tab update from 1f0e9e47314cd8b9, offline
+resumption, free flight, target changes, emergency return and the two
+landing approaches. QA also froze the view in photo mode with Ambient
+Motion off, verified the save and 1280 × 472 PNG and resumed flight
+on phone and desktop. Source lint reported 137 modules, 57 clean, 604 missing documentation findings
+and 99 missing inline tests.
+
 ## Development build 1f0e9e47314cd8b9
 
-Local return-flight build at `9cd384d`. The public release remains
+The clean `npm test` at `9cd384d` passed. Its 17 packaged files match the
+locally staged copy built with the same predecessor. Chrome accepted the
+two-tab upgrade, retained the save and resumed offline. The public release remains
 [version 34](#sites-v34). The landing work is separate from the
 [queued v35 candidate](#candidate-b6705457988df257).
 
@@ -560,7 +607,9 @@ It checks both directions, View, Wide and the return to ordinary controls.
 
 WATT 6604aca and WATTLE produced the same four pieces and linked binary
 (371,285 bytes, SHA-256 `0ce3792d0c49d38979ce70bc7435cd0013e72d6e3a4dc16da1733b3b7c4ccd4e`).
-The WATTLE units passed 100, 105, 74 and 47 tests. Source lint counted
+The WATTLE units passed 100, 105, 74 and 47 tests. The selected
+measurement covered 5,070/5,070 statement lines in 39 files. The wider
+one covered 16,115/16,115 in 125 files with 74 test programs. Source lint counted
 136 modules, 56 clean, 604 missing documentation findings and 99 missing
 inline-test findings. The source gate prevents new findings.
 
@@ -1239,7 +1288,7 @@ does not exercise the cockpit or deliver a rescue service.
 
 ## Critical rules and measurement boundaries
 
-WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 35/35, impact 159/159, salvo 4/4 and intercept 28/28. Each
+WATT measured controller 4/4, flight 17/17, samples 18/18, ephemeris 45/45, transfer 123/123, gravity 68/68, traffic 48/48, jurisdiction 23/23, radiopath 35/35, impact 159/159, salvo 4/4, flyby 39/39 and intercept 28/28. Each
 declares a 100% minimum. The independent controller and flight suites
 meet the same minimum. Copies with isolated site fixtures reached 86/86
 for strata, 138/138 for strata with icepath, 83/83 for footprint and
@@ -1251,7 +1300,7 @@ rules reached 6/6. The test extracts the actual declarations with their
 types and inline cases. Reversed construction and save years fail type
 checking. An incorrect pre-build result fails even with all five lines hit.
 Both native and WATTLE rejected one extra unexecuted statement in each
-of the eighteen units. Exchanging a weapon and a shield also fails at compile time.
+of the nineteen units. Passing a lane as a ship identity fails type checking. Exchanging a weapon and a shield also fails at compile time.
 They also rejected a sample used as a blend weight and a hull used as an approach with TYPE_MISMATCH. The same check keeps the actual district distinct from a grant and a body radius distinct from a radio range.
 Three mutations kept samples at 18/18 but failed named assertions. For an
 independent reference, 32-bit multiplication and shifts give high bytes

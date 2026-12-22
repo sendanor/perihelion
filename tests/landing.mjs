@@ -1,5 +1,6 @@
 // Start a new career or import a v3 berth. Drive only the actual UI actions.
 // --fixtures emits real saves for offline Chrome and touch runs.
+import {reentry} from './reentry.mjs'
 import {landingTime} from './landing-time.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
@@ -337,6 +338,7 @@ act(936)
 tick(630)
 assert.equal(stage(),2)
 fixture('climb')
+reentry(fresh,save())
 reload()
 tick(3600)
 assert.equal(stage(),4)

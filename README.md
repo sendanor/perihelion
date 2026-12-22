@@ -566,7 +566,11 @@ leaves the selection alone. You can still choose from the list.
    also inspect the same base remotely from **Coast Link** or **Cape Link**.
 6. Choose **Lift off** for guidance or **Manual lift** to release the gear
    with R or Lift. See [the launch sequence](docs/surface.md#fly-back-by-hand).
-   Return to **Survey sites** or start another descent from the saved orbit.
+   Choose **Manual re-entry** to keep your current orbit, clock and reserve.
+   Coast until the beacon comes within reach, then choose **Autopilot** or
+   **Switch site**. If guidance refuses the route, keep coasting and retry.
+   **Survey sites** currently ends the sortie. Starting from that map gives
+   the lander a fresh orbit and reserve.
 
 ![A working Coast lab, its store and illuminated walkways](docs/inspection.png)
 

@@ -272,6 +272,7 @@ const bindings = {
 const held = new Set();
 let tapped = 0;
 function release() {
+  game?.land_realtime();
   held.clear();
   tapped = 0;
   deck?.release();

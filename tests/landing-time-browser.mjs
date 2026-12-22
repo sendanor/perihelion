@@ -1,0 +1,116 @@
+// Run landing.mjs --fixtures first. Use a genuine orbital save and offline
+// reload so both input paths exercise the production host and service worker.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const url=process.env.GAME_URL || 'http://127.0.0.1:4173/'
+const sizes=[[320,568],[568,320],[390,844],[844,390]]
+async function open(mobile){
+  const viewport=mobile?{width:320,height:568}:{width:1280,height:720}
+  const page=await browser.newPage({viewport,hasTouch:mobile,isMobile:mobile})
+  page.setDefaultTimeout(7500)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const wait=ms=>page.waitForTimeout(ms)
+  await page.goto(url)
+  await page.waitForSelector('#status',{state:'hidden'})
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.context().setOffline(true)
+  async function restore(name){
+    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),
+      readFileSync('build/land-'+name+'.sav').toString('base64'))
+    await page.reload()
+    await page.waitForSelector('#status',{state:'hidden'})
+    if(mobile)await page.locator('#deck [data-action="1"]').tap()
+    else await page.keyboard.press('Enter')
+  }
+  const shot=id=>page.screenshot({path:'build/landing-time-'+id+'.png'})
+  const blur=()=>page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await restore('orbit')
+  if(!mobile){
+    // Compare the actual HD button, after the tower has answered.
+    const stamp=async()=>{
+      await wait(240)
+      return page.evaluate(()=>Array.from(document.querySelector('canvas').getContext('2d')
+        .getImageData(896,600,124,44).data))
+    }
+    await wait(2000)
+    const normal=await stamp()
+    await page.keyboard.press('t')
+    const twice=await stamp()
+    assert.ok(!normal.every((x,i)=>x===twice[i]))
+    await page.keyboard.press('t')
+    const fast=await stamp()
+    assert.ok(!normal.every((x,i)=>x===fast[i]) && !twice.every((x,i)=>x===fast[i]))
+    await shot('desktop')
+    await blur()
+    assert.deepEqual(await stamp(),normal)
+    await page.keyboard.press('f')
+    await shot('manual')
+  }else{
+    const time=page.locator('.landing-time')
+    const rate=n=>page.waitForFunction(value=>document.querySelector('.landing-time')?.textContent==='Time ×'+value,n)
+    const tap=sel=>page.locator(sel).tap()
+    const bounds=async name=>{
+      const blocked=await page.locator('.viewtools button,#deck button').evaluateAll(nodes=>nodes.filter(b=>{
+        const r=b.getBoundingClientRect()
+        return r.width && (r.width<44||r.height<44||r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
+          b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||
+          document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==b)
+      }).map(b=>b.innerText))
+      assert.deepEqual(blocked,[],name)
+      assert.equal(await page.locator('.switches button:visible').count(),5)
+      assert.equal(await time.isVisible(),true)
+      assert.equal(await time.evaluate(b=>{
+        const r=b.getBoundingClientRect()
+        return document.elementFromPoint(innerWidth/2,r.y+20)?.tagName
+      }),'CANVAS','centre remains available for steering')
+      await shot(name)
+    }
+    await page.waitForSelector('[data-action="1131"].clear')
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      await wait(220)
+      await rate(1)
+      await bounds(width+'-controls')
+      await time.tap()
+      await rate(2)
+      await tap('.focus-view')
+      await rate(2)
+      await time.tap()
+      await rate(4)
+      await bounds(width+'-view')
+      await tap('.inspect-view')
+      await tap('.resume-view')
+      await rate(1)
+      await tap('.focus-view')
+    }
+    await time.tap()
+    await rate(2)
+    await blur()
+    await rate(1)
+    await time.tap()
+    await rate(2)
+    await tap('.thrust')
+    await rate(1)
+    await page.waitForFunction(()=>/MANUAL/i.test(document.querySelector('.notice')?.textContent))
+    // Pause before replacing the slot. The visibilitychange on reload
+    // would otherwise overwrite our checkpoint with the departing flight.
+    await tap('#deck [data-action="939"]')
+    await page.waitForSelector('#shell[data-page="2"]')
+    await restore('flare')
+    await page.waitForFunction(()=>Number(document.querySelector('.landing-data b')?.textContent)<16)
+    await rate(1)
+    assert.equal(await time.isDisabled(),true)
+    await bounds('final')
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+try{
+  await open(false)
+  await open(true)
+  console.log('PASS offline landing time, desktop T, phone controls and View in four sizes, blur, Look and final')
+}finally{await browser.close()}

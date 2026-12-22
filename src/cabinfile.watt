@@ -9,7 +9,7 @@
   ;; check the exact nested lengths, hull records and both checksums.
   (func $suit_valid (param $end i32) (param $version i32) (result i32)
     (if (i32.load offset=48 (global.get $file)) (then (return (i32.const 0))))
-    (if (i32.lt_u (i32.load offset=108 (global.get $file)) (i32.const 120)) (then (return (i32.const 1))))
+    (if (call $blower_off (i32.load offset=108 (global.get $file))) (then (return (i32.const 1))))
     (if (i32.eq (local.get $version) (i32.const 7)) (then
       (local.set $end (i32.sub (local.get $end) (i32.const 72)))
       (local.set $version (i32.load offset=64 (local.get $end)))))

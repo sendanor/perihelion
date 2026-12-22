@@ -27,6 +27,31 @@
     (test $almost (args 9998 3) (expect 9999))
     (call $bus (wrap $Battery (local.get $cell)) (wrap $Occupants (local.get $people))))
 
+  ;; @param cell Battery gauge in units of one ten-thousandth.
+  ;; @returns {i32} Signed margin above the blower's minimum voltage.
+  (func $headroom (param $cell $Battery) (result i32)
+    (i32.sub (unwrap $Battery (local.get $cell)) (i32.const 120)))
+
+  ;; @param charge Gauge at the end of one simulated interval.
+  ;; @returns {i32} One if the scrubber cannot operate on this bus.
+  (func $blower_off (export "blower_off") (param $charge i32) (result i32)
+    (test $outage (args 119) (expect 1))
+    (test $minimum (args 120) (expect 0))
+    (test $restored (args 121) (expect 0))
+    (i32.lt_s (call $headroom (wrap $Battery (local.get $charge))) (i32.const 0)))
+
+  ;; @param charge Gauge after the onboard loads.
+  ;; @returns {i32} Charge available to automated burns. Leave the last
+  ;; 120 units for the blower. Manual thrust can draw on the reserve.
+  (func $guided_charge (export "guided_charge") (param $charge i32) (result i32)
+    (test $below (args 119) (expect 0))
+    (test $last (args 120) (expect 0))
+    (test $insufficient (args 123) (expect 3))
+    (test $pulse (args 124) (expect 4))
+    (local $free i32)
+    (local.set $free (call $headroom (wrap $Battery (local.get $charge))))
+    (select (local.get $free) (i32.const 0) (i32.gt_s (local.get $free) (i32.const 0))))
+
   ;; @param used Person-ticks already drawn from the 180 person-second bottle.
   ;; @param people Each occupant consumes one person-tick per simulation tick.
   ;; @param fault Nonzero if the loop has lost power or pressure.

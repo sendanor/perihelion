@@ -92,6 +92,13 @@ async function flight(mobile){
     else await key('KeyY')
     await check('done')
     if(mobile&&repair)assert.match(await page.locator('.brief').innerText(),/AIR LOOP OK/)
+    if(mobile&&repair){
+      await press(1143)
+      await page.waitForSelector('.life-support')
+      assert.equal(await page.locator('#deck .thrust').isDisabled(),false)
+      assert.equal(await page.locator('#deck .brake').isDisabled(),false)
+      assert.doesNotMatch(await page.locator('#deck .thrust').evaluate(b=>getComputedStyle(b).textDecoration),/line-through/)
+    }
     assert.deepEqual(errors,[])
     console.log('PASS offline Mayday, cold intercept and consent',repair?'suit to sealed hull':'fuel',mobile?'touch':'keyboard')
   }finally{await page.close()}

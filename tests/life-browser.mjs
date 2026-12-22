@@ -44,6 +44,8 @@ async function flight(name,hud,report){
     for(const selector of ['.thrust','.brake','[data-action="17"]']){
       assert.equal(await page.locator('#deck '+selector).isDisabled(),name==='life-suit')
     }
+    assert.equal(await page.locator('#deck [data-action="19"]').isDisabled(),name!=='course-dry')
+    if(name==='life-suit')assert.match(await page.locator('#deck .thrust').evaluate(b=>getComputedStyle(b).textDecoration),/line-through/)
     const time=await reserve.textContent()
     if(name==='course-dry'){
       assert.equal(time,'')

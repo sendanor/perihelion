@@ -833,6 +833,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels) {
     telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
     const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
     const isolated=!actions.has(17);
+    const airAlarm=game.life_fault()!==0;
+    if(controls.children[3].disabled!==airAlarm)controls.children[3].disabled=airAlarm;
     if(drives[0].disabled!==isolated){
       if(isolated)release();
       drives[0].disabled=drives[1].disabled=controls.children[1].disabled=isolated;

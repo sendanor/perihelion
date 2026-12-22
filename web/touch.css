@@ -168,6 +168,10 @@ body.phone {
 .phone .route-lock::first-line {font-weight:750;color:white}
 .phone .notice:has(.route-lock:not([hidden])) {grid-template-columns:clamp(115px,38%,155px) 1fr}
 .phone .switches button:disabled {opacity:.55}
+.phone #shell[data-mode=flight] .axis:disabled {
+  color:#a4b8cb;border-color:#374e62;background:#102234;
+  text-decoration:line-through;cursor:default
+}
 /* Keep air and attitude out of the patrol and collision strip. Reserve
    three rows even when the air loop is healthy so controls never shift. */
 .phone .instruments {grid-area:gauges;align-content:space-evenly;line-height:1.15;padding:0}

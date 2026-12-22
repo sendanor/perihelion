@@ -8,6 +8,9 @@
   (import-source "lifesupport.watt" "draw" (func $air_draw (param i32 i32 i32) (result i32)))
   (import-source "lifesupport.watt" "endurance" (func $air_time (param i32 i32) (result i32)))
 
+  (import-source "lifesupport.watt" "blower_off" (func $blower_off (param i32) (result i32)))
+  (import-source "lifesupport.watt" "guided_charge" (func $guided_charge (param i32) (result i32)))
+
   ;; Missing person-ticks from the shared air bottle. The v8 envelope
   ;; stores only a nonzero deficit. Earlier ships start full.
   (global $life_debt (mut i32) (i32.const 0))
@@ -25,22 +28,12 @@
     (test $full_bottle (args) (expect 180))
     (call $air_time (global.get $life_debt) (call $life_crew)))
 
-  ;; @param charge Gauge after the onboard loads.
-  ;; @returns {i32} Charge available to automated burns. Leave the last
-  ;; 120 units for the blower. Manual thrust can draw on the reserve.
-  (func $guided_charge (export "guided_charge") (param $charge i32) (result i32)
-    (test $below (args 119) (expect 0))
-    (test $last (args 120) (expect 0))
-    (test $insufficient (args 123) (expect 3))
-    (test $pulse (args 124) (expect 4))
-    (select (i32.sub (local.get $charge) (i32.const 120)) (i32.const 0) (i32.ge_u (local.get $charge) (i32.const 120))))
-
   ;; @returns {i32} The blower cuts out below 1.2% charge (bit 0).
   ;; A damaged pressure hull requires isolation (bit 1). A berth
   ;; supplies conditioned air even when the ship still needs repairs.
   (func $life_cause (export "life_cause") (result i32)
     (test $umbilical (args) (expect 0))
-    (select (i32.or (i32.lt_u (i32.load (global.get $sim_power)) (i32.const 120))
+    (select (i32.or (call $blower_off (i32.load (global.get $sim_power)))
       (i32.shl (call $rig_get (i32.const 8)) (i32.const 1))) (i32.const 0) (call $flying)))
 
   ;; @returns {i32} Zero for normal air, outage 1, leak 2, both 3.

@@ -140,7 +140,7 @@
         (local.set $heat (i32.add (local.get $heat) (i32.const 5)))
         (local.set $power (i32.sub (local.get $power) (i32.const 4)))))
       (local.set $debt (call $air_draw (local.get $debt) (local.get $people)
-        (i32.or (local.get $leak) (i32.lt_u (local.get $power) (i32.const 120)))))
+        (i32.or (local.get $leak) (call $blower_off (local.get $power)))))
       (local.set $x (call $sim_advance (local.get $x) (local.get $vx)
         (local.tee $vx (f64.add (local.get $vx) (f64.mul (local.get $dx) (local.get $scale))))))
       (local.set $y (call $sim_advance (local.get $y) (local.get $vy)

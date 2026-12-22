@@ -201,8 +201,11 @@ Retain the observation benchmark. Never substitute automated play for this study
 - **Test recovery by breaking things.** In a scratch copy of flight.watt,
   changing the 1000 m expectation to 999 made the native test fail as expected.
   In Chrome, serving a 503 for the next release's Wasm made the candidate
-  worker redundant. The previous release started offline. Run
-  `node tests/update.mjs` with the browser dependencies in README.
+  worker redundant. The previous release started offline. The repair
+  waited for both old tabs, retained the exact save and left an unrelated
+  cache untouched. Check the eight cached requests by URL. The browser
+  manages sw.js separately. Run `node tests/update.mjs` with the browser
+  dependencies in README.
 - **Give each worker a contract.** Isolated worktrees and WATTLE disks allowed
   parallel development of dynamics, rendering, sound, host and replay.
   Agree on offsets, units, axis conventions and exports first. Test sentinel

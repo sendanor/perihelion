@@ -359,7 +359,11 @@ on Cape close inspection. A paired test on physical hardware is open.
 Build `4bbc5e28607d9fcc` from 9d09bdd reproduced all 13 files after
 a clean Git archive build. The native and WATTLE games match at 319,976
 bytes, SHA-256 `ec2ce0567c1b71281d00bcdf3076edcfab9134e70aefbf3e3875420f5d559c8a`.
-The nine offline assets total 1,202,722 bytes at gzip level 9.
+The eight cached responses and the separate service worker total
+1,202,722 bytes at gzip level 9. Three local [upgrade tests](../tests/update.mjs)
+failed an installation with a missing Wasm, then installed a repair.
+Activation waited for both old tabs. The replacement restored the exact
+save offline and preserved a cache outside the game's scope.
 
 [Chrome 159](../tests/view-browser.mjs) used local builds, a clean profile
 and offline reload after worker activation. These are CSS viewport sizes

@@ -2487,3 +2487,30 @@ passed ten builds across five sizes. The `--camps --fly` run restored
 12.68 and 11.63 mm from the marks. At this revision, late survey
 rejection still permits flying inside a previously built lab. A paid
 legacy lab can also block a new D4 even when omitted from the view.
+
+## Outpost clearance 8c78d2d779653f19
+
+Revision `4753497` gives a logged D4 priority over a conflicting legacy
+room. A rebuilt legacy order retains all three paid pieces at B. Building
+A's pad debits 6 to 4 ore. The reservation protects the pad even before
+it is built. Only completed, visible structures participate in the roof
+test. A draft cannot block flight.
+
+The forecast and live flight project the endpoints of the same 60 Hz
+step into the site's tangent plane. The landing gear sweeps a box
+against each completed non-pad plot. The conservative roofs are 0.8 m
+for corridor hubs and 5.9 m for rooms. These bounds approximate the
+mesh. At the old one-pixel-west landing the forecast now withholds
+Auto Land. In `tests/camp.mjs`, temporarily hiding completed rooms
+recreates a previously allowed approach. Restore them before saving
+at 10 m. Both guided and manual continuations from that save trigger
+rescue above 5 m. The parked legacy control keeps its second slot free.
+
+Native and WATTLE matched all six units and the 401,064-byte module,
+SHA-256 `8c2f1e88df94b7720a06d58ba8ba15137cf2dbc191ea6db4e64b9e0e86c7ee12`.
+The guest passed 418 embedded tests and both camp scripts. The native
+landing, waypoint with rim cases, clearance, tower and free-flight checks
+passed. Chrome offline `--camps --fly` restored 10,572 bytes and repeated
+both contact ticks and errors from the previous comparison. The earlier
+82-program result of 17,702/17,702 selected statement lines belongs to
+`83207ec`.

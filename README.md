@@ -727,8 +727,9 @@ central plot. **Nearby site reserved** means the proposed room or corridor
 would overlap the other landing or its construction plan. Undo the
 conflicting piece and choose another plot. **Site blocked** keeps the
 second survey slot free when an existing plan occupies the landing.
-Opening a remote workshop starts a
-v9 save. Keep an export for older builds before you open it.
+The landing computer checks completed rooms on approach. A collision
+calls the rescue tug. Opening a remote workshop starts a v9 save. Keep an
+export for older builds before you open it.
 
 ![Pad B after an offline restart at the surveyed location](docs/survey-pad.png)
 

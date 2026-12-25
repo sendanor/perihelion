@@ -81,6 +81,33 @@ try{
   await sequence(1,938)
   await page.waitForFunction(()=>/BUILT\s+2\s+OF\s+2/.test(document.querySelector('.brief')?.textContent))
   await shot('restored')
+  if(process.argv.includes('--facility')){
+    assert.equal(site(bytes)[362],2,'field analysis survived the transfer')
+    await page.setViewportSize({width:height,height:width})
+    await wait()
+    await tap(958)
+    // Floor plan centres are 29 logical pixels apart. Build around E4.
+    for(const [x,y,tool] of [[214,161,953],[243,190,954],[214,219,955]]){
+      const grid=await page.locator('#view canvas').boundingBox()
+      await page.touchscreen.tap(grid.x+x*grid.width/640,grid.y+y*grid.height/360)
+      await wait()
+      await sequence(tool,950)
+    }
+    await tap(957)
+    await page.waitForFunction(()=>/BUILT\s+5\s+OF\s+5/.test(document.querySelector('.brief')?.textContent))
+    await shot('facility')
+    await sequence(949,980,981,983,985)
+    await control(986).waitFor()
+    await shot('staffed')
+    await sequence(949,939)
+    const [order]=await Promise.all([page.waitForEvent('download'),tap(8)])
+    const funded=site(readFileSync(await order.path()))
+    assert.deepEqual([...funded.subarray(293,296)],[5,5,5])
+    assert.equal(funded.readUInt32LE(364),iris?2:1)
+    assert.equal(funded.readUInt32LE(372),1)
+    assert.equal(funded.readUInt32LE(376),1)
+    console.log('PASS staffed Coast, one ore reserved',width)
+  }
   assert.deepEqual(errors,[])
   console.log('PASS offline touch career, pad and corridor retained',width)
 }catch(error){

@@ -2990,3 +2990,13 @@ matched, including the sample state. Both editors showed two completed
 modules. No injected saves, clock overrides or privileged game commands.
 This covers one shared career segment. Endings, facility operation, physical
 phone input and unaided player comprehension require separate evidence.
+
+Add `--facility` to either command to continue from the imported site.
+Both founders passed in Chrome 159 on the same candidate. Each read back
+the field analysis, placed power, storage and a laboratory on the floor plan,
+paid the draft and waited for all five modules. Base Ops accepted one ore,
+a local hire and a recorder reservation. The cancellation action appeared.
+A second export verified the founder, five paid and finished structures,
+one ore in stock and the Coast worker. This check ends before the 720
+flight ticks needed for a reading. See tests/base.mjs for the separate
+dispatch, flight, consumption and return sequence.

@@ -265,7 +265,7 @@ async function check(mobile,transfer,shortReturn=false){
     await page.close()
     return
   }
-  if(process.argv.includes('--build-pad')){
+  if(process.argv.includes('--build-pad')||process.argv.includes('--refund')){
     await offline(page)
     const read=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
     const resume=async()=>{
@@ -287,6 +287,43 @@ async function check(mobile,transfer,shortReturn=false){
       sessionStorage.removeItem('start-at-site')
     })
     const sizes=mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]
+    if(process.argv.includes('--refund')){
+      const start=readFileSync('build/camp-unfinished.sav','base64')
+      const ore=b=>b.readUInt32LE(excursionOffset(b)+2304-6980+24)
+      for(const [width,height] of sizes){
+        await page.setViewportSize({width,height})
+        await page.evaluate(b=>sessionStorage.setItem('start-at-site',b),start)
+        await resume()
+        await choose(938,250,338)
+        await choose(959,570,134)
+        const notice=page.locator('.feedback[data-kind="Caution"]')
+        await notice.waitFor({state:'attached'})
+        assert.match(await notice.textContent(),/PARTIAL PROGRESS WILL RESET/)
+        await page.screenshot({path:'build/refund-'+width+'.png'})
+        if(mobile){
+          assert.match(await page.locator('#deck .brief').innerText(),/REFUND.*3.*ORE/is)
+          for(const el of [notice,page.locator('#deck .brief'),button(960),button(961)]){
+            assert(await el.evaluate(n=>{
+              const r=n.getBoundingClientRect()
+              return r.top>=0&&r.bottom<=innerHeight&&n.scrollHeight<=n.clientHeight+1&&
+                n.scrollWidth<=n.clientWidth+1&&(!n.matches('button')||r.height>=44)
+            }),width+' '+await el.innerText())
+          }
+          await page.setViewportSize({width:height,height:width})
+          await wait()
+        }
+        assert.equal(ore(await read()),9)
+        await choose(961,510,80)
+        assert.equal(ore(await read()),12)
+        await resume()
+        assert.equal(ore(await read()),12)
+        assert.equal(await notice.count(),0)
+        console.log('PASS offline review, rotation and cold refund',width)
+      }
+      assert.deepEqual(errors,[])
+      await page.close()
+      return
+    }
     for(const [site,slot,fixture,ore] of [['B',1,'start',10],['A',0,'start-a',7]]){
       const start=readFileSync('build/camp-'+fixture+'.sav')
       const original=surfaceRecords(start)

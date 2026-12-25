@@ -427,7 +427,7 @@
         (call $text (i32.const 588) (i32.const 242) (i32.const 7130040) (global.get $gold))
         (call $text (i32.const 412) (i32.const 258) (i32.const 7131340) (global.get $white))
         (call $text (i32.const 412) (i32.const 274) (i32.const 7131450) (global.get $white))
-        (call $text (i32.const 412) (i32.const 290) (i32.const 7131500) (global.get $gold))
+        (call $panel_status (i32.const 412) (i32.const 294) (i32.const 622) (global.get $caution) (i32.const 7131500))
         return))
     (call $button (i32.const 410) (i32.const 43) (i32.const 218) (i32.const 7130070) (i32.const 950) (i32.const 0))
     (call $button (i32.const 410) (i32.const 70) (i32.const 106) (i32.const 7130100) (i32.const 951) (i32.const 0))

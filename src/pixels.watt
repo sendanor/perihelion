@@ -206,6 +206,7 @@
   (global $success i32 (i32.const 2))
   (global $blocked i32 (i32.const 3))
   (global $danger i32 (i32.const 4))
+  (global $caution i32 (i32.const 5))
   (global $receipt_kind (mut i32) (i32.const 0))
   (func $glyph_run (param $x i32) (param $y i32) (param $ptr i32) (param $size i32) (param $pitch i32) (param $c i32)
     (local $dest i32) (local $n i32)
@@ -253,7 +254,7 @@
 
   ;; Five 5-bit rows, top row first. Shape also identifies each state
   ;; in the classic renderer and under limited color vision.
-  (data (i32.const 6985700) "\04\00\0c\04\0e" "\00\01\02\14\08" "\11\0a\04\0a\11" "\04\04\04\00\04")
+  (data (i32.const 6985700) "\04\00\0c\04\0e" "\00\01\02\14\08" "\11\0a\04\0a\11" "\04\04\04\00\04" "\04\0a\0a\11\1f")
   ;; @param x First source pixel of the 16 px square to the left of the text.
   ;; @param y Top of the seven-pixel text. The symbol is vertically centered.
   ;; @param kind One-based index into the icon table.
@@ -289,7 +290,8 @@
   (func $panel_status (param $x i32) (param $y i32) (param $right i32) (param $kind i32) (param $hint i32)
     (local $color i32)
     (local.set $color (select (global.get $cyan) (select (global.get $mint)
-      (select (global.get $gold) (i32.const 0xff9184ff) (i32.eq (local.get $kind) (global.get $blocked)))
+      (select (global.get $gold) (i32.const 0xff9184ff)
+        (i32.or (i32.eq (local.get $kind) (global.get $blocked)) (i32.eq (local.get $kind) (global.get $caution))))
       (i32.eq (local.get $kind) (global.get $success))) (i32.eq (local.get $kind) (global.get $advice))))
     (if (i32.eqz (global.get $touchUI)) (then
       (call $box (local.get $x) (i32.sub (local.get $y) (i32.const 6))

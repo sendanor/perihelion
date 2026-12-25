@@ -620,7 +620,8 @@ body:not(.phone) #credits {
 .phone .feedback strong::before {content:'ⓘ' / '';font:800 21px/1 system-ui,sans-serif}
 .phone .feedback[data-kind=Success] {--accent:#94ffc3;--surface:#07342b}
 .phone .feedback[data-kind=Success] strong::before {content:'✓' / ''}
-.phone .feedback[data-kind=Blocked] {--accent:#ffd083;--surface:#422609}
+.phone .feedback[data-kind=Caution] strong::before {content:"⚠" / "";font-size:17px}
+.phone .feedback[data-kind=Caution],.phone .feedback[data-kind=Blocked] {--accent:#ffd083;--surface:#422609}
 .phone .feedback[data-kind=Blocked] strong::before {content:'×' / ''}
 .phone .feedback[data-kind=Danger] {--accent:#ff9a94;--surface:#451828}
 .phone .feedback[data-kind=Danger] strong::before {content:'!' / ''}

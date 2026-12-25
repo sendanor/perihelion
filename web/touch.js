@@ -249,7 +249,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   feedback.setAttribute('role','status');
   feedback.setAttribute('aria-atomic','true');
   shell.append(feedback);
-  const kinds=['','Info','Success','Blocked','Danger'];
+  const kinds=['','Info','Success','Blocked','Danger','Caution'];
   function panelFeedback(){
     let kind=0, message='';
     for(let i=0;i<game.runsDrawn.value;i++){

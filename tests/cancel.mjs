@@ -1,4 +1,5 @@
 // Confirm a live quote, retain completed modules and reclaim each reservation once.
+import {textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -73,7 +74,14 @@ verifyTimer(60)
 tick(59) // one tick before the second module finishes
 const prior = save()
 act(959)
+g.hd.value=1
 assert.deepEqual(actions(),[960,961])
+const review=textRuns(g)
+assert.equal(review.filter(t=>t.includes('PARTIAL PROGRESS')).length,1)
+const warning=review.indexOf('PARTIAL PROGRESS WILL RESET.')
+assert(warning>=0)
+assert.equal(memory()[5308416+128*warning+15],5)
+g.hd.value=0
 tick(180)
 assert.deepEqual(save(),prior,'review pauses the quoted order')
 act(960)

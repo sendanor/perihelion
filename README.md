@@ -825,7 +825,8 @@ for the prediction limits and save behaviour.
 
 **Review work** pauses construction. Choose **Resume work** to keep building
 or **Refund ore** to put unfinished pieces back in the draft and recover
-their full price. Finished pieces stay built. Each site keeps its own
+their full price. The warning triangle marks the loss of partial progress
+on the current piece. Finished pieces stay built. Each site keeps its own
 plan. Starting a landing uses the v6 save extension. Keep a backup for
 older builds.
 

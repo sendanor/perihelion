@@ -2817,3 +2817,21 @@ limit gives a 151 px inset in the tall projection.
   at 30 m. After 16 warmups, 100 draws per projection gave user CPU
   p95 of 12.30 to 14.07 ms at A and 12.48 to 12.81 ms at B in Node.
   Phone hardware and Pi 4 presentation timing remain unmeasured.
+
+### Construction refund warning
+
+Build `78e171c0b6efc350`. From the unfinished Survey B fixture run
+`node tests/waypoint-browser.mjs --refund`. Open Site Works and
+Review Work. The three-ore quote remains visible with Resume Work
+and Refund Ore. A separate amber triangle identifies the loss of
+partial progress. The WATT notice has its own Caution tag because
+both choices are available. The first 21 px icon overflowed the
+34 px strip at 320 px width. A 17 px icon fits.
+
+Chrome offline at 320 × 568, 568 × 320, 390 × 844 and 844 × 390
+kept both buttons at least 44 px high. After rotating before accepting,
+ore increased from nine to twelve and stayed at twelve on reload.
+The desktop mouse path also passed at 1280 × 720. `node tests/cancel.mjs`
+checks the single tagged warning, duplicate refund commands, draft
+recovery and retained finished pieces. The warning test fails on
+`7f5dd418bf55cdd5`.

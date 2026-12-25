@@ -97,6 +97,7 @@ act(101,111,114,115)
 assert.equal(g.ore(),12)
 land(1)
 fixture('start')
+const bareSite=save()
 assert.equal(save()[28],6)
 act(938)
 assert.equal(save().length,old.length+1032)
@@ -428,3 +429,45 @@ function checkPendingReturn(draft){
   }
   console.log('PASS cancelled and unfinished corridor invisible until the last parked tick')
 }
+
+// Shift a real parked survey around one known world node. Keep the
+// physical exclusion byte even where the gear clearance hides the stone.
+const normal=a=>a.map(v=>v*10000/Math.hypot(...a))
+const node=normal([1997,28,-9792]),east=normal([node[2],0,-node[0]])
+for(const distance of [-19,-11,-10,-9,9,10,11,19]){
+  initial=bareSite.slice(-4100+2512,-4100+3584)
+  cold(bareSite)
+  const point=normal(node.map((v,i)=>v-distance*east[i]/10000))
+  for(const p of [7102304,7102352,7102512])new Float64Array(g.memory.buffer,p,3).set(point)
+  new Float64Array(g.memory.buffer,7102536,3).fill(0)
+  initial=new Uint8Array(g.memory.buffer,7102512,1072).slice()
+  cold()
+  act(938,950,952)
+  g.key(distance>0?6:5)
+  cold()
+  const t=distance>0?28:26
+  assert.equal(camp(0)[64+t],1)
+  if(Math.abs(distance)>16){
+    assert.match(frame(),/ROCK .*CHOOSE CLEAR/)
+    new Float64Array(g.memory.buffer,7102536,3).set(node)
+    initial=new Uint8Array(g.memory.buffer,7102512,1072).slice()
+    cold()
+  }
+  for(const projection of [0,1]){
+    if(projection)act(958)
+    const before=save(),clear=Math.abs(distance)<10||Math.abs(distance)>16
+    assert.match(frame(),clear?/PAD CLEARANCE|NEARBY SITE RESERVED/:/ROCK .*CHOOSE CLEAR/)
+    const image=()=>new Uint32Array(g.memory.buffer,65536+40*2560,640*236).slice()
+    g.key(distance>0?5:6)
+    frame()
+    const withStone=image(),flags=new Uint8Array(g.memory.buffer,5460064,64)
+    flags[t]=0
+    frame()
+    assert.equal(image().every((v,i)=>i%640>=402||v===withStone[i]),clear,[distance,projection].join(","))
+    flags[t]=1
+    g.key(distance>0?6:5)
+    act(950)
+    assert.deepEqual(save(),before)
+  }
+}
+console.log('PASS both editor views preserve clearance at ±9 m, rocks at ±10 and ±11 m and late neighbour reservations')

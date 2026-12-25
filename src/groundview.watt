@@ -215,6 +215,7 @@
     (global.set $gv_z (f32.add (global.get $gv_z) (f32.const 0.23)))
     (global.set $gv_id (local.get $t))
     (if (local.get $rock) (then
+      (if (call $rock_reserved (local.get $t)) (then return))
       (if (global.get $gv_pin)
         (then
           (call $rock_find (global.get $gv_pin) (local.get $t))

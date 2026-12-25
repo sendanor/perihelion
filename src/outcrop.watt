@@ -62,7 +62,9 @@
 
   ;; Check the other workshop in its own frame. Keep landing reservations
   ;; clear and draw a shared stone only once, from the first survey.
-  (func $rock_hidden (param $p i32) (param $u f32) (param $v f32) (result i32)
+  ;; @param map One renders an individual survey, so shared rocks stay
+  ;; visible in each editor. Zero deduplicates flight and collision geometry.
+  (func $rock_hidden (param $map i32) (param $p i32) (param $u f32) (param $v f32) (result i32)
     (local $b i32) (local $x f32) (local $y f32) (local $z f32)
     (local $first i32)
     (local.set $first (i32.eq (local.get $p) (global.get $camps)))
@@ -74,17 +76,33 @@
     (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
     (if (i32.and (f32.lt (f32.abs (local.get $x)) (f32.const 10))
         (f32.lt (f32.abs (local.get $y)) (f32.const 10))) (then (return (i32.const 1))))
-    (if (i32.or (local.get $first) (i32.eqz (i32.load8_u offset=400 (global.get $camps))))
+    (if (i32.or (local.get $map) (i32.or (local.get $first) (i32.eqz (i32.load8_u offset=400 (global.get $camps)))))
       (then (return (i32.const 0))))
     (i32.and (call $rock_inside (f32.mul (f32.sub (local.get $x) (f32.const 8)) (f32.const 0.125)))
       (call $rock_inside (f32.mul (f32.sub (local.get $y) (f32.const 8)) (f32.const 0.125)))))
 
   ;; Both the model and the swept collision test consume these same centres.
   ;; The 10 m setback includes the rock radius and the landing gear.
-  (func $rock_visible (param $p i32) (param $u f32) (param $v f32) (result i32)
+  (func $rock_present (param $map i32) (param $p i32) (param $u f32) (param $v f32) (result i32)
     (i32.and (i32.or (f32.ge (f32.abs (local.get $u)) (f32.const 10))
       (f32.ge (f32.abs (local.get $v)) (f32.const 10)))
-      (i32.eqz (call $rock_hidden (local.get $p) (local.get $u) (local.get $v)))))
+      (i32.eqz (call $rock_hidden (local.get $map) (local.get $p) (local.get $u) (local.get $v)))))
+
+  ;; @returns Whether this live survey owns the physical obstacle at u,v metres.
+  (func $rock_visible (param $p i32) (param $u f32) (param $v f32) (result i32)
+    (call $rock_present (i32.const 0) (local.get $p) (local.get $u) (local.get $v)))
+
+  ;; @param t Plot 0..63 already flagged as an exclusion in the live editor.
+  ;; @returns One for a saved exclusion cleared by either pad's safety strip.
+  ;; Keep the original reservation bytes for replay and legacy imports.
+  (func $rock_reserved (param $t i32) (result i32)
+    (local $p i32) (local $u f32) (local $v f32)
+    (local.set $p (global.get $foot_base))
+    (if (i32.eqz (call $camp_active (local.get $p))) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load8_u offset=400 (local.get $p))) (then (return (i32.const 0))))
+    (call $rock_find (i32.add (local.get $p) (i32.const 376)) (local.get $t))
+    local.set $v local.set $u drop
+    (i32.eqz (call $rock_present (i32.const 1) (local.get $p) (local.get $u) (local.get $v))))
 
   ;; Draw the surveyed exclusions in the active site camera. The radial
   ;; drop keeps the base of each formation on the sphere instead of floating.

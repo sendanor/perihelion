@@ -2727,3 +2727,16 @@ identical for cancelled and pending work. The completed corridor
 changed more than 20 pixels at every checkpoint. The three reports
 showed 1 of 1, 1 of 2 and 2 of 2 respectively. One more parked tick
 finished the pending order without another charge.
+
+### Pad clearance
+
+Build `9072e189486d2217`. In `node tests/camp.mjs`, shift a synthetic
+parked survey east and west of the same world node. Compare each editor
+projection against a disposable copy with its rock flag cleared. Move
+the cursor away first so a placement preview cannot mimic a rock.
+At 9 m the images match and the editor reports pad clearance. At 10
+and 11 m the stone remains visible. At 19 m it disappears after a
+second survey is registered over the node and restored cold. Rejected
+placements preserve the packed save. The previous `8855f26505b954ab`
+Wasm fails the 9 m message check. Flight keeps one physical copy of a
+shared rock while each workshop can show it in its own coordinates.

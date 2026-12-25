@@ -218,12 +218,15 @@
     (if (local.get $place) (then (return (call $foot_place (local.get $tile) (local.get $kind)))))
     (call $foot_check (local.get $tile) (local.get $kind)))
 
+  (data (i32.const 5461300) "PAD CLEARANCE / KEEP OPEN\00")
   ;; @param reason Placement result, zero when the plot is valid.
   ;; @param kind Active module. A corridor can extend from a pad or another link.
   ;; @param n Number of plots already in the plan, including paid work.
   ;; @returns {i32} Label address for the preview or a refused placement.
   (func $works_message (param $reason i32) (param $kind i32) (param $n i32) (result i32)
     (local $msg i32)
+    (if (i32.eq (local.get $reason) (i32.const 3))
+      (then (if (call $rock_reserved (call $works_tile)) (then (return (i32.const 5461300))))))
     (if (i32.eq (local.get $reason) (i32.const 8)) (then (return (i32.const 5461220))))
     (if (i32.eq (local.get $reason) (i32.const 7)) (then (return (i32.const 5461140))))
     (local.set $msg (i32.add (i32.const 7130360) (i32.mul (local.get $reason) (i32.const 40))))

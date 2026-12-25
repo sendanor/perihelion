@@ -383,6 +383,9 @@ body:not(.phone) #credits {
 @media (orientation:portrait) {
   .phone #shell[data-mode=landing].wide #view {height:min(100%,39.68vw);align-self:center}
   .phone #shell[data-mode=landing] .helm {justify-content:space-around}
+  /* The upper edge carries the rover compass across the full phone crop. */
+  .phone #shell[data-page="51"] .viewtools {align-self:end}
+  .phone #shell[data-page="51"] .ground-wind {top:auto;bottom:48px}
 }
 @media (orientation:landscape) {
   .phone #shell[data-mode=landing] {

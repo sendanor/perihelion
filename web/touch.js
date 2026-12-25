@@ -222,6 +222,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     game.touchUI.value=Number(enabled);
     game.lens_scale.value=1;
     active=enabled;
+    if(!enabled){
+      game.rover_half.value=320;
+      game.rover_top.value=0;
+    }
     document.body.classList.toggle('phone',enabled);
     deck.hidden=!enabled;
     if(!enabled)canvas.setAttribute('aria-label',desktopLabel);
@@ -562,9 +566,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // The scene is centred, but portrait layouts crop the sides of the
   // 640-unit projection. Measure only when layout changes, never per frame.
   let visibleHalf=320;
+  function roverCrop(){
+    const c=canvas.getBoundingClientRect(),v=canvas.parentElement.getBoundingClientRect();
+    if(c.width && c.height){
+      game.rover_half.value=Math.floor(320*v.width/c.width);
+      game.rover_top.value=Math.ceil(360*(v.top-c.top)/c.height);
+    }
+  }
   const cropObserver=new ResizeObserver(()=>{
     if(canvas.clientWidth)visibleHalf=320*Math.min(1,canvas.parentElement.clientWidth/canvas.clientWidth);
-    if(!active || mode!=='flight')return;
+    if(!active)return;
+    if(driving())roverCrop();
+    if(mode!=='flight')return;
     // Keep the entire upper edge of a cropped reticle clear of live buttons.
     // The optional signal can appear or disappear without a viewport resize.
     const rect=canvas.getBoundingClientRect();
@@ -1030,6 +1043,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
       viewTools(s,prev!==String(s) || mode==='berth');
+      if(driving())roverCrop();
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
     }

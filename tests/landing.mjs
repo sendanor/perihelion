@@ -300,6 +300,30 @@ fixture('drive')
 for (const off of [132,136,140,144,148,152,156,256+362]) invalid(off,0xffffffff)
 // Compare the keyboard map, guide and pause commands against the same drive.
 const drive=save()
+
+// Turn two degrees per tick from an aligned stop. These are native canvas
+// pixels before the HD compositor resamples the scene for the browser.
+function compass(colour){
+  const start=save()
+  for(const [half,first,step,top] of [[320,0,15,57],[69,46,10,57],[320,91,15,97]]){
+    for(const [turn,offset] of [[-40,90],[-5,40],[0,0],[5,-40],[40,-90]]){
+      reload(start)
+      tick(Math.abs(turn),turn>0?2:1)
+      g.rover_half.value=half
+      g.rover_top.value=first
+      frame()
+      const pixels=new Uint32Array(g.memory.buffer,65536,640*360)
+      for(let i=-6;i<=6;i++)assert.equal(pixels[(top+9)*640+320+i*step],0xffedfafc)
+      const centre=320+Math.trunc(offset*step/15)
+      for(let y=0;y<6;y++){
+        const row=(top+y)*640
+        for(let dx=y-5;dx<=5-y;dx++)assert.equal(pixels[row+centre+dx],colour)
+      }
+    }
+  }
+  reload(start)
+}
+compass(0xfff9e45e)
 g.key(8)
 assert.equal(g.scene.value,52)
 g.key(2)
@@ -417,6 +441,7 @@ act(971)
 act(972)
 finishRoute()
 fixture('dock')
+compass(0xff72bdff)
 assert.equal(core(),1,'guidance leaves unloading to the driver')
 act(971)
 assert.equal(money(),before+1)

@@ -1764,6 +1764,9 @@ summarizes the G01 connected career checks.
 - Test the entire instrument rectangle at maximum scale against both
   the visible canvas crop and the touch controls. Check the physical
   edges before tapping so automatic scrolling cannot hide a failure.
+  For the rover, exercise both colours at the centre, ten degrees and
+  both limits. Compare raw pixels before HD interpolation and tick
+  contrast plus button bounds after compositing.
 
 ### Regression gates for combined builds
 

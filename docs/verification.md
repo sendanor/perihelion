@@ -356,6 +356,25 @@ on Cape close inspection. A paired test on physical hardware is open.
 
 ## M01a Phone views
 
+**Rover compass follow-up, local build `4d35acf7e7a61731`.** At ten
+degrees left the fullscreen button could cover all 36 arrow pixels on
+a portrait phone. View could put the same pixels under Look. Moving
+the tools down alone still clipped the ends on tall displays. The
+rover now uses the visible canvas bounds to position the scale and
+leave room for the arrow. The desktop spacing stays at 15 pixels.
+
+[Native landing checks](../tests/landing.mjs) compare raw pixels for
+both destinations, five bearings and three crops. [Offline Chrome
+159](../tests/view-browser.mjs) checked all thirteen tick marks and the
+whole arrow travel area against the viewport and control rectangles
+at 320 × 568 and 390 × 844 in both orientations. Portrait also exercised
+Wide and fullscreen. The HD compositor blends the marks into the
+terrain, so the browser test compares local contrast. Both compilers
+produced identical game bytes and WATTLE passed 418 embedded tests.
+The [survey replay](../tests/survey-profile.mjs) kept 432 camera
+comparisons and 54 earlier saves identical at the default crop.
+
+
 Build `4bbc5e28607d9fcc` from 9d09bdd reproduced all 13 files after
 a clean Git archive build. The native and WATTLE games match at 319,976
 bytes, SHA-256 `ec2ce0567c1b71281d00bcdf3076edcfab9134e70aefbf3e3875420f5d559c8a`.

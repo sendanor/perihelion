@@ -958,7 +958,10 @@ alternatives and explains how to release a booking or resupply a workshop.
 Choose **Drive rover** after landing. A blue crystal glows beyond the plots.
 
 - Steer with A and D, drive with W and reverse with S. On a phone use
-  the stick and **Drive** or **Reverse**. Stop within 7 m and select
+  the stick and **Drive** or **Reverse**. Turn toward the triangle above
+  the steering scale until it lines up with the long centre mark. It
+  points toward the crystal in blue and the lander in gold on the return.
+  Stop within 7 m and select
   **Sample**. Return to the white lander, **Unload**, then **Board**.
 - Press F or choose **Guide** for one leg. **Map (M)** lets you choose
   any accessible point. Tap the map or use arrows, then **Drive here**.

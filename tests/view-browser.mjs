@@ -9,6 +9,7 @@ const sizes=[[320,568],[568,320],[390,844],[844,390]]
 async function run(phone){
   const page=await browser.newPage(phone?{viewport:{width:320,height:568},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}})
   page.setDefaultTimeout(7500)
+  page.on('filechooser',()=>{})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   const wait=ms=>page.waitForTimeout(ms)
@@ -98,6 +99,40 @@ async function run(phone){
       assert.ok(Math.abs(c.x-box.x)<.1 && Math.abs(box.width/pixel-316)<.1)
     }
   }
+  // Check all possible rover bearings, including the 11-pixel-wide tips,
+  // against the actual crop and the live tool and weather rectangles.
+  async function checkRover(){
+    const report=await page.evaluate(()=>{
+      const view=document.querySelector('#view').getBoundingClientRect()
+      const canvas=document.querySelector('#view canvas')
+      const c=canvas.getBoundingClientRect()
+      const w=c.width/640,h=c.height/360
+      const step=Math.max(1,Math.min(15,Math.floor((Math.floor(view.width/(2*w))-6)/6)))
+      const y=Math.max(57,Math.ceil((view.top-c.top)/h)+6)
+      const band={left:c.left+(315-6*step)*w,right:c.left+(326+6*step)*w,
+        top:c.top+y*h,bottom:c.top+(y+16)*h}
+      const blocked=[...document.querySelectorAll('.viewtools button,.ground-wind')].filter(e=>{
+        const b=e.getBoundingClientRect()
+        return b.width && b.bottom>band.top && b.top<band.bottom && b.right>band.left && b.left<band.right
+      }).map(e=>e.id||e.className)
+      const fits=band.top>=view.top && band.bottom<=view.bottom && band.left>=view.left && band.right<=view.right
+      const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height)
+      // HD compositing blends the white ticks with the ground. Check their
+      // local peaks here. landing.mjs checks the raw RGBA values independently.
+      const light=x=>{
+        const i=4*(Math.floor((y+9.5)*canvas.height/360)*canvas.width+Math.floor((x+.5)*canvas.width/640))
+        return pixels.data[i]+pixels.data[i+1]+pixels.data[i+2]
+      }
+      const scale=Array.from({length:13},(_,i)=>{
+        const x=320+(i-6)*step
+        return light(x)-Math.max(light(x-2),light(x+2))
+      })
+      return {blocked,fits,scale}
+    })
+    assert.deepEqual(report.blocked,[],'rover bearing obscured')
+    assert(report.fits,'rover scale outside crop')
+    assert.ok(report.scale.every(delta=>delta>0),'steering tick contrast '+JSON.stringify(report))
+  }
   async function checkProbe(){
     // The amber lamp belongs to the mounted instrument. Both sides of
     // its casing must stay inside the phone crop, even on a tall screen.
@@ -181,6 +216,14 @@ async function run(phone){
         await timing(width,scene,name,'controls')
         const before=await view()
         if(scene===1)await checkFlow(before)
+        if(scene===51){
+          await checkRover()
+          if(width<height){
+            await tap('.lens')
+            await checkRover()
+            await tap('.lens')
+          }
+        }
         if(scene===53)await checkBase(false)
         if(scene===62)await checkProbe()
         await tap('.focus-view')
@@ -189,6 +232,17 @@ async function run(phone){
         const after=await view()
         if(scene===62)await checkProbe()
         if(scene===1)await checkFlow(after)
+        if(scene===51){
+          await checkRover()
+          if(width<height){
+            await tap('#fullscreen')
+            await full(true)
+            await checkRover()
+            await tap('#fullscreen')
+            await full(false)
+            await checkRover()
+          }
+        }
         console.log(name,width,Math.round(before.width)+'x'+Math.round(before.height),'to',Math.round(after.width)+'x'+Math.round(after.height))
         if(width===320 || width===390)assert.ok(after.width*after.height>before.width*before.height)
         if(scene===53){

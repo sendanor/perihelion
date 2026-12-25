@@ -2835,3 +2835,36 @@ The desktop mouse path also passed at 1280 × 720. `node tests/cancel.mjs`
 checks the single tagged warning, duplicate refund commands, draft
 recovery and retained finished pieces. The warning test fails on
 `7f5dd418bf55cdd5`.
+
+### Return and delivery control
+
+Use the full 6968709 control revision and WATT pin recorded above.
+Rebuild it separately. Generate the paired survey and camp fixtures
+on the candidate, then run
+`node tests/return-profile.mjs /path/to/control/game.wasm`.
+The test requires the fixed control Wasm and camp-port file hashes.
+Set `GAME_WASM` to the guest-linked candidate to repeat. The test
+compares authoritative records after every step. A draw occurs every
+600 steps and on each checkpoint, so this is not a frame benchmark.
+
+Candidate `f98c2d2`, build `78e171c0b6efc350`, native and guest SHA-256
+`d2ba8d18eebe422aa8d6d9536c10fb7d20ad9412452b6c99f5357c40436df4a2`.
+Both runs matched the continuous control at all 44,303 steps. Cold
+candidate restores at 200, 30 and 7 m and on contact retained the
+same bytes, no citation and access to Site Works. SHA-256 over the
+concatenated post-step saves in order was
+
+| Site | Contact tick | Trace |
+| --- | ---: | --- |
+| A | 22158 | `15d70c0f99f3a269be1cc0fb08a1eb0abd3a698179d7e689d297978f4b137f39` |
+| B | 22145 | `32d9954900172a91e6f644050c1e3efc3f32605aad1b32be3fbca199a181751e` |
+
+A temporary 22157 expectation failed on the next A step. Five contract
+paths from plain delivery through signal disclosure each matched 6,180
+steps and all commands. Repeated transfer and settlement commands
+retained the 5/0/0 → 0/5/0 → 0/0/5 ledger and one ordered event sequence.
+
+Run `node tests/replay.mjs --browser --firefox` in each build root.
+The complete reports for the 120,000 tick fixture matched across builds
+on Node 24.24.0, Chrome 159 and Firefox 157. These are deterministic
+checks, independent of player recognition and hardware acceptance.

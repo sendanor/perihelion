@@ -19,6 +19,7 @@
   ;; Outer snapshot for mutually exclusive chart, orbit and weather plans.
   ;; Nested clearance checks own clear_backup and never use this slot.
   (global $orbit_backup i32 (i32.const 7159760))
+  ;; Snapshot planet-centred XYZ metres before either a forecast or live step.
   (func $land_departure
     (memory.copy (global.get $clear_prev) (global.get $position) (i32.const 24)))
 
@@ -29,10 +30,10 @@
   (global $clear_out (mut f64) (f64.const 1))
   (global $clear_h (mut f64) (f64.const 0))
   (global $clear_dh (mut f64) (f64.const 0))
-  (func $clear_slab (param $offset i32) (param $center f64) (param $half f64) (result i32)
-    (local $a f64) (local $b f64) (local $delta f64) (local $start f64)
-    (local.set $start (f64.load (i32.add (global.get $clear_prev) (local.get $offset))))
-    (local.set $delta (f64.sub (f64.load (i32.add (global.get $position) (local.get $offset))) (local.get $start)))
+  ;; Clip the step interval to one slab, in metres in the site's own frame.
+  (func $clear_span (param $start f64) (param $end f64) (param $center f64) (param $half f64) (result i32)
+    (local $a f64) (local $b f64) (local $delta f64)
+    (local.set $delta (f64.sub (local.get $end) (local.get $start)))
     (local.set $a (f64.sub (local.get $center) (local.get $start)))
     (if (f64.eq (local.get $delta) (f64.const 0))
       (then (return (f64.le (f64.abs (local.get $a)) (local.get $half)))))
@@ -42,18 +43,59 @@
     (global.set $clear_out (f64.min (global.get $clear_out) (f64.max (local.get $a) (local.get $b))))
     (f64.le (global.get $clear_in) (global.get $clear_out)))
 
+  ;; The original two fields use world X and Y as horizontal coordinates.
   (func $clear_hit (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
+    (call $clear_box (f64.load (global.get $clear_prev)) (f64.load offset=8 (global.get $clear_prev))
+      (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
+      (local.get $x) (local.get $y) (local.get $half) (local.get $roof)))
+
+  ;; Sweep the landing gear between two local points, using the current
+  ;; height interval. All dimensions are metres including the roof height.
+  (func $clear_box (param $ax f64) (param $ay f64) (param $bx f64) (param $by f64)
+    (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
     (global.set $clear_in (f64.const 0))
     (global.set $clear_out (f64.const 1))
-    (if (i32.eqz (call $clear_slab (i32.const 0) (local.get $x) (f64.add (f64.const 3.5) (local.get $half))))
+    (if (i32.eqz (call $clear_span (local.get $ax) (local.get $bx) (local.get $x) (f64.add (f64.const 3.5) (local.get $half))))
       (then (return (i32.const 0))))
-    (if (i32.eqz (call $clear_slab (i32.const 8) (local.get $y) (f64.add (f64.const 2.8) (local.get $half))))
+    (if (i32.eqz (call $clear_span (local.get $ay) (local.get $by) (local.get $y) (f64.add (f64.const 2.8) (local.get $half))))
       (then (return (i32.const 0))))
     ;; 1 cm clearance covers chord error at the maximum imported speed.
     (f64.le (f64.add (global.get $clear_h) (f64.mul (global.get $clear_dh)
       (select (global.get $clear_in) (global.get $clear_out) (f64.ge (global.get $clear_dh) (f64.const 0)))))
       (f64.add (local.get $roof) (f64.const 0.01))))
 
+  ;; Project both step endpoints onto a logged outpost. D4 is a landing
+  ;; surface. Only completed structures above it can intercept a flight.
+  (func $clear_camp (param $p i32) (result i32)
+    (local $n i32) (local $t i32) (local $k i32) (local $pin i32)
+    (local $ax f32) (local $ay f32) (local $bx f32) (local $by f32) (local $z f32)
+    (local.set $n (i32.load8_u offset=295 (local.get $p)))
+    (if (i32.le_u (local.get $n) (i32.const 1)) (then (return (i32.const 0))))
+    (local.set $pin (i32.add (local.get $p) (i32.const 376)))
+    (call $camp_relative (global.get $position) (i32.const 27) (local.get $pin))
+    local.set $z local.set $by local.set $bx
+    (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
+    (call $camp_relative (global.get $clear_prev) (i32.const 27) (local.get $pin))
+    drop local.set $ay local.set $ax
+    (loop $pieces
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (local.set $t (i32.load8_u offset=298 (i32.add (local.get $p) (local.get $n))))
+      (if (i32.eqz (call $camp_intrudes (local.get $p) (local.get $t)))
+        (then
+          (local.set $k (i32.load8_u (i32.add (local.get $p) (local.get $t))))
+          (if (call $clear_box
+            (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
+            (f64.promote_f32 (local.get $bx)) (f64.promote_f32 (local.get $by))
+            (f64.promote_f32 (call $camp_offset (i32.and (local.get $t) (i32.const 7))))
+            (f64.promote_f32 (call $camp_offset (i32.shr_u (local.get $t) (i32.const 3))))
+            (f64.promote_f32 (call $camp_half (local.get $k)))
+            (select (f64.const 0.8) (f64.const 5.9) (i32.eq (local.get $k) (i32.const 2))))
+            (then (return (i32.const 1))))))
+      (br_if $pieces (i32.gt_u (local.get $n) (i32.const 1))))
+    (i32.const 0))
+
+  ;; Check the original field obstacles and completed works. Return the
+  ;; rescue message address on impact or zero for an unobstructed step.
   (func $clear_site (param $site i32) (param $east f64) (param $north f64) (result i32)
     (local $i i32) (local $t i32) (local $k i32) (local $x f64) (local $y f64)
     (if (call $clear_hit (f64.add (local.get $east) (f64.const 8))
@@ -116,16 +158,21 @@
         (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
       (f32.const 150)))
 
+  ;; Check the entire last step and water under the gear at contact.
+  ;; Return zero for safe travel or the cause used by forecast and rescue.
   (func $land_hazard (result i32)
     (local $h f64) (local $x f32) (local $y f32) (local $hit i32)
     (local.set $h (f64.sub (call $length (global.get $position)) (f64.const 10000)))
     ;; Even at the 1100 m/s save limit, travel per tick is under 19 m.
     (if (f64.gt (local.get $h) (f64.const 26)) (then (return (i32.const 0))))
-    (if (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))
+    (global.set $clear_h (f64.sub (call $length (global.get $clear_prev)) (f64.const 10000)))
+    (global.set $clear_dh (f64.sub (local.get $h) (global.get $clear_h)))
+    (if (f64.le (f64.min (local.get $h) (global.get $clear_h)) (f64.const 7.01))
       (then
-        (global.set $clear_h (f64.sub (call $length (global.get $clear_prev)) (f64.const 10000)))
-        (global.set $clear_dh (f64.sub (local.get $h) (global.get $clear_h)))
-        (if (f64.le (f64.min (local.get $h) (global.get $clear_h)) (f64.const 7.01))
+        (if (i32.or (call $clear_camp (global.get $camps))
+              (call $clear_camp (call $camp_at (global.get $camps) (i32.const 2))))
+          (then (return (i32.const 7148150))))
+        (if (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))
           (then
             (local.set $hit (if (result i32) (f64.gt (f64.load (global.get $position)) (f64.const 770))
               (then (call $clear_site (i32.const 7103072) (f64.const 1500) (f64.const -1200)))

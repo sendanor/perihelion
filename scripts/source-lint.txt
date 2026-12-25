@@ -15,7 +15,6 @@ src/camera.watt MISSING_DOC $backdrop
 src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
 src/charter.watt MISSING_DOC $can_land $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
-src/clearance.watt MISSING_DOC $clear_hit $clear_site $clear_slab $land_departure $land_hazard
 src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw

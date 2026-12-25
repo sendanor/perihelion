@@ -210,6 +210,10 @@
     (local.set $q (i32.add (global.get $camps) (local.get $q)))
     (local.set $a (i32.add (local.get $p) (i32.const 376)))
     (local.set $r (call $camp_half (local.get $kind)))
+    ;; A recorded pad has priority over legacy rooms crossing its boundary.
+    (if (i32.eq (local.get $tile) (i32.const 27))
+      (then (return (call $camp_overlap (local.get $a) (local.get $tile) (local.get $r)
+        (local.get $b) (i32.const 27) (f32.const 8)))))
     (call $camp_reserved (local.get $a) (local.get $tile) (local.get $r) (local.get $b) (local.get $q)))
 
   ;; Test against the pad and all neighbouring plans, including unpaid work.

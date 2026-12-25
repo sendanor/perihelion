@@ -1,5 +1,7 @@
 # Returning to a built site
 
+Historical rehearsal only. Use the [Sprint 2 gate D](sprint-2-baseline.md) for qualification. Each passing participant must answer all three questions both parked and after offline reload.
+
 Facilitator copy. Keep this page and file names out of the participant's
 view. Use five first-time players. This is separate from the two
 20-player first-delivery groups and from the hardware benchmark.

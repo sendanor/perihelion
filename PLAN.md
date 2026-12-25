@@ -1,5 +1,7 @@
 # Sunwake Quest · Full game roadmap
 
+**Planning hold.** Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) before further work. Implementation and publication each require explicit creator approval.
+
 **The first adventure is playable. The wider game is unfinished.** The
 [public release](https://sunwake.quest/) is Sites v36, build `67b67560f1281b2a`,
 verified on 2026-12-25. Two founders can restore the mill, follow or decline a

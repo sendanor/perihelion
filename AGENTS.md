@@ -1,5 +1,7 @@
 # Working on Sunwake Quest
 
+The [Sprint 2 planning hold](docs/sprint-2-baseline.md) supersedes standing development and publication instructions below. Obtain explicit approval from Jaakko-Heikki and verify the baseline with independent QA before implementation. Release requires separate approval.
+
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics

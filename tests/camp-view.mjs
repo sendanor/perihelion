@@ -36,6 +36,7 @@ for(const slot of [0,1]){
     assert.deepEqual(draw(copy),actual)
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
     assert.equal(mem[done],slot+1)
+    if(height===30 && process.argv.includes('--flare'))checkFlare(bytes,slot)
     if(!slot && height===30)checkFormations(bytes)
     if(!slot && !height){
       // Recreate B's old completed F4 lab 3.22 m from A. Only this
@@ -70,6 +71,36 @@ for(const slot of [0,1]){
     assert(visible>(height===200?100:1000))
     if(slot)assert(diff(actual,pad)>20)
   }
+}
+
+// Fly every tick below 30 m. Toggle only the destination's finished
+// prefix in a disposable copy. The neighbour stays visible throughout.
+// The central 160 rows lie inside both horizontal phone crops.
+function checkFlare(bytes,slot){
+  const g=open(bytes),done=new Uint8Array(g.memory.buffer,5460295+slot*512,1)
+  let frames=0,minPad=Infinity,minCorridor=Infinity,previous,minDot=1
+  const crop=()=>draw(g).subarray(32*640,192*640)
+  for(;;){
+    const full=crop(),dir=new Float64Array(g.memory.buffer,20000,3).slice()
+    if(previous)minDot=Math.min(minDot,dir.reduce((s,v,i)=>s+v*previous[i],0))
+    previous=dir
+    done[0]=1
+    const pad=slot?crop():full
+    done[0]=0
+    const empty=crop()
+    done[0]=slot+1
+    minPad=Math.min(minPad,diff(pad,empty))
+    if(slot)minCorridor=Math.min(minCorridor,diff(full,pad))
+    frames++
+    if(stage(g)!==1)break
+    assert(frames<600)
+    g.update(0)
+  }
+  console.log('Flare',slot,frames,minPad,minCorridor,minDot)
+  assert.equal(stage(g),3)
+  assert.equal(tick(g),slot?22145:22158)
+  assert(minPad>1000,'destination pad disappeared')
+  assert(minDot>0.999,'abrupt camera tilt')
 }
 
 // These are renderer probes only. Keep the parked camera and target

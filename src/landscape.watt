@@ -528,6 +528,22 @@
       (i32.add (i32.and (local.get $a) (local.get $b))
         (i32.shr_u (i32.and (i32.xor (local.get $a) (local.get $b)) (i32.const 0xfefefefe)) (i32.const 1)))))
 
+  ;; @param tilt Tangent of the regular camera depression angle.
+  ;; @param h Height of the legs in metres above the sphere.
+  ;; @returns Camera slope keeping the forward pad edge and its lights
+  ;; in the view through flare. Blend away 16..32 m from either survey.
+  ;; A receipt or a building change must not steer the camera.
+  (func $survey_tilt (param $tilt f32) (param $h f32) (result f32)
+    (local $d f64) (local $weight f32)
+    (local.set $d (f64.min
+      (call $anchor_dist2 (global.get $position) (global.get $anchor_a))
+      (call $anchor_dist2 (global.get $position) (global.get $anchor_b))))
+    (local.set $weight (call $sample_unit (f32.mul (f32.const 0.0013020833333333333)
+      (f32.sub (f32.const 1024) (f32.demote_f64 (local.get $d))))))
+    (call $planet_mix (local.get $tilt)
+      (f32.max (local.get $tilt) (f32.mul (f32.add (local.get $h) (f32.const 4.4)) (f32.const 0.125)))
+      (local.get $weight)))
+
   ;; Planet tangent forms the camera's level frame. A gentle tilt toward
   ;; nadir as the pilot flares keeps the pad visible down to contact.
   (func $landscape
@@ -634,6 +650,8 @@
             (f32.mul (f32.const 0.29) (call $sample_unit (f32.mul (f32.sub (local.get $alt) (f32.const 650)) (f32.const 0.00075)))))
           (f32.div (f32.const 70000) (f32.add (f32.const 18000) (f32.mul (local.get $alt) (local.get $alt)))))
         (call $sample_unit (f32.div (f32.mul (local.get $alt) (local.get $alt)) (f32.const 900)))))
+    (if (i32.and (i32.eqz (local.get $drive)) (f32.lt (local.get $alt) (f32.const 32)))
+      (then (local.set $j (call $survey_tilt (local.get $j) (local.get $alt)))))
     (if (local.get $drive) (then (local.set $j (select (global.get $lens_tilt) (f32.const 0.075) (i32.eq (local.get $drive) (i32.const 2))))))
     (local.set $c (f32.div (f32.const 1) (f32.sqrt (f32.add (f32.const 1) (f32.mul (local.get $j) (local.get $j))))))
     (local.set $e (f32.mul (local.get $j) (local.get $c)))

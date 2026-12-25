@@ -99,6 +99,24 @@ const uninterrupted = await replay({ ...input, fixture: baseline })
 verify(process.version + ' uninterrupted', uninterrupted, baseline)
 const local = await replay(input)
 verify(process.version, local)
+let wasmtime
+if (process.argv.includes('--wasmtime')) {
+  const { spawnSync } = await import('node:child_process')
+  const { fileURLToPath } = await import('node:url')
+  const driver = fileURLToPath(new URL('replay-wasmtime.py', import.meta.url))
+  const { createHash } = await import('node:crypto')
+  const digest = createHash('sha256').update(bytes).digest('hex')
+  const result = spawnSync('python3', [driver, digest], {
+    stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 120000
+  })
+  if (result.error) throw result.error
+  assert.equal(result.status, 0, result.stderr || result.signal || 'Wasmtime driver failed')
+  const { runtime, ...trace } = JSON.parse(result.stdout)
+  assert.match(runtime, /^Wasmtime /)
+  verify(runtime, trace)
+  assert.deepEqual(trace, local)
+  wasmtime = trace
+}
 if (process.argv.includes('--browser')) {
   const { chromium } = createRequire(import.meta.url)('playwright')
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
@@ -110,6 +128,7 @@ if (process.argv.includes('--browser')) {
     const remote = await page.evaluate(replay, input)
     verify(browser.version(), remote)
     assert.deepEqual(remote, local)
+    if (wasmtime) assert.deepEqual(remote, wasmtime)
   } finally {
     await browser.close()
   }

@@ -443,6 +443,14 @@ With stock Firefox installed, use `node tests/replay.mjs --browser --firefox`
 to compare the original trace in Node, Chrome and Firefox. Set `FIREFOX_PATH`
 if needed. The test uses a temporary Firefox profile and a loopback server.
 
+For the independent delivery replay, install `wasmtime==51.0.0` in a disposable
+Python 3 environment and put its `python3` on PATH. With Playwright and
+Chromium available, run `node tests/replay.mjs --browser --wasmtime` from
+the directory containing `build/game.wasm`. The driver checks the same
+binary digest, restores into a new instance and validates the complete
+report against the fixture before comparing runtimes. Omitting `--browser`
+checks only Node and Wasmtime. The game has no Python dependency.
+
 Run the optional browser checks from a second shell while the server is running.
 Set `CHROME_PATH` to an installed executable or install Chromium with Playwright.
 Run the two expedition commands in order. The first exports the ship at Echo

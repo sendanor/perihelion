@@ -105,11 +105,16 @@ async function check(mobile,transfer,shortReturn=false){
         && getComputedStyle(el).pointerEvents==='none'
     }))
   }
-  async function quietContinue(){
+  async function quietContinue(start){
+    async function verifyStart(){
+      if(start)assert.equal(await page.evaluate(k=>localStorage.getItem(k),storage),start.toString('base64'))
+    }
     if(mobile){
       for(const id of [4,10,10,12])await press(id)
       for(const id of [10,12])assert.match(await button(id).innerText(),/off/i)
-      for(const id of [6,1])await press(id)
+      await press(6)
+      await verifyStart()
+      await press(1)
     }else{
       // Desktop settings are HD canvas text. Capture the latest value of each row.
       await canvas.evaluate(el=>{
@@ -126,16 +131,40 @@ async function check(mobile,transfer,shortReturn=false){
       assert.match(settings,/AUDIO .{0,3}OFF/)
       assert.match(settings,/AMBIENT MOTION .{0,3}OFF/)
       await key('Escape')
+      await verifyStart()
       await key('Enter')
     }
   }
   if(process.argv.includes('--trial')){
     const name=mobile?'return-1-200':'return-0-200'
     const bytes=readFileSync('build/'+name+'.sav')
-    await receive(page,bytes,()=>mobile?press(4):tap(105,276),()=>mobile?press(9):tap(285,204))
+    const root=process.env.TRIAL_URL
+    assert(root,'Serve the unpacked study archive and set TRIAL_URL to its root')
+    const startPage=new URL('start.html',root).href
+    const guard=await browser.newPage()
+    try{
+      await guard.goto(startPage)
+      if(mobile)await guard.evaluate(k=>localStorage.setItem(k,'existing'),storage)
+      else await guard.route('**/cases/1.sav',route=>route.fulfill({body:bytes.subarray(1)}))
+      await guard.getByRole('button',{name:'Case 1'}).click()
+      await guard.getByText(mobile?/Save already present/:/Wrong case file/).waitFor({timeout:5000})
+      assert.equal(await guard.evaluate(k=>localStorage.getItem(k),storage),mobile?'existing':null)
+    }finally{await guard.close()}
+    await page.goto(startPage)
+    await page.getByRole('button',{name:mobile?'Case 2':'Case 1'}).click()
+    await page.waitForURL(new URL('dist/',root).href)
+    await ready(page)
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.context().setOffline(true)
+    for(const delay of [200,2000]){
+      await page.waitForTimeout(delay)
+      await page.reload()
+      await ready(page)
+      assert.equal(await page.evaluate(k=>localStorage.getItem(k),storage),bytes.toString('base64'))
+    }
     const cdp=client||await page.context().newCDPSession(page)
     await cdp.send('Emulation.setEmulatedVisionDeficiency',{type:'achromatopsia'})
-    await quietContinue()
+    await quietContinue(bytes)
     const expected=mobile?'PAD B':'PAD A'
     const report=mobile?page.locator('#deck .notice'):canvas
     await page.waitForFunction(({mobile,expected})=>{
@@ -149,7 +178,7 @@ async function check(mobile,transfer,shortReturn=false){
     assert.deepEqual(surfaceRecords(final).subarray(-1024),surfaceRecords(bytes).subarray(-1024))
     assert.equal(final.readUInt32LE(excursionOffset(final)+2424),3)
     assert.deepEqual(errors,[])
-    console.log('PASS offline trial file import, cold approach and landing',expected)
+    console.log('PASS offline trial exact start, cold approach and landing',expected)
     await page.close()
     return
   }

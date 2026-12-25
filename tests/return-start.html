@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Return study · Facilitator</title>
+<style>
+body{max-width:34rem;margin:10vh auto;padding:1rem;font:18px/1.5 system-ui;background:#101b28;color:#fff}
+button{font:inherit;padding:.75rem 1rem;margin-right:1rem}
+</style>
+<h1>Prepare the approach</h1>
+<p>Use a fresh profile for each participant. Select the assigned case and wait for the title screen.</p>
+<button>Case 1</button><button>Case 2</button>
+<p role="status"></p>
+<script type="module">
+const hashes=[
+  'cd9f259212a24af24a5f194b2d991e1db8099e3cabe84375ace9b4a117bc42d9',
+  '1714477c3d7a430e839a8275247312f3003691b0e3c4265bc9befdd8cbd2844d'
+]
+const buttons=[...document.querySelectorAll('button')]
+const status=document.querySelector('[role=status]')
+const slot='sunwake.flight'
+buttons.forEach((button,index)=>button.onclick=async()=>{
+  for(const b of buttons)b.disabled=true
+  try{
+    const response=await fetch('cases/'+(index+1)+'.sav',{cache:'no-store'})
+    if(!response.ok)throw Error('Missing case file.')
+    const bytes=new Uint8Array(await response.arrayBuffer())
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+    if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==hashes[index])
+      throw Error('Wrong case file. Check the archive.')
+    if(localStorage.getItem(slot)!==null)throw Error('Save already present. Open a fresh profile.')
+    localStorage.setItem(slot,btoa(String.fromCharCode(...bytes)))
+    location.replace('./dist/')
+  }catch(error){status.textContent=error.message}
+})
+</script>
+</html>

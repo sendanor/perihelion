@@ -7,8 +7,8 @@ view. Use five first-time players. This is separate from the two
 ## Prepare
 
 Unpack the trial archive. From its root run
-`python3 -m http.server 8173 --bind 127.0.0.1 --directory dist`.
-Open http://127.0.0.1:8173/ in a fresh browser profile for each person.
+`python3 -m http.server 8173 --bind 127.0.0.1`.
+Open http://127.0.0.1:8173/start.html in a fresh browser profile for each person.
 Use a test profile without personal game saves. The local server works
 without an internet connection. On a physical phone use a secure test
 origin or a device-local loopback server. A plain LAN address does not
@@ -16,10 +16,13 @@ provide service worker support. Never publish the trial files or forms.
 
 Record the build, device, viewport, input method and accessibility
 settings. Enable grayscale and check it with a known color sample.
-Preassign files in order 1, 2, 2, 1, 2. Open Settings, choose Import
-save, and select the assigned file from the cases folder. Reload at the
-title after import. Every reload resets the game settings. Open Settings
-again, set Audio and Ambient Motion to OFF and verify both labels.
+Preassign cases in order 1, 2, 2, 1, 2. Choose the assigned case on
+the preparation page. It checks the file and stages it before the game
+starts. Stop if a warning appears. The ordinary Import command starts
+the flight immediately and would change the initial altitude.
+Wait for the game title and offline installation. Reload at the title.
+Every reload resets the game settings. Open Settings after the last
+reload, set Audio and Ambient Motion to OFF and verify both labels.
 Check grayscale is still active. Return to the title without reloading
 and select Continue. Let the player see the approach
 and arrival. Give no hints about the place, its appearance or controls.

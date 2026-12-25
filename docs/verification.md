@@ -2912,3 +2912,24 @@ in each offline test. The game resumed in both cases.
 The return study still needs a controlled start. Ordinary import immediately
 resumes flight, so elapsed time before reload can change the initial altitude.
 Do not score participants from the import-based rehearsal.
+
+### Controlled return setup for v35
+
+Use a fresh profile and the revised [facilitator sheet](return-trial.md).
+Copy `tests/return-start.html` to `start.html` at the archive root beside
+`dist/` and `cases/`. Serve only the unpacked study folder on loopback.
+The preparation page checks the assigned file against its pinned SHA-256
+and writes it before opening the game at its title screen. An occupied
+slot or a different case file stops setup. Keep the loader outside the
+public distribution. This supersedes the timed import rehearsal above.
+
+Run `TRIAL_URL=http://127.0.0.1:8173/ node tests/waypoint-browser.mjs --trial`.
+Compare all 10,572 bytes after offline reloads following 200 ms and
+2,000 ms waits, then again after turning off audio and ambient motion
+immediately before Continue. Check construction records at arrival
+separately. The ordinary game import tests still use the real file picker.
+
+Chrome 159 passed both waits and the final byte comparison for A with
+keyboard and B with emulated touch. Both landed offline. A truncated
+case and an existing save were rejected without changing the slot.
+These are automated preparation checks only.

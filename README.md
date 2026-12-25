@@ -40,6 +40,8 @@ you can identify Coast by its ice gate and Cape by its layered basalt.
 Open **Base Ops → Inspect 3D** to orbit a building and pinch to zoom.
 The [remote workshop build](docs/verification.md#remote-workshops-72435af3843b5d22)
 lets you record two landings, build pads and return from orbit.
+The [approach preview](docs/verification.md#outpost-approach-feb1d25aedc771a4)
+shows finished structures on the ground, including nearby outposts.
 
 ## Free flight
 

@@ -1888,3 +1888,13 @@ summarizes the G01 connected career checks.
   Exercise `node tests/waypoint-browser.mjs --build-pad` and
   `node tests/waypoint-browser.mjs --camps --fly` offline. Read the
   saved editor stage on desktop. The deck page attribute is mobile only.
+
+### Survey geometry · MAP03d
+
+- Transform both the eye and the three camera axes into the site's basis.
+  The camera buffer stores negative world Z. Undo that convention once
+  before projection. Restore all nine values after drawing each layout.
+- Use only the completed prefix at +295. In a survey layout +372 and
+  +376 hold identity and position. Never interpret them as facility stock
+  or lab status. Compare the two real approaches and the polar probes
+  with `node tests/camp-view.mjs --bench` after the camp fixtures.

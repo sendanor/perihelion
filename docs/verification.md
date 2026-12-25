@@ -554,6 +554,39 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Outpost approach feb1d25aedc771a4
+
+Development revision `562a4e3` draws each completed survey layout at its
+own signed XYZ, with D4 at the logged origin. The local east and north
+axes stay fixed to the site. The same transform projects the camera
+position and each direction. The two pads in this example are 28.78 m
+apart. Facing the neighbour at B reveals the illuminated corridor leading
+out of the foreground. From A the opposite view mostly shows the near
+edge of the pad. Neither view changes the contact physics.
+
+![View from B after an offline return on a landscape phone](outpost-approach.png)
+
+After the [workshop fixtures](#remote-workshops-72435af3843b5d22), run
+`node tests/camp-view.mjs --bench`. The two real approaches are compared
+with restored copies. In test memory only, hide the corridor, then treat
+the pad as paid but unfinished. Compare the central 224 rows without
+text. A draft and a prepaid pad matched. Each finished pad changed 323
+pixels at 200 m. At 30 m the counts were 12,201 and 12,086. The corridor
+changed another 2,880 pixels at B. Synthetic checks on both poles, both
+Z directions and an oblique axis hid the antipodal pad and preserved
+all nine camera components.
+
+After 20 warmups per case, 120 alternating samples with only B toggled
+gave Node user CPU p95 of 11.67 / 11.07 ms at 200 m, 12.49 / 13.85 ms at
+30 m and 16.00 / 16.69 ms parked. These timings exclude display and
+browser work. WATT 6604aca and WATTLE matched on five parts and the
+399,665-byte linked module. The guest passed 418 embedded cases and
+the linked renderer comparison. Offline Chrome 159 restored 10,572
+bytes on each device. The phone reached B on tick 22,145 within
+1.17 cm and desktop reached A on tick 22,158 within 1.27 cm.
+Ground shadows, position-specific
+geology, the parked crop and remote rover operation remain open.
+
 ## Remote workshops 72435af3843b5d22
 
 Local revision `99d4511` adds a mobile title to the game from `2ad2d2c`.

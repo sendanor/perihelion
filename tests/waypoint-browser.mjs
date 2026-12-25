@@ -49,49 +49,7 @@ async function check(mobile){
       }).map(b=>b.textContent))
       assert.deepEqual(clipped,[],name+' '+width)
     }
-    await checkLayout('chart')
-    if(mobile)await press(1200)
-    else await key('m')
-    await checkLayout('local')
-    if(surveys){
-      const before=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
-      for(const [id,x] of [[1206,1986],[1207,2014]]){
-        if(mobile)assert.equal((await button(id).innerText()).trim(),'SURVEY '+(id===1206?'A':'B'))
-        if(mobile)await press(id)
-        else await tap(id===1206?390:530,213)
-        await checkLayout('log-'+id)
-        if(mobile){
-          assert.match(await page.locator('#deck .brief').innerText(),new RegExp('XYZ M\\s*'+x,'i'))
-          assert.equal(await button(1201).count(),1)
-        }
-        assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),before)
-      }
-      if(mobile)await press(1204)
-      else await tap(540,59)
-      console.log('PASS offline A and B survey selection',width,height)
-      continue
-    }
-    if(mobile)assert.match(await page.locator('#deck .brief').innerText(),/CONTROL\s*COAST/i)
-    if(mobile){
-      const b=await canvas.boundingBox()
-      const touch=(type,x)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{
-        x:b.x+b.width*(x+.4)/640,y:b.y+b.height*170.4/360,id:1
-      }]:[]})
-      await touch('touchStart',64)
-      await touch('touchMove',244)
-      await touch('touchEnd')
-      await wait()
-    }else for(let i=0;i<4;i++)await key('ArrowRight')
-    await tap(154,170)
-    await checkLayout('water')
-    if(mobile)assert.equal(await button(1201).count(),0)
-    await tap(90,170)
-    await checkLayout('far')
-    if(mobile){
-      assert.match(await page.locator('#deck .brief').innerText(),/PLANETARY/i)
-      await button(1201).waitFor()
-    }
-    if(width===844||!mobile){
+    async function fly(slot){
       if(mobile)await press(1201)
       else await tap(387,287)
       await wait()
@@ -99,6 +57,11 @@ async function check(mobile){
       const data=Buffer.from(save,'base64')
       assert.equal(data.readUInt32LE(data.length-4100+2424),1)
       assert.equal(data.readUInt32LE(data.length-4100+2488),65537)
+      if(slot!==undefined){
+        const offset=data.length-4100
+        const point=Buffer.from(berth,'base64').subarray(offset+2512+24*slot,offset+2536+24*slot)
+        assert.deepEqual(data.subarray(offset+2352,offset+2376),point,'the surveyed vector reaches the flight')
+      }
       assert(data.readDoubleLE(data.length-4100+2368)<-9000)
       await page.reload()
       await page.waitForSelector('#status',{state:'hidden'})
@@ -124,11 +87,67 @@ async function check(mobile){
         const bytes=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
         const f=bytes.length-4100+2304
         const range=Math.hypot(...[0,8,16].map(k=>bytes.readDoubleLE(f+k)-bytes.readDoubleLE(f+48+k)))
-        assert(range<1)
+        assert(range<(slot===undefined?1:0.1))
+        if(slot!==undefined){
+          const original=Buffer.from(berth,'base64')
+          assert.deepEqual(bytes.subarray(f+208,f+256),original.subarray(f+208,f+256))
+          assert.deepEqual(bytes.subarray(f+256,f+1280),original.subarray(f+256,f+1280))
+          if(mobile)assert.equal(await button(1208).innerText(),'AT SITE '+(slot?'B':'A'))
+        }
         await wait()
         await page.screenshot({path:'build/pin-'+width+'-contact.png'})
         console.log('PASS offline contact',width,'tick',bytes.readUInt32LE(f+124),'error',range)
       }
+    }
+    await checkLayout('chart')
+    if(mobile)await press(1200)
+    else await key('m')
+    await checkLayout('local')
+    if(surveys){
+      const before=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+      for(const [id,x] of [[1206,1986],[1207,2014]]){
+        if(mobile)assert.equal((await button(id).innerText()).trim(),'SURVEY '+(id===1206?'A':'B'))
+        if(mobile)await press(id)
+        else await tap(id===1206?390:530,213)
+        await checkLayout('log-'+id)
+        if(mobile){
+          assert.match(await page.locator('#deck .brief').innerText(),new RegExp('XYZ M\\s*'+x,'i'))
+          assert.equal(await button(1201).count(),1)
+        }
+        assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),before)
+      }
+      if(process.argv.includes('--fly')&&(width===844||!mobile)){
+        // Touch takes B, desktop switches back to A. Read the actual saved
+        // target before resuming the powered approach in an offline tab.
+        if(!mobile)await tap(390,213)
+        await fly(mobile?1:0)
+      }else if(mobile)await press(1204)
+      else await tap(540,59)
+      console.log('PASS offline A and B survey selection',width,height)
+      continue
+    }
+    if(mobile)assert.match(await page.locator('#deck .brief').innerText(),/CONTROL\s*COAST/i)
+    if(mobile){
+      const b=await canvas.boundingBox()
+      const touch=(type,x)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{
+        x:b.x+b.width*(x+.4)/640,y:b.y+b.height*170.4/360,id:1
+      }]:[]})
+      await touch('touchStart',64)
+      await touch('touchMove',244)
+      await touch('touchEnd')
+      await wait()
+    }else for(let i=0;i<4;i++)await key('ArrowRight')
+    await tap(154,170)
+    await checkLayout('water')
+    if(mobile)assert.equal(await button(1201).count(),0)
+    await tap(90,170)
+    await checkLayout('far')
+    if(mobile){
+      assert.match(await page.locator('#deck .brief').innerText(),/PLANETARY/i)
+      await button(1201).waitFor()
+    }
+    if(width===844||!mobile){
+      await fly()
     }else{
       await press(1204)
       await page.locator('#deck .centre-globe').tap()
@@ -187,6 +206,16 @@ async function check(mobile){
       await page.screenshot({path:'build/pin-receipt-'+width+'.png'})
       console.log('PASS offline contact, duplicate tap and cold log',letter,width,height)
     }
+    const overlap=readFileSync('build/patch-overlap.sav')
+    await page.evaluate(bytes=>sessionStorage.setItem('new-landing',bytes),overlap.toString('base64'))
+    await resume()
+    if(mobile){
+      assert.equal(await button(1208).innerText(),'AT SITE B')
+      assert(await button(1208).isDisabled())
+    }else await tap(96,338)
+    assert.deepEqual(records(await read()),records(overlap))
+    await page.screenshot({path:'build/pin-overlap-'+(mobile?'phone':'desktop')+'.png'})
+    console.log('PASS offline manual touchdown within both survey circles')
   }
   assert.deepEqual(errors,[])
   await page.close()

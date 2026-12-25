@@ -2756,3 +2756,20 @@ update from the 200 m fixtures through touchdown gave identical bytes
 for 807 A and 806 B updates with a draw every 60 updates. Chrome
 offline `--readout` passed 18 monochrome cases. Player recognition
 and physical device timing remain open.
+
+### Outpost impact notice
+
+Build `bc029d11f272134d`. Run `node tests/camp.mjs --fixtures` after
+the paired waypoint fixtures. The old flight above a completed laboratory
+ends in rescue under manual and automatic control. One Danger message
+names the module. After a cold restore, one Info message reports the
+available tug. The save records the rescue stage without an obstacle ID.
+Persisting an exact cause remains open. The display reads the lander's
+own severity independently of any preceding workshop transaction.
+
+Run `node tests/waypoint-browser.mjs --impact` against the local build.
+Chrome offline passed the approach and second reload at 320 × 568,
+568 × 320, 390 × 844, 844 × 390 and desktop 1280 × 720. Check the
+status role and message and require the complete mobile notice and
+44 px return button inside the viewport. Seed the approach only after
+the outgoing page saves. The second reload uses the browser's own save.

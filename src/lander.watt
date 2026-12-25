@@ -667,7 +667,12 @@
         (call $button (i32.const 351) (i32.const 328) (i32.const 159) (i32.const 7158800) (i32.const 1181) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 5))
       (then (call $button (i32.const 12) (i32.const 328) (i32.const 302) (i32.const 7122600) (i32.const 937) (i32.const 0))))
-    (call $text (i32.const 108) (i32.const 304) (select (global.get $warning) (local.get $label) (global.get $warning)) (global.get $cyan))
+    ;; Restored rescue states have no recorded impact cause.
+    (local.set $label (select (global.get $warning) (local.get $label) (global.get $warning)))
+    (if (i32.eq (local.get $s) (i32.const 5))
+      (then (call $panel_status (i32.const 108) (i32.const 304) (i32.const 622)
+        (select (global.get $danger) (global.get $advice) (global.get $warning)) (local.get $label)))
+      (else (call $text (i32.const 108) (i32.const 304) (local.get $label) (global.get $cyan))))
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $tower_band)))
     (if (i32.eq (local.get $s) (i32.const 3)) (then (call $tower_receipt)))
     (call $button (i32.const 518) (i32.const 328) (i32.const 110) (i32.const 7121100) (i32.const 939) (i32.const 0))

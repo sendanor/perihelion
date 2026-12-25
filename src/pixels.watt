@@ -280,8 +280,14 @@
   ;; Keep the notice background inside the caller's column.
   ;; @param right Exclusive horizontal edge in logical pixels
   (func $panel_note_to (param $x i32) (param $y i32) (param $right i32) (param $kind i32) (param $hint i32)
+    (call $panel_status (local.get $x) (local.get $y) (local.get $right)
+      (select (global.get $receipt_kind) (local.get $kind) (global.get $warning))
+      (select (global.get $warning) (local.get $hint) (global.get $warning))))
+
+  ;; Render the supplied severity and text address without consulting transaction state.
+  ;; Coordinates and the exclusive right edge are in logical pixels.
+  (func $panel_status (param $x i32) (param $y i32) (param $right i32) (param $kind i32) (param $hint i32)
     (local $color i32)
-    (local.set $kind (select (global.get $receipt_kind) (local.get $kind) (global.get $warning)))
     (local.set $color (select (global.get $cyan) (select (global.get $mint)
       (select (global.get $gold) (i32.const 0xff9184ff) (i32.eq (local.get $kind) (global.get $blocked)))
       (i32.eq (local.get $kind) (global.get $success))) (i32.eq (local.get $kind) (global.get $advice))))
@@ -292,7 +298,7 @@
       (call $panel_icon (local.get $x) (local.get $y) (local.get $kind) (local.get $color))))
     (global.set $glyph_kind (local.get $kind))
     (call $text (i32.add (local.get $x) (i32.const 24)) (local.get $y)
-      (select (global.get $warning) (local.get $hint) (global.get $warning)) (local.get $color))
+      (local.get $hint) (local.get $color))
     (global.set $glyph_kind (i32.const 0)))
 
   (func $number (param $x i32) (param $y i32) (param $value i32) (param $c i32)

@@ -738,7 +738,9 @@ editor. Both views keep the landing gear clearance around either pad free
 of rocks. A reserved plot stays unavailable for construction even if
 the rock is gone. Older workshops keep their original terrain. The landing computer
 checks completed rooms and new survey outcrops on approach. A collision
-calls the rescue tug. Opening a remote workshop starts a v9 save. Keep an
+calls the rescue tug. The impact warning identifies the obstacle. After
+a reload, the rescue notice confirms the tug is available. The saved
+flight does not record the obstacle. Opening a remote workshop starts a v9 save. Keep an
 export for older builds before you open it.
 
 ![Pad B after an offline restart at the surveyed location](docs/survey-pad.png)

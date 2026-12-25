@@ -361,14 +361,24 @@ while(stage(g)===1&&Math.hypot(...flight(g).slice(0,3))>10010)g.update(0)
 built[0]=3
 cold()
 const approach=save()
+fixture('impact-approach')
+function rescueNotice(kind,pattern){
+  assert.match(frame(),pattern)
+  const messages=textRuns(g).map((text,i)=>[text,new Uint8Array(g.memory.buffer)[5308416+128*i+15]]).filter(([,k])=>k)
+  assert.equal(messages.length,1)
+  assert.equal(messages[0][1],kind)
+  assert.match(messages[0][0],pattern)
+  assert(actionIds(g).includes(937))
+}
 for(const manual of [false,true]){
   cold(approach)
   if(manual)act(934)
   for(let n=0;n<600&&stage(g)===1;n++)g.update(0)
   assert.equal(stage(g),5)
   assert(Math.hypot(...flight(g).slice(0,3))>10005)
-  assert.match(frame(),/HIT AN OUTPOST MODULE/)
+  rescueNotice(4,/HIT AN OUTPOST MODULE/)
   cold()
+  rescueNotice(1,/FLIGHT ENDED .*RESCUE TUG STANDING BY/)
 }
 cold(approach)
 const done=new Uint8Array(g.memory.buffer,5460000+295,1)

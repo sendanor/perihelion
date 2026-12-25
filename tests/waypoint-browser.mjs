@@ -105,6 +105,43 @@ async function check(mobile,transfer,shortReturn=false){
         && getComputedStyle(el).pointerEvents==='none'
     }))
   }
+  if(process.argv.includes('--impact')){
+    await offline(page)
+    const start=readFileSync('build/camp-impact-approach.sav','base64')
+    // Seed after the outgoing page's final save, only for the approach.
+    await page.addInitScript(()=>{
+      const fixture=sessionStorage.getItem('impact')
+      if(fixture)localStorage.setItem('sunwake.flight',fixture)
+      sessionStorage.removeItem('impact')
+    })
+    for(const [width,height] of mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]){
+      await page.setViewportSize({width,height})
+      await page.evaluate(b=>sessionStorage.setItem('impact',b),start)
+      for(const [kind,text] of [['Danger','HIT AN OUTPOST MODULE'],['Info','RESCUE TUG STANDING BY']]){
+        await page.reload()
+        await ready(page)
+        if(mobile)await press(1)
+        else await key('Enter')
+        const note=page.locator('.feedback[data-kind="'+kind+'"]').filter({hasText:text})
+        await note.waitFor({state:'attached'})
+        assert.equal(await note.getAttribute('role'),'status')
+        if(mobile){
+          await button(937).waitFor()
+          for(const el of [note,button(937)])assert(await el.evaluate(n=>{
+            const r=n.getBoundingClientRect()
+            return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=44&&
+              n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1
+          }),kind+' '+width+' '+await el.innerText())
+        }
+        await page.screenshot({path:'build/impact-'+width+'-'+kind+'.png'})
+        await wait()
+      }
+      console.log('PASS offline outpost impact and restored rescue',width)
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(process.argv.includes('--readout')){
     // Cold start each saved approach without a network or pointer on desktop.
     // Use real settings and browser grayscale. Check the browser accessibility

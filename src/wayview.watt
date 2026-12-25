@@ -86,7 +86,7 @@
 
   ;; Keep manual and silent flight at fixed positions even when guidance fails.
   (func $way_brief
-    (call $text (i32.const 320) (i32.const 15) (i32.const 7338330) (global.get $mint))
+    (call $text (i32.const 320) (i32.const 15) (call $anchor_title (global.get $way_pin)) (global.get $mint))
     (call $button (i32.const 320) (i32.const 48) (i32.const 145) (i32.const 7338420) (i32.const 1200) (i32.const 0))
     (call $button (i32.const 475) (i32.const 48) (i32.const 145) (i32.const 7338440) (i32.const 1204) (i32.const 0))
     (call $text (i32.const 320) (i32.const 88)

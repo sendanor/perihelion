@@ -17,11 +17,9 @@
   ;; Select the construction record for the flight target without moving the ship.
   (func $land_focus
     (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (call $cape))))
-  ;; @returns {f64} Straight-line distance from ship to selected beacon in metres.
+  ;; @returns {f64} Straight-line distance to the flight target in metres.
   (func $land_range (result f64)
-    (f64.sqrt (f64.add (call $sq (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target))))
-      (f64.add (call $sq (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target))))
-        (call $sq (f64.sub (f64.load offset=16 (global.get $position)) (f64.load offset=16 (global.get $target))))))))
+    (f64.sqrt (call $anchor_dist2 (global.get $position) (global.get $target))))
   ;; @param east Zero selects Coast, one selects Cape.
   ;; @returns {i32} Predicted ticks, zero if the old route must be preserved.
   ;; The trial checks the physical path independently of radio permission.
@@ -475,6 +473,7 @@
   (data (i32.const 7121520) "CONTACT M/S\00")
   (data (i32.const 7121500) "SPEED M/S\00")
   (data (i32.const 7121600) "RANGE M\00")
+  (data (i32.const 7121620) "PIN M\00")
   (data (i32.const 7121700) "FUEL DV\00")
   (data (i32.const 7121800) "HEAT\00")
   (data (i32.const 7121900) "APPROACH   /   AUTOMATIC GUIDANCE\00")
@@ -598,11 +597,12 @@
         (call $land_gauge (i32.const 130)
           (select (i32.const 7121520) (i32.const 7121500) (i32.eq (local.get $s) (i32.const 3)))
           (call $length (global.get $velocity)))
-        (call $land_gauge (i32.const 252) (i32.const 7121600) (call $land_range))
+        (call $land_gauge (i32.const 252)
+          (select (i32.const 7121620) (i32.const 7121600) (call $way_active)) (call $land_range))
         (call $land_gauge (i32.const 380) (i32.const 7121700) (f64.load (global.get $reserve)))
         (call $land_gauge (i32.const 500) (i32.const 7121800) (f64.load (global.get $heat)))))
     (call $wx_strip)
-    (call $text (i32.const 16) (i32.const 304) (select (i32.const 7338330) (select (i32.const 7121300) (i32.const 7121200) (call $cape)) (call $way_active)) (global.get $gold))
+    (call $text (i32.const 16) (i32.const 304) (select (call $anchor_title (global.get $target)) (select (i32.const 7121300) (i32.const 7121200) (call $cape)) (call $way_active)) (global.get $gold))
     (local.set $label (i32.add (i32.const 7121900) (i32.mul (local.get $s) (i32.const 100))))
     (if (i32.eq (local.get $s) (i32.const 1))
       (then

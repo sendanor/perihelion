@@ -111,10 +111,17 @@ async function check(mobile){
         else await tap(id===1206?390:530,213)
         await checkLayout('log-'+id)
         if(mobile){
+          assert.match(await page.locator('#deck .brief').innerText(),id===1206?/SURVEY A/:/SURVEY B/)
           assert.match(await page.locator('#deck .brief').innerText(),new RegExp('XYZ M\\s*'+x,'i'))
           assert.equal(await button(1201).count(),1)
         }
         assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),before)
+      }
+      if(mobile){
+        await tap(153,170)
+        assert.match(await page.locator('#deck .brief').innerText(),/FREE PIN/)
+        await press(1207)
+        assert.match(await page.locator('#deck .brief').innerText(),/SURVEY B/)
       }
       if(process.argv.includes('--fly')&&(width===844||!mobile)){
         // Touch takes B, desktop switches back to A. Read the actual saved

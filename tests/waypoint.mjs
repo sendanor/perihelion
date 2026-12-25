@@ -245,7 +245,7 @@ function selectLog(save,id,touch){
   assert.deepEqual(new Float64Array(g.memory.buffer,7338960,3),p)
   const camera=new Float64Array(g.memory.buffer,7339048,3)
   assert(camera[0]*p[0]-camera[1]*p[1]+camera[2]*p[2]>9999.9999)
-  assert.match(frame(),/CONTROL PLANETARY.*AUTO LAND/)
+  assert.match(frame(),id===1206?/SURVEY A.*CONTROL PLANETARY.*AUTO LAND/:/SURVEY B.*CONTROL PLANETARY.*AUTO LAND/)
   assert.deepEqual(snapshot(g),before)
 }
 function approachSurvey(){
@@ -279,7 +279,7 @@ assert.match(frame(),/AT SITE A/)
 load(overA)
 act(1181)
 selectLog(snapshot(g),1206,1)
-tap(153,170) // one pixel west on the recentered chart
+assert.match(tap(153,170),/FREE PIN/) // one pixel west on the recentered chart
 approachSurvey()
 recordTouchdown('log-b')
 const secondSite=logHere(1)
@@ -361,7 +361,7 @@ for(const [a,b,closest] of [[66,98,'B'],[98,66,'A']]){
   const saved=snapshot(g)
   for(const touch of [0,1]){
     load(saved,touch)
-    assert.match(frame(),new RegExp('AT SITE '+closest))
+    assert.match(frame(),new RegExp('PIN M 15.*AT SITE '+closest))
     act(1208)
     assert.deepEqual(snapshot(g),saved)
   }

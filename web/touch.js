@@ -308,8 +308,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===54)runs=runs.map(r=>r.x===435?{...r,y:30,t:'Drag to orbit · Pinch to zoom'}:r);
     if(s===17 || s===23)runs=runs.filter(r=>r.x>=305 || r.y<36 || r.y>=304)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
+    // The survey title can also label the shortcut below the chart.
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
-      .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r.y===185 && r.x>=466?{...r,y:34}:r.y===262?{...r,y:40}:r);
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:r.y===185 && r.x>=466?{...r,y:34}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===62){
@@ -346,7 +347,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       runs=runs.filter(r=>r===tool || (r.x===514 && r.y===179) || ((r.x>=380 || r.y<38 || r.y>=304) && !used.has(r.t)));
     } else if(map) runs=runs.filter(r=>r.y===16 || (r.x>=410 && r.y>=242 && r.y<=290));
     const rows=[];
-    for(const r of runs.filter(r=>map || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
+    for(const r of runs.filter(r=>map || r.heading || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
       if(prev && r.y-prev.y<5)prev.t+=((s===53 && [280,444,512].includes(r.x)) || (s===48 && r.x===520) ||
         (s===59 && r.x===485) || (s===55 && [210,465,170,485].includes(r.x)) || (s===57 && [180,460,163,465,485].includes(r.x))?' · ':'   ')+r.t;

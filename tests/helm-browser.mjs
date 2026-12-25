@@ -7,6 +7,23 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const sizes=[[320,568],[568,320],[390,844],[844,390]]
 const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
+// Read the actual orange index before HD filtering blends adjacent rows.
+// Brackets and names below are still measured in the composited image.
+await page.addInitScript(()=>{
+  const instantiate=WebAssembly.instantiate
+  WebAssembly.instantiate=async(...args)=>{
+    const result=await instantiate(...args)
+    window.tapeEnd=()=>{
+      const pixels=new Uint32Array(result.instance.exports.memory.buffer,65536,640*360)
+      for(let y=40;y<=142;y++){
+        if(Array.from({length:30},(_,i)=>pixels[(y+Math.floor(i/3))*640+319+i%3])
+          .every(color=>color===0xff398bff))return y+10
+      }
+      throw Error('missing heading index')
+    }
+    return result
+  }
+})
 const errors=[]
 page.on('pageerror',err=>errors.push(err.message))
 page.setDefaultTimeout(7500)
@@ -73,9 +90,10 @@ async function polarLabels(){
       const top=c.top+74*c.height/360, left=c.left+275*c.width/640
       const bar=document.querySelector('.viewtools').getBoundingClientRect()
       const full=document.querySelector('#fullscreen').getBoundingClientRect()
-      const y=c.left+299*c.width/640<bar.right?Math.max(95,1+Math.ceil((bar.bottom-c.top)*360/c.height)):95
-      return {brackets:[cyan(299,y,7,8),cyan(335,y,7,8)],label:cyan(284,y-17,72,8),
-        covered:bar.right>left && bar.bottom>top,fullWidth:full.width,fullHeight:full.height}
+      const end=window.tapeEnd()
+      const y=Math.max(end+1,c.left+299*c.width/640<bar.right?Math.max(95,1+Math.ceil((bar.bottom-c.top)*360/c.height)):95)
+      return {y,end,brackets:[cyan(299,y,7,8),cyan(335,y,7,8)],label:cyan(284,y-17,72,8),
+        covered:end>y-21 || (bar.right>left && bar.bottom>top),fullWidth:full.width,fullHeight:full.height}
     })
     await page.screenshot({path:'build/polar-'+width+'-'+mode+'.png'})
     assert.ok(data.brackets.every(n=>n>10))
@@ -99,7 +117,7 @@ async function polarLabels(){
 // Run tests/lock.mjs --fixtures first. Aim PIPER at each upper control.
 async function piperLabels(){
   await page.addInitScript(()=>localStorage.setItem('sunwake.flight',sessionStorage.getItem('saved')))
-  for(const yaw of [0,13]){
+  for(const yaw of [0,13,19]){
     const g=new WebAssembly.Instance(new WebAssembly.Module(
       readFileSync(process.env.GAME_WASM||'build/game.wasm'))).exports
     continueSave(g,readFileSync('build/contact-window.sav'))
@@ -129,15 +147,18 @@ async function piperLabels(){
         // Both approaches stay pinned to the upper edge. Search for both
         // gold corners strictly below the obstructing DOM element.
         const button=document.querySelector(yaw?'.task button':'#fullscreen').getBoundingClientRect()
-        const y=Math.max(95,Math.ceil(360*(button.bottom-c.top)/c.height))
-        const x=yaw?422:315
-        return {height:button.height,brackets:[gold(x-24,y,10,9),gold(x+14,y,10,9)],
+        const end=window.tapeEnd()
+        const y=Math.max(95,Math.ceil(360*(button.bottom-c.top)/c.height),yaw===19?0:end+1)
+        const x=yaw===19?486:yaw?422:315
+        return {height:button.height,y,end,brackets:[gold(x-24,y,10,9),gold(x+14,y,10,9)],
           label:gold(x-25,y-18,50,10)}
       },yaw)
       await page.screenshot({path:'build/piper-'+yaw+'-'+mode+'.png'})
       assert.ok(!hidden || result.height>=44)
       assert.ok(result.brackets.every(n=>n>10),JSON.stringify(result))
-      assert.equal(result.label>40,!hidden,mode+' '+JSON.stringify(result))
+      // At yaw 13 the tape still occupies the name slot after the
+      // signal disappears. Farther right the label must return.
+      assert.equal(result.label>40,!hidden && yaw===19,mode+' '+JSON.stringify(result))
       assert.match(await page.locator('[data-action="1121"]').innerText(),/PIPER 02/)
       assert.match(await page.locator('#patrol').innerText(),yaw?/↗ Up right/:/↑ Up/)
     }

@@ -29,10 +29,17 @@ try{
       return result
     }
   })
-  for(const heading of [359,0]){
-    g.update(heading?1:2)
+  const tilt=process.argv.includes('--tilt')?(process.argv.includes('--one')?1:2):0
+  if(tilt){
+    for(let i=0;i<1650;i++)g.update(4)
+    for(let i=0;i<tilt;i++)g.update(32)
+    for(let i=0;i<36;i++)g.update(0)
+  }
+  for(const heading of tilt?[0,359]:[359,0]){
+    if(!tilt||heading)g.update(heading?1:2)
     for(let i=0;i<18;i++)g.update(0)
     assert.equal(new DataView(g.memory.buffer).getInt32(96,true),heading)
+    assert.equal(new DataView(g.memory.buffer).getInt32(164,true),tilt)
     await page.evaluate(b=>sessionStorage.setItem('north',b),Buffer.from(snapshot(g)).toString('base64'))
     await page.reload()
     await page.waitForSelector('#status',{state:'hidden'})
@@ -81,7 +88,7 @@ try{
       await tap('.focus-view')
       if(width<height){await tap('.lens');await check('wide');await tap('.lens')}
     }
-    console.log('PASS compass at',heading,'degrees in four offline phone layouts')
+    console.log('PASS compass at',heading,'pitch',tilt,'in four offline phone layouts')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

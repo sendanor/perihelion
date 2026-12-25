@@ -3039,3 +3039,21 @@ gzip bytes. The monochrome check used six saves in three layouts and six
 extra parked View checks. Phone sizes use emulation. No new player study
 or Pi 4 timing results. In the 320 × 568 cockpit the port name can cover
 the compass at positive pitch. The level heading test alone missed this.
+
+### Compass clearance in a pitched approach
+
+The level compass sweep missed a conflict. After 1,650 forward ticks,
+two nose-down ticks and release, the 320 × 568 Kestrel label covered
+the heading index in v36. Chrome 159 rejected the first Controls frame
+of `node tests/compass-browser.mjs --tilt`. On local `fa20421e5c66a2ec`
+both that command and the additional `--one` variant passed 0° and 359°
+in four phone layouts. The marker uses the same scale bounds as the tape.
+Only its displayed brackets and redundant label move or disappear.
+
+Run tests/helm-browser.mjs separately with --pole, --piper and no flags.
+All three passed offline. The pole check found eight overlaps and two
+clear labels. Counting the index after interpolation introduced a one-row
+error. Locate its 30 orange source pixels before measuring composited
+brackets. After hiding the task button at 13 left ticks the tape still
+occupies the label slot. At 19 ticks the name reappears. Both retain the
+ship identity and turn cue. Tests/lock.mjs also passed on this module.

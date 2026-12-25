@@ -78,11 +78,41 @@
       (call $glass_mix (local.get $color) (global.get $white) (i32.const 107)))
     (call $sides (i32.sub (local.get $length) (i32.const 1)) (local.get $y) (i32.const 5) (i32.const 1) (local.get $color)))
 
+  ;; Read current viewport bounds without drawing. Return tick spacing
+  ;; and the first row of the ten-row heading strip in canvas pixels.
+  (func $tape_layout (result i32 i32)
+    (local $floor i32) (local $step i32) (local $top i32)
+    (local.set $step (i32.const 9))
+    (local.set $top (i32.const 40))
+    (if (global.get $touchUI) (then
+      ;; Share the rover's crop. Reserve ten marks and one more moving interval.
+      (local.set $step (call $clamp (i32.div_s (i32.sub (global.get $rover_half) (i32.const 2))
+        (i32.const 11)) (i32.const 2) (i32.const 9)))
+      (local.set $floor (call $target_floor (i32.const 320) (i32.mul (local.get $step) (i32.const 11))))
+      (local.set $top (call $clamp (i32.add (i32.const 4)
+        (select (local.get $floor) (global.get $rover_top) (i32.gt_s (local.get $floor) (global.get $rover_top))))
+        (i32.const 40) (i32.const 142)))))
+    (local.get $step) (local.get $top))
+
+  ;; Reserve all 21 ticks plus the fractional interval under the nose.
+  ;; Desktop instruments have a fixed layout independent of phone controls.
+  (func $marker_floor (param $u i32) (param $half i32) (result i32)
+    (local $step i32) (local $top i32) (local $floor i32)
+    (local.set $floor (call $target_floor (local.get $u) (local.get $half)))
+    (call $tape_layout)
+    local.set $top local.set $step
+    (local.set $top (i32.add (local.get $top) (i32.const 10)))
+    (local.set $half (i32.add (local.get $half) (i32.mul (local.get $step) (i32.const 11))))
+    (select (local.get $top) (local.get $floor)
+      (i32.and (global.get $touchUI) (i32.and (i32.gt_s (local.get $top) (local.get $floor))
+        (i32.and (i32.ge_s (local.get $u) (i32.sub (i32.const 320) (local.get $half)))
+          (i32.le_s (local.get $u) (i32.add (i32.const 320) (local.get $half))))))))
+
   ;; Lamps identify the flight axis without obscuring the center of the port.
   (func $canopy
     (local $y i32) (local $cut i32) (local $light i32)
     (local $side i32) (local $lum i32)
-    (local $top i32) (local $step i32) (local $offset i32) (local $floor i32)
+    (local $top i32) (local $step i32) (local $offset i32)
     (local.set $lum (i32.sub (call $model_light_at (call $progress)) (i32.const 98)))
     (local.set $side (call $clamp (i32.trunc_sat_f64_s
       (call $dot (i32.const 20024) (f64.const 320) (f64.const -195) (f64.const -48))) (i32.const -195) (i32.const 195)))
@@ -106,17 +136,9 @@
     (call $lamp (i32.const 254) (i32.const 36) (local.get $light))
     (call $deck (i32.const 273) (i32.const 28))
     ;; Direction tape. A tick every five degrees, moving under the nose index.
-    (local.set $step (i32.const 9))
-    (local.set $top (i32.const 40))
     (local.set $offset (i32.rem_u (i32.load (global.get $sim_angle)) (i32.const 5)))
-    (if (global.get $touchUI) (then
-      ;; Share the rover's crop. Reserve ten marks and one more moving interval.
-      (local.set $step (call $clamp (i32.div_s (i32.sub (global.get $rover_half) (i32.const 2))
-        (i32.const 11)) (i32.const 2) (i32.const 9)))
-      (local.set $floor (call $target_floor (i32.const 320) (i32.mul (local.get $step) (i32.const 11))))
-      (local.set $top (call $clamp (i32.add (i32.const 4)
-        (select (local.get $floor) (global.get $rover_top) (i32.gt_s (local.get $floor) (global.get $rover_top))))
-        (i32.const 40) (i32.const 142)))))
+    (call $tape_layout)
+    local.set $top local.set $step
     ;; Keep the original desktop rounding at full size.
     (local.set $offset (select (i32.mul (i32.const 2) (local.get $offset))
       (i32.div_u (i32.add (i32.mul (local.get $step) (local.get $offset)) (i32.const 2)) (i32.const 5))
@@ -172,12 +194,12 @@
   (func $targetLabel (param $u i32) (param $v i32) (param $gap i32) (param $ptr i32) (param $color i32)
     (local $half i32) (local $n i32)
     (local.set $v (call $clamp (local.get $v)
-      (i32.add (call $target_floor (local.get $u) (local.get $gap)) (i32.const 14)) (i32.const 234)))
+      (i32.add (call $marker_floor (local.get $u) (local.get $gap)) (i32.const 14)) (i32.const 234)))
     (call $bracket (i32.sub (local.get $u) (local.get $gap)) (local.get $v) (i32.const -1) (local.get $color))
     (call $bracket (i32.add (local.get $u) (local.get $gap)) (local.get $v) (i32.const 1) (local.get $color))
     ;; A closing patrol also takes priority over a duplicate label.
     (if (i32.or (call $dispatch_level)
-      (i32.lt_s (i32.sub (local.get $v) (i32.const 34)) (call $target_floor (local.get $u) (i32.const 45))))
+      (i32.lt_s (i32.sub (local.get $v) (i32.const 34)) (call $marker_floor (local.get $u) (i32.const 45))))
       (then return))
     (loop $measure
       (local.set $n (i32.add (local.get $n) (i32.const 1)))

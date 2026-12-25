@@ -47,7 +47,9 @@ Static inspection of the round 191 tree identified this preparation order for a 
 1. On the untouched baseline, `node tests/landing.mjs --fixtures` supplies land-berth.sav, land-reentry.sav and land-parked.sav under build/.
 2. `node tests/waypoint.mjs --fixtures --rim` consumes those inputs and supplies build/patch-pair.sav.
 3. `node tests/camp.mjs --fixtures` reads that pair. Preserve build/camp-start.sav for B and build/camp-start-a.sav for A. The pinned B case reaches two paid modules and zero completed after command 957. Preserve a separate snapshot there before advancing time. The starting save alone does not represent prepaid work.
-4. Preserve build/camp-port.sav for both camp-view and the offline return. Record hashes before comparison and reuse the exact same inputs for each candidate. Keep copies used for geometry isolation separate from authoritative saves.
+4. Verify the B checkpoint has 120 ticks remaining and 9 ore. The later camp-unfinished.sav represents a different return phase and cannot substitute for this snapshot.
+5. Preserve build/camp-port.sav for both camp-view and the offline return. Also retain build/patch-south.sav and build/camp-both.sav for the isolated geometry comparison. Record hashes before comparison and reuse the exact same inputs for each candidate. Keep copies used for geometry isolation separate from authoritative saves.
+6. The pinned waypoint-browser script prints the contact tick without asserting baseline equality. Independently compare each candidate tick with its recorded control for desktop A and 844 CSS pixel wide touch B separately. A passing range check alone leaves timing unverified.
 
 ## Return to the Same Pad
 

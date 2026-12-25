@@ -25,6 +25,9 @@ async function offline(page){
 // Use the game's file picker. An export may contain more ship ticks than
 // the fixture. The recipient must receive the actual downloaded bytes.
 async function receive(page,buffer,open,pick){
+  // Enable file chooser interception before the offline reload. Keep the
+  // per-click wait as well, so only this import receives the file.
+  page.on('filechooser',()=>{})
   await offline(page)
   await open()
   const [dialog]=await Promise.all([page.waitForEvent('filechooser'),pick()])

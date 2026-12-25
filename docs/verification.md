@@ -535,7 +535,12 @@ parked receipt identifies the nearest recorded contact separately from
 the range to the pin. The WATT 6604aca native and WATTLE builds produced
 the same five parts and linked 397,632-byte game with SHA-256
 `dd25201ca94cc10ba14077d79fa5956fc68f67f02b5eb56e825a2ef2616ce7c9`.
-The guest ran 418 embedded tests.
+The guest ran 418 embedded tests. All 17 files in a clean release with
+v34 as predecessor matched the reference package. The clean native test
+run exited with signal 15 during the intercept tests. Rerunning from
+intercept through braking in the same archive passed. In a separate
+full measurement 80 test programs hit all 17,493 selected statement
+lines across 138 files.
 
 [Manual diversions](../tests/waypoint.mjs) take over below 68 m and
 apply 66, 98 and 96 lateral ticks on three approaches to the same pin.

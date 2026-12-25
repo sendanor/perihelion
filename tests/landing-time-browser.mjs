@@ -39,6 +39,45 @@ async function open(mobile){
       document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase()===name,name,
       {timeout:30000})
     const credits=()=>page.locator('.landing-data b').last().innerText().then(Number)
+    async function watchStop(){
+      // Inspect the first painted stop, before the next 80 ms
+      // telemetry refresh. A later locator read can miss a stale Brake.
+      await page.evaluate(()=>{
+        window.firstRoverStop=null
+        const observer=new MutationObserver(()=>{
+          if(!document.querySelector('.feedback[data-kind="Blocked"]'))return
+          window.firstRoverStop=[
+            document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase(),
+            document.querySelector('.landing-data b')?.textContent.trim()
+          ]
+          observer.disconnect()
+        })
+        observer.observe(document.querySelector('#shell'),{subtree:true,attributes:true,childList:true})
+      })
+    }
+    if(process.argv.includes('--walls')){
+      for(const [width,height] of sizes){
+        await page.setViewportSize({width,height})
+        const [save,key,expected]=width===320||width===844?
+          ['yard-drive','w',/PATH BLOCKED/]:['edge-drive','s',/EDGE OF SURVEY/]
+        await restore(save)
+        await primary.waitFor()
+        await watchStop()
+        await page.keyboard.down(key)
+        try{
+          await page.waitForFunction(()=>window.firstRoverStop,null,{timeout:45000})
+          assert.deepEqual(await page.evaluate(()=>window.firstRoverStop),['brake','0'])
+          await wait(300)
+          assert.match(await page.locator('.feedback').innerText(),expected)
+          assert.equal(await page.locator('.landing-data b').first().innerText(),'0')
+          await shot(save+'-'+width)
+          console.log('PASS speed on first blocked frame',save,width,height)
+        }finally{await page.keyboard.up(key)}
+      }
+      assert.deepEqual(errors,[])
+      await page.close()
+      return
+    }
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height})
       const name=width===320||width===844?'unload':'sample'
@@ -55,20 +94,7 @@ async function open(mobile){
       assert.equal(await credits(),balance)
       await shot('rover-'+name+'-'+width)
       if(process.argv.includes('--stop')){
-        // Inspect the first painted stop, before the next 80 ms
-        // telemetry refresh. A later locator read can miss a stale Brake.
-        await page.evaluate(()=>{
-          window.firstRoverStop=null
-          const observer=new MutationObserver(()=>{
-            if(!document.querySelector('.feedback[data-kind="Blocked"]'))return
-            window.firstRoverStop=[
-              document.querySelector('[data-action="971"]')?.textContent.trim().toLowerCase(),
-              document.querySelector('.landing-data b')?.textContent.trim()
-            ]
-            observer.disconnect()
-          })
-          observer.observe(document.querySelector('#shell'),{subtree:true,attributes:true,childList:true})
-        })
+        await watchStop()
         await page.keyboard.down('w')
         const notice=page.locator('.feedback[data-kind="Blocked"]')
         try{

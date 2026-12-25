@@ -322,6 +322,7 @@ tick(40,1)
 tick(70,4)
 act(971)
 tick(40,2)
+fixture('edge-drive')
 let edgeStop
 for(let step=0;step<450;step++){
   tick(1,8)
@@ -511,6 +512,7 @@ function view(){
 }
 const yard=view()
 tick(3,2) // Aim at the power unit
+fixture('yard-drive')
 let haltedAt
 for(let step=0;step<540;step++){
   tick(1,4)

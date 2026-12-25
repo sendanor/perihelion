@@ -257,6 +257,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     feedback.dataset.kind=label;
     if(kind)feedback.replaceChildren(node('strong','',label),node('span','',message));
     else feedback.replaceChildren();
+    return true;
   }
   function lines() {
     const runs=[];
@@ -988,7 +989,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(event)setText(task.firstChild,caption(actions.get(event)));
   }
   function render(){
-    panelFeedback();
+    const feedbackChanged=panelFeedback();
     if(!active)return;
     const s=screen();
     mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
@@ -1042,7 +1043,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // A changed helm command must be relabelled in the same render that
     // publishes the revision to pointerdown. Never expose an old Brake
     // with the new Sample or Unload revision during telemetry throttling.
-    const helmChanged=mode==='landing' && shownSite!==game.site_epoch.value;
+    // A wall or survey edge stops the rover without changing Brake.
+    // Show the stopped speed with the first warning in that case too.
+    const helmChanged=mode==='landing' &&
+      (shownSite!==game.site_epoch.value || (driving() && feedbackChanged));
     shownSite=game.site_epoch.value;
     // Boarding can change the destination without changing action IDs.
     // Read the live WATT slot even when the deck was reused.

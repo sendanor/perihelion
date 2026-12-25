@@ -25,6 +25,7 @@
   (global $voy_broadcast i32 (i32.const 2668))
 
   (func $voy_reset (param $origin i32)
+    (memory.fill (global.get $camps) (i32.const 0) (i32.const 1024))
     (memory.fill (global.get $aid) (i32.const 0) (i32.const 64))
     (memory.fill (i32.const 7100000) (i32.const 0) (i32.const 4096))
     (memory.fill (i32.const 4096) (i32.const 0) (i32.const 4096))

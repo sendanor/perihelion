@@ -403,8 +403,9 @@ async function start() {
   } else canvas.style.imageRendering = 'pixelated';
   await decode('title.png', 1048576);
   await decode("portraits.png", 4194304, 432, 432);
-  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5, 4096 for v6 and 72 for v7.
-  staging = new Uint8Array(game.memory.buffer, 5440000, 9696);
+  // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
+  // Optional trailers add 72 for v7, 12 for v8 and 1032 for the v9 survey workshops.
+  staging = new Uint8Array(game.memory.buffer, 5440000, 10728);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {

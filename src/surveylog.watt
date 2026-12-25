@@ -53,18 +53,24 @@
   ;; and save staging area never alias it. Normalize before both comparison
   ;; and commit, including imports with a submillimetre altitude residual.
   (global $anchor_point i32 (i32.const 7339968))
+  ;; @param p Staged or live flight. Project the contact before comparing.
+  ;; @returns {i32} Nearest logged slot or zero. Writes only the scratch point.
+  (func $anchor_match (param $p i32) (result i32)
+    (local $k f64)
+    (local.set $k (f64.div (f64.const 10000) (call $length (local.get $p))))
+    (call $xyz (global.get $anchor_point)
+      (f64.mul (local.get $k) (f64.load (local.get $p)))
+      (f64.mul (local.get $k) (f64.load offset=8 (local.get $p)))
+      (f64.mul (local.get $k) (f64.load offset=16 (local.get $p))))
+    (call $anchor_closest
+      (call $anchor_dist2 (global.get $anchor_point) (i32.add (local.get $p) (i32.const 208)))
+      (call $anchor_dist2 (global.get $anchor_point) (i32.add (local.get $p) (i32.const 232)))))
+
   ;; @returns {i32} 1 or 2 at a recorded site, negative slot if writable, 0 when full.
   (func $anchor_here (result i32)
-    (local $k f64) (local $match i32)
-    (local.set $k (f64.div (f64.const 10000) (call $length (global.get $position))))
-    (call $xyz (global.get $anchor_point)
-      (f64.mul (local.get $k) (f64.load (global.get $position)))
-      (f64.mul (local.get $k) (f64.load offset=8 (global.get $position)))
-      (f64.mul (local.get $k) (f64.load offset=16 (global.get $position))))
+    (local $match i32)
+    (local.set $match (call $anchor_match (global.get $position)))
     (if (call $anchor_blank (global.get $anchor_a)) (then (return (i32.const -1))))
-    (local.set $match (call $anchor_closest
-      (call $anchor_dist2 (global.get $anchor_point) (global.get $anchor_a))
-      (call $anchor_dist2 (global.get $anchor_point) (global.get $anchor_b))))
     (if (local.get $match) (then (return (local.get $match))))
     (select (i32.const -2) (i32.const 0) (call $anchor_blank (global.get $anchor_b))))
 
@@ -107,8 +113,8 @@
   ;; arrival circle still has its own forecast and may cross a border.
   (func $anchor_title (param $p i32) (result i32)
     (if (f64.eq (call $anchor_dist2 (local.get $p) (global.get $anchor_a)) (f64.const 0))
-      (then (return (i32.const 7339900))))
-    (select (i32.const 7339912) (i32.const 7338330)
+      (then (return (call $camp_title (i32.const 1)))))
+    (select (call $camp_title (i32.const 2)) (i32.const 7338330)
       (f64.eq (call $anchor_dist2 (local.get $p) (global.get $anchor_b)) (f64.const 0))))
 
   ;; Reserve the same hit area for a quiet receipt, so a second tap
@@ -127,13 +133,16 @@
       (i32.const 7339888) (local.get $slot)))
     (call $touch_label (local.get $label))
     (call $text (i32.const 16) (i32.const 336) (local.get $label) (global.get $mint))
-    (call $hit (i32.const 12) (i32.const 328) (i32.const 178) (i32.const 22) (i32.const 1208)))
+    (call $hit (i32.const 12) (i32.const 328) (i32.const 178) (i32.const 22) (i32.const 1208))
+    (if (local.get $slot)
+      (then (call $button (i32.const 199) (i32.const 328) (i32.const 109)
+        (i32.const 7121000) (i32.const 938) (i32.const 0)))))
 
   ;; Survey shortcuts replace the empty-log note, clear of the launch controls.
   (func $anchor_links
     (if (call $anchor_blank (global.get $anchor_a))
       (then (call $text (i32.const 320) (i32.const 211) (i32.const 7338850) (global.get $ice)) return))
-    (call $button (i32.const 320) (i32.const 203) (i32.const 145) (i32.const 7339900) (i32.const 1206) (i32.const 0))
+    (call $button (i32.const 320) (i32.const 203) (i32.const 145) (call $camp_title (i32.const 1)) (i32.const 1206) (i32.const 0))
     (if (i32.eqz (call $anchor_blank (global.get $anchor_b)))
-      (then (call $button (i32.const 475) (i32.const 203) (i32.const 145) (i32.const 7339912) (i32.const 1207) (i32.const 0)))))
+      (then (call $button (i32.const 475) (i32.const 203) (i32.const 145) (call $camp_title (i32.const 2)) (i32.const 1207) (i32.const 0)))))
 )

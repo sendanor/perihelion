@@ -56,7 +56,7 @@ console.log('PASS original and compact WATT agree on mixed locals, unsupported f
 
 // Pin the two writable ranges independently of the compactor. Check real
 // bytes from the compiler at each boundary, including UTF-8 and hex escapes.
-for (const [first,after] of [[5636096,6240256],[7340032,9756672]]) {
+for (const [first,after] of [[5440000,5450728],[5460000,5461024],[5636096,6240256],[7340032,9756672]]) {
   const example = `(data (i32.const ${first}) "Q")`
   const safe = `(memory (export "memory") 149)
     ;; ${example}

@@ -359,6 +359,9 @@ body:not(.phone) #credits {
 }
 .phone #shell[data-mode=landing] .switches {grid-template-columns:repeat(var(--count),minmax(0,1fr))}
 .phone #shell[data-mode=landing] .switches button {overflow-wrap:anywhere}
+/* Keep the logging tap over the inert receipt when Site Works appears. */
+.phone #shell[data-page="49"] .switches:has([data-action="1205"]) {grid-template-columns:repeat(5,minmax(0,1fr))}
+.phone #shell[data-page="49"] .switches [data-action="1205"] + button {grid-column:3}
 .phone .notice.tower-alert {color:#ffe0b6;background:#462410;border-color:#ff904c}
 .phone [data-action="1131"] {white-space:pre-line;color:var(--gold);border-color:#b6763d}
 .phone [data-action="1131"].clear {color:var(--glow);border-color:#52a7ab}

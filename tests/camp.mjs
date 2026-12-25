@@ -1,0 +1,235 @@
+// Start with the two recorded landings created by waypoint.mjs, never a
+// manufactured base. Each cold start gets an independent game and memory.
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
+import {flight,stage,tick} from './lander-state.mjs'
+import {excursionOffset,reseal} from './save-envelope.mjs'
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+const old=Uint8Array.from(readFileSync('build/patch-pair.sav'))
+const initial=old.slice(-4100+2512,-4100+3584)
+let g,atBerth
+const save=()=>snapshot(g)
+const frame=()=>{g.frame(100);return textRuns(g).join(' ')}
+const advance=n=>{while(n-->0)g.update(0)}
+const fixture=name=>{
+  if(process.argv.includes('--fixtures'))writeFileSync('build/camp-'+name+'.sav',save())
+}
+function cold(bytes=save()){
+  g=new WebAssembly.Instance(code).exports
+  continueSave(g,bytes)
+  g.hd.value=1
+  assert.deepEqual(save(),bytes)
+  assert.deepEqual(new Uint8Array(g.memory.buffer,7102512,1072),initial)
+}
+function act(...ids){
+  for(const id of ids){
+    frame()
+    assert(actionIds(g).includes(id),'Missing '+id+' among '+actionIds(g))
+    g.touch_action(g.scene.value,id)
+  }
+}
+function camp(slot){
+  const b=save()
+  assert.equal(b[28],9)
+  const p=b.length-1032+slot*512
+  return b.slice(p,p+512)
+}
+const expectOrder=(slot,total,paid,done,left)=>{
+  const c=camp(slot)
+  assert.deepEqual([...c.slice(293,298)],[total,paid,done,left,0])
+  assert.deepEqual(c.slice(376,400),initial.slice(24*slot,24*slot+24))
+}
+function land(slot,finished=false){
+  act(930,1200,1206+slot)
+  const name=(finished?'PAD ':'SURVEY ')+(slot?'B':'A')
+  assert(frame().includes(name))
+  act(1201)
+  assert.equal(g.tower_target(),3)
+  assert.equal(g.tower_wait(),90,'the pad grants no clearance')
+  advance(89)
+  cold()
+  for(let n=0;n<50000&&stage(g)===1;n++)g.update(0)
+  assert.equal(stage(g),3)
+  const p=flight(g)
+  const target=new Float64Array(initial.buffer,24*slot,3)
+  assert.deepEqual(p.slice(6,9),target)
+  assert(Math.hypot(...target.map((x,i)=>x-p[i]))<.1)
+  assert.equal(g.tower_strikes(),0)
+  assert(frame().includes('AT SITE '+(slot?'B':'A')))
+  console.log('PASS approach',name,'tick',tick(g))
+  cold()
+}
+function orbit(){
+  act(949,936)
+  advance(123)
+  cold()
+  for(let n=0;n<6000&&stage(g)===2;n++)g.update(0)
+  assert.equal(stage(g),4)
+  cold()
+}
+function port(){
+  orbit()
+  act(1181)
+  assert.equal(stage(g),0)
+  cold()
+  if(camp(0)[295]&&camp(1)[295]){atBerth=save();fixture('port')}
+  g.key(19)
+  act(101)
+}
+function reject(edit,label){
+  const before=save(),bad=before.slice()
+  edit(bad,bad.length-1032)
+  reseal(bad)
+  assert.equal(importSave(g,bad),0,label)
+  assert.equal(new DataView(g.memory.buffer).getUint32(5440028,true),9)
+  assert.deepEqual(save(),before,label+' must be atomic')
+}
+cold(old)
+g.key(19)
+act(101,111,114,115)
+assert.equal(g.ore(),12)
+land(1)
+fixture('start')
+assert.equal(save()[28],6)
+act(938)
+assert.equal(save().length,old.length+1032)
+assert(camp(0).every(b=>!b))
+cold()
+assert.equal(g.scene.value,50)
+g.key(6)
+act(950)
+assert.match(frame(),/PLACE PAD AT SURVEY MARK D4/)
+expectOrder(1,0,0,0,0)
+g.key(5)
+act(950,958)
+g.key(6)
+act(950,957)
+expectOrder(1,2,2,0,120)
+assert.equal(g.ore(),9)
+advance(119)
+cold()
+expectOrder(1,2,2,0,1)
+const lastTick=save()
+act(949)
+assert.match(frame(),/SURVEY B/)
+advance(1)
+assert.match(frame(),/PAD B/)
+expectOrder(1,2,2,1,60)
+cold(lastTick)
+advance(1)
+act(959,961)
+assert.equal(g.ore(),10,'return only the unfinished corridor')
+expectOrder(1,2,1,1,0)
+act(957)
+advance(60)
+cold()
+expectOrder(1,2,2,2,0)
+const finishedB=camp(1)
+port()
+land(0)
+act(938,950,957)
+advance(120)
+expectOrder(0,1,1,1,0)
+assert.deepEqual(camp(1),finishedB)
+assert.equal(g.ore(),7)
+cold()
+fixture('both')
+for(const [offset,value] of [[27,0],[64,9],[128,9],[290,64],[292,5],[294,65],[295,4],[296,1],[298,28],
+  [362,1],[372,2],[374,2],[376,91],[400,1],[511,1],[512+128,9],[512+372,1],[512+392,1],[1024,5]]){
+  reject((b,p)=>{b[p+offset]=value},'offset '+offset)
+}
+reject((b,p)=>b.fill(0,p,p+512),'active editor with missing record')
+reject((b,p)=>b.fill(0,p,p+1024),'empty extension')
+reject((b,p)=>b.copyWithin(p,p+512,p+1024),'duplicate site')
+// Repair both checksums to reach the campaign-wide accounting rule.
+reject((b,p)=>{
+  const inner=b.subarray(0,p)
+  inner[28]=6
+  new DataView(b.buffer).setUint32(p-4100+2304-6980+24,8,true)
+  reseal(inner)
+  inner[28]=9
+},'spending a reserved ore twice')
+const both=save()
+const corrupt=both.slice()
+corrupt[corrupt.length-1]^=1
+assert.equal(importSave(g,corrupt),0,'invalid outer checksum')
+assert.deepEqual(save(),both)
+assert.equal(importSave(g,both.slice(0,-1)),0)
+assert.equal(importSave(g,both.slice(0,-1032)),0)
+assert.deepEqual(save(),both)
+orbit()
+act(937,930,1200,1207)
+assert.match(frame(),/PAD B/)
+act(1201)
+assert.equal(g.tower_wait(),90)
+advance(90)
+cold()
+for(let n=0;n<50000&&stage(g)===1;n++)g.update(0)
+assert.equal(stage(g),3)
+assert.equal(g.tower_strikes(),0)
+act(938)
+assert.deepEqual(camp(1),finishedB)
+expectOrder(0,1,1,1,0)
+assert.equal(g.ore(),7)
+// A second ascent after an orbital return needs more propellant than
+// this sortie has. Verify the fresh dispatch from the same two-pad save.
+cold(both)
+port()
+land(0,true)
+act(938)
+expectOrder(0,1,1,1,0)
+assert.deepEqual(camp(1),finishedB)
+assert.equal(importSave(g,old),1)
+assert.deepEqual(save(),old,'legacy restore clears both remote workshops')
+console.log('PASS independent pads, actual orbit return, shared budget and atomic v9 import')
+assert.equal(importSave(g,both),1)
+assert.deepEqual(save(),both,'v9 can be reloaded after importing a legacy game')
+assert.equal(g.unpack(179),0)
+assert.equal(g.unpack(10729),0)
+assert.deepEqual(save(),both)
+
+// Launch with both sites and run down the blower. A Mayday with the
+// blower out exercises both optional wrappers inside a camp save.
+cold(atBerth)
+const offset=9540-4100
+function checkLayers(outer,versions){
+  const b=save()
+  assert.equal(b.length,9540+1032+outer)
+  assert.equal(b[28],9)
+  assert.deepEqual(versions.map(([end])=>b.at(-end)),versions.map(([,v])=>v))
+  assert.equal(excursionOffset(b),offset)
+  assert.deepEqual(b.slice(-1032,-8),both.slice(-1032,-8))
+  cold(b)
+}
+assert.equal(excursionOffset(old),offset)
+checkLayers(0,[[8,6]])
+g.key(23)
+for(let i=0;i<3500&&!g.life_fault();i++)g.update(4)
+assert.equal(g.life_fault(),1)
+checkLayers(12,[[8,8],[1040,6]])
+g.key(25)
+act(1142)
+checkLayers(84,[[8,8],[1040,7],[1052,6]])
+advance(60)
+assert.equal(g.aid_stage(),2)
+checkLayers(72,[[8,7],[1040,6]])
+reject((b,p)=>{
+  const aid=b.subarray(0,p)
+  aid[28]=7
+  aid[p-8]=5
+  reseal(aid)
+  aid[28]=9
+},'the rescue wrapper cannot replace the underlying excursion')
+for(const [size,version,start] of [[9252,6,5152],[9612,6,5512],[9324,7,5152],[9624,8,5512],[10728,9,5512]]){
+  const b=new Uint8Array(size)
+  b[28]=version
+  if(version===9){b[size-8]=8;b[size-1040]=7;b[size-1052]=6}
+  else if(version>6)b[size-8]=6
+  assert.equal(excursionOffset(b),start)
+}
+for(const bad of [both.slice(0,10283),both.slice(1),save().slice(0,-1),both.slice()]){
+  if(bad.length===both.length)bad[bad.length-8]=9
+  assert.throws(()=>excursionOffset(bad),RangeError)
+}
+console.log('PASS v9 over v6, air, rescue and combined saves, imports in both directions')

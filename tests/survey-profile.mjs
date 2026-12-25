@@ -17,7 +17,10 @@ function open(module,bytes,touch){
 // Keep the whole view between the two HUD strips. Only the free-pin
 // range caption and the new receipt/record action should differ at rest.
 const view=g=>Buffer.from(g.memory.buffer,65536+46*2560,(297-46)*2560)
-const controls=g=>actionIds(g).filter(id=>id!==1205&&id!==1208)
+const controls=g=>{
+  const ids=actionIds(g)
+  return ids.filter(id=>id!==1205&&id!==1208&&!(id===938&&ids.includes(1208)))
+}
 const sources=process.argv.slice(2)
 assert(sources.length,'Supply at least one previous build directory')
 for(const prior of sources){

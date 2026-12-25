@@ -14,9 +14,14 @@
   (func $landing (result i32) (i32.load (global.get $land_stage)))
   ;; @returns {i32} One if the selected beacon is Cape. A manual touchdown may be elsewhere.
   (func $cape (result i32) (i32.and (i32.eqz (call $way_active)) (f64.eq (f64.load (global.get $target)) (f64.const 1500))))
-  ;; Select the construction record for the flight target without moving the ship.
+  ;; Resolve the workshop from the actual parked position, including on
+  ;; cold resume. Never open a new record when restoring or drawing a scene.
   (func $land_focus
-    (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (call $cape))))
+    (local $slot i32)
+    (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (call $cape)))
+    (if (i32.or (i32.eq (call $landing) (i32.const 3)) (i32.eq (call $landing) (i32.const 6)))
+      (then (if (local.tee $slot (call $camp_slot (global.get $position)))
+        (then (global.set $foot_base (call $camp_at (global.get $camps) (local.get $slot))))))))
   ;; @returns {f64} Straight-line distance to the flight target in metres.
   (func $land_range (result f64)
     (f64.sqrt (call $anchor_dist2 (global.get $position) (global.get $target))))
@@ -85,13 +90,15 @@
   ;; @param p Start of the candidate excursion at offset 2304 of the v6 extension.
   ;; @returns {i32} Zero on inconsistent flight, rover, construction or reserved bytes.
   ;; Read the candidate before importing it. An unused record must be entirely zero.
-  (func $land_valid (param $p i32) (result i32)
+  ;; @param camps_in Staged v9 workshop pair or zero for a legacy save.
+  (func $land_valid (param $p i32) (param $camps_in i32) (result i32)
     (local $stage i32) (local $i i32) (local $radius f64) (local $east i32) (local $c i32)
     (local $v i32) (local $s i32)
     (local.set $stage (i32.load offset=120 (local.get $p)))
     (if (i32.gt_u (local.get $stage) (i32.const 9)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.load offset=128 (local.get $p)))
-      (then (return (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 1280))))))
+      (then (return (i32.and (i32.eqz (local.get $camps_in))
+        (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 1280)))))))
     (if (i32.ne (i32.load offset=128 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.eq (local.get $stage) (i32.const 2))
       (then (if (i32.or (i32.gt_u (i32.load offset=132 (local.get $p)) (i32.const 2))
@@ -123,7 +130,12 @@
       (local.set $s (i32.add (local.get $s) (i32.const 512)))
       (br_if $sites (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 2))))
     (if (i32.eqz (call $ice_record (local.get $p))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $works_funded (local.get $p))) (then (return (i32.const 0))))
+    (if (local.get $camps_in) (then
+      (if (i32.eqz (call $camp_valid (local.get $camps_in) (i32.add (local.get $p) (i32.const 208)) (i32.const 1)))
+        (then (return (i32.const 0))))
+      (if (i32.eqz (call $camp_valid (i32.add (local.get $camps_in) (i32.const 512))
+          (i32.add (local.get $p) (i32.const 232)) (i32.const 2))) (then (return (i32.const 0))))))
+    (if (i32.eqz (call $works_funded (local.get $p) (local.get $camps_in))) (then (return (i32.const 0))))
     (if (i32.eqz (local.get $stage))
       (then (return (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 128))))))
     ;; Staged chart and flight must describe a home berth. Check ranges
@@ -156,8 +168,15 @@
       (then (local.set $stage (i32.const 3))))
     (if (i32.ge_u (local.get $stage) (i32.const 6))
       (then
-        (if (i32.eqz (call $anchor_near (local.get $p) (i32.add (local.get $p) (i32.const 48))))
-          (then (return (i32.const 0))))))
+        (if (i32.or (i32.load offset=184 (local.get $p))
+              (i32.eqz (call $anchor_near (local.get $p) (i32.add (local.get $p) (i32.const 48)))))
+          (then
+            (if (i32.or (i32.ne (local.get $stage) (i32.const 6)) (i32.eqz (local.get $camps_in)))
+              (then (return (i32.const 0))))
+            (local.set $i (call $camp_slot (local.get $p)))
+            (if (i32.eqz (local.get $i)) (then (return (i32.const 0))))
+            (if (i32.eqz (i32.load offset=372 (call $camp_at (local.get $camps_in) (local.get $i))))
+              (then (return (i32.const 0))))))))
     (if (i32.or (i32.eq (local.get $stage) (i32.const 3)) (i32.ge_u (local.get $stage) (i32.const 6)))
       (then (return (i32.and (i32.eq (local.get $c) (i32.const 1))
         (i32.and (f64.lt (local.get $radius) (f64.const 10000.0001))
@@ -314,8 +333,13 @@
           (then (if (i32.eqz (call $land_file (i32.eqz (call $cape))))
             (then (global.set $warning (global.get $land_refused))) (else (global.set $warning (i32.const 0))))))))
     (if (i32.and (i32.eq (local.get $id) (i32.const 938)) (i32.eq (local.get $s) (i32.const 3)))
-      (then (if (call $land_local)
-        (then (call $land_stage_set (i32.const 6)) (call $go (i32.const 50)))) return))
+      (then
+        (if (i32.eqz (call $land_local)) (then
+          (local.set $s (call $camp_slot (global.get $position)))
+          (if (i32.eqz (local.get $s)) (then return))
+          (call $camp_open (local.get $s))))
+        (call $land_stage_set (i32.const 6))
+        (call $go (i32.const 50)) return))
     (if (i32.eq (local.get $s) (i32.const 2))
       (then
         (if (i32.eq (local.get $id) (i32.const 934))
@@ -403,7 +427,10 @@
       (then (if (local.get $stage) (then (call $works_tick))) return))
     (if (i32.lt_u (i32.sub (local.get $stage) (i32.const 7)) (i32.const 2)) (then (call $bug_update (local.get $keys)) return))
     (if (i32.or (i32.eq (local.get $stage) (i32.const 6)) (i32.eq (local.get $stage) (i32.const 3)))
-      (then (if (call $way_active) (then (call $wx_add (i32.const 1))) (else (call $works_tick))) return))
+      (then
+        (if (i32.eq (local.get $stage) (i32.const 3)) (then (call $land_focus)))
+        (if (i32.or (call $camp_active (global.get $foot_base)) (call $land_local))
+          (then (call $works_tick)) (else (call $wx_add (i32.const 1)))) return))
     (if (i32.gt_u (i32.sub (local.get $stage) (i32.const 1)) (i32.const 1)) (then return))
     (if (i32.eq (local.get $stage) (i32.const 2))
       (then (if (i32.eqz (call $pilot_steer (local.get $keys))) (then return))))

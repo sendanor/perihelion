@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick,automatic} from './lander-state.mjs'
-import {reseal} from './save-envelope.mjs'
+import {reseal,excursionOffset} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 function recordTouchdown(name){
@@ -52,7 +52,7 @@ const bases=()=>new Uint8Array(g.memory.buffer,7102560,1024).slice()
 const pose=()=>[tick(g),...flight(g).slice(0,6),...flight(g).slice(12)]
 function reject(offset,value,double=false){
   const before=snapshot(g),edited=before.slice()
-  new DataView(edited.buffer)[double?'setFloat64':'setUint32'](edited.length-4100+2304+offset,value,true)
+  new DataView(edited.buffer)[double?'setFloat64':'setUint32'](excursionOffset(edited)+2304+offset,value,true)
   reseal(edited)
   assert.equal(importSave(g,edited),0,'Accepted '+offset+' = '+value)
   assert.deepEqual(snapshot(g),before)
@@ -213,7 +213,7 @@ function logHere(slot){
   act(1205)
   const saved=snapshot(g),at=markers().slice(slot*3,slot*3+3)
   assert(separation(p,at)<1e-6)
-  const offset=saved.length-4100+2304+208+24*slot
+  const offset=excursionOffset(saved)+2304+208+24*slot
   const allowed=before.slice()
   allowed.set(saved.slice(offset,offset+24),offset)
   reseal(allowed)
@@ -288,7 +288,7 @@ assert(gap>28&&gap<30)
 const twoSites=markers()
 for(const test of ['duplicate','gap','invalid']){
   const before=snapshot(g),edited=before.slice()
-  const at=before.length-4100+2304+208
+  const at=excursionOffset(before)+2304+208
   if(test==='duplicate')edited.copyWithin(at+24,at,at+24)
   if(test==='gap')edited.fill(0,at,at+24)
   if(test==='invalid')new DataView(edited.buffer).setFloat64(at+40,Infinity,true)
@@ -302,7 +302,7 @@ const pairPort=backToPort()
 for(const axis of [0,1,2]){
   for(const delta of [-1e-6,0,1e-6]){
     const candidate=pairPort.slice(),view=new DataView(candidate.buffer)
-    const offset=candidate.length-4100+2304+208
+    const offset=excursionOffset(candidate)+2304+208
     const half=8+delta
     const p=[0,0,0]
     p[axis]=half
@@ -326,7 +326,7 @@ approachSurvey()
 assert.match(frame(),/LOG FULL/)
 act(1208)
 assert.deepEqual(markers(),twoSites)
-assert.deepEqual(bases(),new Uint8Array(firstCamp.buffer,firstCamp.byteOffset+firstCamp.length-4100+2304+256,1024))
+assert.deepEqual(bases(),new Uint8Array(firstCamp.buffer,firstCamp.byteOffset+excursionOffset(firstCamp)+2304+256,1024))
 console.log('PASS distinct home surveys, separation and two return errors in metres',gap,missA,missB)
 
 // Manual sidesteps from the same pin make two sites 17 m apart. A third
@@ -435,7 +435,7 @@ function checkCrossing(){
       reject(192,Infinity,true)
       reject(200,2,true)
       const legacy=saved.slice()
-      legacy.fill(0,legacy.length-4100+2304+192,legacy.length-4100+2304+208)
+      legacy.fill(0,excursionOffset(legacy)+2304+192,excursionOffset(legacy)+2304+208)
       reseal(legacy)
       for(const start of [saved,legacy])for(const mask of [1,2,4,8,16,32]){
         load(start)

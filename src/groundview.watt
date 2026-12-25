@@ -120,7 +120,7 @@
       (call $gv_block (f32.const -2) (f32.const 0) (f32.const -0.6) (f32.const 4) (f32.const 8) (f32.const 2.2) (i32.const 0xd1c4a4))
       (call $gv_block (f32.const -0.45) (f32.const 0) (f32.const 1.6) (f32.const 0.9) (f32.const 8) (f32.const 0.1) (i32.const 0xfce230))))))
     (if (i32.eq (local.get $k) (i32.const 6)) (then
-      (if (i32.eq (global.get $foot_base) (i32.const 7103072)) (then
+      (if (call $camp_basalt) (then
         (call $gv_block (f32.const -5) (f32.const -3) (f32.const -1) (f32.const 2.4) (f32.const 5) (f32.const 2.7) (i32.const 0xcfb295))
         (call $gv_block (f32.const -2.5) (f32.const -5) (f32.const -1) (f32.const 2.4) (f32.const 10) (f32.const 2.5) (i32.const 0xa78463))
         (call $gv_block (f32.const -2.5) (f32.const -2.5) (f32.const -1) (f32.const 2.4) (f32.const 4.8) (f32.const 4.9) (i32.const 0xdcc6ac))
@@ -190,7 +190,7 @@
         (i32.trunc_f32_u (f32.mul (f32.const 186) (call $planet_hash (local.get $t))))) (global.get $gv_plan)))
     ;; The floor plan uses neutral drafting colours. Keep the 3D survey
     ;; anchored to the same rock exclusions and mineral family as the rover.
-    (if (i32.and (i32.eqz (global.get $gv_plan)) (i32.eq (global.get $foot_base) (i32.const 7103072)))
+    (if (i32.and (i32.eqz (global.get $gv_plan)) (call $camp_basalt))
       (then (local.set $color (call $glass_mix (i32.const 0x483027) (i32.const 0xbf9671)
         (i32.trunc_f32_u (f32.mul (f32.const 210) (call $planet_hash (local.get $t))))))))
     (local.set $border (select (i32.const 0x715031) (i32.const 0x312542) (global.get $gv_plan)))
@@ -270,7 +270,7 @@
   ;; across the bands. The large relief sample bends both patterns.
   (func $gv_strata (param $u f32) (param $v f32) (param $c i32) (result i32)
     (local $grain f32) (local $vein f32) (local $cape i32) (local $light i32)
-    (local.set $cape (i32.eq (global.get $foot_base) (i32.const 7103072)))
+    (local.set $cape (call $camp_basalt))
     (local.set $grain (call $planet_noise (f32.mul (local.get $u) (f32.const 0.11))
       (f32.mul (local.get $v) (f32.const 0.11))))
     (local.set $vein (call $planet_noise

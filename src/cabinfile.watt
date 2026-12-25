@@ -20,8 +20,7 @@
 
   ;; @returns {i32} Campaign byte length. Only a depleted bottle needs
   ;; the v8 suffix. Preserve v3..7 and their checksums exactly underneath.
-  (func $pack (export "pack") (result i32)
-    (test $empty_flight_envelope (args) (expect 412))
+  (func $cabin_pack (result i32)
     (local $n i32) (local $p i32)
     (local.set $n (call $aid_pack))
     (if (i32.eqz (global.get $life_debt)) (then (return (local.get $n))))

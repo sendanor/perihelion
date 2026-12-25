@@ -1,0 +1,108 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Two optional home-world workshops, one per logged landing. Each
+  ;; owns 512 bytes. The first 362 bytes use the standard Site Works
+  ;; layout. +372 is world:slot and +376 holds the original XYZ metres.
+  ;; A pad is the first completed module at D4, the survey's actual centre.
+  (global $camps i32 (i32.const 5460000))
+
+  ;; @param first Live or staged pair, nonzero.
+  ;; @param slot Survey 1 or 2, checked by the caller.
+  ;; @returns {i32} First byte of this workshop.
+  (func $camp_at (param $first i32) (param $slot i32) (result i32)
+    (i32.add (local.get $first) (i32.shl (i32.sub (local.get $slot) (i32.const 1)) (i32.const 9))))
+
+  ;; @param p A flight record with a parked ship and validated anchors.
+  ;; @returns {i32} Nearest logged site, including on the far hemisphere.
+  ;; A conventional landing within its own field uses the original depot.
+  (func $camp_slot (param $p i32) (result i32)
+    (if (i32.and (i32.eqz (i32.load offset=184 (local.get $p)))
+        (call $anchor_near (local.get $p) (i32.add (local.get $p) (i32.const 48))))
+      (then (return (i32.const 0))))
+    (call $anchor_match (local.get $p)))
+
+  ;; @param pin Survey position in planet-centred metres.
+  ;; @returns {i32} Ground profile for this location, independent of slot order.
+  (func $camp_rock (param $pin i32) (result i32)
+    (f64.gt (f64.load (local.get $pin)) (f64.const 770)))
+
+  ;; @param slot Occupied survey 1 or 2. Initialise only on the first visit
+  ;; to Site Works. A chart preview or cold restore never opens a workshop.
+  (func $camp_open (param $slot i32)
+    (local $p i32) (local $pin i32)
+    (local.set $p (call $camp_at (global.get $camps) (local.get $slot)))
+    (if (i32.load offset=372 (local.get $p)) (then return))
+    (local.set $pin (select (global.get $anchor_a) (global.get $anchor_b) (i32.eq (local.get $slot) (i32.const 1))))
+    (i32.store offset=372 (local.get $p) (i32.add (i32.const 65536) (local.get $slot)))
+    (memory.copy (i32.add (local.get $p) (i32.const 376)) (local.get $pin) (i32.const 24))
+    (drop (call $land_terrain (local.get $p) (call $camp_rock (local.get $pin)) (i32.const 1))))
+
+  ;; @param p Active layout. Only the two home survey slots use this range.
+  ;; @returns {i32} One if this is a survey workshop without port services.
+  (func $camp_active (param $p i32) (result i32)
+    (i32.lt_u (i32.sub (local.get $p) (global.get $camps)) (i32.const 1024)))
+
+  ;; @returns {i32} The current layout's verified rock profile.
+  ;; The three ground passes share this choice, including the soil tint.
+  (func $camp_basalt (result i32)
+    (if (call $camp_active (global.get $foot_base))
+      (then (return (call $camp_rock (i32.add (global.get $foot_base) (i32.const 376))))))
+    (i32.eq (global.get $foot_base) (i32.const 7103072)))
+
+  ;; @param slot Survey index 1 or 2. A draft or prepaid pad is still a survey.
+  ;; @returns {i32} Chart shortcut for the finished pad or logged coordinates.
+  (func $camp_title (param $slot i32) (result i32)
+    (local $p i32)
+    (local.set $p (call $camp_at (global.get $camps) (local.get $slot)))
+    (if (i32.load8_u offset=295 (local.get $p))
+      (then (return (select (i32.const 5461100) (i32.const 5461120) (i32.eq (local.get $slot) (i32.const 1))))))
+    (select (i32.const 7339900) (i32.const 7339912) (i32.eq (local.get $slot) (i32.const 1))))
+
+  (data (i32.const 5461100) "PAD A\00")
+  (data (i32.const 5461120) "PAD B\00")
+  (data (i32.const 5461140) "PLACE PAD AT SURVEY MARK D4\00")
+
+  ;; @param p Candidate 512-byte workshop, never the active site.
+  ;; @param pin Corresponding candidate XYZ record in the nested v6 layer.
+  ;; @param slot Expected home-world slot number.
+  ;; @returns {i32} One for an empty slot or a reproducible layout at this pin.
+  (func $camp_valid (param $p i32) (param $pin i32) (param $slot i32) (result i32)
+    (if (i32.eqz (i32.load offset=372 (local.get $p)))
+      (then (return (call $land_zero (local.get $p) (i32.add (local.get $p) (i32.const 512))))))
+    (if (i32.ne (i32.load offset=372 (local.get $p)) (i32.add (i32.const 65536) (local.get $slot)))
+      (then (return (i32.const 0))))
+    (if (call $anchor_blank (local.get $pin)) (then (return (i32.const 0))))
+    (if (i32.or (i64.ne (i64.load offset=376 (local.get $p)) (i64.load (local.get $pin)))
+        (i32.or (i64.ne (i64.load offset=384 (local.get $p)) (i64.load offset=8 (local.get $pin)))
+          (i64.ne (i64.load offset=392 (local.get $p)) (i64.load offset=16 (local.get $pin)))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (i32.and
+        (call $land_zero (i32.add (local.get $p) (i32.const 362)) (i32.add (local.get $p) (i32.const 372)))
+        (call $land_zero (i32.add (local.get $p) (i32.const 400)) (i32.add (local.get $p) (i32.const 512)))))
+      (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (i32.load8_u offset=293 (local.get $p)) (i32.const 0))
+        (i32.ne (i32.load8_u offset=298 (local.get $p)) (i32.const 27))) (then (return (i32.const 0))))
+    (i32.and (call $land_terrain (local.get $p) (call $camp_rock (local.get $pin)) (i32.const 0))
+      (call $works_valid (local.get $p))))
+
+  ;; @param first Staged or live pair of 512-byte records.
+  ;; @returns {i32} Nonzero when at least one workshop has an identity.
+  (func $camp_any (param $first i32) (result i32)
+    (i32.or (i32.load offset=372 (local.get $first)) (i32.load offset=884 (local.get $first))))
+
+  ;; @returns {i32} Complete staged length. A v9 trailer adds two layouts,
+  ;; the previous version and a checksum only after opening a remote site.
+  (func $pack (export "pack") (result i32)
+    (test $empty_flight_envelope (args) (expect 412))
+    (local $n i32) (local $p i32)
+    (local.set $n (call $cabin_pack))
+    (if (i32.eqz (call $camp_any (global.get $camps))) (then (return (local.get $n))))
+    (local.set $p (i32.add (global.get $file) (local.get $n)))
+    (memory.copy (local.get $p) (global.get $camps) (i32.const 1024))
+    (i32.store offset=1024 (local.get $p) (i32.load offset=28 (global.get $file)))
+    (i32.store offset=28 (global.get $file) (i32.const 9))
+    (i32.store offset=1028 (local.get $p) (call $file_sum (i32.add (local.get $n) (i32.const 1028))))
+    (i32.add (local.get $n) (i32.const 1032)))
+)

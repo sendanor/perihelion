@@ -30,7 +30,8 @@
   (global $clear_out (mut f64) (f64.const 1))
   (global $clear_h (mut f64) (f64.const 0))
   (global $clear_dh (mut f64) (f64.const 0))
-  ;; Clip the step interval to one slab, in metres in the site's own frame.
+  ;; Clip the closed [clear_in, clear_out] step interval to one slab in
+  ;; local metres. Parallel motion leaves both bounds untouched.
   (func $clear_span (param $start f64) (param $end f64) (param $center f64) (param $half f64) (result i32)
     (local $a f64) (local $b f64) (local $delta f64)
     (local.set $delta (f64.sub (local.get $end) (local.get $start)))
@@ -51,6 +52,8 @@
 
   ;; Sweep the landing gear between two local points, using the current
   ;; height interval. All dimensions are metres including the roof height.
+  ;; Resets clear_in/out to [0,1] and writes the clipped times. Contact
+  ;; at either end counts. The caller supplies clear_h and clear_dh.
   (func $clear_box (param $ax f64) (param $ay f64) (param $bx f64) (param $by f64)
     (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
     (global.set $clear_in (f64.const 0))
@@ -64,33 +67,60 @@
       (select (global.get $clear_in) (global.get $clear_out) (f64.ge (global.get $clear_dh) (f64.const 0)))))
       (f64.add (local.get $roof) (f64.const 0.01))))
 
+  ;; Test only the rock exclusions that own a physical model. Use the
+  ;; same 5 m half-width and 3.9 m top as the original field formations.
+  (func $clear_rocks (param $p i32) (param $ax f32) (param $ay f32)
+    (param $bx f32) (param $by f32) (result i32)
+    (local $t i32) (local $u f32) (local $v f32)
+    (loop $plots
+      (if (i32.load8_u offset=64 (i32.add (local.get $p) (local.get $t)))
+        (then
+          (call $rock_find (i32.add (local.get $p) (i32.const 376)) (local.get $t))
+          local.set $v local.set $u drop
+          (if (call $rock_visible (local.get $p) (local.get $u) (local.get $v))
+            (then
+              (if (call $clear_box (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
+                    (f64.promote_f32 (local.get $bx)) (f64.promote_f32 (local.get $by))
+                    (f64.promote_f32 (local.get $u)) (f64.promote_f32 (local.get $v))
+                    (f64.const 5) (f64.const 3.9))
+                (then (return (i32.const 7148100))))))))
+      (br_if $plots (i32.lt_u (local.tee $t (i32.add (local.get $t) (i32.const 1))) (i32.const 64))))
+    (i32.const 0))
+
   ;; Project both step endpoints onto a logged outpost. D4 is a landing
-  ;; surface. Only completed structures above it can intercept a flight.
+  ;; surface. Return a cause address for a visible rock or completed room,
+  ;; zero for an open path. Forecast and live steps share these bounds.
   (func $clear_camp (param $p i32) (result i32)
     (local $n i32) (local $t i32) (local $k i32) (local $pin i32)
+    (local $u f32) (local $v f32)
     (local $ax f32) (local $ay f32) (local $bx f32) (local $by f32) (local $z f32)
     (local.set $n (i32.load8_u offset=295 (local.get $p)))
-    (if (i32.le_u (local.get $n) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.or (local.get $n) (i32.load8_u offset=400 (local.get $p)))) (then (return (i32.const 0))))
     (local.set $pin (i32.add (local.get $p) (i32.const 376)))
     (call $camp_relative (global.get $position) (i32.const 27) (local.get $pin))
     local.set $z local.set $by local.set $bx
     (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
     (call $camp_relative (global.get $clear_prev) (i32.const 27) (local.get $pin))
     drop local.set $ay local.set $ax
+    (if (i32.load8_u offset=400 (local.get $p))
+      (then (if (call $clear_rocks (local.get $p) (local.get $ax) (local.get $ay) (local.get $bx) (local.get $by))
+        (then (return (i32.const 7148100))))))
+    (if (i32.le_u (local.get $n) (i32.const 1)) (then (return (i32.const 0))))
     (loop $pieces
       (local.set $n (i32.sub (local.get $n) (i32.const 1)))
       (local.set $t (i32.load8_u offset=298 (i32.add (local.get $p) (local.get $n))))
       (if (i32.eqz (call $camp_intrudes (local.get $p) (local.get $t)))
         (then
           (local.set $k (i32.load8_u (i32.add (local.get $p) (local.get $t))))
+          (call $camp_plot (local.get $t))
+          local.set $v local.set $u
           (if (call $clear_box
             (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
             (f64.promote_f32 (local.get $bx)) (f64.promote_f32 (local.get $by))
-            (f64.promote_f32 (call $camp_offset (i32.and (local.get $t) (i32.const 7))))
-            (f64.promote_f32 (call $camp_offset (i32.shr_u (local.get $t) (i32.const 3))))
+            (f64.promote_f32 (local.get $u)) (f64.promote_f32 (local.get $v))
             (f64.promote_f32 (call $camp_half (local.get $k)))
             (select (f64.const 0.8) (f64.const 5.9) (i32.eq (local.get $k) (i32.const 2))))
-            (then (return (i32.const 1))))))
+            (then (return (i32.const 7148150))))))
       (br_if $pieces (i32.gt_u (local.get $n) (i32.const 1))))
     (i32.const 0))
 
@@ -169,9 +199,10 @@
     (global.set $clear_dh (f64.sub (local.get $h) (global.get $clear_h)))
     (if (f64.le (f64.min (local.get $h) (global.get $clear_h)) (f64.const 7.01))
       (then
-        (if (i32.or (call $clear_camp (global.get $camps))
-              (call $clear_camp (call $camp_at (global.get $camps) (i32.const 2))))
-          (then (return (i32.const 7148150))))
+        (local.set $hit (call $clear_camp (global.get $camps)))
+        (if (local.get $hit) (then (return (local.get $hit))))
+        (local.set $hit (call $clear_camp (call $camp_at (global.get $camps) (i32.const 2))))
+        (if (local.get $hit) (then (return (local.get $hit))))
         (if (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))
           (then
             (local.set $hit (if (result i32) (f64.gt (f64.load (global.get $position)) (f64.const 770))

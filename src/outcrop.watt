@@ -60,6 +60,51 @@
       (call $rock_inside (f32.sub (local.get $y) (local.get $v)))))
     local.get $x local.get $y)
 
+  ;; Check the other workshop in its own frame. Keep landing reservations
+  ;; clear and draw a shared stone only once, from the first survey.
+  (func $rock_hidden (param $p i32) (param $u f32) (param $v f32) (result i32)
+    (local $b i32) (local $x f32) (local $y f32) (local $z f32)
+    (local $first i32)
+    (local.set $first (i32.eq (local.get $p) (global.get $camps)))
+    (local.set $b (select (global.get $anchor_b) (global.get $anchor_a) (local.get $first)))
+    (if (call $anchor_blank (local.get $b)) (then (return (i32.const 0))))
+    (call $rock_world (i32.add (local.get $p) (i32.const 376)) (local.get $u) (local.get $v))
+    (call $camp_basis (local.get $b))
+    call $camp_components local.set $z local.set $y local.set $x
+    (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
+    (if (i32.and (f32.lt (f32.abs (local.get $x)) (f32.const 10))
+        (f32.lt (f32.abs (local.get $y)) (f32.const 10))) (then (return (i32.const 1))))
+    (if (i32.or (local.get $first) (i32.eqz (i32.load8_u offset=400 (global.get $camps))))
+      (then (return (i32.const 0))))
+    (i32.and (call $rock_inside (f32.mul (f32.sub (local.get $x) (f32.const 8)) (f32.const 0.125)))
+      (call $rock_inside (f32.mul (f32.sub (local.get $y) (f32.const 8)) (f32.const 0.125)))))
+
+  ;; Both the model and the swept collision test consume these same centres.
+  ;; The 10 m setback includes the rock radius and the landing gear.
+  (func $rock_visible (param $p i32) (param $u f32) (param $v f32) (result i32)
+    (i32.and (i32.or (f32.ge (f32.abs (local.get $u)) (f32.const 10))
+      (f32.ge (f32.abs (local.get $v)) (f32.const 10)))
+      (i32.eqz (call $rock_hidden (local.get $p) (local.get $u) (local.get $v)))))
+
+  ;; Draw the surveyed exclusions in the active site camera. The radial
+  ;; drop keeps the base of each formation on the sphere instead of floating.
+  (func $rock_draw (param $p i32) (param $east f32) (param $north f32) (param $h f32)
+    (local $t i32) (local $pin i32) (local $u f32) (local $v f32)
+    (local.set $pin (i32.add (local.get $p) (i32.const 376)))
+    (loop $plots
+      (if (i32.load8_u offset=64 (i32.add (local.get $p) (local.get $t)))
+        (then
+          (call $rock_find (local.get $pin) (local.get $t))
+          local.set $v local.set $u drop
+          (if (call $rock_visible (local.get $p) (local.get $u) (local.get $v))
+            (then
+              (global.set $model_x (f32.sub (local.get $u) (local.get $east)))
+              (global.set $model_y (f32.sub (local.get $v) (local.get $north)))
+              (global.set $model_z (f32.add (local.get $h) (f32.mul (f32.const 0.00005)
+                (f32.add (f32.mul (local.get $u) (local.get $u)) (f32.mul (local.get $v) (local.get $v))))))
+              (if (call $camp_rock (local.get $pin)) (then (call $cape_columns)) (else (call $trail_basalt)))))))
+      (br_if $plots (i32.lt_u (local.tee $t (i32.add (local.get $t) (i32.const 1))) (i32.const 64)))))
+
   ;; Generate or verify a workshop record without reading live flight state.
   ;; D4 is cleared at landing. Edition zero retains its original v9 grading.
   (func $rock_layout (param $p i32) (param $pin i32) (param $write i32) (result i32)

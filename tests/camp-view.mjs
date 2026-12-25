@@ -2,7 +2,7 @@
 // prefix in a disposable rendering copy of the exact same approach.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {actionIds,continueSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 function open(bytes){
@@ -36,6 +36,7 @@ for(const slot of [0,1]){
     assert.deepEqual(draw(copy),actual)
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
     assert.equal(mem[done],slot+1)
+    if(!slot && height===30)checkFormations(bytes)
     if(!slot && !height){
       // Recreate B's old completed F4 lab 3.22 m from A. Only this
       // disposable drawing copy changes. The view must stay unobstructed.
@@ -93,3 +94,49 @@ for(const axis of [[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[.48,.8,-.36]]){
   assert.deepEqual(new Float64Array(memory,20000,9),axes)
 }
 console.log('PASS signed survey frames, both poles, horizon and camera restoration')
+
+// Probe the four planet lattice points independently of the tile lookup.
+// Start each descent from the same real flight and import again at 30 m.
+function checkFormations(bytes){
+  for(const [x,y,t] of [[1997,-36,12],[1997,28,44],[2061,-36,8],[2061,28,40]]){
+    const normal=[x,y,-9792].map(v=>v/Math.hypot(x,y,-9792))
+    const g=open(bytes)
+    g.manual()
+    const pose=new Float64Array(g.memory.buffer,7102304,6)
+    pose.set(normal.map(v=>v*10030))
+    pose.set(normal.map(v=>-v),3)
+    const start=snapshot(g)
+    const withRocks=draw(g),mem=new Uint8Array(g.memory.buffer)
+    assert.equal(mem[5460512+64+t],1)
+    if(x===1997){
+      // These two are shared. Removing B's copy cannot change the image.
+      mem[5460512+64+t]=0
+      assert.equal(diff(withRocks,draw(g)),0)
+      // Simulate an older reserved D4 under A's rock and an antipodal D4.
+      // Moving the reservation away must restore the original model.
+      const other=new Float64Array(g.memory.buffer,7102536,3)
+      other.set(normal.map(v=>v*10000))
+      assert(diff(withRocks,draw(g))>3000)
+      other.set(normal.map(v=>-v*10000))
+      assert.equal(diff(withRocks,draw(g)),0)
+    }
+    mem.fill(0,5460000+64,5460000+128)
+    mem.fill(0,5460512+64,5460512+128)
+    const changed=diff(withRocks,draw(g))
+    assert(changed>3000,changed)
+    for(const offset of [0,12]){
+      const ship=open(start),v=new Float64Array(ship.memory.buffer,7102304,6)
+      const length=Math.hypot(x+offset,y,-9792)
+      v.set([x+offset,y,-9792].map(a=>a*10003.91/length))
+      const restored=open(snapshot(ship))
+      restored.update(0)
+      assert.equal(stage(restored),offset?1:5)
+      if(!offset){
+        draw(restored)
+        assert(textRuns(restored).some(s=>s.includes('BASALT STRIKE')))
+        assert.equal(stage(open(snapshot(restored))),5)
+      }
+    }
+    console.log('PASS outcrop',x,y,'pixels',changed,'contact and 12 m miss')
+  }
+}

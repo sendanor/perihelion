@@ -3000,3 +3000,15 @@ A second export verified the founder, five paid and finished structures,
 one ore in stock and the Coast worker. This check ends before the 720
 flight ticks needed for a reading. See tests/base.mjs for the separate
 dispatch, flight, consumption and return sequence.
+
+### Restoring the landing controls after rotation
+
+In Chrome 159 offline, tests/landing-edge.mjs reproduced a covered upper
+left bracket on `f7b7cd5cf564ef83` after Wide, View, fullscreen exit,
+rotation to 568 × 320 and Controls. The 37 × 27 logical rectangle began at
+(31, 154) inside the canvas but intersected the stick. The toolbar can
+move without a resize notification. Refresh the WATT crop after updating
+button visibility. On `67b67560f1281b2a` both Cape lightning and Coast
+snow passed the four-corner pixel and DOM checks through both rotation
+orders, including the return to portrait. The same saved approach stayed
+intact. This fixture holds the simulation still for visual comparison.

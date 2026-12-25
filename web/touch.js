@@ -707,6 +707,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       wide.hidden=scenic;
       focus.setAttribute('aria-pressed',String(scenic));
       wide.textContent=shell.classList.contains('wide')?'Close up':'Wide';
+      // Showing the stick can move the safe edges without resizing any
+      // observed element, especially after rotating in a wide landing view.
+      if(s===49 && rangeBadge)landingCrop();
     };
     const focus=button('',()=>{
       if(steeringHeld())return;

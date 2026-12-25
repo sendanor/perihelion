@@ -77,6 +77,14 @@ try{
     await tap('.focus-view');await check('View')
     await tap('#fullscreen');await check('Fullscreen')
     await page.evaluate(()=>document.exitFullscreen())
+    // Rotate while the helm is hidden. Restoring it may move the
+    // weather strip and stick without resizing the canvas or toolbar.
+    for(const [width,height] of [[568,320],[320,568],[844,390],[390,844],[320,568]]){
+      await page.setViewportSize({width,height})
+      await check('Compact rotation '+width)
+      await tap('.focus-view');await check('Restore '+width)
+      await tap('.focus-view');await check('Hide '+width)
+    }
     await tap('.focus-view')
     for(const [width,height] of [[568,320],[390,844],[844,390],[320,568]]){
       await page.setViewportSize({width,height})

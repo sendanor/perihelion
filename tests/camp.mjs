@@ -57,6 +57,8 @@ function land(slot,finished=false){
   assert(Math.hypot(...target.map((x,i)=>x-p[i]))<.1)
   assert.equal(g.tower_strikes(),0)
   assert(frame().includes('AT SITE '+(slot?'B':'A')))
+  assert.match(frame(),/SITE WORKS OR LIFT OFF/)
+  assert.doesNotMatch(frame(),/WILDERNESS/)
   console.log('PASS approach',name,'tick',tick(g))
   cold()
 }

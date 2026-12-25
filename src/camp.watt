@@ -62,6 +62,7 @@
 
   (data (i32.const 5461100) "PAD A\00")
   (data (i32.const 5461120) "PAD B\00")
+  (data (i32.const 5461180) "SITE WORKS OR LIFT OFF\00")
   (data (i32.const 5461140) "PLACE PAD AT SURVEY MARK D4\00")
 
   ;; @param p Candidate 512-byte workshop, never the active site.

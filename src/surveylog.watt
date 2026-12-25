@@ -119,15 +119,18 @@
 
   ;; Reserve the same hit area for a quiet receipt, so a second tap
   ;; cannot lift the ship. The phone renders this as a disabled control.
-  (func $anchor_control
+  ;; @returns {i32} A parked hint for the actual site, independent of the flight target.
+  (func $anchor_control (result i32)
+    (local $away i32)
     (local $slot i32) (local $label i32)
+    (local.set $away (select (i32.const 7338360) (i32.const 7122500) (call $way_active)))
     (local.set $slot (call $anchor_here))
     (if (i32.lt_s (local.get $slot) (i32.const 0))
       (then
         (call $button (i32.const 12) (i32.const 328) (i32.const 178)
           (select (i32.const 7339840) (i32.const 7339852) (i32.eq (local.get $slot) (i32.const -1)))
           (i32.const 1205) (i32.const 0))
-        return))
+        (return (local.get $away))))
     (local.set $label (select
       (select (i32.const 7339864) (i32.const 7339876) (i32.eq (local.get $slot) (i32.const 1)))
       (i32.const 7339888) (local.get $slot)))
@@ -136,7 +139,8 @@
     (call $hit (i32.const 12) (i32.const 328) (i32.const 178) (i32.const 22) (i32.const 1208))
     (if (local.get $slot)
       (then (call $button (i32.const 199) (i32.const 328) (i32.const 109)
-        (i32.const 7121000) (i32.const 938) (i32.const 0)))))
+        (i32.const 7121000) (i32.const 938) (i32.const 0))))
+    (select (i32.const 5461180) (local.get $away) (local.get $slot)))
 
   ;; Survey shortcuts replace the empty-log note, clear of the launch controls.
   (func $anchor_links

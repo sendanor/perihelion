@@ -21,9 +21,11 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v35](docs/verification.md#sites-v35).
+The [public game](https://sunwake.quest/) is on [v36](docs/verification.md#sites-v36).
+On phones the heading scale fits the cockpit crop, and landing markers
+clear the weather strip and stick when you turn the device in View.
 You can call for help, fly using cockpit-relative controls and return to
-your own landing pads. Earlier builds document station collisions, transaction
+your own landing pads. Station collisions, transaction
 feedback, rotating maps, accelerated descent and the orbital view are in
 [build 2ab4ea4e6ba69383](docs/verification.md#development-build-2ab4ea4e6ba69383).
 [Return passes](docs/verification.md#development-build-1f0e9e47314cd8b9)

@@ -1939,7 +1939,15 @@ regenerate an older workshop. Check both versions before adoption.
 
 ### Sites v35 · 78e171c0b6efc350
 
-Use the verified v35 distribution as the next predecessor. Publish stable
+Use v35 as the predecessor for v36. Publish stable
 playable versions to the existing public Site. Recheck both origins, including
 offline resume. For playback studies compare the entire starting save before
 Continue. Ordinary import resumes the simulation immediately.
+
+### Sites v36 · 67b67560f1281b2a
+
+Use the verified v36 distribution as the next predecessor. Rotate the phone
+while the stick is hidden, then restore Controls. A ResizeObserver misses
+position changes at constant size. Test all four corners of the actual
+landing bracket against the toolbar, weather strip and stick. Run the
+heading sweep with a pitched approach as well as a level one.

@@ -3016,3 +3016,26 @@ button visibility. On `67b67560f1281b2a` both Cape lightning and Coast
 snow passed the four-corner pixel and DOM checks through both rotation
 orders, including the return to portrait. The same saved approach stayed
 intact. This fixture holds the simulation still for visual comparison.
+
+### Sites v36
+
+2026-12-25 UTC, public build `67b67560f1281b2a` at a9a0c92, with v35 as
+predecessor. The clean c91f5ad native build and WATTLE (418 embedded tests)
+produced the same 403,471-byte module, SHA-256
+`2d0a37fbba510a9e5b31275dac238fe1d0386980c7e3b88ac30da6e0af6e8622`.
+The native suite received SIGTERM during movinghit. Rerunning from movinghit
+through braking in the same archive passed. All 30 uncovered-statement
+controls passed. Full instrumentation covered 17,893/17,893 selected
+statement lines in 140 files with 82 programs. Node, Chrome and Firefox
+matched the 120,000-tick reference. No WATT sources changed in a9a0c92.
+A clean repack matched the tested distribution. Local update tests rejected
+wrong responses, preserved the delivery across two tabs and opened twice offline.
+
+Sites reported succeeded. Chrome 159 checked all 16 distribution files
+on both public origins, launch, offline return, sharing and static previews.
+A hosting script lost connectivity during the intentional offline step.
+The game resumed. The active offline set plus worker measured 1,259,131
+gzip bytes. The monochrome check used six saves in three layouts and six
+extra parked View checks. Phone sizes use emulation. No new player study
+or Pi 4 timing results. In the 320 × 568 cockpit the port name can cover
+the compass at positive pitch. The level heading test alone missed this.

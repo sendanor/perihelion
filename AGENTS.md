@@ -1909,3 +1909,14 @@ axes. Keep a logged pad clear before its workshop exists. Exercise late
 logging, old drafts and old completed rooms separately in tests/camp.mjs
 and tests/camp-view.mjs. The six linked units fit the pinned compiler
 after the first unit in a five-way split exhausted its execution budget.
+
+### Survey terrain and recovery
+
+For a shared formation, compare the planet point before comparing plot
+numbers. The same boulders occupy plots 10 and 42 in the first test
+workshop and 12 and 44 in the second. Keep an independent enumeration
+in tests/outcrop.mjs. Use the same ownership and pad setback for drawing
+and collision. Compare a centred contact with a 12 m miss and remove the
+second copy in a disposable rendering probe. V9 workshop byte 400 is
+zero for original grading and two for planetary sampling. Do not silently
+regenerate an older workshop. Check both versions before adoption.

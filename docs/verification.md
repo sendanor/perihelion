@@ -2514,3 +2514,58 @@ passed. Chrome offline `--camps --fly` restored 10,572 bytes and repeated
 both contact ticks and errors from the previous comparison. The earlier
 82-program result of 17,702/17,702 selected statement lines belongs to
 `83207ec`.
+
+## Survey outcrops 9d5b080fa30ea1ca
+
+Development revisions `acfa236` and `6968709`. Reproduce the two
+landings with `node tests/landing.mjs --fixtures`, `node tests/waypoint.mjs
+--fixtures --rim`, `node tests/camp.mjs --fixtures` and
+`node tests/camp-view.mjs --bench`. Run the offline browser with
+`node tests/waypoint-browser.mjs --build-pad` and then
+`node tests/waypoint-browser.mjs --camps --fly`.
+
+The initial proposal of copying a regional template made both grids
+identical. A seed per workshop would move rocks between overlapping
+grids. The implemented alternative uses the same 10 km sphere and
+signed positions as the lander. The independent enumeration checks 162
+corner heights in decimetres and four lattice formations. The two
+shared formations lie at the surface projections of (1997, −36, −9792)
+and (1997, 28, −9792) metres. On the first site they belong to plots
+10 and 42. On the second they occupy 12 and 44. Cell boundaries include
+−8 m and exclude +8 m. A test with an inclusive upper edge failed even
+with 8/8 lines covered on the CLI and WATTLE. Both rejected an unused
+ninth line. All 30 CLI coverage controls passed.
+
+![First workshop after a cold return](grade-a.png)
+![Second workshop with two shared outcrops](grade-b.png)
+
+The two workshop images are from the `acfa236` offline build. Both
+sites passed construction and reload in four phone layouts and desktop.
+Two earlier 10,572-byte v9 saves reproduced the old workshop and port
+images and packed bytes exactly. The new reader verifies edition 2
+heights and rock flags against the candidate coordinates before adoption.
+Edition zero retains the legacy template. Older readers cannot open
+edition 2 records. Keep an earlier export.
+
+In the approach probe, removing the second copy of either shared rock
+changed zero pixels. Removing all rocks changed 4,185 to 4,206 of the
+143,360 measured pixels at 30 m. The four controlled vertical descents
+hit basalt after a cold restore and all four 12 m offsets missed. These
+are injected approach states after a real flight. They do not establish
+free navigation to arbitrary world coordinates. The collision envelope
+uses the original 5 m half-width and 3.9 m top. Pads retain a 10 m
+setback. These bounds approximate the triangles.
+The editor still interpolates between sample heights, and the flight
+ground and workshop do not yet share every relief sample or shadow.
+
+The clean `4753497` archive passed npm test and packaged 17 files
+against v34. Its separate full meter reported 17,722 of 17,723 selected
+lines. The missing branch continued a successful neighbour search.
+Adding an eastward corridor beyond the neighbour exercised that path
+in `acfa236`, which passed 17,788/17,788 across 140 files and 82 tests.
+The later `6968709` guest matched all six native units and the linked
+402,509-byte game, SHA-256
+`e75603a038f3a6987b49e4fdd3bebb0f2db24692eb77ef8629a28c7d4282fe0b`.
+All 418 guest unit tests and the two camp programs passed. Offline
+returns at 844 × 390 and 1280 × 720 took 22,145 and 22,158 ticks,
+11.63 and 12.68 mm from the marks respectively.

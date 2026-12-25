@@ -727,7 +727,10 @@ central plot. **Nearby site reserved** means the proposed room or corridor
 would overlap the other landing or its construction plan. Undo the
 conflicting piece and choose another plot. **Site blocked** keeps the
 second survey slot free when an existing plan occupies the landing.
-The landing computer checks completed rooms on approach. A collision
+New surveys take their slopes and outcrops from the planet. A rock
+near the edge of two surveys can occupy different squares in each
+editor. Older workshops keep their original terrain. The landing computer
+checks completed rooms and new survey outcrops on approach. A collision
 calls the rescue tug. Opening a remote workshop starts a v9 save. Keep an
 export for older builds before you open it.
 

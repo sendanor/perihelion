@@ -2970,3 +2970,23 @@ Run tests/compass-profile.mjs with the previous Wasm (071b017e…).
 Seven desktop frames were identical. Fourteen phone frames changed
 only within the old and new ten-row strips. HD text and packed saves
 matched for every pair.
+
+### Offline surface career
+
+On candidate `f7b7cd5cf564ef83`, Chrome 159 passed both runs from empty
+storage with touch emulation and a local game server.
+
+```sh
+node tests/surface-career.mjs
+node tests/surface-career.mjs --iris
+```
+
+The two founders used 320 × 568 and 390 × 844 respectively. Each went
+offline before starting, delivered the five cells (0 aboard, 0 in stock,
+5 consumed), mined at Coast, landed, collected and unloaded a rover core,
+then rotated to landscape and paid for a pad and corridor. A second offline
+profile imported each export. After reload the entire 512-byte site record
+matched, including the sample state. Both editors showed two completed
+modules. No injected saves, clock overrides or privileged game commands.
+This covers one shared career segment. Endings, facility operation, physical
+phone input and unaided player comprehension require separate evidence.

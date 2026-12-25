@@ -2740,3 +2740,19 @@ second survey is registered over the node and restored cold. Rejected
 placements preserve the packed save. The previous `8855f26505b954ab`
 Wasm fails the 9 m message check. Flight keeps one physical copy of a
 shared rock while each workshop can show it in its own coordinates.
+
+### Close approach range panel
+
+Desktop build `56fc2338b0d3acb3` shifts the 88 px panel sideways by
+104 px below 60 m. This leaves 60 px from the aim point to the nearer
+panel edge. The brackets keep the original projection. Touch retains
+the separate readout. Run `node tests/camp-view.mjs --fixtures --flare`
+after generating the camp fixtures. The panel test fails against
+`9072e189486d2217`. Test the height transition in both directions
+at 59.99 and 60.01 m. The 275-frame minimum visible deck counts
+increase from 9008 to 10092 for A and 8952 to 10045 for B. The B
+corridor minimum remains 2887. Comparing packed state after every
+update from the 200 m fixtures through touchdown gave identical bytes
+for 807 A and 806 B updates with a draw every 60 updates. Chrome
+offline `--readout` passed 18 monochrome cases. Player recognition
+and physical device timing remain open.

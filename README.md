@@ -808,6 +808,8 @@ a lift, select **Build lift** separately.
 
 ![Return from orbit with both approach windows on a phone](docs/return-pass.png)
 
+On desktop below 60 m, the distance readout moves to the side so the
+landing spot stays visible between the brackets.
 On touch screens the distance to the pad stays between the view and time
 controls. An arrow indicates which side of the crop cuts off the marker.
 Use **Wide** to see both brackets. See [return passes](docs/surface.md#plan-a-return-pass)

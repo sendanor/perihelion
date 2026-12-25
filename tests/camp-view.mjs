@@ -36,13 +36,41 @@ for(const slot of [0,1]){
     const label=slot?'PAD B BUILT 2 OF 2':'PAD A BUILT 1 OF 1'
     const report=textRuns(g).join(' ')
     assert(report.includes(label),report)
+    if(height){
+      const run=textRuns(g).indexOf('RANGE M')
+      assert(run>=0)
+      const left=new DataView(g.memory.buffer).getInt32(5308416+128*run,true)-6
+      const marker=g.padX.value
+      assert(left>=5&&left+88<=635)
+      if(height<=30)assert(left>=marker+60||left+88<=marker-60,'range obscures approach')
+      else assert.equal(left+44,marker)
+      const phone=open(bytes)
+      phone.touchUI.value=1
+      draw(phone)
+      assert(!textRuns(phone).includes('RANGE M'))
+      assert.equal(phone.padX.value,marker)
+      assert.equal(phone.padMetres.value,g.padMetres.value)
+    }
     assert.equal(report.includes('LANDED / SITE WORKS'),!height)
     assert.deepEqual(snapshot(g),bytes)
     assert.deepEqual(draw(copy),actual)
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
     assert.equal(mem[done],slot+1)
     if(height===30 && process.argv.includes('--flare'))checkFlare(bytes,slot)
-    if(!slot && height===30)checkFormations(bytes)
+    if(!slot && height===30){
+      checkFormations(bytes)
+      // Synthetic heights on the same radial line straddle the display threshold.
+      const probe=open(bytes),p=new Float64Array(probe.memory.buffer,7102304,3)
+      const unit=p.map(v=>v/Math.hypot(...p))
+      for(const h of [60.01,59.99,60.01]){
+        p.set(unit.map(v=>v*(10000+h)))
+        draw(probe)
+        const i=textRuns(probe).indexOf('RANGE M')
+        assert(i>=0)
+        const centre=new DataView(probe.memory.buffer).getInt32(5308416+128*i,true)+38
+        assert.equal(Math.abs(centre-probe.padX.value),h<60?104:0)
+      }
+    }
     if(height===30)checkDiversion(bytes,1-slot)
     if(!slot && !height){
       // Recreate B's old completed F4 lab 3.22 m from A. Only this

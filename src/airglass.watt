@@ -52,7 +52,8 @@
 
   ;; Project onto the real scene basis left by land_render. Its Z sign
   ;; points into the ground. Use its vertical origin of 180 instead of 158.
-  (func $air_symbol (param $x f64) (param $y f64) (param $z f64) (param $pad i32)
+  ;; @param low Offset only the desktop range panel below 60 m to expose terrain.
+  (func $air_symbol (param $x f64) (param $y f64) (param $z f64) (param $pad i32) (param $low i32)
     (local $px f64) (local $py f64) (local $u i32) (local $v i32) (local $c i32)
     (local $depth f64)
     (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (f64.neg (local.get $z))))
@@ -77,6 +78,10 @@
         ;; On touch the readout sits between the view and time controls.
         ;; Only the brackets stay in the croppable portion of the scene.
         (if (global.get $touchUI) (then return))
+        (if (local.get $low)
+          (then
+            (local.set $u (i32.add (local.get $u)
+              (select (i32.const 104) (i32.const -104) (i32.le_u (local.get $u) (i32.const 487)))))))
         (local.set $v (i32.sub (local.get $v) (i32.const 31)))
         (call $panel (i32.sub (local.get $u) (i32.const 44)) (local.get $v) (i32.const 88) (i32.const 15))
         (local.set $v (i32.add (local.get $v) (i32.const 4)))
@@ -198,7 +203,7 @@
     (call $air_bar (i32.const 500) (f64.load (global.get $heat)) (f64.const 2000) (i32.const 0) (global.get $orange))
     (if (f64.gt (f64.add (local.get $vt) (f64.abs (local.get $vr))) (f64.const 0.25))
       (then (call $air_symbol (f64.load (global.get $velocity)) (f64.load offset=8 (global.get $velocity))
-        (f64.load offset=16 (global.get $velocity)) (i32.const 0))))
+        (f64.load offset=16 (global.get $velocity)) (i32.const 0) (i32.const 0))))
     (if (i32.eqz (local.get $up))
       (then
         (local.set $eye (f64.add (f64.const 1) (f64.div (f64.const 4.4) (local.get $r))))
@@ -206,7 +211,7 @@
           (f64.sub (f64.load (global.get $target)) (f64.mul (local.get $eye) (f64.load (global.get $position))))
           (f64.sub (f64.load offset=8 (global.get $target)) (f64.mul (local.get $eye) (f64.load offset=8 (global.get $position))))
           (f64.sub (f64.load offset=16 (global.get $target)) (f64.mul (local.get $eye) (f64.load offset=16 (global.get $position))))
-          (i32.const 1))))
+          (i32.const 1) (f64.lt (local.get $h) (f64.const 60)))))
     (if (local.get $hand)
       (then (local.set $cue (call $air_hint (local.get $up) (local.get $h) (local.get $vr) (local.get $vt))))
       (else (local.set $cue (select (i32.const 7144900)

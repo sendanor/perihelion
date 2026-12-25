@@ -815,7 +815,8 @@ landing spot stays visible between the brackets.
 On touch screens the distance to the pad stays between the view and time
 controls. An arrow indicates which side of the crop cuts off the marker.
 Use **Wide** to see both brackets. During landing, **View** and **Controls**
-preserve Wide. Select **Controls** then **Close up** to zoom back in. See [return passes](docs/surface.md#plan-a-return-pass)
+preserve Wide. In portrait, Wide shows more ground above and below the
+pad while keeping both edges in sight. Select **Controls** then **Close up** to zoom back in. See [return passes](docs/surface.md#plan-a-return-pass)
 for the prediction limits and save behaviour.
 
 ![A working Coast lab, its store and illuminated walkways](docs/inspection.png)

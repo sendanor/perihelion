@@ -113,8 +113,10 @@ async function check(mobile,transfer,shortReturn=false){
       await page.addInitScript(bytes=>{
         localStorage.setItem('sunwake.flight',bytes)
         const raf=requestAnimationFrame.bind(window)
+        let previous
         window.requestAnimationFrame=fn=>raf(time=>{
-          if(!document.querySelector('#shell[data-page="49"] .landing-time'))fn(time)
+          if(!document.querySelector('#shell[data-page="49"] .landing-time'))previous=time
+          fn(previous)
         })
       },readFileSync('build/return-1-30.sav','base64'))
       for(const [width,height] of [[320,568],[390,844]]){
@@ -123,15 +125,19 @@ async function check(mobile,transfer,shortReturn=false){
         await ready(page)
         await press(1)
         const lens=page.locator('.viewtools .lens'),focus=page.locator('.focus-view')
-        await lens.tap()
         const geometry=()=>canvas.evaluate(c=>{
           const v=c.parentElement.getBoundingClientRect(),r=c.getBoundingClientRect()
           // Compare the crop in layout units, ignoring subpixel transform noise.
           const crop=[v.width,v.height,r.width,r.height,r.x-v.x,r.y-v.y]
           return {crop:crop.map(n=>Math.round(n*64)/64),image:c.toDataURL()}
         })
+        const normal=await geometry()
+        await lens.tap()
+        await wait()
         const wide=await geometry()
-        assert(Math.abs(wide.crop[2]-width)<1)
+        assert(wide.image!==normal.image,'Wide needs a distinct projection')
+        assert(Math.abs(wide.crop[2]-width*1.6)<1)
+        assert(Math.abs(wide.crop[1]-width*.6349)<1)
         for(const state of ['Controls','View']){
           await focus.tap()
           await wait()
@@ -143,13 +149,17 @@ async function check(mobile,transfer,shortReturn=false){
           if(state==='Controls'){
             await page.setViewportSize({width:height,height:width})
             await wait()
+            assert((await geometry()).image===normal.image,'restore landscape projection')
             await page.setViewportSize({width,height})
             await wait()
             assert.deepEqual((await geometry()).crop,wide.crop)
           }
         }
         await lens.tap()
-        assert((await geometry()).crop[1]>wide.crop[1])
+        await wait()
+        const restored=await geometry()
+        assert.deepEqual(restored.crop,normal.crop)
+        assert(restored.image===normal.image)
         console.log('PASS offline wide return, compact controls and rotation',width)
       }
     }

@@ -71,6 +71,9 @@ absolute paths, agent conversations or machine credentials.
 - Keep every new game action usable without a keyboard. Test thumb reach,
   simultaneous contacts, pointer cancellation, rotation and offline resume.
   Keep WATT authoritative for actions, steering curves and simulation ticks.
+  In portrait Wide, compare the actual projection after a change of
+  controls and rotation. Freeze the animation timestamp while permitting
+  redraws. A frozen canvas alone hides stale camera settings.
   Review the phone layout in both orientations at 320 and 390 CSS pixels
   on the shorter side. Keep the name clear of the sunlit planet.
 - License Sunwake Quest under [FSL-1.1-MIT](LICENSE). Each version gains

@@ -39,6 +39,15 @@ export function overflight(fresh,climb,cape,reference){
       assert(g.padX.value>=49 && g.padX.value<=591)
       assert.deepEqual(snapshot(g),before)
     }
+    // 400 columns of the original 640 preserve angular positions in Wide.
+    const original=g.padX.value
+    g.tall_landing.value=1
+    g.frame(200)
+    assert.equal(g.padMetres.value,metres)
+    assert(g.padX.value>=151&&g.padX.value<=489)
+    assert(Math.abs(g.padX.value-320-(original-320)*400/640)<=1)
+    assert.deepEqual(snapshot(g),before)
+    g.tall_landing.value=0
     g.touchUI.value=+cape
   }
   const time=()=>cape?act(1180):g.key(10)

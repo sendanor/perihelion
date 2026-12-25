@@ -55,7 +55,7 @@
   ;; @param low Offset only the desktop range panel below 60 m to expose terrain.
   (func $air_symbol (param $x f64) (param $y f64) (param $z f64) (param $pad i32) (param $low i32)
     (local $px f64) (local $py f64) (local $u i32) (local $v i32) (local $c i32)
-    (local $depth f64)
+    (local $depth f64) (local $edge i32)
     (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (f64.neg (local.get $z))))
     (call $project_depth (local.get $x) (local.get $y) (f64.neg (local.get $z)) (local.get $depth)) local.set $py local.set $px
     (local.set $py (f64.add (f64.const 22) (local.get $py)))
@@ -64,12 +64,15 @@
     (if (local.get $pad)
       (then
         (local.set $c (global.get $gold))
-        (if (i32.or (i32.gt_u (i32.sub (local.get $u) (i32.const 49)) (i32.const 542))
+        ;; Preserve the angular limit of the original 271 px half-span.
+        (local.set $edge (select (i32.const 151) (i32.const 49) (global.get $tall_landing)))
+        (if (i32.or (i32.gt_u (i32.sub (local.get $u) (local.get $edge))
+                      (i32.sub (i32.const 640) (i32.mul (local.get $edge) (i32.const 2))))
                     (i32.gt_u (i32.sub (local.get $v) (i32.const 85)) (i32.const 177)))
           (then
             (local.set $c (global.get $orange))
             (if (call $eye_clipped (local.get $depth)) (then (local.set $u (i32.const 320)) (local.set $v (i32.const 262))))
-            (local.set $u (call $clamp (local.get $u) (i32.const 49) (i32.const 591)))
+            (local.set $u (call $clamp (local.get $u) (local.get $edge) (i32.sub (i32.const 640) (local.get $edge))))
             (local.set $v (call $clamp (local.get $v) (i32.const 85) (i32.const 262)))))
         (call $bracket (i32.sub (local.get $u) (i32.const 18)) (local.get $v) (i32.const -1) (local.get $c))
         (call $bracket (i32.add (local.get $u) (i32.const 18)) (local.get $v) (i32.const 1) (local.get $c))

@@ -2788,3 +2788,32 @@ Rotate to landscape and back and verify Close up still works. The
 corridor and both outcrops remain visible. Wide still uses only 127
 and 155 px of vertical space. Expanding this without cutting off the
 edges needs a different projection. The Wasm matches the previous build.
+
+### Portrait approach projection
+
+Compare `89e40bb76bccccf0` and `7f5dd418bf55cdd5` on the same
+Pad B approach at 30 m. Wide now uses 400 of 640 columns and 0.625
+of the focal length on both axes. Both pads fit vertically with the
+corridor and lateral rocks in view. The window grows from 127 to
+203 CSS pixels at 320 × 568 and from 155 to 248 at 390 × 844.
+The tradeoff is lower horizontal sample density. Close up retains
+the original detail. The first experiment kept the old 49 px marker
+inset and put the brackets outside the crop. Scaling their angular
+limit gives a 151 px inset in the tall projection.
+
+- Chrome offline `node tests/waypoint-browser.mjs --wide-return`
+  holds simulation time while permitting redraws. The canvas changes
+  on Wide, stays identical through View and Controls and returns to
+  the original pixels in landscape and Close up.
+- `node tests/overflight-browser.mjs --touch --range` exercises real
+  moving approaches on both sides. `node tests/landing.mjs` checks
+  projected marker positions to one pixel and unchanged metres.
+- `node tests/camp-view.mjs --tall` compares packed state every tick
+  through touchdown against a second instance. Over 275 frames per
+  pad, the central 400 × 160 samples contained at least 6544 and 6515
+  destination deck pixels respectively, plus 1132 corridor pixels
+  at B. These counts describe the source crop before browser scaling.
+- `node tests/camp-view.mjs --tall-cost` alternates order per pair
+  at 30 m. After 16 warmups, 100 draws per projection gave user CPU
+  p95 of 12.30 to 14.07 ms at A and 12.48 to 12.81 ms at B in Node.
+  Phone hardware and Pi 4 presentation timing remain unmeasured.

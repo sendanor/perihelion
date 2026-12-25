@@ -57,6 +57,18 @@ for(const slot of [0,1]){
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
     assert.equal(mem[done],slot+1)
     if(height===30 && process.argv.includes('--flare'))checkFlare(bytes,slot)
+    if(height===30 && process.argv.includes('--tall'))checkFlare(bytes,slot,true)
+    if(height===30 && process.argv.includes('--tall-cost')){
+      const probe=open(bytes),samples=[[],[]]
+      probe.touchUI.value=1
+      for(let i=-16;i<100;i++)for(const wide of [i&1,1-(i&1)]){
+        probe.tall_landing.value=wide
+        const start=process.cpuUsage()
+        probe.frame(100)
+        if(i>=0)samples[wide].push(process.cpuUsage(start).user/1000)
+      }
+      console.log('Site',slot+1,'standard / tall user CPU p95 ms',samples.map(s=>s.sort((a,b)=>a-b)[94]))
+    }
     if(!slot && height===30){
       checkFormations(bytes)
       // Synthetic heights on the same radial line straddle the display threshold.
@@ -143,10 +155,19 @@ function checkDiversion(bytes,other){
 // Fly every tick below 30 m. Toggle only the destination's finished
 // prefix in a disposable copy. The neighbour stays visible throughout.
 // The central 160 rows lie inside both horizontal phone crops.
-function checkFlare(bytes,slot){
+function checkFlare(bytes,slot,tall=false){
   const g=open(bytes),done=new Uint8Array(g.memory.buffer,5460295+slot*512,1)
   let frames=0,minPad=Infinity,minCorridor=Infinity,previous,minDot=1
-  const crop=()=>draw(g).subarray(32*640,192*640)
+  const control=tall?open(bytes):null
+  if(tall){
+    g.touchUI.value=1
+    g.tall_landing.value=1
+  }
+  const crop=()=>{
+    const pixels=draw(g).subarray(32*640,192*640)
+    if(!tall)return pixels
+    return pixels.filter((_,i)=>i%640>=120&&i%640<520)
+  }
   for(;;){
     const full=crop(),dir=new Float64Array(g.memory.buffer,20000,3).slice()
     if(previous)minDot=Math.min(minDot,dir.reduce((s,v,i)=>s+v*previous[i],0))
@@ -158,8 +179,20 @@ function checkFlare(bytes,slot){
     done[0]=slot+1
     minPad=Math.min(minPad,diff(pad,empty))
     if(slot)minCorridor=Math.min(minCorridor,diff(full,pad))
+    if(tall){
+      assert.deepEqual(snapshot(g),snapshot(control))
+      const basis=new Float64Array(g.memory.buffer,20000,9)
+      for(const i of [3,6])assert(Math.abs(Math.hypot(...basis.slice(i,i+3))-.875*.625)<1e-5)
+      if(frames===0){
+        g.tall_landing.value=0
+        control.touchUI.value=1
+        assert.deepEqual(draw(g),draw(control))
+        g.tall_landing.value=1
+      }
+    }
     frames++
     if(stage(g)!==1)break
+    if(tall)control.update(0)
     assert(frames<600)
     g.update(0)
   }

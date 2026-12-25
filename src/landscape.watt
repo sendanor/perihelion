@@ -2,6 +2,9 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Portrait Wide crops 400 of 640 columns. Scale both axes equally
+  ;; so the visible horizontal angle matches the original full-width view.
+  (global $tall_landing (export "tall_landing") (mut i32) (i32.const 0))
   ;; Radians per pixel at the centre, also used to place contact shadows.
   ;; Set on every terrain pass, including the first after leaving Inspect.
   (global $ray_pitch (mut f32) (f32.const 0.003571429))
@@ -574,6 +577,8 @@
     (local $fine i32) (local $row i32) (local $col i32) (local $p i32) (local $paint i32)
     (local $scale f32) (local $axis f32)
     (local.set $scale (call $lens_factor (local.get $drive) (global.get $lens_scale)))
+    (if (i32.and (global.get $tall_landing) (i32.eq (global.get $scene) (i32.const 49)))
+      (then (local.set $scale (f32.const 0.625))))
     (local.set $axis (f32.mul (f32.const 0.875) (local.get $scale)))
     (global.set $ray_pitch (f32.div (f32.const 0.003571429) (local.get $scale)))
     (call $land_prepare)

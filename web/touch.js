@@ -222,6 +222,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     release();
     game.pointer(0,0,3);
     game.touchUI.value=Number(enabled);
+    game.tall_landing.value=0;
     game.lens_scale.value=1;
     active=enabled;
     if(!enabled){
@@ -568,6 +569,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   let panorama,landingTime,rangeBadge,weatherBadge;
   // The scene is centred, but portrait layouts crop the sides of the
   // 640-unit projection. Measure only when layout changes, never per frame.
+  const portrait=matchMedia('(orientation:portrait)');
   let visibleHalf=320;
   function roverCrop(){
     const c=canvas.getBoundingClientRect(),v=canvas.parentElement.getBoundingClientRect();
@@ -1114,6 +1116,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   function due(now) {
     if(!active)return true;
     const s=screen();
+    game.tall_landing.value=Number(s===49 && shell.dataset.page==='49' &&
+      shell.classList.contains('wide') && portrait.matches);
     const interval=globe(s)?32:s===63||s===62||flying()||s===5||s===11||s===27||s===47||s===56||surfaceHelm()?16:s===1||surfaceMap()?32:80;
     if(last && String(s)===shell.dataset.page && now-drawnAt<interval)return false;
     drawnAt=now;

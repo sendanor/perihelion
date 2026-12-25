@@ -387,6 +387,8 @@ body:not(.phone) #credits {
 .phone #shell[data-mode=map] button {min-height:44px;padding:4px;font-size:12px;overflow-wrap:anywhere}
 @media (orientation:portrait) {
   .phone #shell[data-mode=landing].wide #view {height:min(100%,39.68vw);align-self:center}
+  /* 400 visible columns at 252cqh, matched by the WATT focal ratio. */
+  .phone #shell[data-page="49"].wide #view {height:min(100%,63.49vw)}
   .phone #shell[data-mode=landing] .helm {justify-content:space-around}
   /* The upper edge carries the rover compass across the full phone crop. */
   .phone #shell[data-page="51"] .viewtools {align-self:end}

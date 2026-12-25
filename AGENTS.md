@@ -1898,3 +1898,14 @@ summarizes the G01 connected career checks.
   +376 hold identity and position. Never interpret them as facility stock
   or lab status. Compare the two real approaches and the polar probes
   with `node tests/camp-view.mjs --bench` after the camp fixtures.
+
+
+### Adjacent outposts
+
+Test construction in both orders. A circle around one square and a
+rectangle around the other made legal placements depend on build order.
+Use the same signed local frames as the renderer and check both sets of
+axes. Keep a logged pad clear before its workshop exists. Exercise late
+logging, old drafts and old completed rooms separately in tests/camp.mjs
+and tests/camp-view.mjs. The six linked units fit the pinned compiler
+after the first unit in a five-way split exhausted its execution budget.

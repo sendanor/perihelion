@@ -2455,3 +2455,35 @@ The external review of the pulse (081) and reference hardware (095) stays open.
 The [coastal flight](surface.md) demonstrates construction, cancellation,
 retrieving a crystal from the rover and revisiting the same two sites
 after crossing the Veil. Staffing the new facilities and operating them while away remain open.
+
+
+## Neighbouring outposts 946b8054d52b87c4
+
+Local revision `83207ec`. Run `node tests/camp.mjs --fixtures` and
+`node tests/camp-view.mjs` after the landing and waypoint fixtures.
+The native and WATTLE builds matched for six units and the linked
+400,741-byte game. The guest ran 418 embedded tests. SHA-256
+`1a65efcf489e1406adaae230eb0a4db92bbeeedb634722070f07ee38ab2eca40`.
+
+The two D4 centres are 28.78 m apart. The neighbouring corridor fits
+12.78 m from the opposite centre. A lab 3.22 m away fails in preview,
+on placement and when paying for a previously accepted draft. The
+draft retains all 12 ore. Opposing corridors cannot occupy the same gap.
+Both build orders work. Building the lab before surveying the second
+location preserves the slot on a later touchdown at the occupied plot.
+
+The model tests the projected squares on both tangent frames, with
+half-widths of 8 m for rooms and landing plots and 2.6 m for corridor
+hubs. It allows 2 cm for rounding. This is a placement rule. Manual
+touchdown remains possible. An old paid room over a reserved pad stays
+in the editor and save but is omitted from the approach view. On the
+same legacy return at tick 22158, removing that lab from a disposable
+drawing copy changed 142,957 of 143,360 pixels in `562a4e3` and zero
+in this revision. Both loaded and exported identical save bytes.
+
+Chrome offline checks with `node tests/waypoint-browser.mjs --build-pad`
+passed ten builds across five sizes. The `--camps --fly` run restored
+10,572 bytes and landed at A on desktop and B on a landscape phone,
+12.68 and 11.63 mm from the marks. At this revision, late survey
+rejection still permits flying inside a previously built lab. A paid
+legacy lab can also block a new D4 even when omitted from the view.

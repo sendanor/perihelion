@@ -50,12 +50,27 @@
     (call $text (local.get $x) (i32.const 10) (local.get $label) (global.get $ice))
     (call $text (local.get $x) (i32.const 28) (local.get $p) (global.get $white)))
 
+  ;; Unsaved limits in logical pixels, inclusive of the whole bracket pair.
+  (global $pad_left (export "pad_left") (mut i32) (i32.const 0))
+  (global $pad_right (export "pad_right") (mut i32) (i32.const 639))
+  (global $pad_top (export "pad_top") (mut i32) (i32.const 0))
+  (global $pad_bottom (export "pad_bottom") (mut i32) (i32.const 359))
+
+  ;; Keep a marker centre within an inclusive pixel interval after insetting
+  ;; by its drawn radius. A transient collapsed layout keeps the projection.
+  (func $pad_axis (param $at i32) (param $lo i32) (param $hi i32) (param $radius i32) (result i32)
+    (local.set $lo (i32.add (local.get $lo) (local.get $radius)))
+    (local.set $hi (i32.sub (local.get $hi) (local.get $radius)))
+    (if (i32.gt_s (local.get $lo) (local.get $hi))
+      (then (return (local.get $at))))
+    (call $clamp (local.get $at) (local.get $lo) (local.get $hi)))
+
   ;; Project onto the real scene basis left by land_render. Its Z sign
   ;; points into the ground. Use its vertical origin of 180 instead of 158.
   ;; @param low Offset only the desktop range panel below 60 m to expose terrain.
   (func $air_symbol (param $x f64) (param $y f64) (param $z f64) (param $pad i32) (param $low i32)
     (local $px f64) (local $py f64) (local $u i32) (local $v i32) (local $c i32)
-    (local $depth f64) (local $edge i32)
+    (local $depth f64) (local $edge i32) (local $row i32)
     (local.set $depth (call $dot (i32.const 20000) (local.get $x) (local.get $y) (f64.neg (local.get $z))))
     (call $project_depth (local.get $x) (local.get $y) (f64.neg (local.get $z)) (local.get $depth)) local.set $py local.set $px
     (local.set $py (f64.add (f64.const 22) (local.get $py)))
@@ -74,9 +89,15 @@
             (if (call $eye_clipped (local.get $depth)) (then (local.set $u (i32.const 320)) (local.set $v (i32.const 262))))
             (local.set $u (call $clamp (local.get $u) (local.get $edge) (i32.sub (i32.const 640) (local.get $edge))))
             (local.set $v (call $clamp (local.get $v) (i32.const 85) (i32.const 262)))))
+        ;; Keep the bearing readout tied to the unclipped phone projection.
+        (global.set $pad_x (local.get $u))
+        (local.set $row (local.get $v))
+        (local.set $u (call $pad_axis (local.get $u) (global.get $pad_left) (global.get $pad_right) (i32.const 18)))
+        (local.set $v (call $pad_axis (local.get $v) (global.get $pad_top) (global.get $pad_bottom) (i32.const 13)))
+        (if (i32.or (i32.ne (global.get $pad_x) (local.get $u)) (i32.ne (local.get $row) (local.get $v)))
+          (then (local.set $c (global.get $orange))))
         (call $bracket (i32.sub (local.get $u) (i32.const 18)) (local.get $v) (i32.const -1) (local.get $c))
         (call $bracket (i32.add (local.get $u) (i32.const 18)) (local.get $v) (i32.const 1) (local.get $c))
-        (global.set $pad_x (local.get $u))
         (global.set $pad_metres (i32.trunc_sat_f64_u (f64.nearest (call $land_range))))
         ;; On touch the readout sits between the view and time controls.
         ;; Only the brackets stay in the croppable portion of the scene.

@@ -88,6 +88,22 @@ for(const east of [0,1])for(const slot of [0,1,2,3]){
     if(slot===2 && [1600,2850,3200].includes(tick(g))){
       stable()
       fixture(name+'-'+tick(g),g)
+      if(tick(g)===3200){
+        const copy=fresh(),bytes=snapshot(g)
+        continueSave(copy,bytes)
+        copy.touchUI.value=1
+        copy.frame(0)
+        const x=copy.padX.value
+        assert(x>0)
+        // Briefly collapsed, then cropped by the helm. Never change the bearing.
+        for(const [lo,hi] of [[320,320],x>=320?[100,300]:[340,540]]){
+          copy.pad_left.value=lo
+          copy.pad_right.value=hi
+          copy.frame(0)
+          assert.equal(copy.padX.value,x)
+          assert.deepEqual(snapshot(copy),bytes)
+        }
+      }
     }
   }
   assert.equal(stage(g),3)

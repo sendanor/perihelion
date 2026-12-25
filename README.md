@@ -471,6 +471,7 @@ node tests/landing.mjs --fixtures
 node tests/weather.mjs --fixtures
 node tests/weather-browser.mjs
 node tests/weather-browser.mjs --fly
+node tests/landing-edge.mjs
 node tests/base.mjs --fixtures
 node tests/weather-browser.mjs --bases
 node tests/weather-profile.mjs --bench

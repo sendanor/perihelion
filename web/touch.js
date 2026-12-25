@@ -226,6 +226,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     game.lens_scale.value=1;
     active=enabled;
     if(!enabled){
+      game.pad_left.value=game.pad_top.value=0;
+      game.pad_right.value=639;
+      game.pad_bottom.value=359;
       game.rover_half.value=320;
       game.rover_top.value=0;
     }
@@ -578,10 +581,31 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       game.rover_top.value=Math.ceil(360*(v.top-c.top)/c.height);
     }
   }
+  // Reserve whole rows for tools and weather, and the space between the
+  // two helm controls when they overlay the landscape view.
+  function landingCrop(){
+    const c=canvas.getBoundingClientRect(),v=canvas.parentElement.getBoundingClientRect();
+    if(!c.width || !c.height)return;
+    const wind=weatherBadge.getBoundingClientRect();
+    const top=Math.max(v.top,tools.getBoundingClientRect().bottom,wind.bottom);
+    let left=v.left,right=v.right,bottom=v.bottom;
+    for(const el of deck.querySelectorAll('.helm .pad,.helm .engines')){
+      const r=el.getBoundingClientRect();
+      if(!r.width || r.top>=bottom || r.bottom<=top)continue;
+      if(portrait.matches)bottom=Math.min(bottom,r.top);
+      else if(el.classList.contains('pad'))left=Math.max(left,r.right+4);
+      else right=Math.min(right,r.left);
+    }
+    game.pad_left.value=Math.ceil(640*(left+2-c.left)/c.width);
+    game.pad_right.value=Math.floor(640*(right-2-c.left)/c.width)-1;
+    game.pad_top.value=Math.ceil(360*(top+2-c.top)/c.height);
+    game.pad_bottom.value=Math.floor(360*(bottom-2-c.top)/c.height)-1;
+  }
   const cropObserver=new ResizeObserver(()=>{
     if(canvas.clientWidth)visibleHalf=320*Math.min(1,canvas.parentElement.clientWidth/canvas.clientWidth);
     if(!active)return;
     if(driving())roverCrop();
+    if(mode==='landing' && rangeBadge)landingCrop();
     if(mode!=='flight')return;
     // Keep the entire upper edge of a cropped reticle clear of live buttons.
     // The optional signal can appear or disappear without a viewport resize.
@@ -663,6 +687,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(document.hidden && panorama?.open)panorama.close();
   });
   function viewTools(s,reset){
+    if(weatherBadge)cropObserver.unobserve(weatherBadge);
     tools.replaceChildren();
     weatherBadge=landingTime=rangeBadge=null;
     if(reset)shell.classList.remove('scenic','wide');
@@ -708,6 +733,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(mode==='landing'){
       weatherBadge=node('span','ground-wind');
       tools.append(weatherBadge);
+      cropObserver.observe(weatherBadge);
     }
     if(s===49 && piloting()){
       landingTime=command(1180,'','landing-time');

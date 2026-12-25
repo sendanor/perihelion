@@ -21,9 +21,9 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v34](docs/verification.md#sites-v34).
-The following guide describes the develop branch. Mayday and the revised
-flight controls are in the v35 candidate. Station collisions, transaction
+The [public game](https://sunwake.quest/) is on [v35](docs/verification.md#sites-v35).
+You can call for help, fly using cockpit-relative controls and return to
+your own landing pads. Earlier builds document station collisions, transaction
 feedback, rotating maps, accelerated descent and the orbital view are in
 [build 2ab4ea4e6ba69383](docs/verification.md#development-build-2ab4ea4e6ba69383).
 [Return passes](docs/verification.md#development-build-1f0e9e47314cd8b9)

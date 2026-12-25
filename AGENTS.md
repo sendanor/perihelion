@@ -1936,3 +1936,10 @@ regenerate an older workshop. Check both versions before adoption.
 - Use `--short-return` with `--camps --fly` in a fresh phone profile.
   Reusing the editor tab for the next departure resumed the old editor.
   Verify accessibility-tree output separately from player recognition.
+
+### Sites v35 · 78e171c0b6efc350
+
+Use the verified v35 distribution as the next predecessor. Publish stable
+playable versions to the existing public Site. Recheck both origins, including
+offline resume. For playback studies compare the entire starting save before
+Continue. Ordinary import resumes the simulation immediately.

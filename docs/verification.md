@@ -2891,3 +2891,24 @@ Keep the cases outside the web root. After generating the fixtures,
 chooser, reload, automatic approach and retained construction bytes
 on desktop for A and touch emulation for B. These are preparation
 checks. There are no participant outcomes yet.
+
+### Sites v35
+
+Published 2026-12-25. Public build `78e171c0b6efc350`, gameplay revision
+`f98c2d2`, packaged again at `35375a8` with the verified v34 predecessor.
+All 17 distribution files matched the tested release. The archive also
+contains the hosting manifest. Wasm is 403,185 bytes, SHA-256
+`d2ba8d18eebe422aa8d6d9536c10fb7d20ad9412452b6c99f5357c40436df4a2`.
+Clean npm test and coverage:full passed on the gameplay revision
+(82 programs, 17,875/17,875 selected statement lines across 140 files).
+The WATTLE build matched all six native parts and the linked module.
+
+Sites reported succeeded, public and active. Chrome 159 ran public.mjs
+and sharing.mjs against both sunwake.quest and sunwake.jheusala.chatgpt.site.
+Both passed 17 file checks, launch, offline resume, static share metadata
+and preview images. An injected host challenge script lost its connection
+in each offline test. The game resumed in both cases.
+
+The return study still needs a controlled start. Ordinary import immediately
+resumes flight, so elapsed time before reload can change the initial altitude.
+Do not score participants from the import-based rehearsal.

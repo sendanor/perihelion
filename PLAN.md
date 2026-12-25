@@ -1,21 +1,20 @@
 # Sunwake Quest · Full game roadmap
 
 **The first adventure is playable. The wider game is unfinished.** The
-[public release](https://sunwake.quest/) is Sites v34, build `8b2edc9096e5594d`,
-verified on 2026-12-22. Two founders can restore the mill, follow or decline a
+[public release](https://sunwake.quest/) is Sites v35, build `78e171c0b6efc350`,
+verified on 2026-12-25. Two founders can restore the mill, follow or decline a
 mystery, reach three endings across different careers and keep flying.
 Pilots can take jobs, cross the Veil, refit, trade, investigate a signal
 and return to a district changed by their actions.
 
-**Tested release candidate v35** is commit `5c7fa5e`, build `b6705457988df257`.
-It adds [Mayday](README.md#mayday), cockpit-relative steering, clearer phone
-controls and separate defense receipts. The public release above remains
-the reference until deployment and both live checks succeed.
+**[Version 35](docs/verification.md#sites-v35)** includes Mayday, cockpit-relative
+steering, traffic, weather, orbital returns and persistent landing pads.
+The earlier development builds below document individual changes.
 
 **[Remote workshops](docs/verification.md#remote-workshops-72435af3843b5d22)**
 let you build two independent pads at recorded home-world landings.
-Only a completed pad gets a named chart shortcut. Remote rover travel,
-local facilities and visible structures on final approach remain open.
+Only a completed pad gets a named chart shortcut. Remote rover travel
+and local facilities remain open. The pad is visible on final approach.
 
 **[Survey return preview](docs/verification.md#survey-return-preview-91970fd6a9e9ae37)**
 records two real home-world touchdowns. Pick either site for a new
@@ -77,7 +76,7 @@ adds an orbital ground track, predicted return passes, 32× coasting and a
 persistent touch range gauge. [The previous build](docs/verification.md#development-build-2ab4ea4e6ba69383) added
 station impacts, collision warnings, orbital flight view, reversible return
 plans, faster descent, rotating maps and transaction feedback. Compare
-[the v35 candidate](docs/verification.md#candidate-b6705457988df257) separately.
+[the earlier candidate](docs/verification.md#candidate-b6705457988df257) separately.
 
 **[Version 27](docs/verification.md#sites-v27)** gives runtime files
 content-based URLs. The previous page can still load during deployment.
@@ -485,7 +484,7 @@ apply only to the versions measured. Use the [build instructions](README.md).
 - [x] **R03 · Performance baseline.** After 10 s warmup, reset, coast 15 s and thrust 15 s. Record interval count, p95 and peak allocated Wasm memory. Measure the busiest new scene separately. Keep peak memory ≤32 MiB and report compressed initial assets against the 2 MiB target. Separate callback timing from presented frames.
 - [x] **R04 · Test coverage.** Map each critical physics, save and economy rule to a positive and negative test. Report measured line coverage where tooling permits, target 95% for physics and economy, and identify any unmeasured paths. See `perihelion-verification-performance`.
 - [x] **R05 · Release records.** Update controls, save compatibility and build instructions in README. Record measurements, WATT limitations and reusable lessons in AGENTS.md. Keep this checklist accurate and commit finished changes in small steps on `develop`.
-- [x] **R06 · Public release, repeat for each playable version.** [Verified through v34](docs/verification.md#sites-v34). Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
+- [x] **R06 · Public release, repeat for each playable version.** [Verified through v35](docs/verification.md#sites-v35). Build from the tested revision. Use the existing public ChatGPT Site and its dedicated source repository. Deploy only the static game in `dist/`. Confirm deployment success and public access, then open [Sunwake](https://sunwake.quest/) and its [Sites address](https://sunwake.jheusala.chatgpt.site/) in Chrome and start a flight. Record the build and verification result.
 - [x] **R07 · Done · Reject mixed updates.** Reproduce the brief v25 transition with a new worker and an older successful HTTP 200 response for Wasm or host code. Verify that only a complete matching set activates, the old game remains playable offline and a retry installs the matching release after both tabs close. Allow Sites to insert its own HTML script. Preserve unrelated caches and the player's save. [Verified locally](docs/verification.md#r07-mixed-release-protection) with synthetic responses and the actual v24 host, Wasm and page.
 - [x] **R08 · Done · Stable runtime URLs by content.** Hash each of the six runtime dependencies after rewriting its children. Verify an isolated Wasm change rotates only the game and host URLs. Keep the public entry, worker, license and sharing paths stable. Exercise both pages with no worker, previous dependencies, corrupt responses, two tabs and an exact offline save. [Local transition](docs/verification.md#content-based-filenames) · Repeat live checks under R06.
 - [ ] **R09 · Partial · WATT contracts and local tests.** [Strict per-module lint](scripts/source-lint.mjs) and [negative controls](tests/source-lint.mjs) reject new omissions by name and rule. Remove the remaining documentation gaps with accurate units, responsibilities and error behavior. Add adjacent named tests for pure rules, review each stateful export against an independent command sequence and document exceptions. Recheck all modules and preserve unchanged game bytes on documentation-only edits.

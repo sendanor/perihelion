@@ -2997,9 +2997,13 @@ the field analysis, placed power, storage and a laboratory on the floor plan,
 paid the draft and waited for all five modules. Base Ops accepted one ore,
 a local hire and a recorder reservation. The cancellation action appeared.
 A second export verified the founder, five paid and finished structures,
-one ore in stock and the Coast worker. This check ends before the 720
-flight ticks needed for a reading. See tests/base.mjs for the separate
-dispatch, flight, consumption and return sequence.
+one ore in stock and the Coast worker. The extended check resumes from
+pause, lifts off to orbit, ends the sortie, then undocks without a route.
+On both first flights the new profile's exported recorder reached 720
+ticks, stock fell to zero and the delivery ledger stayed at (0, 0, 5).
+The two profile runs spanned the host-only landing crop fix, with
+identical game modules. See tests/base.mjs for the separate cancellation,
+719/720 boundary, remote dispatch and fitted reading sequence.
 
 ### Restoring the landing controls after rotation
 

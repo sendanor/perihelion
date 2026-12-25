@@ -107,6 +107,21 @@ try{
     assert.equal(funded.readUInt32LE(372),1)
     assert.equal(funded.readUInt32LE(376),1)
     console.log('PASS staffed Coast, one ore reserved',width)
+    await tap(1)
+    await tap(936)
+    await control(1181).waitFor({timeout:150000})
+    await sequence(1181,100,100,1120)
+    // Only ordinary ship flight advances the recorder. Stay near Kestrel.
+    await page.waitForTimeout(16000)
+    await page.getByRole('button',{name:'Pause',exact:true}).tap()
+    await wait()
+    const [reading]=await Promise.all([page.waitForEvent('download'),tap(8)])
+    const done=readFileSync(await reading.path())
+    const recorder=excursionOffset(done)+2048
+    assert.equal(done.readUInt32LE(recorder+4),720)
+    assert.equal(site(done).readUInt32LE(372),0)
+    assert.deepEqual([52,56,60].map(p=>done.readUInt32LE(p)),[0,0,5])
+    console.log('PASS flight used the ore and completed 720 ticks',width)
   }
   assert.deepEqual(errors,[])
   console.log('PASS offline touch career, pad and corridor retained',width)

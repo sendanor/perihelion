@@ -40,6 +40,15 @@ Independent QA confirmed the commit, tree and sole parent from Git objects. Only
 
 The [historical verification record](verification.md) and QA archive document v34 checks on both public origins. All 15 paths passed after a retry, allowing a bounded hosting addition to HTML. The active 347157-byte Wasm matched the local archive. Complete original responses from both origins were unavailable for independent revalidation.
 
+## Gate A fixture provenance
+
+Static inspection of the round 191 tree identified this preparation order for a future approved run. No fixtures were generated in this review.
+
+1. On the untouched baseline, `node tests/landing.mjs --fixtures` supplies land-berth.sav, land-reentry.sav and land-parked.sav under build/.
+2. `node tests/waypoint.mjs --fixtures --rim` consumes those inputs and supplies build/patch-pair.sav.
+3. `node tests/camp.mjs --fixtures` reads that pair. Preserve build/camp-start.sav for B and build/camp-start-a.sav for A. The pinned B case reaches two paid modules and zero completed after command 957. Preserve a separate snapshot there before advancing time. The starting save alone does not represent prepaid work.
+4. Preserve build/camp-port.sav for both camp-view and the offline return. Record hashes before comparison and reuse the exact same inputs for each candidate. Keep copies used for geometry isolation separate from authoritative saves.
+
 ## Return to the Same Pad
 
 Only consider a demonstrated presentation gap on develop after approval and baseline agreement. Compare existing behavior first. Preserve WATT/Wasm, CPU Canvas 2D, simulation, permissions, save format and rewards. Exclude WebGL, WebGPU and new gameplay. Record expected and actual results separately by requirement, build, host and reviewer. The following gates remain open.

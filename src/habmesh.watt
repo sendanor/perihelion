@@ -388,8 +388,8 @@
       (call $hab_turn (local.get $s))
       (if (i32.eq (local.get $kind) (i32.const 1)) (then (call $hab_pad (local.get $s))))
       (if (i32.eq (local.get $kind) (i32.const 3)) (then (call $hab_array (local.get $s))))
-      (if (i32.eq (local.get $kind) (i32.const 4)) (then (call $hab_depot (local.get $s) (i32.load offset=372 (local.get $site)))))
-      (if (i32.eq (local.get $kind) (i32.const 5)) (then (call $hab_lab (local.get $s) (i32.load offset=376 (local.get $site)))))
+      (if (i32.eq (local.get $kind) (i32.const 4)) (then (call $hab_depot (local.get $s) (select (i32.const 0) (i32.load offset=372 (local.get $site)) (call $camp_active (local.get $site))))))
+      (if (i32.eq (local.get $kind) (i32.const 5)) (then (call $hab_lab (local.get $s) (select (i32.const 0) (i32.load offset=376 (local.get $site)) (call $camp_active (local.get $site))))))
       (call $hab_walk (local.get $kind) (call $hab_link (local.get $site) (local.get $tile) (local.get $kind)))
       (br_if $walls (i32.lt_u (local.tee $s (i32.add (local.get $s) (i32.const 1))) (i32.const 4)))))
 

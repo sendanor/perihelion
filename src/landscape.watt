@@ -784,6 +784,8 @@
       (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ez)) (f32.mul (local.get $c) (local.get $nz)))))
     (call $land_site (local.get $drive) (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
     (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
+    (call $camp_view (global.get $camps) (local.get $x) (local.get $y) (local.get $z))
+    (call $camp_view (i32.add (global.get $camps) (i32.const 512)) (local.get $x) (local.get $y) (local.get $z))
     (if (local.get $drive) (then
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
     (if (local.get $drive)

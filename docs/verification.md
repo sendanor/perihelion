@@ -2949,3 +2949,24 @@ overflight-browser.mjs --touch --range passed. Physical phones remain open.
 All six WATTLE units and the final module matched native WATT 6604aca.
 Weather replay passed on both. The isolated optics check measured 23/23
 lines including the collapsed viewport and the exact bracket span.
+
+### Phone flight compass
+
+At 359° the 320 × 568 first-flight control (def01b1b73c9a950) hid nine
+sampled pixels. The tape now uses the rover's crop measurements and
+the flight toolbar and task bounds. It reserves ten intervals on
+either side and one for the residual turn under the fixed index.
+
+Chrome 159 offline on f7b7cd5cf564ef83 passed tests/compass-browser.mjs
+at 359° and 0° after opposite manual yaw impulses. Four sizes in Controls,
+View and fullscreen plus two portrait Wide cases give 28 checks. Verify
+the marks in the game framebuffer, allowing for the orange nose index
+over the central mark, then intersect each pixel with the viewport and
+controls. These checks cover geometric visibility, not perceived contrast
+on a physical device. Mixed holds, fullscreen exit, blur and rotation
+also passed tests/helm-browser.mjs.
+
+Run tests/compass-profile.mjs with the previous Wasm (071b017e…).
+Seven desktop frames were identical. Fourteen phone frames changed
+only within the old and new ten-row strips. HD text and packed saves
+matched for every pair.

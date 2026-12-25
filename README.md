@@ -454,6 +454,7 @@ node tests/replay.mjs --browser
 node tests/campaign.mjs --browser
 node tests/browser.mjs
 node tests/helm-browser.mjs
+node tests/compass-browser.mjs
 node tests/manual.mjs
 node tests/expedition.mjs --outbound
 node tests/expedition.mjs --resume

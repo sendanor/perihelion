@@ -574,7 +574,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // 640-unit projection. Measure only when layout changes, never per frame.
   const portrait=matchMedia('(orientation:portrait)');
   let visibleHalf=320;
-  function roverCrop(){
+  function compassCrop(){
     const c=canvas.getBoundingClientRect(),v=canvas.parentElement.getBoundingClientRect();
     if(c.width && c.height){
       game.rover_half.value=Math.floor(320*v.width/c.width);
@@ -604,7 +604,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const cropObserver=new ResizeObserver(()=>{
     if(canvas.clientWidth)visibleHalf=320*Math.min(1,canvas.parentElement.clientWidth/canvas.clientWidth);
     if(!active)return;
-    if(driving())roverCrop();
+    if(driving() || mode==='flight')compassCrop();
     if(mode==='landing' && rangeBadge)landingCrop();
     if(mode!=='flight')return;
     // Keep the entire upper edge of a cropped reticle clear of live buttons.
@@ -1087,7 +1087,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
       viewTools(s,prev!==String(s) || mode==='berth');
-      if(driving())roverCrop();
+      if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
       last=key;
     }

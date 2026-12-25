@@ -329,6 +329,46 @@ assert.deepEqual(markers(),twoSites)
 assert.deepEqual(bases(),new Uint8Array(firstCamp.buffer,firstCamp.byteOffset+firstCamp.length-4100+2304+256,1024))
 console.log('PASS distinct home surveys, separation and two return errors in metres',gap,missA,missB)
 
+// Manual sidesteps from the same pin make two sites 17 m apart. A third
+// touchdown lies in both catchments. The order of logging must not win.
+function divert(save,pulses){
+  chart(save)
+  far()
+  act(1201)
+  advance(g.pass_left())
+  const height=()=>Math.hypot(...flight(g).slice(0,3))-10000
+  while(stage(g)===1&&height()>68)g.update(0)
+  act(934)
+  assert.equal(automatic(g),0)
+  for(let i=0;i<1800&&stage(g)===1;i++){
+    const [x,y,z,vx,vy,vz]=flight(g),h=height()
+    const down=-(x*vx+y*vy+z*vz)/(h+10000)
+    g.update((down>Math.sqrt(6*h+0.25)?128:0)|(i<pulses?8:0))
+    if(i===149||i===309)load(snapshot(g))
+  }
+  assert.equal(stage(g),3)
+  return flight(g).slice(0,3)
+}
+for(const [a,b,closest] of [[66,98,'B'],[98,66,'A']]){
+  divert(berth,a)
+  const pa=logHere(0)
+  divert(backToPort(),b)
+  const pb=logHere(1)
+  assert(separation(pa,pb)>17&&separation(pa,pb)<18)
+  const point=divert(backToPort(),96)
+  const distances=[separation(point,pa),separation(point,pb)]
+  assert(Math.max(...distances)<16&&Math.min(...distances)<1.5)
+  const saved=snapshot(g)
+  for(const touch of [0,1]){
+    load(saved,touch)
+    assert.match(frame(),new RegExp('AT SITE '+closest))
+    act(1208)
+    assert.deepEqual(snapshot(g),saved)
+  }
+  if(closest==='B')recordTouchdown('overlap')
+}
+console.log('PASS nearest survey after manual diversion in either logging order')
+
 // No change of hull, permission or base from a manual target alone.
 chart()
 act(1201)

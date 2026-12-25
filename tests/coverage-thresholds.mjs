@@ -70,6 +70,38 @@ function fixtureFunction(file,name,cases,type='i32'){
   return body.replace(result,result+'\n'+cases.map(([id,args,expected])=>
     '    (test $'+id+' (args '+args+') (expect '+expected+'))').join('\n'))
 }
+// Two 24-byte candidate records, independent of the live lander. Reflect
+// across X to make the separation exactly representable at the 16 m limit.
+function surveyCheck(){
+  const blank=[0,0,0],north=[0,10000,0],south=[0,-10000,0]
+  const cases=[
+    ['legacy',blank,blank,1],['first',north,blank,1],['gap',blank,north,0],
+    ['poles',north,south,1],['duplicate',north,north,0],
+    ['off_surface',[10001,0,0],blank,0],['nonfinite',north,[0,0,Infinity],0],
+    ['negative_zero',north,[0,0,-0],0]
+  ]
+  for(const [name,x,valid] of [['inside',7.9999995,0],['exact',8,0],['outside',8.0000005,1]]){
+    const y=Math.sqrt(1e8-x*x)
+    cases.push([name,[x,y,0],[-x,y,0],valid])
+  }
+  const bytes=Buffer.alloc(48*cases.length)
+  const tests=cases.map(([name,a,b,valid],i)=>{
+    const start=48*i
+    for(const [j,value] of [...a,...b].entries())bytes.writeDoubleLE(value,start+8*j)
+    return [name,String(start),valid]
+  })
+  const data=bytes.toString('hex').replace(/../g,'\\$&')
+  return isolate('survey','  (memory 1)\n  (data (i32.const 0) "'+data+'")\n'+
+    pure('descent',['sq','descent_dot','length'])+pure('waypoint',['way_surface'])+
+    pure('lander',['land_zero'])+pure('surveylog',['anchor_blank','anchor_dist2','anchor_inside','anchor_near'])+
+    fixtureFunction('surveylog','anchor_closest',[
+      ['near_a','1 4',1],['near_b','4 1',2],['tie','144 144',1],
+      ['edge_a','256 257',1],['edge_b','257 256',2],
+      ['outside_a','257 258',0],['outside_b','258 257',0]
+    ])+
+    fixtureFunction('surveylog','anchor_valid',tests))
+}
+const survey=surveyCheck()
 // Check the signed thrust sum independently from the flight controller.
 // The non-orthogonal triples exercise all four terms of the component sum.
 const polar=isolate('polar',fixtureFunction('polar','grid_thrust',[
@@ -118,10 +150,10 @@ const optics=isolate('optics',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['survey-check','rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -135,6 +167,16 @@ for(const [name,count] of Object.entries({'rover-label-check':10,'obstacle-check
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const exclusive=survey.replace('(f64.le (local.get $distance2)', '(f64.lt (local.get $distance2)')
+assert.notEqual(exclusive,survey)
+writeFileSync('build/survey-exclusive.watt',exclusive)
+check('build/survey-exclusive.watt',1,'anchor_valid@exact',25)
+const preferB=survey.replace('(f64.lt (local.get $b)', '(f64.le (local.get $b)')
+assert.notEqual(preferB,survey)
+writeFileSync('build/survey-tie.watt',preferB)
+check('build/survey-tie.watt',1,'anchor_closest@tie',25)
+console.log('PASS survey rejects an exclusive boundary and a reversed tie at full coverage')
 
 const reversedThrust=polar.replace('(expect -8)','(expect 8)')
 assert.notEqual(reversedThrust,polar)

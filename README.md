@@ -376,7 +376,7 @@ stay stable.
 
 ## Verification
 
-`npm test` includes 28 WATT coverage minimums and checks that adding an
+`npm test` includes 29 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
@@ -702,7 +702,8 @@ Check the new approach and request clearance when you fly.
 ![Survey B selected on the free pin chart](docs/survey-return.png)
 
 You can keep two locations per career. **Log site B** appears when you
-park more than 16 m from A. Both entries are permanent. **At site A**
+park more than 16 m from A. Both entries are permanent. If the two 16 m circles
+overlap, the closer site wins. An exact tie goes to A. **At site A**
 or **At site B** confirms a return. **Log full** keeps both records intact.
 
 Only the home planet offers free pins so far. To build or drive, use

@@ -16,13 +16,28 @@
 
   ;; @param a First planet-centred XYZ triple in metres.
   ;; @param b Second point in the same frame.
-  ;; @returns {i32} Inclusive 16 m chord. Opposite hemispheres stay separate.
-  (func $anchor_near (param $a i32) (param $b i32) (result i32)
-    (f64.le (f64.add
+  ;; @returns {f64} Squared chord in square metres, including the signed Z difference.
+  (func $anchor_dist2 (param $a i32) (param $b i32) (result f64)
+    (f64.add
       (call $sq (f64.sub (f64.load (local.get $a)) (f64.load (local.get $b))))
       (f64.add (call $sq (f64.sub (f64.load offset=8 (local.get $a)) (f64.load offset=8 (local.get $b))))
-        (call $sq (f64.sub (f64.load offset=16 (local.get $a)) (f64.load offset=16 (local.get $b))))))
-      (f64.const 256)))
+        (call $sq (f64.sub (f64.load offset=16 (local.get $a)) (f64.load offset=16 (local.get $b)))))))
+
+  ;; @returns {i32} Include the exact 16 m boundary for both imports and visits.
+  (func $anchor_inside (param $distance2 f64) (result i32)
+    (f64.le (local.get $distance2) (f64.const 256)))
+
+  ;; @returns {i32} Two XYZ positions in metres share a 16 m catchment.
+  (func $anchor_near (param $a i32) (param $b i32) (result i32)
+    (call $anchor_inside (call $anchor_dist2 (local.get $a) (local.get $b))))
+
+  ;; @param a Squared chord from the landing to survey A in square metres.
+  ;; @param b Squared chord to survey B. A blank slot is at the planet centre.
+  ;; @returns {i32} Closest site (1 or 2), A on a tie, zero beyond both.
+  (func $anchor_closest (param $a f64) (param $b f64) (result i32)
+    (if (f64.lt (local.get $b) (local.get $a))
+      (then (return (select (i32.const 2) (i32.const 0) (call $anchor_inside (local.get $b))))))
+    (call $anchor_inside (local.get $a)))
 
   ;; @param a Candidate A. Validate both slots before promoting any campaign bytes.
   ;; @returns {i32} Allow empty, A or A+B. Match the chart's radius tolerance.
@@ -40,16 +55,18 @@
   (global $anchor_point i32 (i32.const 7339968))
   ;; @returns {i32} 1 or 2 at a recorded site, negative slot if writable, 0 when full.
   (func $anchor_here (result i32)
-    (local $k f64)
+    (local $k f64) (local $match i32)
     (local.set $k (f64.div (f64.const 10000) (call $length (global.get $position))))
     (call $xyz (global.get $anchor_point)
       (f64.mul (local.get $k) (f64.load (global.get $position)))
       (f64.mul (local.get $k) (f64.load offset=8 (global.get $position)))
       (f64.mul (local.get $k) (f64.load offset=16 (global.get $position))))
     (if (call $anchor_blank (global.get $anchor_a)) (then (return (i32.const -1))))
-    (if (call $anchor_near (global.get $anchor_point) (global.get $anchor_a)) (then (return (i32.const 1))))
-    (if (call $anchor_blank (global.get $anchor_b)) (then (return (i32.const -2))))
-    (select (i32.const 2) (i32.const 0) (call $anchor_near (global.get $anchor_point) (global.get $anchor_b))))
+    (local.set $match (call $anchor_closest
+      (call $anchor_dist2 (global.get $anchor_point) (global.get $anchor_a))
+      (call $anchor_dist2 (global.get $anchor_point) (global.get $anchor_b))))
+    (if (local.get $match) (then (return (local.get $match))))
+    (select (i32.const -2) (i32.const 0) (call $anchor_blank (global.get $anchor_b))))
 
   ;; Called only at a parked, off-site landing. Remember the actual contact,
   ;; including a manual diversion. Project away any small residual altitude.

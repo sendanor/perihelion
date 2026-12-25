@@ -2933,3 +2933,19 @@ Chrome 159 passed both waits and the final byte comparison for A with
 keyboard and B with emulated touch. Both landed offline. A truncated
 case and an existing save were rejected without changing the slot.
 These are automated preparation checks only.
+
+### Phone approach brackets · def01b1b73c9a950
+
+At d7ebab7, Chrome 159 offline reproduced a hidden upper edge on v35
+at logical (133,72) in 320 × 568 Wide. With the new layout, both manual
+approaches passed 11 views each in tests/landing-edge.mjs, including
+rotation through both 320 and 390 short sides, compact tools and fullscreen.
+The test holds simulation ticks while the browser keeps rendering. It
+finds four matching corners in the framebuffer and checks the rectangle
+against visible controls, the weather badge and the viewport.
+Separate moving runs of weather-browser.mjs --fly and
+overflight-browser.mjs --touch --range passed. Physical phones remain open.
+
+All six WATTLE units and the final module matched native WATT 6604aca.
+Weather replay passed on both. The isolated optics check measured 23/23
+lines including the collapsed viewport and the exact bracket span.

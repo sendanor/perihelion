@@ -105,12 +105,37 @@ async function check(mobile,transfer,shortReturn=false){
         && getComputedStyle(el).pointerEvents==='none'
     }))
   }
+  async function quietContinue(){
+    if(mobile){
+      for(const id of [4,10,10,12])await press(id)
+      for(const id of [10,12])assert.match(await button(id).innerText(),/off/i)
+      for(const id of [6,1])await press(id)
+    }else{
+      // Desktop settings are HD canvas text. Capture the latest value of each row.
+      await canvas.evaluate(el=>{
+        const ctx=el.getContext('2d'),draw=ctx.fillText
+        el.settings={}
+        ctx.fillText=function(text,...args){
+          if(/^(AUDIO|AMBIENT MOTION) /.test(text))el.settings[text.split(' ')[0]]=text
+          return draw.call(this,text,...args)
+        }
+        el.restoreText=()=>{ctx.fillText=draw}
+      })
+      for(const k of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter','Enter','Enter','ArrowDown','Enter'])await key(k)
+      const settings=await canvas.evaluate(el=>{el.restoreText();return Object.values(el.settings).join(' ')})
+      assert.match(settings,/AUDIO .{0,3}OFF/)
+      assert.match(settings,/AMBIENT MOTION .{0,3}OFF/)
+      await key('Escape')
+      await key('Enter')
+    }
+  }
   if(process.argv.includes('--trial')){
     const name=mobile?'return-1-200':'return-0-200'
     const bytes=readFileSync('build/'+name+'.sav')
     await receive(page,bytes,()=>mobile?press(4):tap(105,276),()=>mobile?press(9):tap(285,204))
-    if(mobile)await press(1)
-    else await key('Enter')
+    const cdp=client||await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setEmulatedVisionDeficiency',{type:'achromatopsia'})
+    await quietContinue()
     const expected=mobile?'PAD B':'PAD A'
     const report=mobile?page.locator('#deck .notice'):canvas
     await page.waitForFunction(({mobile,expected})=>{
@@ -246,13 +271,7 @@ async function check(mobile,transfer,shortReturn=false){
         await page.evaluate(b=>sessionStorage.setItem('return',b),start)
         await page.reload()
         await ready(page)
-        if(mobile){
-          for(const id of [4,10,10,12])await press(id)
-          for(const id of [10,12])assert.match(await button(id).innerText(),/off/i)
-          for(const id of [6,1])await press(id)
-        }else{
-          for(const k of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter','Enter','Enter','ArrowDown','Enter','Escape','Enter'])await key(k)
-        }
+        await quietContinue()
         const incomplete=fixture==='camp-unfinished'
         const parked=incomplete||fixture.endsWith('-0')
         const expected=incomplete?'SURVEY B BUILT 0 OF 2':fixture.startsWith('return-0')?'PAD A BUILT 1 OF 1':'PAD B BUILT 2 OF 2'

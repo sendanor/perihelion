@@ -15,10 +15,13 @@ origin or a device-local loopback server. A plain LAN address does not
 provide service worker support. Never publish the trial files or forms.
 
 Record the build, device, viewport, input method and accessibility
-settings. Mute audio, reduce motion and enable grayscale before the run.
+settings. Enable grayscale and check it with a known color sample.
 Preassign files in order 1, 2, 2, 1, 2. Open Settings, choose Import
 save, and select the assigned file from the cases folder. Reload at the
-title after import, then select Continue. Let the player see the approach
+title after import. Every reload resets the game settings. Open Settings
+again, set Audio and Ambient Motion to OFF and verify both labels.
+Check grayscale is still active. Return to the title without reloading
+and select Continue. Let the player see the approach
 and arrival. Give no hints about the place, its appearance or controls.
 If testing an offline restart, disable network access after installation
 and before the reload. Record any failure separately.

@@ -82,6 +82,18 @@ async function check(mobile,transfer){
     else await page.mouse.click(...pt)
     await wait()
   }
+  async function checkTitle(name){
+    if(!mobile)return
+    const site=page.locator('#view .works-title')
+    // Autosave can precede the next drawn map. Wait for the new WATT title.
+    await site.filter({hasText:name}).waitFor()
+    assert.equal(await site.innerText(),name)
+    assert(await site.evaluate(el=>{
+      const r=el.getBoundingClientRect(),v=el.parentElement.getBoundingClientRect()
+      return r.left>=v.left && r.right<=v.right && r.top>=v.top && r.bottom<=v.bottom
+        && getComputedStyle(el).pointerEvents==='none'
+    }))
+  }
   if(process.argv.includes('--build-pad')){
     await offline(page)
     const start=readFileSync('build/camp-start.sav')
@@ -111,12 +123,17 @@ async function check(mobile,transfer){
       await resume()
       assert.equal((await read())[28],6)
       await choose(938,250,338)
+      await checkTitle('SURVEY B')
       await choose(950,510,54)
+      await checkTitle('SURVEY B')
+      const quote=mobile && await button(957).boundingBox()
       await choose(957,510,162)
       await page.waitForFunction(()=>{
         const data=atob(localStorage.getItem('sunwake.flight'))
         return data.charCodeAt(28)===9 && data.charCodeAt(data.length-1032+512+295)===1
       })
+      await checkTitle('PAD B')
+      if(mobile)assert.deepEqual(await button(957).boundingBox(),quote)
       const built=await read()
       const stable=surfaceRecords(built)
       assert.deepEqual(stable.subarray(0,original.length),original)
@@ -125,6 +142,7 @@ async function check(mobile,transfer){
       assert.equal(built.readUInt32LE(excursionOffset(built)+2304-6980+24),10)
       await resume()
       assert.deepEqual(surfaceRecords(await read()),stable)
+      await checkTitle('PAD B')
       await page.screenshot({path:'build/pad-b-'+width+'.png'})
       await choose(949,510,216)
       const parked=await read()
@@ -214,6 +232,7 @@ async function check(mobile,transfer){
           else await tap(250,338)
           if(mobile)await page.waitForSelector('#shell[data-page="50"]')
           await recorded(6,1)
+          await checkTitle('PAD '+(slot?'B':'A'))
           const editor=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
           assert.deepEqual(surfaceRecords(editor),surfaceRecords(bytes))
           await page.screenshot({path:'build/camp-'+width+'-editor.png'})

@@ -1076,6 +1076,12 @@ dialog.panorama {
 }
 
 /* Keep the quote and eligibility message above a fixed row of site tools. */
+.works-title {display:none}
+.phone #shell[data-page="50"] .works-title:not(:empty) {
+  display:block;position:absolute;top:3px;left:6px;pointer-events:none;
+  font-size:12px;font-weight:750;line-height:18px;letter-spacing:.04em;
+  color:var(--glow);background:#060d19eb;padding-inline:4px
+}
 .phone #shell[data-page="50"] #deck {padding-block:4px}
 .phone #shell[data-page="50"] .brief {margin-bottom:4px;line-height:1.16}
 .phone #shell[data-page="50"] .choices {gap:4px}

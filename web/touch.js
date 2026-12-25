@@ -23,6 +23,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const flying=()=>screen()===1 && (word(44)&1);
   const contacts=new Map(), lensPoints=new Map();
   const desktopLabel=canvas.getAttribute('aria-label');
+  const worksTitle=node('span','works-title');
+  canvas.parentElement.append(worksTitle);
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
   let shownSite, shownEpoch, traffic, life, air, loop, drives;
@@ -1076,6 +1078,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===62)controls.querySelector('[data-action="1092"]').classList.toggle('primary',!!game.ice_open.value);
     if(s===69)return;
     if(s===66)aidImage.putImageData(pixels,-350,-95,350,95,248,146);
+    // The WATT site name changes when the pad finishes, without a new
+    // action list. Read it even between slower telemetry refreshes.
+    const worksLines=s===50?lines():null;
+    if(worksLines)setText(worksTitle,worksLines.find(r=>r.x===16&&r.y===12)?.t||'');
     if(!changed && !helmChanged && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
@@ -1087,7 +1093,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     else if(mode==='radio')radioReport(lines());
     else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
-    else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,lines()));
+    else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,worksLines||lines()));
     if(changed && s===54)fitLens(now);
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.

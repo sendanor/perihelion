@@ -11,6 +11,9 @@
   (global $gv_y (mut f32) (f32.const 0))
   (global $gv_z (mut f32) (f32.const 0))
 
+  ;; Nonzero only for a georeferenced survey in the 3D editor.
+  (global $gv_pin (mut i32) (i32.const 0))
+
   ;; Project plot-local metres into a scratch vertex at 32000 + 16*i.
   ;; The floor plan cancels depth scaling so adjacent cells stay 29 px apart.
   (func $gv_vertex (param $i i32) (param $x f32) (param $y f32) (param $z f32)
@@ -211,7 +214,14 @@
       (select (f32.const 6.7) (select (f32.const 7.60) (f32.const 7.40) (global.get $gv_plan)) (i32.eq (local.get $cursor) (local.get $t))) (local.get $color))
     (global.set $gv_z (f32.add (global.get $gv_z) (f32.const 0.23)))
     (global.set $gv_id (local.get $t))
-    (if (local.get $rock) (then (call $gv_build (local.get $t) (i32.const 6)) return))
+    (if (local.get $rock) (then
+      (if (global.get $gv_pin)
+        (then
+          (call $rock_find (global.get $gv_pin) (local.get $t))
+          global.set $gv_y global.set $gv_x drop
+          (global.set $gv_x (f32.sub (global.get $gv_x) (f32.const 8)))
+          (global.set $gv_y (f32.sub (global.get $gv_y) (f32.const 8)))))
+      (call $gv_build (local.get $t) (i32.const 6)) return))
     (if (local.get $k)
       (then
         (block $done
@@ -301,6 +311,16 @@
     (local.set $v (f32.add (f32.mul (f32.const 0.8) (f32.sub (local.get $z) (f32.const 169)))
       (f32.mul (local.get $z) (f32.mul (f32.const 0.001875)
         (f32.sub (f32.const 144.5) (f32.convert_i32_s (local.get $y)))))))
+    ;; Undo the 12 degree camera yaw and shift from patch centre to D4.
+    ;; Use signed world axes for the bands, including the rear hemisphere.
+    (if (global.get $gv_pin)
+      (then
+        (call $rock_world (global.get $gv_pin)
+          (f32.add (f32.const 8) (f32.sub (f32.mul (local.get $u) (f32.const 0.978)) (f32.mul (local.get $v) (f32.const 0.208))))
+          (f32.add (f32.const 8) (f32.add (f32.mul (local.get $u) (f32.const 0.208)) (f32.mul (local.get $v) (f32.const 0.978)))))
+        local.set $z local.set $v local.set $u
+        (local.set $u (f32.add (local.get $u) (f32.mul (local.get $z) (f32.const 0.38))))
+        (local.set $v (f32.sub (local.get $v) (f32.mul (local.get $z) (f32.const 0.67))))))
     (local.set $c (call $gv_strata (local.get $u) (local.get $v) (local.get $c)))
     (call $glass_mix (local.get $c) (global.get $ink)
       (i32.add (call $gv_shade (local.get $addr) (local.get $inv))
@@ -314,6 +334,10 @@
     (local.set $b (global.get $sample_y))
     (local.set $light (global.get $model_light))
     (global.set $gv_plan (local.get $plan))
+    (global.set $gv_pin (i32.const 0))
+    (if (i32.and (i32.eqz (local.get $plan)) (call $camp_active (global.get $foot_base)))
+      (then (if (i32.load8_u offset=400 (global.get $foot_base))
+        (then (global.set $gv_pin (i32.add (global.get $foot_base) (i32.const 376)))))))
     (global.set $sample_x (f32.const 200.5))
     (global.set $sample_y (select (f32.const 157.5) (f32.const 127) (local.get $plan)))
     (global.set $model_light (i32.const 256))

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
+import {checkOutcrops,legacyGrades} from './outcrop.mjs'
 import {excursionOffset,reseal} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const old=Uint8Array.from(readFileSync('build/patch-pair.sav'))
@@ -176,6 +177,11 @@ act(950)
 assert.match(frame(),/NEARBY SITE RESERVED/,'opposing corridors occupy the same gap')
 expectOrder(0,1,0,0,0)
 g.key(6)
+g.key(6)
+act(950)
+expectOrder(0,2,0,0,0) // east of A clears both B and its corridor
+act(956)
+g.key(5)
 act(957)
 advance(119)
 assert.match(frame(),/SURVEY A/)
@@ -204,6 +210,10 @@ reject((b,p)=>{
   inner[28]=9
 },'spending a reserved ore twice')
 const both=save()
+checkOutcrops(camp(0),camp(1))
+cold(legacyGrades(both))
+assert.match(frame(),/PAD A/)
+cold(both)
 const corrupt=both.slice()
 corrupt[corrupt.length-1]^=1
 assert.equal(importSave(g,corrupt),0,'invalid outer checksum')

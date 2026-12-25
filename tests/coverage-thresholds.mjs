@@ -155,13 +155,25 @@ const optics=isolate('optics',
     ['north_cap','8000',1],['north_blend','7000',0.5],['north_low','6000',0],
     ['pole','10000',1],['equator','0',0]
   ],'f32'))
+const rocks=isolate('outcrop',
+  '  (import-source "samples.watt" "noise" (func $planet_noise (param f32 f32) (result f32)))\n'+
+  fixtureFunction('outcrop','rock_node',[
+    ['positive','1986 13',1997],['negative','-9800 0',-9792],
+    ['south','-25 28',-36],['north','30 28',28]
+  ],'f32')+
+  fixtureFunction('outcrop','rock_height',[
+    ['origin','0 0 0',1],['east','83.333333 0 0',3]
+  ])+
+  fixtureFunction('outcrop','rock_inside',[
+    ['west','-8',1],['outside','-8.000001',0],['inside','7.999999',1],['east','8',0]
+  ]))
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':16,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
-  if(disk || ['survey-check','rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
+  if(disk || ['outcrop-check','survey-check','rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
     assert.ok(result.includes('PASS coverage '+count+'/'+count+' lines, missing []'),result)
   }
@@ -175,6 +187,11 @@ for(const [name,count] of Object.entries({'survey-check':25,'rover-label-check':
   assert.ok(log.includes('FAIL coverage '+count+'/'+(count+1)+' lines, missing ['+line+']'),log)
   console.log('PASS',name,'rejects uncovered statement on line',line)
 }
+
+const wrongEdge=rocks.replace('(f32.lt (local.get $d)', '(f32.le (local.get $d)')
+assert.notEqual(wrongEdge,rocks)
+writeFileSync('build/outcrop-inclusive.watt',wrongEdge)
+check('build/outcrop-inclusive.watt',1,'rock_inside@east',8)
 
 const exclusive=survey.replace('(f64.le (local.get $distance2)', '(f64.lt (local.get $distance2)')
 assert.notEqual(exclusive,survey)

@@ -41,7 +41,7 @@ const expectOrder=(slot,total,paid,done,left)=>{
   assert.deepEqual([...c.slice(293,298)],[total,paid,done,left,0])
   assert.deepEqual(c.slice(376,400),initial.slice(24*slot,24*slot+24))
 }
-function land(slot,finished=false){
+function land(slot,finished=false,observe=null){
   act(930,1200,1206+slot)
   const name=(finished?'PAD ':'SURVEY ')+(slot?'B':'A')
   assert(frame().includes(name))
@@ -50,7 +50,10 @@ function land(slot,finished=false){
   assert.equal(g.tower_wait(),90,'the pad grants no clearance')
   advance(89)
   cold()
-  for(let n=0;n<50000&&stage(g)===1;n++)g.update(0)
+  for(let n=0;n<50000&&stage(g)===1;n++){
+    g.update(0)
+    if(observe)observe()
+  }
   assert.equal(stage(g),3)
   const p=flight(g)
   const target=new Float64Array(initial.buffer,24*slot,3)
@@ -150,6 +153,7 @@ assert.match(frame(),/SURVEY B BUILT 0 OF 2/)
 advance(1)
 assert.match(frame(),/PAD B BUILT 1 OF 2/)
 expectOrder(1,2,2,1,60)
+checkPendingReturn(clearDraft)
 cold(lastTick)
 advance(1)
 act(959,961)
@@ -377,3 +381,50 @@ assert(!actionIds(g).includes(1205))
 act(1208)
 cold()
 console.log('PASS neighbouring reservations, unpaid legacy lab and late survey')
+
+
+// Fly the same trace after cancelling, pausing one tick short or finishing
+// the paid corridor. All three are real orders in separate cold instances.
+function checkPendingReturn(draft){
+  const frames=[]
+  for(const branch of ['cancel','pending','finished']){
+    cold(draft)
+    // All depart after 180 ticks so weather and surface lighting agree.
+    // Order one tick later to leave the last construction tick pending.
+    if(branch==='pending')advance(1)
+    act(957)
+    advance(120)
+    if(branch==='cancel')act(959,961)
+    advance(branch==='pending'?59:60)
+    const order=camp(1),ore=g.ore()
+    port()
+    const heights=[200,30,7,0]
+    const progress={cancel:'1 OF 1',pending:'1 OF 2',finished:'2 OF 2'}[branch]
+    let i=0
+    land(1,true,()=>{
+      if(stage(g)===1 && (!heights[i]||Math.hypot(...flight(g).slice(0,3))>10000+heights[i]))return
+      assert.equal(stage(g),heights[i]?1:3)
+      cold()
+      assert.deepEqual(camp(1),order)
+      assert.equal(g.ore(),ore)
+      const text=frame()
+      assert(text.includes('PAD B BUILT '+progress),text)
+      const pixels=new Uint32Array(g.memory.buffer,65536+64*2560,640*224).slice()
+      if(branch==='cancel')frames.push([tick(g),pixels])
+      else{
+        const [at,control]=frames[i]
+        assert.equal(tick(g),at)
+        const changed=pixels.reduce((n,x,k)=>n+(x!==control[k]),0)
+        assert(branch==='pending'?changed===0:changed>20,branch+' '+heights[i]+' m changed '+changed)
+      }
+      i++
+    })
+    assert.equal(i,4)
+    if(branch==='pending'){
+      advance(1)
+      expectOrder(1,2,2,2,0)
+      assert.equal(g.ore(),ore)
+    }
+  }
+  console.log('PASS cancelled and unfinished corridor invisible until the last parked tick')
+}

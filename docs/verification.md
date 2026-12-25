@@ -2711,3 +2711,19 @@ This was a split run. The later diversion check passed separately with
 `node tests/camp-view.mjs --fixtures`. Source lint and its negative
 tests passed with existing debt of 523 missing documentation entries
 and 99 missing inline test entries in 155 modules.
+
+### Partially built corridor on return
+
+The additional camp.mjs comparison runs three actual orders from the
+same draft at B. Cancel the corridor after pad completion, leave one
+construction tick remaining, or finish both parts. Depart at elapsed tick 180
+in all three cases by ordering one tick later in the pending case.
+An earlier control left 59 ticks too soon and changed 33,288 pixels
+at 200 m. Matching the weather clock removed that confound.
+
+Both native and WATTLE builds reached B at tick 22145. After cold
+restores at 200, 30 and 7 m and contact, the 640 × 224 image was
+identical for cancelled and pending work. The completed corridor
+changed more than 20 pixels at every checkpoint. The three reports
+showed 1 of 1, 1 of 2 and 2 of 2 respectively. One more parked tick
+finished the pending order without another charge.

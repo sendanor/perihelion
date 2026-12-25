@@ -1,14 +1,21 @@
 // Play the home chart offline using only visible controls and real canvas input.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {excursionOffset} from './save-envelope.mjs'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
-const surveys=process.argv.includes('--surveys')
-const berth=readFileSync(surveys?'build/patch-pair.sav':'build/land-berth.sav','base64')
+const camps=process.argv.includes('--camps')
+const surveys=camps||process.argv.includes('--surveys')
+const kind=camps?'PAD':'SURVEY'
+const berth=readFileSync(camps?'build/camp-port.sav':surveys?'build/patch-pair.sav':'build/land-berth.sav','base64')
 const storage='sunwake.flight'
-const surfaceRecords=bytes=>bytes.subarray(bytes.length-4100+2512,bytes.length-4100+3584)
+function surfaceRecords(bytes){
+  const at=excursionOffset(bytes)
+  const legacy=bytes.subarray(at+2512,at+3584)
+  return bytes[28]===9?Buffer.concat([legacy,bytes.subarray(-1032,-8)]):legacy
+}
 async function ready(page){
   await page.waitForSelector('#status',{state:'hidden'})
   await page.waitForTimeout(210)
@@ -75,6 +82,60 @@ async function check(mobile,transfer){
     else await page.mouse.click(...pt)
     await wait()
   }
+  if(process.argv.includes('--build-pad')){
+    await offline(page)
+    const start=readFileSync('build/camp-start.sav')
+    const original=surfaceRecords(start)
+    const read=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    const resume=async()=>{
+      await page.reload()
+      await ready(page)
+      if(mobile)await press(1)
+      else await key('Enter')
+    }
+    const choose=async(id,x,y)=>{
+      if(!mobile)return tap(x,y)
+      const b=await button(id).boundingBox()
+      assert(b && b.width>=44 && b.height>=44 && b.y>=0 && b.y+b.height<=page.viewportSize().height+.01,id+' bounds')
+      await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+      await wait()
+    }
+    await page.addInitScript(()=>{
+      const fixture=sessionStorage.getItem('start-at-b')
+      if(fixture)localStorage.setItem('sunwake.flight',fixture)
+      sessionStorage.removeItem('start-at-b')
+    })
+    for(const [width,height] of mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]){
+      await page.setViewportSize({width,height})
+      await page.evaluate(b=>sessionStorage.setItem('start-at-b',b),start.toString('base64'))
+      await resume()
+      assert.equal((await read())[28],6)
+      await choose(938,250,338)
+      await choose(950,510,54)
+      await choose(957,510,162)
+      await page.waitForFunction(()=>{
+        const data=atob(localStorage.getItem('sunwake.flight'))
+        return data.charCodeAt(28)===9 && data.charCodeAt(data.length-1032+512+295)===1
+      })
+      const built=await read()
+      const stable=surfaceRecords(built)
+      assert.deepEqual(stable.subarray(0,original.length),original)
+      assert(stable.subarray(original.length,original.length+512).every(v=>v===0))
+      assert.equal(built.readUInt32LE(excursionOffset(built)+2424),6)
+      assert.equal(built.readUInt32LE(excursionOffset(built)+2304-6980+24),10)
+      await resume()
+      assert.deepEqual(surfaceRecords(await read()),stable)
+      await page.screenshot({path:'build/pad-b-'+width+'.png'})
+      await choose(949,510,216)
+      const parked=await read()
+      assert.equal(parked.readUInt32LE(excursionOffset(parked)+2424),3)
+      assert.deepEqual(surfaceRecords(parked),stable)
+      console.log('PASS offline construction, cold editor and return to pad B',width,height)
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(transfer){
     await receive(page,transfer,()=>mobile?press(4):tap(105,276),()=>mobile?press(9):tap(285,204))
     console.log('PASS offline survey export, import and cold restore',mobile?'phone':'desktop',transfer.length)
@@ -107,14 +168,15 @@ async function check(mobile,transfer){
       await wait()
       const save=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
       const data=Buffer.from(save,'base64')
-      assert.equal(data.readUInt32LE(data.length-4100+2424),1)
-      assert.equal(data.readUInt32LE(data.length-4100+2488),65537)
+      assert.equal(data.readUInt32LE(excursionOffset(data)+2424),1)
+      assert.equal(data.readUInt32LE(excursionOffset(data)+2488),65537)
       if(slot!==undefined){
-        const offset=data.length-4100
-        const point=Buffer.from(berth,'base64').subarray(offset+2512+24*slot,offset+2536+24*slot)
+        const offset=excursionOffset(data)
+        const start=Buffer.from(berth,'base64'),pin=excursionOffset(start)+2512+24*slot
+        const point=start.subarray(pin,pin+24)
         assert.deepEqual(data.subarray(offset+2352,offset+2376),point,'the surveyed vector reaches the flight')
       }
-      assert(data.readDoubleLE(data.length-4100+2368)<-9000)
+      assert(data.readDoubleLE(excursionOffset(data)+2368)<-9000)
       await page.reload()
       await page.waitForSelector('#status',{state:'hidden'})
       await wait()
@@ -122,12 +184,12 @@ async function check(mobile,transfer){
       else await key('Enter')
       await page.screenshot({path:'build/pin-'+width+'-resumed.png'})
       if(process.argv.includes('--fly')){
-        const recorded=(stage,automatic)=>page.waitForFunction(([expected,auto])=>{
+        const recorded=(stage,automatic)=>page.waitForFunction(([expected,auto,offset])=>{
           const bytes=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
-          const state=new DataView(bytes.buffer,bytes.length-4100+2304)
+          const state=new DataView(bytes.buffer,offset+2304)
           return state.getUint32(120,true)===expected && state.getUint32(112,true)===auto &&
             state.getUint32(124,true)>=90
-        },[stage,automatic],{timeout:150000})
+        },[stage,automatic,excursionOffset(data)],{timeout:150000})
         const accelerate=async n=>{
           for(let i=0;i<n;i++)if(mobile){await page.locator('.landing-time').tap();await wait()}else await key('t')
         }
@@ -137,17 +199,25 @@ async function check(mobile,transfer){
         await accelerate(2)
         await recorded(3,1)
         const bytes=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
-        const f=bytes.length-4100+2304
+        const f=excursionOffset(bytes)+2304
         const range=Math.hypot(...[0,8,16].map(k=>bytes.readDoubleLE(f+k)-bytes.readDoubleLE(f+48+k)))
         assert(range<(slot===undefined?1:0.1))
         if(slot!==undefined){
           const original=Buffer.from(berth,'base64')
-          assert.deepEqual(bytes.subarray(f+208,f+256),original.subarray(f+208,f+256))
-          assert.deepEqual(bytes.subarray(f+256,f+1280),original.subarray(f+256,f+1280))
+          assert.deepEqual(surfaceRecords(bytes),surfaceRecords(original))
           if(mobile)assert.equal(await button(1208).innerText(),'AT SITE '+(slot?'B':'A'))
         }
         await wait()
         await page.screenshot({path:'build/pin-'+width+'-contact.png'})
+        if(camps){
+          if(mobile)await press(938)
+          else await tap(250,338)
+          if(mobile)await page.waitForSelector('#shell[data-page="50"]')
+          await recorded(6,1)
+          const editor=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+          assert.deepEqual(surfaceRecords(editor),surfaceRecords(bytes))
+          await page.screenshot({path:'build/camp-'+width+'-editor.png'})
+        }
         console.log('PASS offline contact',width,'tick',bytes.readUInt32LE(f+124),'error',range)
       }
     }
@@ -158,12 +228,12 @@ async function check(mobile,transfer){
     if(surveys){
       const before=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
       for(const [id,x] of [[1206,1986],[1207,2014]]){
-        if(mobile)assert.equal((await button(id).innerText()).trim(),'SURVEY '+(id===1206?'A':'B'))
+        if(mobile)assert.equal((await button(id).innerText()).trim(),kind+' '+(id===1206?'A':'B'))
         if(mobile)await press(id)
         else await tap(id===1206?390:530,213)
         await checkLayout('log-'+id)
         if(mobile){
-          assert.match(await page.locator('#deck .brief').innerText(),id===1206?/SURVEY A/:/SURVEY B/)
+          assert.match(await page.locator('#deck .brief').innerText(),new RegExp(kind+(id===1206?' A':' B')))
           assert.match(await page.locator('#deck .brief').innerText(),new RegExp('XYZ M\\s*'+x,'i'))
           assert.equal(await button(1201).count(),1)
         }
@@ -173,7 +243,7 @@ async function check(mobile,transfer){
         await tap(153,170)
         assert.match(await page.locator('#deck .brief').innerText(),/FREE PIN/)
         await press(1207)
-        assert.match(await page.locator('#deck .brief').innerText(),/SURVEY B/)
+        assert.match(await page.locator('#deck .brief').innerText(),new RegExp(kind+' B'))
       }
       if(process.argv.includes('--fly')&&(width===844||!mobile)){
         // Touch takes B, desktop switches back to A. Read the actual saved
@@ -214,10 +284,10 @@ async function check(mobile,transfer){
     }
     console.log('PASS offline chart, pin, wet refusal and far side',width,height)
   }
-  if(surveys){
+  if(surveys&&!camps){
     const read=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
     const expected=readFileSync('build/patch-pair.sav')
-    const records=bytes=>bytes.subarray(bytes.length-4100+2512,bytes.length-4100+2560)
+    const records=bytes=>bytes.subarray(excursionOffset(bytes)+2512,excursionOffset(bytes)+2560)
     const resume=async()=>{
       await page.reload()
       await page.waitForSelector('#status',{state:'hidden'})
@@ -258,7 +328,7 @@ async function check(mobile,transfer){
       const pair=Buffer.from(records(expected))
       if(letter==='A')pair.fill(0,24)
       assert.deepEqual(records(saved),pair)
-      assert.equal(saved.readUInt32LE(saved.length-4100+2424),3)
+      assert.equal(saved.readUInt32LE(excursionOffset(saved)+2424),3)
       await resume()
       if(mobile)assert.equal(await button(1208).innerText(),'AT SITE '+letter)
       assert.deepEqual(records(await read()),pair)

@@ -566,6 +566,15 @@ save offline. The six hashed assets resolve correctly. The worker and
 active offline files total 1,254,978 bytes with gzip. The release also
 contains the prior assets for tabs still running v34.
 
+For a [legacy replay](../tests/survey-profile.mjs), run the landing and
+waypoint fixture generators from revisions `9fc8808` and `91a356d` in
+separate copies. Pass their build directories to
+`node tests/survey-profile.mjs` in the current tree. The 26 and 28
+fixtures produced 432 identical view pairs on rows 46 through 296,
+including both input modes. At each checkpoint the saves and prior
+commands matched across 19,440 steps. The comparison excludes the new
+log and receipt commands. The browser trial checks them separately.
+
 ### First return preview 155c4073519ade3b
 
 Local revision `91a356d` produced a 397,452-byte game with SHA-256

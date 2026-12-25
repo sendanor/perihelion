@@ -64,7 +64,7 @@ async function exportSurveys(){
     return bytes
   }finally{await sender.close()}
 }
-async function check(mobile,transfer){
+async function check(mobile,transfer,shortReturn=false){
   const page=await browser.newPage({viewport:mobile?{width:320,height:568}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile})
   const errors=[]
   page.on('pageerror',e=>errors.push(String(e)))
@@ -81,6 +81,17 @@ async function check(mobile,transfer){
     if(mobile)await page.touchscreen.tap(...pt)
     else await page.mouse.click(...pt)
     await wait()
+  }
+  async function checkBuilt(site,count){
+    if(!mobile){
+      const report=await canvas.getAttribute('aria-description')
+      assert(report.includes('PAD '+site+' BUILT '+count+' OF '+count),report)
+      return
+    }
+    const note=page.locator('#deck .notice')
+    const expected='PAD '+site+' · BUILT '+count+' OF '+count
+    assert((await note.innerText()).includes(expected),await note.innerText())
+    assert(await note.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1),await note.innerText())
   }
   async function checkTitle(name){
     if(!mobile)return
@@ -148,6 +159,7 @@ async function check(mobile,transfer){
         await checkTitle('PAD '+site)
         await page.screenshot({path:'build/pad-'+site.toLowerCase()+'-'+width+'.png'})
         await choose(949,510,216)
+        await checkBuilt(site,1)
         const parked=await read()
         assert.equal(parked.readUInt32LE(excursionOffset(parked)+2424),3)
         assert.deepEqual(surfaceRecords(parked),stable)
@@ -171,7 +183,7 @@ async function check(mobile,transfer){
   else await key('Enter')
   if(mobile)for(const id of [99,101,930])await press(id)
   else {await key('b');await tap(420,161);await tap(215,333)}
-  for(const [width,height] of mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]){
+  for(const [width,height] of shortReturn?[[568,320]]:mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]){
     await page.setViewportSize({width,height})
     await wait()
     async function checkLayout(name){
@@ -204,6 +216,7 @@ async function check(mobile,transfer){
       await wait()
       if(mobile){await press(1);await button(934).waitFor()}
       else await key('Enter')
+      if(camps)await checkBuilt(slot?'B':'A',slot+1)
       await page.screenshot({path:'build/pin-'+width+'-resumed.png'})
       if(process.argv.includes('--fly')){
         const recorded=(stage,automatic)=>page.waitForFunction(([expected,auto,offset])=>{
@@ -230,6 +243,7 @@ async function check(mobile,transfer){
           if(mobile)assert.equal(await button(1208).innerText(),'AT SITE '+(slot?'B':'A'))
         }
         await wait()
+        if(camps)await checkBuilt(slot?'B':'A',slot+1)
         await page.screenshot({path:'build/pin-'+width+'-contact.png'})
         if(camps){
           if(mobile)await press(938)
@@ -268,11 +282,12 @@ async function check(mobile,transfer){
         await press(1207)
         assert.match(await page.locator('#deck .brief').innerText(),new RegExp(kind+' B'))
       }
-      if(process.argv.includes('--fly')&&(width===844||!mobile)){
-        // Touch takes B, desktop switches back to A. Read the actual saved
-        // target before resuming the powered approach in an offline tab.
+      if(process.argv.includes('--fly')&&(width===844||shortReturn||!mobile)){
+        // Return to A on short landscape and desktop, B on wide landscape.
+        // Check the saved target before resuming the approach offline.
         if(!mobile)await tap(390,213)
-        await fly(mobile?1:0)
+        if(shortReturn)await press(1206)
+        await fly(width===844?1:0)
       }else if(mobile)await press(1204)
       else await tap(540,59)
       console.log('PASS offline A and B survey selection',width,height)
@@ -374,6 +389,11 @@ async function check(mobile,transfer){
 }
 try{
   const transfer=surveys?await exportSurveys():null
-  await check(true,transfer)
-  await check(false,transfer)
+  if(process.argv.includes('--short-return')){
+    assert(camps&&process.argv.includes('--fly'))
+    await check(true,transfer,true)
+  }else{
+    await check(true,transfer)
+    await check(false,transfer)
+  }
 }finally{await browser.close()}

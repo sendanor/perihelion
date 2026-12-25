@@ -1,7 +1,7 @@
 // Fly to each pad. Isolate geometry by changing only the completed
 // prefix in a disposable rendering copy of the exact same approach.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -24,14 +24,19 @@ for(const slot of [0,1]){
     assert(actionIds(g).includes(id))
     g.touch_action(g.scene.value,id)
   }
-  for(const height of [200,30,0]){
+  for(const height of process.argv.includes('--fixtures')?[200,30,7,0]:[200,30,0]){
     while(stage(g)===1 && (!height||Math.hypot(...flight(g).slice(0,3))>10000+height)){
       assert(tick(g)<30000)
       g.update(0)
     }
     assert.equal(stage(g),height?1:3)
     const bytes=snapshot(g),copy=open(bytes)
+    if(process.argv.includes('--fixtures'))writeFileSync('build/return-'+slot+'-'+height+'.sav',bytes)
     const actual=draw(g)
+    const label=slot?'PAD B BUILT 2 OF 2':'PAD A BUILT 1 OF 1'
+    const report=textRuns(g).join(' ')
+    assert(report.includes(label),report)
+    assert.equal(report.includes('LANDED / SITE WORKS'),!height)
     assert.deepEqual(snapshot(g),bytes)
     assert.deepEqual(draw(copy),actual)
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
@@ -96,10 +101,11 @@ function checkFlare(bytes,slot){
     assert(frames<600)
     g.update(0)
   }
-  console.log('Flare',slot,frames,minPad,minCorridor,minDot)
+  console.log('Flare',slot,frames,minPad,slot?minCorridor:'n/a',minDot)
   assert.equal(stage(g),3)
   assert.equal(tick(g),slot?22145:22158)
   assert(minPad>1000,'destination pad disappeared')
+  if(slot)assert(minCorridor>1000,'attached corridor disappeared')
   assert(minDot>0.999,'abrupt camera tilt')
 }
 

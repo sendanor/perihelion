@@ -629,7 +629,7 @@
         (call $land_gauge (i32.const 380) (i32.const 7121700) (f64.load (global.get $reserve)))
         (call $land_gauge (i32.const 500) (i32.const 7121800) (f64.load (global.get $heat)))))
     (call $wx_strip)
-    (call $text (i32.const 16) (i32.const 304) (select (call $anchor_title (global.get $target)) (select (i32.const 7121300) (i32.const 7121200) (call $cape)) (call $way_active)) (global.get $gold))
+    (call $camp_readout (local.get $s))
     (local.set $label (i32.add (i32.const 7121900) (i32.mul (local.get $s) (i32.const 100))))
     (if (i32.eq (local.get $s) (i32.const 1))
       (then

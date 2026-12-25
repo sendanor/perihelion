@@ -231,6 +231,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     document.body.classList.toggle('phone',enabled);
     deck.hidden=!enabled;
     if(!enabled)canvas.setAttribute('aria-label',desktopLabel);
+    else canvas.removeAttribute('aria-description');
     last='';
     if(!active) {if(deck.querySelector(".feedback"))shell.append(feedback);deck.replaceChildren();delete shell.dataset.mode}
   }
@@ -752,12 +753,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       setText(telemetry.children[i].lastChild,row(22,46));
     }
     const tip=piloting() && runs.find(r=>r.y===285);
-    const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>r.t).join(' ');
+    const work=runs.filter(r=>r.y===315&&r.x<=86);
+    const title=runs.find(r=>r.x===16&&r.y===304);
+    const site=[title?.t,work.map(r=>r.t).join(' ')].filter(Boolean).join(' · ');
+    const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>
+      r===title&&work.length?site+' ·':work.includes(r)?'':r.t).filter(Boolean).join(' ');
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
     const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
     const guidance=game.pass_left() ?
-      [runs.find(r=>r.x===16&&r.y===304)?.t,'Ignition in '+game.nav_seconds(game.pass_left())+' s'].join(' · ') :
-      cue?[runs.find(r=>r.x===16&&r.y===304)?.t,manual?'Manual':'Auto',tip.t].join(' · '):status;
+      [site,'Ignition in '+game.nav_seconds(game.pass_left())+' s'].join(' · ') :
+      cue?[site,manual?'Manual':'Auto',tip.t].join(' · '):status;
     const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
     note.classList.toggle('tower-alert',!!warning);
     setText(note,warning?guidance+'\n'+warning:guidance);
@@ -1008,7 +1013,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   function render(){
     const feedbackChanged=panelFeedback();
-    if(!active)return;
+    if(!active){
+      // The HD desktop has no DOM controls. Expose the WATT flight report
+      // and its current actions without announcing every altitude change.
+      if(screen()===49){
+        const report=lines().filter(r=>r.y===56||r.y>=300).map(r=>r.t).join(' ');
+        if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
+      }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');
+      return;
+    }
     const s=screen();
     mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':

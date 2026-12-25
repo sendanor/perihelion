@@ -122,9 +122,16 @@
   ;; @returns {i32} Label the exact target. A pin moved within the 16 m
   ;; arrival circle still has its own forecast and may cross a border.
   (func $anchor_title (param $p i32) (result i32)
+    (local $slot i32)
+    (if (local.tee $slot (call $anchor_exact (local.get $p)))
+      (then (return (call $camp_title (local.get $slot)))))
+    (i32.const 7338330))
+
+  ;; @returns Slot 1 or 2 for an exact saved target in metres, zero for a free pin.
+  (func $anchor_exact (param $p i32) (result i32)
     (if (f64.eq (call $anchor_dist2 (local.get $p) (global.get $anchor_a)) (f64.const 0))
-      (then (return (call $camp_title (i32.const 1)))))
-    (select (call $camp_title (i32.const 2)) (i32.const 7338330)
+      (then (return (i32.const 1))))
+    (select (i32.const 2) (i32.const 0)
       (f64.eq (call $anchor_dist2 (local.get $p) (global.get $anchor_b)) (f64.const 0))))
 
   ;; Reserve the same hit area for a quiet receipt, so a second tap

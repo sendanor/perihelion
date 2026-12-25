@@ -133,6 +133,7 @@ console.log('PASS visible chart tangencies, outside misses, hidden back and insi
 
 // Four exact quarter turns about the polar axis, then a point 64 px
 // left of centre. Independently intersect the viewing ray and sphere.
+let firstCamp
 for(const from of [berth,orbit]){
   let reference
   for(const accelerated of [false,true]){
@@ -182,8 +183,8 @@ for(const from of [berth,orbit]){
     else reference=snapshot(g)
     load(reference,+accelerated)
     assert.match(frame(),/WILDERNESS/)
-    if(from===berth&&!accelerated)recordTouchdown('far')
-    assert.deepEqual(actionIds(g),[998,936,939])
+    if(from===berth&&!accelerated){firstCamp=reference;recordTouchdown('far')}
+    assert.deepEqual(actionIds(g),[1205,998,936,939])
     advance(15)
     assert.deepEqual(bases(),records)
     if(from===berth){
@@ -199,6 +200,134 @@ for(const from of [berth,orbit]){
   }
   console.log('PASS far-side pin, clearance, clock, fast time and restore from',from===berth?'berth':'held orbit')
 }
+
+// Home surveys are the actual contacts, distinct from the map's original
+// guesses. Only the two XYZ triples and the covering checksum may change.
+const markers=()=>new Float64Array(g.memory.buffer,7102304+208,6).slice()
+const separation=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+function logHere(slot){
+  const before=snapshot(g),p=flight(g).slice(0,3)
+  const target=flight(g).slice(6,9)
+  assert(separation(p,target)>1e-6,'use touchdown rather than aim point')
+  assert.match(frame(),slot?/LOG SITE B/:/LOG SITE A/)
+  act(1205)
+  const saved=snapshot(g),at=markers().slice(slot*3,slot*3+3)
+  assert(separation(p,at)<1e-6)
+  const offset=saved.length-4100+2304+208+24*slot
+  const allowed=before.slice()
+  allowed.set(saved.slice(offset,offset+24),offset)
+  reseal(allowed)
+  assert.deepEqual(saved,allowed)
+  g.touch_action(49,1205) // stale, still in the last rendered list
+  act(1208)
+  assert.deepEqual(snapshot(g),saved,'a repeated press cannot consume the next slot')
+  load(saved,slot)
+  assert.match(frame(),slot?/AT SITE B/:/AT SITE A/)
+  return at
+}
+function climbHome(){
+  act(936)
+  for(let n=0;n<6000&&stage(g)===2;n++)g.update(0)
+  assert.equal(stage(g),4)
+  load(snapshot(g))
+}
+function backToPort(){
+  climbHome()
+  act(1181)
+  assert.equal(stage(g),0)
+  return snapshot(g)
+}
+function selectLog(save,id,touch){
+  chart(save,touch)
+  const before=snapshot(g)
+  act(id)
+  const p=markers().slice((id-1206)*3,(id-1205)*3)
+  assert.deepEqual(new Float64Array(g.memory.buffer,7338960,3),p)
+  const camera=new Float64Array(g.memory.buffer,7339048,3)
+  assert(camera[0]*p[0]-camera[1]*p[1]+camera[2]*p[2]>9999.9999)
+  assert.match(frame(),/CONTROL PLANETARY.*AUTO LAND/)
+  assert.deepEqual(snapshot(g),before)
+}
+function approachSurvey(){
+  act(1201)
+  assert.equal(g.tower_wait(),90)
+  assert.equal(g.tower_target(),3)
+  const wait=g.pass_left()
+  assert(wait>90)
+  advance(90)
+  load(snapshot(g),1)
+  advance(wait-90)
+  assert.equal(automatic(g),1)
+  load(snapshot(g),1)
+  for(let n=0;n<8000&&stage(g)===1;n++)g.update(0)
+  assert.equal(stage(g),3)
+  assert.equal(g.tower_strikes(),0)
+  return flight(g).slice(0,3)
+}
+load(firstCamp)
+const firstSite=logHere(0)
+reject(208,NaN,true)
+reject(224,0,true)
+reject(232,1)
+climbHome()
+const overA=snapshot(g)
+selectLog(overA,1206,0)
+assert.deepEqual(snapshot(g),overA)
+const missA=separation(approachSurvey(),firstSite)
+assert(missA<0.1)
+assert.match(frame(),/AT SITE A/)
+load(overA)
+act(1181)
+selectLog(snapshot(g),1206,1)
+tap(153,170) // one pixel west on the recentered chart
+approachSurvey()
+recordTouchdown('log-b')
+const secondSite=logHere(1)
+const gap=separation(firstSite,secondSite)
+assert(gap>28&&gap<30)
+const twoSites=markers()
+for(const test of ['duplicate','gap','invalid']){
+  const before=snapshot(g),edited=before.slice()
+  const at=before.length-4100+2304+208
+  if(test==='duplicate')edited.copyWithin(at+24,at,at+24)
+  if(test==='gap')edited.fill(0,at,at+24)
+  if(test==='invalid')new DataView(edited.buffer).setFloat64(at+40,Infinity,true)
+  reseal(edited)
+  assert.equal(importSave(g,edited),0,test)
+  assert.deepEqual(snapshot(g),before)
+}
+const pairPort=backToPort()
+// Symmetric coordinates make the chord exactly twice the only changing
+// coordinate. Check the boundary on all three axes and the hidden hemisphere.
+for(const axis of [0,1,2]){
+  for(const delta of [-1e-6,0,1e-6]){
+    const candidate=pairPort.slice(),view=new DataView(candidate.buffer)
+    const offset=candidate.length-4100+2304+208
+    const half=8+delta
+    const p=[0,0,0]
+    p[axis]=half
+    p[(axis+1)%3]=-Math.sqrt(10000**2-half**2)
+    for(let i=0;i<3;i++){
+      view.setFloat64(offset+i*8,p[i],true)
+      view.setFloat64(offset+24+i*8,i===axis?-half:p[i],true)
+    }
+    reseal(candidate)
+    assert.equal(importSave(fresh(),candidate),Number(delta>0),'survey chord '+axis+' / '+half)
+  }
+}
+if(process.argv.includes('--fixtures'))writeFileSync('build/patch-pair.sav',pairPort)
+selectLog(pairPort,1207,1)
+const missB=separation(approachSurvey(),secondSite)
+assert(missB<0.1)
+assert.match(frame(),/AT SITE B/)
+selectLog(pairPort,1206,0)
+tap(156,170)
+approachSurvey()
+assert.match(frame(),/LOG FULL/)
+act(1208)
+assert.deepEqual(markers(),twoSites)
+assert.deepEqual(bases(),new Uint8Array(firstCamp.buffer,firstCamp.byteOffset+firstCamp.length-4100+2304+256,1024))
+console.log('PASS distinct home surveys, separation and two return errors in metres',gap,missA,missB)
 
 // No change of hull, permission or base from a manual target alone.
 chart()

@@ -56,11 +56,11 @@
 
   ;; @param row Address of right or down. Rotate this row and the depth row
   ;; together so dragging past either pole keeps following the screen axes.
-  ;; @param degrees Signed screen displacement in degrees.
+  ;; @param degrees Signed screen displacement in 1/1024 degree units.
   (func $globe_axis (param $row i32) (param $degrees i32)
     (local $p i32) (local $u f64) (local $v f64) (local $s f64) (local $c f64)
     (if (i32.eqz (local.get $degrees)) (then return))
-    (call $steer_pair (i32.mul (i32.rem_s (local.get $degrees) (i32.const 360)) (i32.const 1024)))
+    (call $steer_pair (local.get $degrees))
     local.set $c local.set $s
     (local.set $p (i32.const 7339048))
     (loop $columns
@@ -73,6 +73,12 @@
 
   ;; Rotate by signed degrees, invalidate projected targets before another command.
   (func $globe_turn (param $dx i32) (param $dy i32)
+    (call $globe_fine_turn (i32.mul (i32.rem_s (local.get $dx) (i32.const 360)) (i32.const 1024))
+      (i32.mul (i32.rem_s (local.get $dy) (i32.const 360)) (i32.const 1024))))
+
+  ;; Rotate the chart in 1/1024 degrees and retire every previous hit area.
+  ;; For a saved survey a whole degree could miss the landing site by 175 m.
+  (func $globe_fine_turn (param $dx i32) (param $dy i32)
     (call $globe_axis (i32.const 7339000) (local.get $dx))
     (call $globe_axis (i32.const 7339024) (local.get $dy))
     (global.set $globe_marks (i32.const 0))

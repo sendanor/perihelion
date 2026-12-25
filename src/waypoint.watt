@@ -28,6 +28,11 @@
       (then (return (call $tower_zone (i32.add (local.get $p) (i32.const 48))))))
     (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $p)) (f64.const 1500))))
 
+  ;; @param p Candidate planet-centred XYZ triple in metres.
+  ;; @returns {i32} Finite point within one micrometre of the reference sphere.
+  (func $way_surface (param $p i32) (result i32)
+    (f64.le (f64.abs (f64.sub (call $length (local.get $p)) (f64.const 10000))) (f64.const 0.000001)))
+
   ;; @param p Staged lander. Only home sorties outside facility scenes may
   ;; carry this marker. Non-finite vectors fail the positive radius test.
   ;; @returns {i32} Valid extension including the zero-filled legacy form.
@@ -35,8 +40,7 @@
     (if (i32.eqz (i32.load offset=184 (local.get $p))) (then (return (i32.const 1))))
     (i32.and (i32.eq (i32.load offset=184 (local.get $p)) (i32.const 65537))
       (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 5))
-        (f64.le (f64.abs (f64.sub (call $length (i32.add (local.get $p) (i32.const 48))) (f64.const 10000)))
-          (f64.const 0.000001)))))
+        (call $way_surface (i32.add (local.get $p) (i32.const 48))))))
 
   ;; @returns {i32} Arm the real guide for a checked body vector. The trial
   ;; still has to land safely. Never start by flying through the far side.
@@ -112,6 +116,10 @@
       (f64.mul (f64.neg (local.get $k)) (f64.promote_f32 (local.get $b)))
       (f64.mul (local.get $k) (f64.promote_f32 (local.get $c))))
     (global.set $way_limb (select (call $way_depth) (f64.const -1) (f32.eq (local.get $d) (f32.const 0))))
+    (call $way_preview_pin))
+
+  ;; Share the same hazard and clearance forecast for taps and recorded sites.
+  (func $way_preview_pin
     (call $way_predict)
     (global.set $way_preview (i32.const 1))
     (call $site_changed)

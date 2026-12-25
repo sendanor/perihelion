@@ -103,8 +103,8 @@
         (select (global.get $way_border)
           (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200)))
           (i32.eq (global.get $trial_hazard) (global.get $way_border))) (global.get $gold))))
-    (call $text (i32.const 320) (i32.const 211) (i32.const 7338850) (global.get $ice))
     (call $text (i32.const 320) (i32.const 233) (i32.const 7338680) (global.get $white))
     (call $button (i32.const 475) (i32.const 277) (i32.const 145) (i32.const 7338480) (i32.const 1202) (i32.const 0))
-    (call $button (i32.const 475) (i32.const 321) (i32.const 145) (i32.const 7338720) (i32.const 1203) (i32.const 0))))
+    (call $button (i32.const 475) (i32.const 321) (i32.const 145) (i32.const 7338720) (i32.const 1203) (i32.const 0))
+    (call $anchor_links)))
 

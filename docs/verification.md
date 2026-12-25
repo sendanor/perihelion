@@ -2773,3 +2773,18 @@ Chrome offline passed the approach and second reload at 320 × 568,
 status role and message and require the complete mobile notice and
 44 px return button inside the viewport. Seed the approach only after
 the outgoing page saves. The second reload uses the browser's own save.
+
+### Wide landing view
+
+Run `node tests/waypoint-browser.mjs --wide-return` with the return
+fixtures. Hold the first rendered frame from the 30 m Pad B save in
+offline Chrome. On `bc029d11f272134d` tapping View at 320 × 568
+changed the canvas width from 320 to 1084 CSS pixels inside the same
+320 px viewport. Both groups of rocks disappeared.
+On `89e40bb76bccccf0` the canvas image and crop relative to its viewport
+match after View and Controls at 320 × 568 and 390 × 844. Compare
+coordinates to 1/64 CSS pixel to suppress transform rounding noise.
+Rotate to landscape and back and verify Close up still works. The
+corridor and both outcrops remain visible. Wide still uses only 127
+and 155 px of vertical space. Expanding this without cutting off the
+edges needs a different projection. The Wasm matches the previous build.

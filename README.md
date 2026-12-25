@@ -814,7 +814,8 @@ On desktop below 60 m, the distance readout moves to the side so the
 landing spot stays visible between the brackets.
 On touch screens the distance to the pad stays between the view and time
 controls. An arrow indicates which side of the crop cuts off the marker.
-Use **Wide** to see both brackets. See [return passes](docs/surface.md#plan-a-return-pass)
+Use **Wide** to see both brackets. During landing, **View** and **Controls**
+preserve Wide. Select **Controls** then **Close up** to zoom back in. See [return passes](docs/surface.md#plan-a-return-pass)
 for the prediction limits and save behaviour.
 
 ![A working Coast lab, its store and illuminated walkways](docs/inspection.png)

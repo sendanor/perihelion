@@ -683,7 +683,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     };
     const focus=button('',()=>{
       if(steeringHeld())return;
-      shell.classList.remove('wide');
+      // A landing pilot can keep both neighbouring sites in view while hiding controls.
+      if(s!==49)shell.classList.remove('wide');
       shell.classList.toggle('scenic');
       deck.scrollTop=0;
       sync();

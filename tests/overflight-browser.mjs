@@ -106,6 +106,12 @@ async function open(touch){
       await page.locator('.lens').tap()
       await wait(180)
       assert.equal(await inspect('wide'),'')
+      for(const state of ['compact-wide','restored-wide']){
+        await page.locator('.focus-view').tap()
+        await wait(180)
+        assert.equal(await inspect(state),'')
+        assert(await page.locator('#shell.wide').count())
+      }
       await page.locator('.lens').tap()
       await wait(180)
       // A moving pad can cross the edge while the tools are being checked.

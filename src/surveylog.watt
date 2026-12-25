@@ -72,7 +72,14 @@
     (local.set $match (call $anchor_match (global.get $position)))
     (if (call $anchor_blank (global.get $anchor_a)) (then (return (i32.const -1))))
     (if (local.get $match) (then (return (local.get $match))))
-    (select (i32.const -2) (i32.const 0) (call $anchor_blank (global.get $anchor_b))))
+    (if (i32.eqz (call $anchor_blank (global.get $anchor_b))) (then (return (i32.const 0))))
+    (i32.const -2))
+
+  ;; Check only after anchor_here has populated anchor_point.
+  (func $anchor_obstructed (result i32)
+    ;; Never reserve the second pad over an existing structure or draft.
+    (call $camp_reserved (global.get $anchor_point) (i32.const 27) (f32.const 8)
+        (global.get $anchor_a) (global.get $camps)))
 
   ;; Called only at a parked, off-site landing. Remember the actual contact,
   ;; including a manual diversion. Project away any small residual altitude.
@@ -80,6 +87,8 @@
     (local $slot i32)
     (local.set $slot (call $anchor_here))
     (if (i32.ge_s (local.get $slot) (i32.const 0)) (then return))
+    (if (i32.eq (local.get $slot) (i32.const -2))
+      (then (if (call $anchor_obstructed) (then return))))
     (memory.copy (select (global.get $anchor_a) (global.get $anchor_b) (i32.eq (local.get $slot) (i32.const -1)))
       (global.get $anchor_point) (i32.const 24))
     (global.set $io (i32.const 1)))
@@ -104,6 +113,7 @@
   (data (i32.const 7339852) "LOG SITE B\00")
   (data (i32.const 7339864) "AT SITE A\00")
   (data (i32.const 7339876) "AT SITE B\00")
+  (data (i32.const 5461250) "SITE BLOCKED\00")
   (data (i32.const 7339888) "LOG FULL\00")
   (data (i32.const 7339900) "SURVEY A\00")
   (data (i32.const 7339912) "SURVEY B\00")
@@ -125,15 +135,18 @@
     (local $slot i32) (local $label i32)
     (local.set $away (select (i32.const 7338360) (i32.const 7122500) (call $way_active)))
     (local.set $slot (call $anchor_here))
-    (if (i32.lt_s (local.get $slot) (i32.const 0))
+    (if (i32.eq (local.get $slot) (i32.const -2))
+      (then (local.set $label (call $anchor_obstructed))))
+    (if (i32.and (i32.eqz (local.get $label)) (i32.lt_s (local.get $slot) (i32.const 0)))
       (then
         (call $button (i32.const 12) (i32.const 328) (i32.const 178)
           (select (i32.const 7339840) (i32.const 7339852) (i32.eq (local.get $slot) (i32.const -1)))
           (i32.const 1205) (i32.const 0))
         (return (local.get $away))))
+    (if (local.get $label) (then (local.set $slot (i32.const 0))))
     (local.set $label (select
       (select (i32.const 7339864) (i32.const 7339876) (i32.eq (local.get $slot) (i32.const 1)))
-      (i32.const 7339888) (local.get $slot)))
+      (select (i32.const 5461250) (i32.const 7339888) (local.get $label)) (local.get $slot)))
     (call $touch_label (local.get $label))
     (call $text (i32.const 16) (i32.const 336) (local.get $label) (global.get $mint))
     (call $hit (i32.const 12) (i32.const 328) (i32.const 178) (i32.const 22) (i32.const 1208))

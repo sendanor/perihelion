@@ -36,6 +36,16 @@ for(const slot of [0,1]){
     assert.deepEqual(draw(copy),actual)
     const mem=new Uint8Array(copy.memory.buffer),done=5460000+slot*512+295
     assert.equal(mem[done],slot+1)
+    if(!slot && !height){
+      // Recreate B's old completed F4 lab 3.22 m from A. Only this
+      // disposable drawing copy changes. The view must stay unobstructed.
+      const legacy=open(bytes),b=new Uint8Array(legacy.memory.buffer,5460512,512)
+      b[29]=5
+      b[300]=29
+      b.fill(3,293,296)
+      assert.equal(diff(draw(legacy),actual),0)
+      assert.equal(b[295],3)
+    }
     mem[done]=1
     const pad=draw(copy)
     mem[done]=0

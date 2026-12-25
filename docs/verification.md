@@ -374,6 +374,14 @@ produced identical game bytes and WATTLE passed 418 embedded tests.
 The [survey replay](../tests/survey-profile.mjs) kept 432 camera
 comparisons and 54 earlier saves identical at the default crop.
 
+A clean archive of `fcf3910` reproduced all 17 files with v34 as the
+predecessor. Offline Chrome passed the weather and control checks, then
+imported the 9,540-byte survey in separate phone and desktop profiles.
+The ship returned to B within 11.64 mm at tick 22,145 and A within
+12.68 mm at tick 22,158. The local two-tab upgrade from v34 kept the
+last delivery and restarted offline. Missing dependencies and incorrect
+HTTP 200 responses failed installation as expected. The worker and
+active offline assets total 1,255,210 bytes at gzip level 9.
 
 Build `4bbc5e28607d9fcc` from 9d09bdd reproduced all 13 files after
 a clean Git archive build. The native and WATTLE games match at 319,976

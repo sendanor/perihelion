@@ -28,10 +28,18 @@ function check(path,status,failure,total=18){
 }
 // Query the pinned compiler once per source. WATT reports byte spans,
 // so non-ASCII comments must not shift a JS string index into a function.
+const sources=new Map()
+function sourceIndex(path){
+  if(!sources.has(path)){
+    const source=readFileSync(path)
+    const {symbols}=JSON.parse(execFileSync(watt,['query',path,'--format','json'],{env,stdio:['ignore','pipe','pipe']}))
+    sources.set(path,{source,symbols})
+  }
+  return sources.get(path)
+}
 function pure(file,names,types=[]){
   const path='src/'+file+'.watt'
-  const source=readFileSync(path)
-  const {symbols}=JSON.parse(execFileSync(watt,['query',path,'--format','json'],{env,stdio:['ignore','pipe','pipe']}))
+  const {source,symbols}=sourceIndex(path)
   const result=[]
   // query indexes functions only. Keep the original one-line unit declarations.
   if(types.length){

@@ -43,6 +43,7 @@ for(const slot of [0,1]){
     assert.equal(mem[done],slot+1)
     if(height===30 && process.argv.includes('--flare'))checkFlare(bytes,slot)
     if(!slot && height===30)checkFormations(bytes)
+    if(height===30)checkDiversion(bytes,1-slot)
     if(!slot && !height){
       // Recreate B's old completed F4 lab 3.22 m from A. Only this
       // disposable drawing copy changes. The view must stay unobstructed.
@@ -76,6 +77,39 @@ for(const slot of [0,1]){
     assert(visible>(height===200?100:1000))
     if(slot)assert(diff(actual,pad)>20)
   }
+}
+
+// Synthetic final 20 cm after a manual diversion. Position and velocity
+// change in the probe, while the actual saved destination stays untouched.
+function checkDiversion(bytes,other){
+  const source=open(bytes)
+  source.manual()
+  const pin=new Float64Array(source.memory.buffer,7102512+24*other,3)
+  const pose=new Float64Array(source.memory.buffer,7102304,6)
+  pose.set(pin.map(v=>v*1.00002))
+  pose.set(pin.map(v=>v*(-.6/10000)),3)
+  const start=snapshot(source)
+  for(const touch of [0,1]){
+    const g=open(start)
+    g.touchUI.value=touch
+    for(let i=0;i<60&&stage(g)===1;i++)g.update(0)
+    assert.equal(stage(g),3)
+    const landed=snapshot(g),copy=open(landed)
+    copy.touchUI.value=touch
+    draw(copy)
+    const report=textRuns(copy).join(' ')
+    const site=other?'PAD B':'PAD A'
+    assert(report.includes(site+' BUILT '+(other+1)+' OF '+(other+1)),report)
+    assert.match(report,/PIN M 29/)
+    assert.deepEqual(snapshot(copy),landed)
+    assert(actionIds(copy).includes(938))
+    copy.touch_action(49,938)
+    draw(copy)
+    assert.equal(copy.scene.value,50)
+    assert(textRuns(copy).includes(site))
+    assert.deepEqual(snapshot(copy).slice(-1032,-8),bytes.slice(-1032,-8))
+  }
+  console.log('PASS diverted to',other?'B':'A','with original range and correct workshop')
 }
 
 // Fly every tick below 30 m. Toggle only the destination's finished

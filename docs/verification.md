@@ -2665,3 +2665,49 @@ These values exclude browser process memory and hosting changes.
 No physical phone, screen reader, Pi 4 presentation runs or unaided
 4/5 recognition trial were measured. Keep the two 20-player delivery
 arms separate. Release readiness and G02 remain open.
+
+### Short phone and diversion checks 8855f26505b954ab
+
+The readout candidate covered 17,857/17,857 selected statement lines
+across 140 files in the clean 82-program run. The same 402,813-byte
+game shipped in the local test package from
+`9639038207f6baaef57607ff32a33509c69ce108deecf25dea317828e58a21eb`.
+Only the landing CSS changed in the game. The 320 × 568 view had left
+OFF alone on the next line. Balanced wrapping keeps LIFT OFF together.
+The 18 monochrome starts passed again. All six parked phone cases
+also checked the same text in View, including the unfinished order.
+`node tests/tower-browser.mjs --defence` passed the keyboard and
+four phone layouts with interception, radio and warning messages.
+
+![Unfinished order in View on a short phone](return-phone.png)
+
+In a separate rendering control, setting B's completed prefix to one
+for just tick 22018 reduced its minimum corridor count to zero and
+failed the corridor assertion while the pad minimum stayed at 8,952.
+A manual diversion probe replaces the last 20 cm of position and
+velocity with a vertical approach to the neighbour at 0.6 m/s.
+In both directions, desktop and touch recovered the correct site after
+reload and opened its own workshop. Pin M remained 29. Both workshop
+records stayed identical. This is a synthetic contact test.
+
+Node user CPU p95 for the completed B layout in the same control script
+was 13.182, 16.766 and 22.341 ms at 200, 30 and 0 m on the control,
+then 11.367, 13.110 and 21.137 ms on the candidate. Each height had
+20 warmup pairs and 120 measured pairs with alternating render order.
+The machine was shared. These figures do not establish a speedup.
+
+Packaged with the v34 predecessor, 17 files matched an isolated
+repack using the clean native build. The active offline set and worker
+totalled 1,258,110 gzip bytes. Local Chrome rollout from v34 preserved
+the saved delivery through two tabs and an offline restart. Missing
+files and mismatched HTTP 200 responses failed installation as intended.
+No public deployment was made.
+
+Clean native checks used the 5fe42d3 archive. The first npm test
+process exited with status 143 during waypoint fixtures. Repeating from
+`node tests/waypoint.mjs --fixtures` through the final braking test
+in the same directory passed, including 30 uncovered-line controls.
+This was a split run. The later diversion check passed separately with
+`node tests/camp-view.mjs --fixtures`. Source lint and its negative
+tests passed with existing debt of 523 missing documentation entries
+and 99 missing inline test entries in 155 modules.

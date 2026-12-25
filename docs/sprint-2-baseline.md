@@ -36,6 +36,10 @@ A detached local clone from repository objects had an empty porcelain status inc
 
 Archived v34 build 8b2edc9096e5594d contains game.de9834884f531aba.wasm with SHA-256 de9834884f531aba1aaa04d97172ed9c1883b6693d29f62a185541b33d105136. Historical live parity remains unverified in this review. Keep the staged v35 candidate b6705457988df257, released v35 78e171c0b6efc350 and documented v36 67b67560f1281b2a separate. Preserve each version's saves. Never roll back the public site to obtain evidence.
 
+Independent QA confirmed the commit, tree and sole parent from Git objects. Only AGENTS.md, PLAN.md, README.md, docs/verification.md and docs/outpost-approach.png differ from the parent. Local build feb1d25aedc771a4 (399665 bytes of Wasm) belongs to that parent. The developer verified a clean detached checkout. QA's own clean checkout and baseline reproduction remain open under A.
+
+The [historical verification record](verification.md) and QA archive document v34 checks on both public origins. All 15 paths passed after a retry, allowing a bounded hosting addition to HTML. The active 347157-byte Wasm matched the local archive. Complete original responses from both origins were unavailable for independent revalidation.
+
 ## Return to the Same Pad
 
 Only consider a demonstrated presentation gap on develop after approval and baseline agreement. Compare existing behavior first. Preserve WATT/Wasm, CPU Canvas 2D, simulation, permissions, save format and rewards. Exclude WebGL, WebGPU and new gameplay. Record expected and actual results separately by requirement, build, host and reviewer. The following gates remain open.

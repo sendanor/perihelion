@@ -13,6 +13,10 @@ build ID, browser version, display refresh rate, thermal state, OS, trace
 method and input script. Run on a 4 GB Pi 4 Model B under 64-bit Raspberry
 Pi OS and Chromium. Retain the original 640 × 360 canvas.
 
+The WATT 6604aca rebuild of this revision reproduces the release ID.
+Check the 31,466-byte `dist/game.wasm` against SHA-256
+`79efbf363697aaedaf437236e3b4ba4747dfb7fcfc83940cb140f811d3403737`.
+
 For each of three independent runs, warm up for ten seconds and reset.
 Record 30 seconds each of departure, ring crossing, active scanning with
 navigation, then approach and docking. Keep all consecutive presentation
@@ -24,6 +28,10 @@ warmup and record peak browser process memory separately.
 Store a JSON array containing three objects. Each has `warmupMs`,
 `presentedMs` (an ordered array of absolute millisecond timestamps from
 the measured interval), `peakWasmBytes` and `peakBrowserBytes`.
+Start with the first presentation after reset. End with the first
+presentation at least 120,000 ms later. Include that entire interval
+even if a stall crosses the boundary. The scorer rejects later samples
+so a fast tail cannot dilute a slow run. Keep the raw trace separately.
 Run `node scripts/studies.mjs trace /path/to/measurements.json`.
 Inspect all three results and the stage trace before reporting success.
 Every run requires nearest-rank p95 ≤33.3 ms and Wasm allocation ≤32 MiB.
@@ -32,7 +40,9 @@ The scorer checks numbers only. It cannot certify hardware or trace provenance.
 ## S02 · First flight
 
 Use the same B revision in a fresh browser profile per participant.
-Choose either plain delivery or the pulse in Settings before the session.
+In Settings check NEW FLIGHTS / PLAIN DELIVERY for plain or NEW FLIGHTS /
+SIGNAL ENABLED for pulse. Start a new flight without reloading. A fresh
+page without a save defaults to signal enabled. Recheck after any reload.
 Keep the assignment hidden until the participant is enrolled. Give the
 same task to each novice. “Deliver the cargo to Kestrel. You have 15
 minutes. Use any controls in the game.” Give no hints or outside assistance.

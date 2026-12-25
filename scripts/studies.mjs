@@ -45,13 +45,14 @@ export function score(rows, intervention) {
 export function trace(runs){
   assert.equal(runs.length,3)
   return runs.map(({presentedMs,peakWasmBytes,peakBrowserBytes,warmupMs})=>{
-    assert.ok(warmupMs>=10000)
+    assert.ok(Number.isFinite(warmupMs) && warmupMs>=10000)
     assert.ok(Number.isSafeInteger(peakWasmBytes) && peakWasmBytes>0)
     assert.ok(Number.isSafeInteger(peakBrowserBytes) && peakBrowserBytes>0)
     assert.ok(presentedMs.length>=2 && presentedMs.every(Number.isFinite))
     const times=presentedMs.slice(1).map((t,i)=>t-presentedMs[i])
-    assert.ok(times.every(x=>x>0))
+    assert.ok(times.every(x=>Number.isFinite(x) && x>0))
     assert.ok(presentedMs.at(-1)-presentedMs[0]>=120000,'Incomplete run')
+    assert.ok(presentedMs.at(-2)-presentedMs[0]<120000,'Extra presentations after measurement window')
     times.sort((a,b)=>a-b)
     const p95=times[Math.ceil(times.length*.95)-1]
     return {intervals:times.length,p95,peakWasmBytes,peakBrowserBytes,

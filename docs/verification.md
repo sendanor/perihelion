@@ -527,7 +527,46 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Survey return preview 155c4073519ade3b
+## Survey return preview 91970fd6a9e9ae37
+
+Revision `1fae206` makes the destination explicit on the chart and in
+flight. Moving the pin by one pixel restores the Free Pin title. The
+parked receipt identifies the nearest recorded contact separately from
+the range to the pin. The WATT 6604aca native and WATTLE builds produced
+the same five parts and linked 397,632-byte game with SHA-256
+`dd25201ca94cc10ba14077d79fa5956fc68f67f02b5eb56e825a2ef2616ce7c9`.
+The guest ran 418 embedded tests.
+
+[Manual diversions](../tests/waypoint.mjs) take over below 68 m and
+apply 66, 98 and 96 lateral ticks on three approaches to the same pin.
+The last landing was 15.84 m from A and 1.47 m from B. The first
+preview reported A because it stopped at the first qualifying match.
+The corrected version reports B in that order and A with reversed
+logging order. Both records survive loading and tapping the receipt.
+
+The [survey check](../tests/coverage-thresholds.mjs) includes eleven
+record pairs and seven nearest-site cases. Native and guest tests hit
+25/25 lines. They rejected an additional line at 25/26. Excluding the
+16 m boundary or awarding an exact tie to B failed named tests even
+at 25/25. The wider campaign measurement is separate.
+
+[Offline Chrome 159](../tests/waypoint-browser.mjs) completed the
+desktop return to A on tick 22,158 and the landscape phone return
+to B on tick 22,145. The respective errors were 12.68 and 11.63 mm
+to two decimal places. Both flights reloaded before ignition.
+The sender exported a save while offline. Each independent recipient
+imported the same 9,540 bytes through its file picker and retained the
+survey pair and both outposts across a cold start. Use
+`node tests/waypoint-browser.mjs --surveys --fly` after generating the
+[landing](../tests/landing.mjs) and [waypoint](../tests/waypoint.mjs)
+fixtures with `--fixtures`.
+
+A local update from v34 kept both tabs working and resumed the last
+save offline. The six hashed assets resolve correctly. The worker and
+active offline files total 1,254,978 bytes with gzip. The release also
+contains the prior assets for tabs still running v34.
+
+### First return preview 155c4073519ade3b
 
 Local revision `91a356d` produced a 397,452-byte game with SHA-256
 `0fd7256fd12bab3d1c504a5c38f53ae26a6dd67212b3ad6fd69d6f446df4f275`.

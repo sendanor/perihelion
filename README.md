@@ -697,7 +697,9 @@ a safe guided approach. Taking control cancels the planned burn.
 To revisit a remote landing, park and choose **Log site A**. The log
 keeps the spot where you touched down, even if you steered away from
 the pin. Lift off, open **Survey sites → Free pin** and choose **Survey A**.
-Check the new approach and request clearance when you fly.
+The chart shows **Survey A** until you move the pin. Check the new
+approach and request clearance when you fly. After touchdown, **Pin m**
+shows the distance to your intended target, even after a manual diversion.
 
 ![Survey B selected on the free pin chart](docs/survey-return.png)
 

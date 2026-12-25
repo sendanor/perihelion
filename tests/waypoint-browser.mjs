@@ -7,7 +7,54 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
 const surveys=process.argv.includes('--surveys')
 const berth=readFileSync(surveys?'build/patch-pair.sav':'build/land-berth.sav','base64')
-async function check(mobile){
+const storage='sunwake.flight'
+const surfaceRecords=bytes=>bytes.subarray(bytes.length-4100+2512,bytes.length-4100+3584)
+async function ready(page){
+  await page.waitForSelector('#status',{state:'hidden'})
+  await page.waitForTimeout(210)
+}
+async function offline(page){
+  await page.goto(url)
+  await ready(page)
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.context().setOffline(true)
+  await page.reload()
+  await ready(page)
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),storage),null)
+}
+// Use the game's file picker. An export may contain more ship ticks than
+// the fixture. The recipient must receive the actual downloaded bytes.
+async function receive(page,buffer,open,pick){
+  await offline(page)
+  await open()
+  const [dialog]=await Promise.all([page.waitForEvent('filechooser'),pick()])
+  await dialog.setFiles({name:'sunwake.sav',mimeType:'application/octet-stream',buffer})
+  await page.waitForFunction(key=>localStorage.getItem(key)!==null,storage)
+  const first=await page.evaluate(key=>localStorage.getItem(key),storage)
+  assert.deepEqual(Buffer.from(first,'base64'),buffer)
+  await page.reload()
+  await ready(page)
+  const cold=Buffer.from(await page.evaluate(key=>localStorage.getItem(key),storage),'base64')
+  assert.deepEqual(surfaceRecords(cold),surfaceRecords(buffer),'both surveys and both bases')
+}
+async function exportSurveys(){
+  const sender=await browser.newPage({viewport:{width:1280,height:720}})
+  sender.setDefaultTimeout(10000)
+  const press=async(x,y)=>{await sender.mouse.click(2*x,2*y);await sender.waitForTimeout(210)}
+  try{
+    await receive(sender,Buffer.from(berth,'base64'),()=>press(105,276),()=>press(285,204))
+    await sender.keyboard.press('Enter')
+    await sender.waitForTimeout(210)
+    await sender.keyboard.press('Escape')
+    await sender.waitForTimeout(210)
+    const [download]=await Promise.all([sender.waitForEvent('download'),press(218,201)])
+    assert.equal(download.suggestedFilename(),'sunwake.sav')
+    const bytes=readFileSync(await download.path())
+    assert.deepEqual(surfaceRecords(bytes),surfaceRecords(Buffer.from(berth,'base64')))
+    return bytes
+  }finally{await sender.close()}
+}
+async function check(mobile,transfer){
   const page=await browser.newPage({viewport:mobile?{width:320,height:568}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile})
   const errors=[]
   page.on('pageerror',e=>errors.push(String(e)))
@@ -25,13 +72,15 @@ async function check(mobile){
     else await page.mouse.click(...pt)
     await wait()
   }
-  await page.goto(url)
-  await page.waitForSelector('#status',{state:'hidden'})
-  await page.evaluate(s=>{localStorage.setItem('sunwake.flight',s);return navigator.serviceWorker.ready.then(()=>true)},berth)
-  await page.context().setOffline(true)
-  await page.reload()
-  await page.waitForSelector('#status',{state:'hidden'})
-  await wait()
+  if(transfer){
+    await receive(page,transfer,()=>mobile?press(4):tap(105,276),()=>mobile?press(9):tap(285,204))
+    console.log('PASS offline survey export, import and cold restore',mobile?'phone':'desktop',transfer.length)
+  }else{
+    await offline(page)
+    await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),berth)
+    await page.reload()
+    await ready(page)
+  }
   if(mobile)await press(1)
   else await key('Enter')
   if(mobile)for(const id of [99,101,930])await press(id)
@@ -227,4 +276,8 @@ async function check(mobile){
   assert.deepEqual(errors,[])
   await page.close()
 }
-try{await check(true);await check(false)}finally{await browser.close()}
+try{
+  const transfer=surveys?await exportSurveys():null
+  await check(true,transfer)
+  await check(false,transfer)
+}finally{await browser.close()}

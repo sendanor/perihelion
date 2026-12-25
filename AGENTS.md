@@ -1856,7 +1856,11 @@ summarizes the G01 connected career checks.
   saved vector. The chart rotation is only for centring the view.
   Preview must preserve position, fuel, time, permit and both site records.
   Require a fresh flight command before requesting landing clearance.
+- Keep the selected destination separate from the closest recorded
+  touchdown. A moved pin loses the survey title. At rest compare both
+  squared chords and prefer A only on a tie. The PIN M reading continues
+  to measure distance to the flight target. Keep the receipt inert.
 - Run `node tests/landing.mjs --fixtures`, then
   `node tests/waypoint.mjs --fixtures --rim` and
-  `node tests/waypoint-browser.mjs --surveys` with the offline test server.
+  `node tests/waypoint-browser.mjs --surveys --fly` with the offline test server.
   Keep A and B visible in the touch labels. B is part of the site name.

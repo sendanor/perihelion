@@ -527,11 +527,33 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
-## Rover preview e6c863b708891f37
+## Survey return preview 155c4073519ade3b
 
-Game revision `14c17a6` is a local preview. The release against v34 has
-17 files. The active 396,610-byte module has SHA-256
-`d5758241569e36e0cf3f8beb0db0cb92baf1def2d85641d0f4ed8ac470a051a4`.
+Local revision `91a356d` produced a 397,452-byte game with SHA-256
+`0fd7256fd12bab3d1c504a5c38f53ae26a6dd67212b3ad6fd69d6f446df4f275`.
+WATT 6604aca and WATTLE matched on five parts and the linked module.
+The guest passed 418 embedded cases.
+
+[Survey flights](../tests/waypoint.mjs) logged a far-side landing at
+tick 22,158 and a second contact 28.779 m away. A return from the
+post-ascent orbit missed A by 0.00017 m. A fresh sortie missed B by
+0.01164 m or less. Both routes restored the flight at radio reply and
+ignition. Each pilot had to order the approach after selecting the site.
+Neither return incurred a citation. The two original 512-byte bases
+retained their contents.
+
+[Offline Chrome 159](../tests/waypoint-browser.mjs) checked the chart,
+both shortcuts, a repeated press on the receipt and a cold restore at
+320 × 568, 390 × 844, both rotations and 1280 × 720. A survey records
+a location. It offers no construction or vehicle services yet.
+
+![Site B receipt after landing on the far hemisphere](survey-receipt.png)
+
+## Rover preview 35d15f56d3b0e0f9
+
+Game revision `9fc8808` is a local preview. The release against v34 has
+17 files. The active 396,618-byte module has SHA-256
+`e20b4adcc25bb2bde19af440fb08d67f844d321941c9597a8c0a1fe79b72cd8c`.
 Keep the legacy Wasm for open tabs separate from the current module.
 
 - [Landing](../tests/landing.mjs) drives to both stops, holds forward
@@ -551,6 +573,11 @@ Keep the legacy Wasm for open tabs separate from the current module.
   effect. A fresh press works. At 568 × 320 a map order goes directly
   from the stopped crystal to the ship. At 390 × 844 Guide does the
   same. The credit balance changes only after Unload.
+- With `--brake --walls`, build `f25fe7d41bf9c211` still read 6 m/s on
+  the first stopped frame. The new build read 0 m/s at both the yard
+  wall and survey edge on all four phone layouts. The module matches
+  `2b9f3fe`, where 80 programs reached 17,437 of 17,437 selected
+  statement lines in 137 files. The browser change left Wasm intact.
 - [Finish comparison](../tests/finish-profile.mjs) against `507d141`
   checks rows 32–317 of the depth buffer, campaign and text runs.
   At 25.88 and 6.33 m the hatch changed 566 and 22,610 pixels.

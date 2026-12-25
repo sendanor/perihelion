@@ -694,6 +694,17 @@ gradually back to geographic east. It also works after a mid-flight reload.
 Use **Time** or **T** for up to 32× during an orbital wait and 4× on
 a safe guided approach. Taking control cancels the planned burn.
 
+To revisit a remote landing, park and choose **Log site A**. The log
+keeps the spot where you touched down, even if you steered away from
+the pin. Lift off, open **Survey sites → Free pin** and choose **Survey A**.
+Check the new approach and request clearance when you fly.
+
+![Survey B selected on the free pin chart](docs/survey-return.png)
+
+You can keep two locations per career. **Log site B** appears when you
+park more than 16 m from A. Both entries are permanent. **At site A**
+or **At site B** confirms a return. **Log full** keeps both records intact.
+
 Only the home planet offers free pins so far. To build or drive, use
 the **Coast** or **Cape** beacon. Allow enough fuel to lift off again.
 

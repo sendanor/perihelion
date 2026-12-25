@@ -1842,3 +1842,21 @@ summarizes the G01 connected career checks.
   a stable warning row, preservation of cargo and exactly one payment.
 - Compare all surface depth rows 32 through 317. The cockpit has a
   shorter depth span. Never infer simulation state from the paint layer.
+- Include `--brake --walls`. Read the speed on the first frame with the
+  warning, even if the same Brake command still occupies the button.
+  A delayed telemetry refresh can show motion after a full stop.
+
+### Recorded landings · MAP03b
+
+- Reserve lander bytes [208,256) for two consecutive signed f64 XYZ
+  triples, in metres relative to the centre of the home planet. Older
+  saves have all zeros here. Reject a gap, a non-surface point or two
+  points at most 16 m apart before importing any part of the save.
+- Normalize the actual parked position for logging. Recall the exact
+  saved vector. The chart rotation is only for centring the view.
+  Preview must preserve position, fuel, time, permit and both site records.
+  Require a fresh flight command before requesting landing clearance.
+- Run `node tests/landing.mjs --fixtures`, then
+  `node tests/waypoint.mjs --fixtures --rim` and
+  `node tests/waypoint-browser.mjs --surveys` with the offline test server.
+  Keep A and B visible in the touch labels. B is part of the site name.

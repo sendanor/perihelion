@@ -554,6 +554,92 @@ in flight, descent, the rover, Base Ops and Icefall. On the tall 390 px
 phone the enlarged operations model starts centred. A rightward swipe
 brought the western gate and the entire 8 × 8 survey inset into view.
 
+## Remote workshops 72435af3843b5d22
+
+Local revision `99d4511` adds a mobile title to the game from `2ad2d2c`.
+WATT 6604aca and WATTLE produced the
+same five units and the same 399,157-byte game. The linked SHA-256 is
+`8e116784f1fe65ae9392dff340818a019fabc26033d5f9b00a70fc2cf0cbc0ea`.
+The guest passed 418 embedded tests and the linked camp test. The
+offline payload including the worker measured 1,256,117 gzip bytes.
+
+Run the fixture producers in order, then use the browser setup in README.
+
+```sh
+node tests/landing.mjs --fixtures
+node tests/waypoint.mjs --fixtures --rim
+node tests/camp.mjs --fixtures
+node tests/waypoint-browser.mjs --build-pad
+node tests/waypoint-browser.mjs --camps --fly
+```
+
+[The campaign test](../tests/camp.mjs) starts with two logged touchdowns
+and extracts 12 ore. At B, the first pad must occupy D4. Ordering the
+pad and a corridor costs three ore. At tick 119 the shortcut still
+reads Survey B. One more tick makes it Pad B. Refunding just the unfinished
+corridor returns one ore. Reordering it and finishing the second pad
+at A leaves seven ore. Coast and Cape retain their original bytes.
+
+The ascent from A resumes cold at tick 123. Choosing B from the orbit
+reached on that flight requires a new 90-tick clearance exchange. The
+ship lands without a citation and opens the original two-piece layout.
+A second immediate ascent exhausted the test sortie's remaining reserve.
+The separate return to A uses a fresh dispatch from port.
+
+The v9 campaign test reopens both pads after loading a bare v6 career
+in the same instance. A power outage and a Mayday exercise v8 and v7
+inside v9, both separately and together. Repaired checksums on altered
+identity, position, funding, construction and terrain data must still
+fail before the current save changes. The first coverage run missed
+the outer checksum rejection and a rescue record wrapping an invalid
+campaign version. Both cases now have explicit negative tests.
+A clean `npm test` passed on `2ad2d2c`, including 29 negative coverage
+controls. Its full run covered 17,588 of 17,588 selected
+statement lines in 139 files across 81 programs. That includes all
+40 measured lines in camp.watt. The mobile change leaves the linked
+module byte-identical. The source lint baseline still contains 528
+missing contracts and 99 inline test findings.
+
+[Offline construction](../tests/waypoint-browser.mjs) spends two ore
+at B using touch at 320 × 568, 568 × 320, 390 × 844 and 844 × 390
+and a mouse at 1280 × 720. After reopening the editor, return to
+the parked ship. The other survey layout remains empty. Repeat at A
+after completing B with a corridor. Building A leaves seven ore and
+preserves the full 512-byte B layout. All ten cases passed. The desktop
+test reads stage 6 from the save because only mobile has a deck page.
+
+The first phone layout filtered out the workshop title at y=12. Read
+the site name directly from the WATT text pass, including the first
+frame with a finished pad. Check Survey B before payment, Pad B on
+completion and again on cold resume. The label ignores pointer events.
+The Build Draft button kept the same bounds in all four phone layouts.
+
+![Pad B in the 320-pixel mobile editor](survey-pad-phone.png)
+
+![Completed remote pad and remaining ore after reload](survey-pad.png)
+
+The two-pad career transferred 10,572 bytes via the offline file picker
+to independent mobile and desktop profiles. After cold restart the
+844 × 390 flight landed 0.01164 m or less from B at tick 22,145. The
+1280 × 720 flight landed within 0.01268 m of A at tick 22,158.
+[Replay against older modules](../tests/survey-profile.mjs) checked
+54 saves and 432 camera pairs across two prior builds. Existing commands
+and saves agreed across 19,440 steps, excluding the new local actions.
+
+The first post-test package comparison used the newer mobile title
+against the earlier build. Comparing each release to its own clean
+archive with v34 as predecessor matched all 17 files in each case.
+The local update test preserved the last save across two open tabs.
+Missing dependencies and six incorrect HTTP 200 responses failed
+installation. The complete retry reopened offline. This build remains local.
+
+The signed XYZ identifies the survey. Each workshop currently chooses
+one of two ground profiles by position. A and B in this fixture show
+identical ground when built to the same plan. The title distinguishes
+them. Local driving, full Base Ops,
+structures registered in the approach view and construction on another
+planet remain open in MAP03.
+
 ## Survey return preview 91970fd6a9e9ae37
 
 Revision `1fae206` makes the destination explicit on the chart and in
@@ -689,7 +775,7 @@ near (1986, 0, −9801) m. The auto approach files with Planetary Control.
 Both accelerated runs reproduced all saved bytes of the corresponding
 1× arrivals. The first returned to orbit. The second showed a low return
 reserve before launch. The warning uses a 260 m/s margin. Actual climb
-cost depends on the flight. Free pins have no facilities yet.
+cost depends on the flight. This early preview predates remote workshops.
 
 Chrome offline at 844×390 by touch and 1280×720 by mouse and keyboard
 resumed the flight after reload and both landed at tick 22,158, within

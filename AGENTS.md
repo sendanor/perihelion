@@ -1867,3 +1867,24 @@ summarizes the G01 connected career checks.
   `node tests/waypoint.mjs --fixtures --rim` and
   `node tests/waypoint-browser.mjs --surveys --fly` with the offline test server.
   Keep A and B visible in the touch labels. B is part of the site name.
+
+### Remote workshops · MAP03c
+
+- The v9 trailer adds two 512-byte layouts, the inner version and a
+  checksum. Reserve [5460000,5461024) for the live pair and
+  [5440000,5450728) for staging. The plot at D4 is the recorded site.
+  Compare the 24 bytes of XYZ with the staged survey before accepting
+  the workshop. Check both new queues against the same ore budget as
+  Coast and Cape. Clear both live slots on a successful older import.
+- Follow the versions in [save-envelope.mjs](tests/save-envelope.mjs)
+  when reading a nested campaign. Subtracting 4100 from the outer
+  length only works for bare v6. Keep the independent lengths in
+  [camp.mjs](tests/camp.mjs) and test 9 → 6 → 9 in one instance.
+- Putting even the two short length tests beside the exported unpacker
+  pulled its entire call graph into one test partition. WATT 6604aca
+  exceeded the token arena at 131070 tokens with both five and six
+  partitions. Keep raw-length and atomicity tests at the linked ABI.
+- Run the MAP03b fixtures, then `node tests/camp.mjs --fixtures`.
+  Exercise `node tests/waypoint-browser.mjs --build-pad` and
+  `node tests/waypoint-browser.mjs --camps --fly` offline. Read the
+  saved editor stage on desktop. The deck page attribute is mobile only.

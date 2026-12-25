@@ -38,6 +38,8 @@ adds [departure forecasts](#choose-your-weather) and changing conditions
 between orbit and the ground. In the [surface update](docs/verification.md#development-build-b680c416fecea0f5)
 you can identify Coast by its ice gate and Cape by its layered basalt.
 Open **Base Ops → Inspect 3D** to orbit a building and pinch to zoom.
+The [remote workshop build](docs/verification.md#remote-workshops-72435af3843b5d22)
+lets you record two landings, build pads and return from orbit.
 
 ## Free flight
 
@@ -554,6 +556,7 @@ FLYBY_WASM="$disk/files/flyby.wasm" node tests/flyby.mjs
 "$WATT" run --shell --disk "$disk" watt.wasm -- --compiler compiler.wasm build siteframe.watt siteframe.wasm
 node tests/landing.mjs --fixtures
 node tests/waypoint.mjs --fixtures
+node tests/camp.mjs --fixtures
 SITEFRAME_WASM="$disk/files/siteframe.wasm" node tests/siteframe.mjs --landings
 set --
 for unit in $(node -p "Object.keys(require('./build/game.link.json')).join(' ')"); do
@@ -708,8 +711,23 @@ park more than 16 m from A. Both entries are permanent. If the two 16 m circles
 overlap, the closer site wins. An exact tie goes to A. **At site A**
 or **At site B** confirms a return. **Log full** keeps both records intact.
 
-Only the home planet offers free pins so far. To build or drive, use
-the **Coast** or **Cape** beacon. Allow enough fuel to lift off again.
+In the local development build, open **Site Works** after logging a
+remote landing. Bring at least two ore. Select **Pad** at **D4**, the
+recorded touchdown, then **Add to plan → Build draft**. Stay in the editor
+or at the site for two seconds of play. A prepaid pad still shows as
+**Survey A** or **Survey B** until construction finishes.
+
+Lift off with enough fuel for the return. In orbit, select **Survey sites →
+Free pin → Pad A** or **Pad B**. Check the approach before starting the
+flight. Your own pad still needs local clearance. The two outposts keep
+separate layouts and share your ore. Opening a remote workshop starts a
+v9 save. Keep an export for older builds before you open it.
+
+![Pad B after an offline restart at the surveyed location](docs/survey-pad.png)
+
+Free pins are available on the home planet. For rover trips or **Base Ops**,
+use the **Coast** or **Cape** beacon. Remote pads currently support planning,
+construction and return flights.
 
 ## Land and build an outpost
 
@@ -783,8 +801,8 @@ for the prediction limits and save behaviour.
 
 **Review work** pauses construction. Choose **Resume work** to keep building
 or **Refund ore** to put unfinished pieces back in the draft and recover
-their full price. Finished pieces stay built. The two sites keep separate
-plans. Starting a landing uses the v6 save extension. Keep a backup for
+their full price. Finished pieces stay built. Each site keeps its own
+plan. Starting a landing uses the v6 save extension. Keep a backup for
 older builds.
 
 Compare the [same five modules in two regions](docs/regions.png).

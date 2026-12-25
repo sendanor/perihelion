@@ -145,6 +145,20 @@ async function check(mobile,transfer,shortReturn=false){
         assert.match(spoken,parked?/site works/i:/manual|abort/i)
         if(mobile)assert(await label.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1),report)
         await page.screenshot({path:'build/readout-'+width+'-'+fixture+'.png'})
+        if(mobile&&parked){
+          const fits=()=>label.evaluate(n=>{
+            const range=document.createRange(),start=n.textContent.lastIndexOf('LIFT OFF')
+            if(start<0)return false
+            range.setStart(n.firstChild,start)
+            range.setEnd(n.firstChild,start+8)
+            return range.getClientRects().length===1 && n.scrollHeight<=n.clientHeight+1
+          })
+          assert(await fits(),report)
+          await page.locator('.focus-view').tap()
+          await page.locator('#shell.scenic').waitFor()
+          assert(await fits(),report)
+          await page.screenshot({path:'build/readout-view-'+width+'-'+fixture+'.png'})
+        }
         console.log('PASS offline monochrome',width,fixture,report.slice(0,68))
       }
     }

@@ -373,6 +373,8 @@ body:not(.phone) #credits {
 .phone #shell[data-mode=landing] .helm[hidden] {display:none}
 .phone #shell[data-mode=landing] .helm {height:clamp(122px,22dvh,168px)}
 .phone #shell[data-mode=landing] .notice {font-size:clamp(11px,3vw,13px)}
+/* Keep the parked action together when a work count pushes it to two lines. */
+.phone #shell[data-page="49"] .notice {text-wrap:balance}
 /* Construction and rover routes use direct map taps and native buttons.
    Enlarge the 402 × 278 work area. The pointer still targets canvas pixels. */
 .phone #shell[data-mode=map] #view {width:min(100%,59dvh);aspect-ratio:402/278;align-self:center}

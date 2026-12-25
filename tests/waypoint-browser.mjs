@@ -105,6 +105,29 @@ async function check(mobile,transfer,shortReturn=false){
         && getComputedStyle(el).pointerEvents==='none'
     }))
   }
+  if(process.argv.includes('--trial')){
+    const name=mobile?'return-1-200':'return-0-200'
+    const bytes=readFileSync('build/'+name+'.sav')
+    await receive(page,bytes,()=>mobile?press(4):tap(105,276),()=>mobile?press(9):tap(285,204))
+    if(mobile)await press(1)
+    else await key('Enter')
+    const expected=mobile?'PAD B':'PAD A'
+    const report=mobile?page.locator('#deck .notice'):canvas
+    await page.waitForFunction(({mobile,expected})=>{
+      const text=mobile?document.querySelector('#deck .notice')?.innerText:
+        document.querySelector('#view canvas')?.getAttribute('aria-description')
+      return text?.includes(expected)&&text.includes('LANDED')
+    },{mobile,expected},{timeout:60000})
+    const text=mobile?await report.innerText():await report.getAttribute('aria-description')
+    assert.match(text,/SITE WORKS OR LIFT OFF/)
+    const final=Buffer.from(await page.evaluate(k=>localStorage.getItem(k),storage),'base64')
+    assert.deepEqual(surfaceRecords(final).subarray(-1024),surfaceRecords(bytes).subarray(-1024))
+    assert.equal(final.readUInt32LE(excursionOffset(final)+2424),3)
+    assert.deepEqual(errors,[])
+    console.log('PASS offline trial file import, cold approach and landing',expected)
+    await page.close()
+    return
+  }
   if(process.argv.includes('--wide-return')){
     if(mobile){
       await offline(page)

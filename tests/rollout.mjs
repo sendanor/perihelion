@@ -5,7 +5,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {extname} from 'node:path'
 import assert from 'node:assert/strict'
-import {inventory,runtime} from '../scripts/assets.mjs'
+import {digest,inventory,runtime} from '../scripts/assets.mjs'
 
 const prior=process.argv[2]
 assert.ok(prior,'Pass the previous release directory')
@@ -53,6 +53,24 @@ try{
     await ctx.close()
     console.log('PASS page with no worker',id)
   }
+  // Inspect bytes independently of the worker. A waiting registration
+  // alone cannot establish that the expected offline set is present.
+  async function checkCache(page,dir,id,names){
+    const key='sunwake:'+url+':'+id
+    const entries=await page.evaluate(async key=>{
+      if(!await caches.has(key))return []
+      const cache=await caches.open(key)
+      return Promise.all((await cache.keys()).map(async request=>{
+        const body=await (await cache.match(request)).arrayBuffer()
+        const hash=await crypto.subtle.digest('SHA-256',body)
+        return [request.url,Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')]
+      }))
+    },key)
+    const expected=['',...Object.values(names)].map(path=>[
+      url+path,digest(readFileSync(dir+'/'+(path||'index.html')))
+    ])
+    assert.deepEqual(entries.sort(),expected.sort(),id+' offline content')
+  }
   const first=await open(context,oldID)
   await first.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await first.reload()
@@ -75,6 +93,8 @@ try{
   await first.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()})
   await first.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting)
   await second.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting)
+  await checkCache(first,prior,oldID,previous)
+  await checkCache(second,'dist',newID,current)
   await first.close()
   assert.ok(await second.evaluate(async()=>!!(await navigator.serviceWorker.ready).waiting))
   // Simulation time advances at the berth and hiding the tab writes the final
@@ -85,17 +105,18 @@ try{
   const final=origin.localStorage.find(entry=>entry.name==='sunwake.flight').value
   assert.equal(Buffer.from(final,'base64').readUInt32LE(52),5)
   await context.setOffline(true)
+  const cold=await open(context,newID)
+  assert.equal(await saved(cold),final)
+  await checkCache(cold,'dist',newID,current)
+  await cold.close()
   const restored=await open(context,newID)
   assert.ok(await saved(restored)===final,'offline launch changed the last save')
   await restored.keyboard.press('Enter')
   await restored.waitForTimeout(350)
   assert.equal(Buffer.from(await saved(restored),'base64').readUInt32LE(52),5)
-  const cache=await restored.evaluate(async()=>{
-    const names=await caches.keys()
-    return [names,(await (await caches.open(names[0])).keys()).map(req=>req.url).sort()]
-  })
-  assert.deepEqual(cache,[['sunwake:'+url+':'+newID],['',...Object.values(current)].map(name=>url+name).sort()])
-  console.log('PASS',oldID,'to',newID,'two tabs, exact saved delivery, offline resume, active files only')
+  await checkCache(restored,'dist',newID,current)
+  assert.deepEqual(await restored.evaluate(()=>caches.keys()),['sunwake:'+url+':'+newID])
+  console.log('PASS',oldID,'to',newID,'two tabs, exact saved delivery, two offline opens, verified cache bytes')
 }finally{
   await browser.close()
   server.close()

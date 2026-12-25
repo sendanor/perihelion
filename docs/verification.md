@@ -2868,3 +2868,26 @@ Run `node tests/replay.mjs --browser --firefox` in each build root.
 The complete reports for the 120,000 tick fixture matched across builds
 on Node 24.24.0, Chrome 159 and Firefox 157. These are deterministic
 checks, independent of player recognition and hardware acceptance.
+
+### Local upgrade and player trial preparation
+
+Local candidate `78e171c0b6efc350` with public v34 as predecessor.
+Use `npm run release -- /path/to/v34`, then
+`node tests/rollout.mjs /path/to/v34`. Before closing the two tabs
+Chrome checked all eight cached response bodies per version against
+the local source directories. The local HTML has no hosting injection.
+Both offline opens retained the last saved five-cell delivery. Only the
+new cache remained. Replacing the waiting worker's cached page with a
+wrong body in a disposable test caused the content comparison to fail.
+Separate `tests/update.mjs` runs with PRIOR_DIST for v34 and LEGACY_DIST
+for v24 each rejected the missing files and six mismatched HTTP 200
+responses. No deployment was attempted.
+
+Use the [facilitator sheet](return-trial.md) with a local copy of
+`dist/` and copies of `build/return-0-200.sav` and
+`build/return-1-200.sav` named `cases/1.sav` and `cases/2.sav`.
+Keep the cases outside the web root. After generating the fixtures,
+`node tests/waypoint-browser.mjs --trial` passed the real offline file
+chooser, reload, automatic approach and retained construction bytes
+on desktop for A and touch emulation for B. These are preparation
+checks. There are no participant outcomes yet.

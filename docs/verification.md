@@ -2569,3 +2569,99 @@ The later `6968709` guest matched all six native units and the linked
 All 418 guest unit tests and the two camp programs passed. Offline
 returns at 844 × 390 and 1280 × 720 took 22,145 and 22,158 ticks,
 11.63 and 12.68 mm from the marks respectively.
+
+## Return to a built pad 9607925d0ec019a2
+
+The round 200 design review closed planning. This local comparison
+covers one return flight increment. The public v34 build and the staged
+v35 candidate remain separate.
+
+### Comparison inputs
+
+The reviewed Git SHA-256 commit
+`8781a575a46bfaed243ff2ad95beef6c44f2628560e7d7d24fbd35e4b2fce7d5`
+resolves locally. Seven commits separate it from the start of this check.
+Four changed the game. They reserved neighbouring plots, checked roof
+contacts, generated survey grades and added shared rocks on approach.
+Three recorded results. The fixed gameplay control is
+`6968709c16e27d0ff3d435e6a40879179e65ae1f7d1a0a3094b1c0d5e8483442`,
+build `9d5b080fa30ea1ca`, documented above. The camera trial is
+`f58a864f9949ed3dc212a533a313aa7513a9a9d39c6307bfbd9cce511ed051a1`,
+build `3a5ca49b92ed0100`. The readout candidate is
+`5fe42d36e105c81c6f9d0288c7730f11b2164346e8719310a3fde47e1975a78f`.
+NixOS 26.11 x86-64, Node 24.24.0, WATT 6604aca executable SHA-256
+`2d94552ef5f83eebd8cae24d2c388d6c06d70d8ba093fcc5521174ae6739d477`.
+The six native and WATTLE units and linked game matched. Guest tests
+passed 418 cases and both linked camp tests. The 402,813-byte Wasm hash is
+`eae0fced602ebdc45198b4b955a7bd1fb6b00cf3dbbd89d30de765ad594f92b7`.
+
+After the landing fixtures, run from the project root with the usual
+browser environment and local server for the last four commands.
+
+```sh
+node tests/waypoint.mjs --fixtures --rim
+node tests/camp.mjs --fixtures
+node tests/camp-view.mjs --fixtures --flare
+node tests/waypoint-browser.mjs --build-pad
+node tests/waypoint-browser.mjs --camps --fly
+node tests/waypoint-browser.mjs --camps --fly --short-return
+node tests/waypoint-browser.mjs --readout
+```
+
+The same 10,572-byte camp-port.sav SHA-256
+`f33d68dc74d464c52460fc6a9ad51c8f2dfc367ecf1400bab9ba61b0f932cd2d`
+starts each return. Keep both finished sites in memory. Compare B's
+two completed parts to just the pad, then the pad to zero. A has one
+part. Counting the neighbour as the target concealed the failure.
+The control lost A for 149 ticks and its minimum was zero in the new
+test. The camera now looks down near an anchor, blending out with
+squared distance from 16 to 32 m. It stays independent of work status.
+
+| Destination | Contact tick | Error | Pad pixels at 200 / 30 / 7 / 0 m | Minimum in central 160 rows |
+| --- | ---: | ---: | --- | ---: |
+| A | 22158 | 12.68 mm | 323 / 12202 / 39823 / 76821 | 9008 |
+| B | 22145 | 11.63 mm | 323 / 12193 / 39790 / 76811 | 8952 |
+
+The four samples count changed pixels in rows 64–287. The minima
+cover every tick from the first sample at or below 30 m to contact
+(275 frames per site). B's attached corridor contributed at least
+2,887 pixels separately. Independent checks of the camera build
+matched the control's 14 flight values and packed saves every tick
+from 200 m. The whole H can leave the frame. Keep the text identifier.
+
+### Construction and access
+
+The work line reports completed parts out of paid parts. The parked
+name uses the actual arrival site. A separate departure before work
+starts returns to Survey B with 120 ticks left and zero of two built.
+Tick 119 and a cold restore preserve that state. Tick 120 changes it
+to Pad B with one of two built. The second payment is never repeated.
+An unpaid draft adds no completed part. The shorter phone run needs
+its own profile so the following flight starts at port.
+
+Chrome 159.0.8154.112 ran offline construction and editor reload on
+both sites at four phone sizes and 1280 × 720. The 568 × 320 return
+to A matched the desktop contact tick. The monochrome check covers
+18 cold starts at 320 × 568, 844 × 390 and keyboard-only 640 × 360.
+It selects audio off and ambient motion off, emulates reduced motion
+and achromatopsia and checks the accessibility tree for the site,
+work and an action. Captures are taken after resuming, so the altitude
+can differ from the saved 200, 30 and 7 m thresholds.
+
+![Final approach to B with its attached corridor](return-flare.png)
+![The same location with no completed pad](return-unfinished.png)
+
+The control and candidate produced identical replay reports with
+`node tests/replay.mjs --browser --firefox` in Node, Chrome and
+Firefox 157.0. The orbit-transfer-01 fixture used seed 1 and six version
+fields of 2. At 120000 ticks, the uninterrupted and save/reload
+30000, warp 60000–90000 traces consumed all five cells once. World
+and event hashes matched the fixture separately. Wasmtime is unavailable
+here. The specific Wasmtime comparison remains open.
+
+The module allocates 9,764,864 bytes. Gzip level 9 on each of the
+eight cached resources and worker totals 1,258,073 bytes locally.
+These values exclude browser process memory and hosting changes.
+No physical phone, screen reader, Pi 4 presentation runs or unaided
+4/5 recognition trial were measured. Keep the two 20-player delivery
+arms separate. Release readiness and G02 remain open.

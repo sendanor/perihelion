@@ -105,6 +105,53 @@ async function check(mobile,transfer,shortReturn=false){
         && getComputedStyle(el).pointerEvents==='none'
     }))
   }
+  if(process.argv.includes('--readout')){
+    // Cold start each saved approach without a network or pointer on desktop.
+    // Use real settings and browser grayscale. Check the browser accessibility
+    // tree as well as visible text, separately from any screen reader trial.
+    const cdp=client||await page.context().newCDPSession(page)
+    await offline(page)
+    await cdp.send('Emulation.setEmulatedVisionDeficiency',{type:'achromatopsia'})
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.addInitScript(()=>{
+      const fixture=sessionStorage.getItem('return')
+      if(fixture)localStorage.setItem('sunwake.flight',fixture)
+    })
+    for(const [width,height] of mobile?[[320,568],[844,390]]:[[640,360]]){
+      await page.setViewportSize({width,height})
+      for(const fixture of ['return-0-200','return-1-30','return-1-7','return-0-0','return-1-0','camp-unfinished']){
+        const start=readFileSync('build/'+fixture+'.sav','base64')
+        await page.evaluate(b=>sessionStorage.setItem('return',b),start)
+        await page.reload()
+        await ready(page)
+        if(mobile){
+          for(const id of [4,10,10,12])await press(id)
+          for(const id of [10,12])assert.match(await button(id).innerText(),/off/i)
+          for(const id of [6,1])await press(id)
+        }else{
+          for(const k of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter','Enter','Enter','ArrowDown','Enter','Escape','Enter'])await key(k)
+        }
+        const incomplete=fixture==='camp-unfinished'
+        const parked=incomplete||fixture.endsWith('-0')
+        const expected=incomplete?'SURVEY B BUILT 0 OF 2':fixture.startsWith('return-0')?'PAD A BUILT 1 OF 1':'PAD B BUILT 2 OF 2'
+        const label=mobile?page.locator('#deck .notice'):canvas
+        const report=mobile?await label.innerText():await label.getAttribute('aria-description')
+        const clean=s=>(s||'').replace(/ · /g,' ')
+        assert(clean(report).includes(expected),fixture+' '+width+' '+report)
+        assert.equal(report.includes('LANDED'),parked)
+        const tree=await cdp.send('Accessibility.getFullAXTree')
+        const spoken=tree.nodes.filter(n=>!n.ignored).map(n=>[n.name?.value,n.description?.value].join(' ')).join(' ')
+        assert(clean(spoken).includes(expected),spoken)
+        assert.match(spoken,parked?/site works/i:/manual|abort/i)
+        if(mobile)assert(await label.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1),report)
+        await page.screenshot({path:'build/readout-'+width+'-'+fixture+'.png'})
+        console.log('PASS offline monochrome',width,fixture,report.slice(0,68))
+      }
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+    return
+  }
   if(process.argv.includes('--build-pad')){
     await offline(page)
     const read=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')

@@ -719,6 +719,11 @@ recorded touchdown, then **Add to plan → Build draft**. Stay in the editor
 or at the site for two seconds of play. A prepaid pad still shows as
 **Survey A** or **Survey B** until construction finishes.
 
+On return, **Built 1 of 2** means one of the two paid parts is ready.
+During descent the name identifies your target. Once **Landed** appears,
+check the actual site before opening **Site Works**. If you land at a
+neighbouring pad, **Pin M** still measures distance to your original pin.
+
 Lift off with enough fuel for the return. In orbit, select **Survey sites →
 Free pin → Pad A** or **Pad B**. Check the approach before starting the
 flight. Your own pad still needs local clearance. The two outposts keep

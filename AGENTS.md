@@ -1920,3 +1920,16 @@ and collision. Compare a centred contact with a 12 m miss and remove the
 second copy in a disposable rendering probe. V9 workshop byte 400 is
 zero for original grading and two for planetary sampling. Do not silently
 regenerate an older workshop. Check both versions before adoption.
+
+### Return-flight comparisons
+
+- Start from the [fixed control and fixtures](docs/verification.md#return-to-a-built-pad-9607925d0ec019a2).
+  Compare the same site's 2 → 1 and 1 → 0 completed parts independently.
+  A neighbouring H or an attached corridor can hide a missing pad in an
+  aggregate difference. Run `node tests/camp-view.mjs --fixtures --flare`.
+- Check work at +295 against paid orders at +294. A return before the
+  first work tick must leave the order unfinished. Keep target identity
+  distinct from the actual touchdown and switch the receipt at contact.
+- Use `--short-return` with `--camps --fly` in a fresh phone profile.
+  Reusing the editor tab for the next departure resumed the old editor.
+  Verify accessibility-tree output separately from player recognition.

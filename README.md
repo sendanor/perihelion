@@ -229,6 +229,9 @@ to [install a cargo crane](docs/orbit-crane.md) for three ore. Send a
 two-ore pallet and collect it on a later visit. At home with a full
 tank, **Find Ore** selects a stocked bay or Thorn locker when the current
 target has no cargo. Compare the cost with Next Target before Plot.
+With a leaking hull and a pallet retrieved this visit, choose **Patch
+Hull?** at the home burn window. The [staffed service](docs/orbit-crane.md#repair-with-the-retrieved-pallet)
+uses two ore to seal the hull and refill cabin air. A normal burn keeps the cargo.
 **Keep a separate export
 before installing.** Older versions reject saves with a crane.
 

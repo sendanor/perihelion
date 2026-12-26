@@ -128,3 +128,32 @@ locker brought nine up to ten. The two cranes brought two up to four,
 then six. A 9,999-unit tank retained the refuel command. A refilled
 10,000-unit tank enabled search. No new bytes are saved. The uncrewed
 destination is an asteroid locker. A deserted station remains open.
+
+## Repair with the retrieved pallet
+
+A leaking pilot can use the two ore just collected at a staffed berth.
+Request clearance, Dock, Take 2 Ore, Plan Home and plot a return. At the
+burn window choose **Patch Hull?** to see the service and revised injection
+cost. **Cancel** returns to the decision without spending anything. An
+ordinary burn takes the ore home and leaves the hull damaged. **Patch +
+Burn** uses two ore, seals the active hull, refills cabin air from shore
+and commits the home leg at restored thrust. There is no credit charge.
+No service is available at the uncrewed Thorn locker.
+
+The station needs a current licensed pickup receipt. The ship still has
+to afford an ordinary flight before plotting. The repair commits only at
+the burn because the previous fuel receipt describes the damaged drive.
+The first implementation repaired immediately at the crane. That caused
+the strict save reader to reject the paid outbound flight on reload.
+The released receipt and the new burn now change together. No new save
+fields or relaxed validation. Reloading a quote clears approval.
+
+Run `node tests/orbit-crane.mjs --fixtures` and serve the build to
+`node tests/crane-patch-browser.mjs` with GAME_URL set to the local origin.
+The two founders earn a real Coast citation, return in suits to stocked
+Nacre and Vesper and retrieve their pallets. Each quote shows four ship
+ore dropping to two. The observed first burns cost 31 and 67 fuel units.
+Cold returns preserve the empty bay and one repair. The ordinary burn
+control retains four ore and the leak. Chrome offline exercises a repeat
+touch on the quote, rotation, cancellation, reload and separate approval,
+plus the keyboard and accessibility tree at 640 × 360.

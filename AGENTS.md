@@ -2029,3 +2029,10 @@ test the caption with sound off. See docs/berth-audio.md.
 For supply search compare the whole selected plan against manual target
 cycling before Plot. Keep both stores occupied in the same career. Test
 the last fuel unit because Find Ore shares the shore service slot.
+
+### Orbital service timing
+
+Keep the hull state matching an open fuel receipt. A crane repair
+belongs to the confirmed home burn, after a separate lawful pickup.
+Compare the same pre-burn save with and without repair, including
+an immediate cold reload on both sides. See docs/orbit-crane.md.

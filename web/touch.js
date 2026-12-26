@@ -482,6 +482,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
+    // The first freight contract has no free-flight row yet. Keep its
+    // Guide alongside Map and Pause before the player leaves the berth.
+    if(s===1 && word(40)<4 && !game.system_id())controls.classList.add('first-contract');
     if(s===0){
       const brand=node('h1','brand','SUNWAKE ');
       brand.append(node('em','','QUEST'));

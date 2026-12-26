@@ -1053,9 +1053,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // Exclude the running orbital clock and ordinary flight telemetry.
       if(scene===63)scanActions();
       const fullReport=scene===12 || scene===65 || scene===66 || (scene===63 && actions.has(1221));
-      if(scene===49 || fullReport){
-        const report=lines().filter(r=>fullReport||r.y===56||r.y>=300).map(r=>r.t).join(' ');
-        if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
+      if(scene===49 || scene===51 || scene===63 || fullReport){
+        // Keep the rover status and pad name, but omit changing speed.
+        // On the tether expose cabin alerts, the stop reason and actions
+        // without repeating the clock, range or orbital velocity.
+        const report=lines().filter(r=>{
+          if(fullReport)return true;
+          if(scene===51)return r.y>=300 || (r.x===500 && r.y===14);
+          if(scene===63)return r.y===39 || (actions.has(1227) && (r.y===52 || r.y>=284));
+          return r.y===56 || r.y>=300;
+        }).map(r=>r.t).join(' ');
+        if(!report)canvas.removeAttribute('aria-description');
+        else if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
       }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');
       return;
     }

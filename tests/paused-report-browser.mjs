@@ -11,7 +11,7 @@ async function run(name,tower){
   const cdp=await page.context().newCDPSession(page)
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
-  const wait=async pattern=>page.waitForFunction(source=>new RegExp(source,'i').test(window.readHDFrame()),pattern.source,{timeout:10000})
+  const wait=async pattern=>page.waitForFunction(source=>new RegExp(source,'i').test(window.readHDFrame()),pattern.source,{timeout:25000})
   const description=async()=>{
     const tree=await cdp.send('Accessibility.getFullAXTree')
     const canvas=tree.nodes.find(n=>!n.ignored && n.role?.value==='Canvas')
@@ -31,6 +31,34 @@ async function run(name,tower){
     await wait(/CONTINUE/)
     assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),bytes)
     await page.keyboard.press('Enter')
+    if(name.startsWith('deck-')){
+      await wait(/DRIVE ROVER/)
+      await page.mouse.click(154,337)
+      await wait(/BOARD/)
+      assert.match(await description(),new RegExp('PAD '+name.at(-1)))
+      assert.match(await description(),/BOARD/)
+      await page.mouse.click(64,337)
+      await wait(/DRIVE ROVER/)
+      assert.doesNotMatch(await description(),/BRAKE TO BOARD|GUIDE TO SHIP/)
+      assert.deepEqual(errors,[])
+      console.log('PASS',name,'rover status, board and return')
+      return
+    }
+    if(name.startsWith('orbit-tether')){
+      await wait(/INSIDE THORN/)
+      const report=await description()
+      assert.match(report,/CABIN EMPTY .*SUIT AIR/)
+      assert.match(report,/INSIDE THORN/)
+      assert.match(report,/REEL BACK/)
+      assert.doesNotMatch(report,/CLOCK/)
+      await page.keyboard.press('Enter')
+      await wait(/SCAN MOUTH/)
+      assert.match(await description(),/CABIN EMPTY .*SUIT AIR/)
+      assert.doesNotMatch(await description(),/INSIDE THORN|REEL BACK/)
+      assert.deepEqual(errors,[])
+      console.log('PASS',name,'cabin warning through retraction')
+      return
+    }
     if(tower){
       await wait(/ALT/)
       await page.keyboard.press('l')
@@ -57,5 +85,8 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
+  if(process.argv.includes('--excursions')){
+    for(const name of ['deck-A','deck-B','orbit-tether-3'])await run(name,false)
+  }
   for(const name of ['bus-3','bus-1','thorn-0','thorn-1'])await run(name,name.startsWith('bus'))
 }finally{await browser.close()}

@@ -415,7 +415,7 @@ Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
 WATT 0.1.0 at revision
 `4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
 This checkout uses WATT revision
-`ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5`
+`ca6a28562f907a7fc75b1e01400003fa6aa1b27071b431bb2e1e6a8a2af8eecd`
 for the [Coast save assertion](docs/coast-integration.md#coast-save-assertion).
 Set `WATT` to the verified native executable before running the build or tests.
 Use `SOURCE_WATT` for the batch source checker. Without an explicit selection

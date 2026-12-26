@@ -2,7 +2,45 @@
 
 ### Coast save assertion
 
-Use WATT `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5`.
+Use WATT `ca6a28562f907a7fc75b1e01400003fa6aa1b27071b431bb2e1e6a8a2af8eecd`.
+The compiler source object is
+`1d1ca850314faf262999bda8d0a86988de96f8ed95ae828e6433d7432f128389`.
+Verify the pinned toolset with `sha256sum --check DIGEST` in its own
+directory before selecting the native CLI. The SHA-256 of DIGEST is
+`9071294b5f6cfd8818f601051f86175c400ad5fbd6804e55845f29e2329ee790`.
+The shell alias is included separately. None of these tools ship with the game.
+
+```text
+646703e7812db67867099d7d4f2a8c211c4fe2efb9e451579e4b386e293c5aba  REVISION
+695f8a5695244ff059234100d07f1e0918f72064ec41c89a5e8400f40c65bbdd  watt
+c85dc6125299f206c5bf0a1980eb8e291c43353567d7a6a2e336aae1e22020c1  compiler.wasm
+c722ff42ab0e66de81d08e6db5f84b4d104db4055a2d5dd1300766499e83a5f6  editor.wasm
+21d6e766432188b1ec39015cba29e8c75dbde9d49739048dd2f2f697c62bb6ce  library.wasm
+aa5442e3d2ad73b8f5ed6cbf3786cbdf74f9eac6e679e0c99424eb5428af7229  measure.wasm
+7597a44b1a8bbc10aa13d27eb9554b3a9f0cf734fecb9cc5eddd39e21f5e3986  shell.wasm
+6cf5fd6210ef0f8a9c396ae2be8ea099ce097310020314760daf63f7ae7274cb  source.wasm
+82b4e72cad05361a1f153fff0e813281dd200a6385d9b2c714e2cf760ff33284  tools.wasm
+7597a44b1a8bbc10aa13d27eb9554b3a9f0cf734fecb9cc5eddd39e21f5e3986  watt.wasm
+```
+
+On Sunwake `e977a0b` (v40 with the orbital lint batch and Mayday
+restore controls), run `node scripts/build.mjs --test` twice, starting
+with an empty local cache. Cold 186.049 s, warm 17.885 s, 36 warm
+hits. Both logs contained the same 972 PASS lines. All 23 Wasm files
+and 13 current distribution files matched the previous compiler.
+Independent QA verified the 447 linked cases, 147 saves and the
+six C3 objects relinked to the same v40 game. These are build-stage
+timings on the development host, not whole-suite timings.
+
+With the CLI replaced at the same path the normal game build recompiled
+all six parts (14.468 s). Its next invocation reused all six (1.054 s).
+Raw source lint reports matched for 155 modules, 99,645 bytes, SHA-256
+`a2fb18677da8d14284f607f8d2ed9e3d48ca331399f63b29723dcb325d2b596a`.
+The allowlist was unchanged. Keep fresh release verification separate.
+
+### Previous Coast pin
+
+The previous build used WATT `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5`.
 The v6 save stores the bore mask at bytes 472–479 of a 512-byte site.
 Moving the i64 to byte 480 still satisfies alignment and size checks, but
 would write into reserved space. The module-level `assert` in

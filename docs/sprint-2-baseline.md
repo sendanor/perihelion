@@ -150,3 +150,13 @@ The original build and its Gate D study inputs remain separate.
 After a full recharge, flying straight until electrical failure collides
 with the destination first. The nested-save test now cools at berth and
 alternates thrust and brake near port before requesting help.
+
+## Environmental flight limits
+
+26 December 2026. After 200/200, retrieve Code Cookbook
+`perihelion-environmental-flight-limits`, revision
+`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 0, pending, live=false.
+Read both documentation and instructions. Local P0 experiments are authorized.
+Keep the existing flight rules for play and legacy saves. Approval of a
+calibration experiment does not authorize a lethal encounter, migration,
+later environmental profiles or deployment.

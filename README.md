@@ -615,6 +615,12 @@ Use the same fixtures with `node tests/tab-recovery-browser.mjs` to test two
 offline tabs at the same address. Check the idle title, an active site and
 Pause before and after the other tab saves a sample or a crane order.
 Repeat with `--missed` to withhold storage and focus notifications.
+Run `node tests/flight-tabs-browser.mjs` to pause one approach while another
+tab delivers the same freight. Check the paid receipt after a cold start
+and replay the exported approach separately. For a short landscape phone,
+run `node tests/mayday.mjs --fixtures` followed by
+`node tests/save-helm-browser.mjs`. Tap the upper edges of Roll and Thrust
+with a live signal. Compare an ordinary save with a refused write.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,

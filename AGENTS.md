@@ -4,6 +4,12 @@ Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator au
 
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 
+At 568 × 320, exercise the upper edge of Thrust and the upper right of left
+Roll with Repeating Pulse and a save warning together. A centre tap missed
+the overlap on Roll. Verify the input recipient and the fuel or bank
+change. For two tabs, check the exported approach and the saved receipt
+separately before replaying either. Both can end with the same balance.
+
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics

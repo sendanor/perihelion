@@ -3906,4 +3906,85 @@ once. All 37 checks passed on repeat, including the 24 two-tab cases,
 nine failed-write and recovery cases, and four Haven launch checks. The
 three crane cases returned to the title with writes still refused before
 exporting. Neither the restored crane order nor the collected sample was
-lost. The two-tab change has no public deployment or full R06 result.
+lost. The two-tab change was still local at this stage. The following
+section records the subsequent combined regression.
+
+## B06 freight receipts and the flight deck
+
+The local combined build at `2f15e08` was `ff4c985414d6840f`. With
+the pinned c710564 toolchain and both original recordings, a clean
+`SUNWAKE_CACHE=0 npm test` finished in 9 min 36.613 s with exit 0.
+The 126 commands logged 1,987 PASS lines. All 56 recorded outputs
+verified. The six native units and six C3 units independently linked
+to the same Wasm as `b131b0b`. Both readers accepted all 149 prior
+checkpoints byte for byte and rejected each truncated or damaged copy
+without changing the active career. The previous distribution was v46.
+The 17-file manifest digest was
+`26e33b45379ef1abd9da7204abe09e1a95d5f2ae78e22a03f1839cecf91c014c`.
+
+### Two flights, one paid receipt
+
+Run `node tests/flight-tabs-browser.mjs` with the local server. Take the
+first job, fly out, deliver the five cells, select Haven, undock and
+explicitly engage guidance. After 3,870 return ticks, stage that real
+approach once. Pause tab A. Continue in tab B on the same origin and
+wait until the freight is paid. Pause and close B. Resume A briefly,
+pause, export its own flight and reload offline.
+
+| Chrome 159 offline | First pilot, 320 × 568 | Second pilot, 568 × 320 |
+| --- | --- | --- |
+| v46 archived copy, stale checkpoint | tick 8,463, 2 CR | tick 8,460, 2 CR |
+| `f039be4` stale checkpoint | tick 8,465, 2 CR | tick 8,460, 2 CR |
+| `678ec30` preserved checkpoint | tick 8,668, 5 CR | tick 8,668, 5 CR |
+
+Both controls lost the newer receipt. In the corrected run, both saved
+receipts survived byte for byte, and both exports contained A's moving
+ship and 2 CR. Each file replayed for another 400 ticks ended with
+one payment and 5 CR. Check the bytes before replay. Comparing only the
+final balances would miss the rollback. This tests ordered writes.
+The storage read and write are separate calls with no atomic lock.
+
+In another test B declined Jade's fuel while A took it. A's export had
+1,500 units in the tank and 84,913 left in the depot. B's saved game
+still had zero and 86,413. Four phone orientations kept both choices,
+including repeated presses after closing the report. An independent
+trial also confirmed that an older Jade tab could export its own flight
+after a failed write while a newer Mist call remained on disk.
+
+### Signal and warning together
+
+Generate `berth-3900.sav` with `node tests/mayday.mjs --fixtures`.
+Run `node tests/save-helm-browser.mjs` against the local server. Take
+Jade's fuel with the optional signal available. Each trial starts with
+a fresh profile. Only the flight write is denied in the failure cases.
+At 568 × 320 with the 24 px save alert, Repeating Pulse covered 11 px
+of the top edge of Thrust and part of left Roll on `2f15e08`. Tapping
+5 px inside either button opened the signal and left fuel and bank
+unchanged. A tap at the centre of Roll gave a false pass.
+
+`678ec30` changes the short landscape layout only while the alert is
+visible. The signal now clears those buttons by 4 px and the stick clears
+the view controls by 6 px. Targets remained at least 44 × 44 px. Thrust
+used one unit and left Roll changed the bank angle from
+0° to 359°. Without a warning the original gaps stayed 9 and 9.8125 px.
+An independent run checked the signal itself, both phone rotations and
+640 × 320. In four held-input runs, including two fingers and a keyboard
+with touch, a failed write at tick 1,800 left all 22 sampled states equal
+to a separate replay. Release and cancellation ended the hold normally.
+Chrome also passed the ten helm crops, nine failed-write cases and four
+alert layout cases.
+
+The local package `205733cd7ade524b` had 1,633,777 gzip bytes for the
+offline set and worker. The v46 upgrade archive had 17 files, digest
+`842960b8c987837331b130b1cd2669599e967509ee36285e0486e204db5f67ff`.
+Run `node tests/rollout.mjs` with the previous dist, then set
+`PRIOR_DIST` to that directory for `node tests/update.mjs`. The repaired
+worker waited for both tabs and preserved the delivery, the unrelated
+cache and two offline starts. The 503, 404 and eight incorrect HTTP 200
+responses failed installation, including the previous active touch script
+and stylesheet. The three-file legacy fixture retains its original scope.
+With `node tests/replay.mjs --browser --firefox`, Chrome 159, Firefox 157
+and Node 24.24.0 matched the reference state and event hashes at tick
+120,000 after reload at 30,000 and warp changes at 60,000 and 90,000.
+These later checks cover the layout and test changes. The full regression
+above belongs to `2f15e08`. Neither local package was deployed.

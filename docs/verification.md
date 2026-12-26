@@ -4532,3 +4532,44 @@ it had just requested the manual. The repeat stayed at the receipt.
 All four phone sizes and the desktop notice control passed.
 The same package passed all six register checks with `--edges --mouse`
 and all 24 shipyard and workshop focus checks with `--refit`.
+
+## Radio confirmations and contract entry
+
+The local comparison used Chrome 159 offline on two portrait and
+two landscape phone layouts. The current game and the control
+`e117846` used the same `ca3c9099` Wasm. Run
+`node tests/radio-choice-browser.mjs` after packaging. The test
+flies to Kestrel, transfers five cells, resumes from the actual
+berth and flies three branches. The Haven approach stops in
+alignment without clearance. Coast and Cape start with their
+respective permits 200 steps into a guided descent.
+
+On the control, No Permit followed by three Tabs and Enter
+forced docking. The large Request Berth button remained highlighted.
+The ship lost power, took one hull fault and paid one credit.
+With a surface permit, Tab and Enter on the warning released
+the filing and stopped guidance. No large button had keyboard
+focus in these cases. There was also a distinct touch path.
+In both 320 × 568 and 568 × 320, a second press 15 CSS pixels
+from the first crossed the gap and confirmed all four warnings.
+
+In `1c579664bf46a64e`, all 48 offline cases passed. The first
+Tab selected Back. Three Tabs on the berth warning selected
+Request Berth. Arrow Up could still select Force Dock, now
+outlined before activation. Focus changes left the paused clocks
+and stored career untouched. The test also covered a change of
+selection during a held touch and rotation during a held key.
+All eight 15 px repeats retained the warning. The paired 16 px
+presses and a later deliberate confirmation still worked.
+Each outcome matched a separate Wasm replay to the same tick
+and survived an ordinary offline reload.
+
+Run `node tests/yard-focus-browser.mjs --opening` with the register,
+shipyard and fitter fixtures. After scrolling Ship Design, the
+Contracts button can occupy the position of Raid at (458, 241)
+on 568 × 320 or Enlist in Navy at (682, 311) on 844 × 390.
+On the control, four rapid sequences committed a second choice,
+including a long hold and a cancelled hold followed by a tap.
+The unarmed pilot could not raid. The new package passed all
+five checks. A later choice still produced the exact encounter
+or service record, checked again after a cold start.

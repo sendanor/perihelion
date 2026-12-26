@@ -70,6 +70,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
   const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
+  // Only guard a quote when a different action has replaced it.
+  // Radio Back and a rejected order remain available immediately.
+  function replacedOrder(id,target) {
+    if(!id || actions.has(id))return false;
+    if(id===1128)return screen()===64 && target===1130;
+    if(id===1136)return screen()===65 && target===1137;
+    if(id===1018)return screen()===57 && target>=1020 && target<=1024;
+    return screen()===59;
+  }
   // An undock or a report exit can put a live control under the finger.
   // Stop a repeat at the press, even if its click arrives after 350 ms.
   let transitionTap;
@@ -80,7 +89,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // Return. Neither second choice should inherit a burst of taps.
     // New Flight, confirmation and a pilot portrait can share one point.
     // Keep Cancel, Export and Back available even during a repeated press.
-    const action=lastRelease.restart && e.target.closest('button')?.dataset.action;
+    const action=e.target.closest('button')?.dataset.action;
     const restart=lastRelease.restart && (screen()===6 && action==='13' ||
       screen()===9 && (action==='50' || action==='51'));
     // At the district clock a wait can put Confirm where +2 Y just was.
@@ -89,10 +98,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // At the first two berths a new control can appear under a lifted
     // finger. Only protect the actual change of phase, including takeoff.
     const cargo=lastRelease.cargo && screen()===1 && word(40)===lastRelease.cargo;
-    // At Haven a paid quote can replace the workshop entrance or the
-    // previous order. A rejected quote stays available for another try.
-    const fitter=lastRelease.fitter && screen()===59 && !actions.has(lastRelease.fitter);
-    const replaced=restart || calendar || cargo || fitter || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    const replaced=restart || calendar || cargo || replacedOrder(lastRelease.order,Number(action)) ||
+      lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
@@ -103,7 +110,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // protected tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo || lastRelease?.fitter)lastRelease.at=e.timeStamp;
+    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo || lastRelease?.order)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;
   }
   shell.addEventListener('pointerup',finishTransition,true);
@@ -116,7 +123,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   },true);
   function command(id,label,cls='') {
     const s=screen();
-    const fitter=(s===22 && id===1050 || s===59 && id>=1051 && id<=1055) ? id : 0;
+    const order=(s===22 && id===1050 || s===59 && id>=1051 && id<=1055 ||
+      s===55 && id===1018 || s===64 && id===1128 || s===65 && id===1136) ? id : 0;
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
@@ -169,20 +177,20 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const calendar=s===20 && id>=210 && id<=222;
       // Chrome can snap a tap in the gap to a button's edge. Compare
       // the next physical press with the actual lift, not that click.
-      const point=(cargo || fitter) && source.lift || e;
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || fitter)
-        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,fitter,at:e.timeStamp,x:point.clientX,y:point.clientY}
+      const point=(cargo || order) && source.lift || e;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || order)
+        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,order,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
-    if((s===1 && id===15) || fitter)b.onpointerup=e=>{
+    if((s===1 && id===15) || order)b.onpointerup=e=>{
       if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
     b.onpointercancel=()=>{pressed=undefined};
-    // Choosing another control while holding a shipyard order retires
-    // that press even if the first keystroke only moved focus to Cancel.
-    if(yardMenu(s)){
+    // Choosing another control retires the held quote or clearance
+    // even if the first keystroke only moved focus to Cancel or Back.
+    if(yardMenu(s) || clearance(s)){
       controls.addEventListener('focusin',e=>{
         if(pressed && e.target!==b)pressed.movedTo=e.target;
       });
@@ -591,11 +599,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
   const yardMenu=s=>s===22 || s===55 || s===57 || s===58 || s===59;
+  const clearance=s=>s===64 || s===65;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || s===20 || yardMenu(s) || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || s===20 || yardMenu(s) || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
       (s===50 && actions.has(960));
   }
   function buildPanel(s) {
@@ -676,7 +685,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         }
       };
       // Neither pilot is selected until the player focuses a portrait.
-      if(s!==9)select(buttons[0]);
+      // Keep Request prominent during ordinary radio traffic. A
+      // warning starts on Back, never the irreversible confirmation.
+      if(s!==9 && (!clearance(s) || actions.has(1130) || actions.has(1137)))select(buttons[0]);
       controls.addEventListener('focusin',e=>select(e.target.closest('button')));
     }
     if(s===62){

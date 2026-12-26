@@ -44,10 +44,11 @@ assert.deepEqual(budget(owned),[4,23])
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(width,height,kind,held){
   const build=kind==='workshop',sale=kind==='sale'
-  const contract=['escort','raid','police'].includes(kind)
+  const opening=kind.startsWith('open-')
+  const contract=opening||['escort','raid','police'].includes(kind)
   const kit=kind==='rook'
   const refit=kit||['service','return-kit','fitter'].includes(kind)
-  const start=refit?source(kit?'ship-fresh':'fit-haven'):contract?source('ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const start=refit?source(kit?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -164,6 +165,72 @@ async function run(width,height,kind,held){
       return
     }
     await route(build||contract?loadout:registry)
+    if(opening){
+      // Scrolling the actual list to its end puts Raid or Enlist
+      // under the lower edge of Contracts when the sheet changes.
+      const input=await p.context().newCDPSession(p)
+      const touch=(type,x,y)=>input.send('Input.dispatchTouchEvent',{
+        type,touchPoints:type==='touchStart'||type==='touchMove'?[{x,y,id:8}]:[]
+      })
+      const deck=await p.locator('#deck').boundingBox()
+      const sx=Math.floor(deck.x+deck.width*.74),sy=Math.floor(deck.y+deck.height-24)
+      await touch('touchStart',sx,sy)
+      for(let i=1;i<=7;i++){
+        await p.waitForTimeout(20)
+        await touch('touchMove',sx,Math.max(deck.y+20,sy-28*i))
+      }
+      await p.waitForTimeout(100)
+      await touch('touchEnd')
+      await p.waitForTimeout(260)
+      const entry=await button(1018).boundingBox()
+      const x=Math.floor(entry.x+entry.width*.3),y=Math.floor(entry.y+entry.height*.52)
+      const atPoint=()=>p.evaluate(([x,y])=>Number(document.elementFromPoint(x,y)?.closest('button')?.dataset.action),[x,y])
+      assert.equal(await atPoint(),1018)
+      const before=await slot()
+      const offer=width===568?1021:1023
+      await p.evaluate(()=>{
+        window.presses=[]
+        for(const t of ['pointerup','pointerdown','pointercancel'])window.addEventListener(t,e=>presses.push(e.timeStamp),true)
+      })
+      await p.touchscreen.tap(x,y)
+      await p.waitForTimeout(120)
+      assert.equal(await atPoint(),offer)
+      if(kind==='open-hold'||kind==='open-cancel'){
+        await touch('touchStart',x,y)
+        await p.waitForTimeout(510)
+        await touch(kind==='open-hold'?'touchEnd':'touchCancel')
+        await p.waitForTimeout(120)
+      }
+      await p.touchscreen.tap(x,y)
+      await p.waitForTimeout(140)
+      const times=await p.evaluate(()=>presses)
+      assert.ok(times[2]-times[1]>0&&times[2]-times[1]<350)
+      if(kind==='open-hold'||kind==='open-cancel'){
+        assert.ok(times[3]-times[2]>=500)
+        assert.ok(times[4]-times[3]>0&&times[4]-times[3]<350)
+      }
+      console.log(width,kind,x,y,offer,'delay',Math.round(times[2]-times[1]))
+      assert.ok(await slot()===before,'opening contracts committed '+offer)
+      assert.equal(await atPoint(),offer)
+      // A deliberate later choice still reaches the simulation.
+      await p.waitForTimeout(410)
+      await p.touchscreen.tap(x,y)
+      await p.waitForTimeout(180)
+      const raw=await slot()
+      const direct=open(start)
+      align(direct,raw)
+      act(direct,[...loadout,1018,offer])
+      assert.ok(raw===Buffer.from(snapshot(direct)).toString('base64'),'wrong contract receipt')
+      assert.equal(raw===before,kind==='open-unarmed')
+      if(offer===1021 && kind!=='open-unarmed')await tap(1037)
+      const paused=await slot()
+      assert.ok((await p.reload()).fromServiceWorker())
+      await button(1).waitFor()
+      assert.ok(await slot()===paused,'cold contract differs')
+      assert.deepEqual(errors,[])
+      console.log('PASS contract entry',width,height,kind)
+      return
+    }
     if(sale)await tap(1043)
     const hull=width>height
     if(held){
@@ -316,6 +383,16 @@ async function run(width,height,kind,held){
 let failures=0
 try{
   for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
+    if(w>h && !['--held','--contracts','--refit'].some(f=>process.argv.includes(f))){
+      const openings=w===568?['open-burst','open-hold','open-unarmed']:['open-burst','open-cancel']
+      for(const kind of openings){
+        try{await run(w,h,kind,false)}catch(e){
+          failures++
+          console.error('FAIL',w,kind,e.message,e.stack.split('\n').find(l=>l.includes('    at ')))
+        }
+      }
+    }
+    if(process.argv.includes('--opening'))continue
     for(const held of [false,true]){
       if(process.argv.includes('--held') && !held)continue
       if(process.argv.includes('--contracts') && held)continue

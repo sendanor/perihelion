@@ -2274,6 +2274,13 @@ Measure the physical lift and next press as well as the click. A lift
 at y=289 can click at y=284 before the following price moves down.
 Check the 15 and 16 pixel separations against the actual receipt.
 
+Test the seam between a radio warning and its confirmation. On a
+phone, the centers are far apart but the gap is only 7 CSS pixels.
+Compare Back, Request, a deliberate breach and a cancelled hold on
+the same approach. For Contracts, scroll Ship Design all the way
+down before repeating the tap. Check the service and encounter
+after a cold restart, including the unarmed control.
+
 On the first delivery, measure the facing edges of Accept and Undock.
 Two centers can be far apart while a 10 px drift still launches a ship.
 Keep the original coordinates when retesting a layout fix. Chrome can

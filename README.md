@@ -401,6 +401,11 @@ to select **Undock to Haven**, then **Enter** or **Space** to leave.
 After a scan the first choice keeps the report private. Check the
 white outline before sharing a report with Kestrel.
 
+On the berth and landing radios, the first **Tab** highlights **Back**.
+The radio keeps the flight paused while you choose. Read the outlined
+button before pressing **Enter** or **Space**, especially after
+**No Permit** or **Release Permit**.
+
 At the shipyard, check the outline and price before pressing Enter.
 Tab starts on **Escort** in Contracts and on **Cancel** when you offer
 a ship for sale. In Ship Design you can press Enter again on the same
@@ -771,6 +776,7 @@ node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
 node tests/tower.mjs --fixtures
 node tests/tower-browser.mjs
+node tests/radio-choice-browser.mjs
 node tests/defence.mjs --fixtures
 node tests/tower-browser.mjs --defence
 node tests/beacons.mjs --browser
@@ -799,6 +805,7 @@ node tests/fitter-browser.mjs
 node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
 node tests/yard-focus-browser.mjs
+node tests/yard-focus-browser.mjs --opening
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs
@@ -1406,6 +1413,7 @@ For boost with a shield and tether, fit a Manta. Tap **Build** to pay.
 If you change a part during a press, wait for the new quote and tap
 again. You can still spin the preview without changing the order.
 **Contracts** uses the installed parts and discards any unbuilt changes.
+Open the list first, then choose a mission or service with a separate tap.
 
 ![Manta in the shipyard](docs/shipyard.png)
 

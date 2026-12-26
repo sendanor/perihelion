@@ -269,7 +269,7 @@ function download() {
 
 // A read belongs to one opening of the picker in one uninterrupted menu.
 // Check ownership before unpacking. Even a failed import changes WATT UI.
-let pendingImport;
+let pendingImport, settingsConflict = false;
 picker.onchange = async () => {
   const request = pendingImport;
   const file = picker.files[0];
@@ -283,10 +283,14 @@ picker.onchange = async () => {
   // An older read must not replace the exportable copy on a storage conflict.
   try {
     if (localStorage.getItem(slot) !== checkpoint) {
-      game.storage(2);
+      // Settings may have no flight to export. Wait until WATT returns
+      // to the title or Pause before choosing how to handle the conflict.
+      if (request.scene === 4) settingsConflict = true;
+      else game.storage(2);
       return;
     }
   } catch { /* Imports still work in memory without browser storage. */ }
+  settingsConflict = false;
   const valid = bytes ? restore(bytes) : 0;
   game.imported(valid);
   if (valid) persist();
@@ -393,6 +397,11 @@ function transmit(clip, volume) {
 
 function outputs() {
   if (pendingImport && pendingImport.scene !== game.scene.value) pendingImport = undefined;
+  if (settingsConflict && game.scene.value !== 4) {
+    settingsConflict = false;
+    if (!game.scene.value && !game.storageError.value) refreshTitle();
+    else game.storage(2);
+  }
   // Only settings controls change these bits; leave the flight hot path alone.
   if (game.scene.value === 4) rememberPreferences();
   const volume = game.volume();

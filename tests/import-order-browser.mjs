@@ -27,6 +27,9 @@ async function check(mode,width,height){
   const errors=[]
   context.on('weberror',e=>errors.push(e.error().message))
   const state=()=>page.evaluate(()=>window.pilot())
+  const idle=mode==='empty'||mode==='unreadable'||mode==='title'
+  const peer=idle||mode==='tab'||mode==='paused-settings'
+  const seed=mode==='empty'?null:(mode==='unreadable'?initial.subarray(0,-1):initial).toString('base64')
   try{
     await context.addInitScript(()=>{
       const read=File.prototype.arrayBuffer
@@ -44,22 +47,27 @@ async function check(mode,width,height){
     })
     await page.addInitScript(raw=>{
       if(!sessionStorage.seeded){
-        localStorage.setItem('sunwake.flight',raw)
+        if(raw!==null)localStorage.setItem('sunwake.flight',raw)
         sessionStorage.seeded='1'
       }
-    },initial.toString('base64'))
+    },seed)
     await page.goto(url)
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await context.setOffline(true)
     assert.ok((await page.reload()).fromServiceWorker())
     await scene(page,0)
-    assert.equal(await slot(page),initial.toString('base64'))
-    const settings=mode==='continue'||mode==='return'
+    assert.equal(await slot(page),seed)
+    const settings=idle||mode==='continue'||mode==='return'
     if(settings)await button(page,4).tap()
-    else {await button(page,1).tap();await paused(page)}
+    else {
+      await button(page,1).tap()
+      await paused(page)
+      if(mode==='paused-settings')await button(page,4).tap()
+    }
+    const local=await slot(page)
     await choose(page,'slow.sav',slow)
     await page.waitForFunction(()=>!!window.releaseRead)
-    if(settings){
+    if(settings&&!idle){
       await button(page,6).tap()
       await scene(page,0)
       if(mode==='return'){await button(page,4).tap();await scene(page,4)}
@@ -71,7 +79,7 @@ async function check(mode,width,height){
     }else if(mode==='invalid'){
       await choose(page,'broken.sav',next.subarray(0,-1))
       await scene(page,2)
-    }else if(mode==='tab'){
+    }else if(peer){
       const other=await context.newPage()
       assert.ok((await other.goto(url)).fromServiceWorker())
       await button(other,4).tap()
@@ -95,11 +103,27 @@ async function check(mode,width,height){
       assert.equal(after.ore,before.ore,'late import changed the active ship')
       assert.equal(after.status,mode==='tab'?2:before.status)
       assert.ok(await slot(page)===saved,'late import replaced a newer checkpoint')
-      if(before.scene===2){
+      if(idle){
+        await button(page,6).tap()
+        await scene(page,0)
+        await button(page,1).waitFor()
+        assert.equal((await state()).ore,24)
+        assert.equal((await state()).status,0)
+        if(mode==='unreadable'){
+          const backups=await page.evaluate(()=>Object.keys(localStorage)
+            .filter(k=>k.startsWith('sunwake.flight.unreadable.')).map(k=>localStorage.getItem(k)))
+          assert.deepEqual(backups,[seed])
+        }
+      }
+      if(mode==='paused-settings'){
+        await button(page,6).tap()
+        await scene(page,2)
+        assert.deepEqual(await state(),{scene:2,ore:0,status:2})
+      }
+      if(before.scene===2||mode==='paused-settings'){
         const [file]=await Promise.all([page.waitForEvent('download'),button(page,8).tap()])
         const bytes=readFileSync(await file.path())
-        if(mode==='tab')assert.equal(bytes.length,initial.length)
-        else assert.ok(bytes.toString('base64')===saved,'wrong export')
+        assert.ok(bytes.toString('base64')===(peer?local:saved),'wrong export')
       }
     }
     const checkpoint=await slot(page)
@@ -108,7 +132,7 @@ async function check(mode,width,height){
     assert.ok(await slot(page)===checkpoint,'unexpected write on reload')
     await button(page,1).tap()
     await scene(page,1)
-    const ore=mode==='current'?30:mode==='second'||mode==='tab'?24:0
+    const ore=mode==='current'?30:mode==='second'||peer?24:0
     assert.equal((await state()).ore,ore,'wrong cold flight')
     assert.deepEqual(errors,[])
     console.log('PASS offline import',mode,width,height,'ore',ore)
@@ -116,7 +140,8 @@ async function check(mode,width,height){
 }
 try{
   for(const entry of [['current',320,568],['continue',390,844],['return',568,320],
-    ['second',844,390],['invalid',320,568],['tab',568,320]]){
+    ['second',844,390],['invalid',320,568],['tab',568,320],
+    ['empty',320,568],['unreadable',568,320],['title',390,844],['paused-settings',844,390]]){
     if(process.argv.length===2||process.argv.slice(2).includes(entry[0]))await check(...entry)
   }
 }finally{await browser.close()}

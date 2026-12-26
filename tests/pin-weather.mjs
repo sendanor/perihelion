@@ -145,3 +145,28 @@ g.touch_action(48,1182)
 assert.equal(draw(),held)
 assert.deepEqual(snapshot(g),orbit)
 console.log('PASS inherited delay, divert, cancel, no clock jump from orbit')
+
+// A previously valid forecast must disappear at this district boundary.
+// Cycling time there never qualifies this particular automatic descent.
+load(save('land-berth'))
+chart()
+act(1200)
+draw()
+g.pointer(110,170,1)
+g.pointer(96,169,0)
+g.pointer(96,169,2)
+draw()
+const boundary=snapshot(g)
+g.pointer(118,197,1)
+g.pointer(118,197,2)
+for(let n=0;n<4;n++){
+  const report=draw()
+  assert.match(report,/BORDER/)
+  assert(!report.includes('AT CONTACT'))
+  assert(!actionIds(g).includes(1201))
+  assert.equal(g.wx_minutes(),n*10)
+  g.touch_action(48,1201)
+  assert.deepEqual(snapshot(g),boundary)
+  act(1182)
+}
+console.log('PASS border rejection across all departure slots')

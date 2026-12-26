@@ -28,6 +28,11 @@
     (local $oy f64) (local $oz f64) (local $x f64) (local $y f64) (local $z f64)
     (local $sign f32)
     (if (i32.gt_u (i32.sub (call $aid_stage) (i32.const 2)) (i32.const 2)) (then return))
+    ;; Radio contact can precede a clear view. Check the actual offset
+    ;; cutter against both station profiles from the pilot, never the lens.
+    (if (i32.eqz (call $tow_clear (f64.load offset=16 (global.get $aid))
+      (f64.load offset=24 (global.get $aid))
+      (f64.sub (f64.load offset=32 (global.get $aid)) (f64.const 20)))) (then return))
     (local.set $oy (f64.load (i32.const 20080)))
     (local.set $oz (f64.load (i32.const 20088)))
     (local.set $x (f64.sub (f64.load offset=16 (global.get $aid)) (f64.load (i32.const 20072))))

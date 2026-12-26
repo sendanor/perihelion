@@ -16,7 +16,7 @@ function act(g,id){
   g.touch_action(g.scene.value,id)
 }
 const tick=(g,n)=>{while(n-->0)g.update(0)}
-function render(g,dir,hd){
+function render(g,dir,hd,eye=[2800,0,0]){
   const save=snapshot(g)
   const memory=g.memory.buffer
   const camera=new Float64Array(memory,20000,12)
@@ -24,7 +24,7 @@ function render(g,dir,hd){
   const depth=new Float32Array(memory,2097152,pixel.length)
   const now=new DataView(memory).getUint32(0,true)
   const basis=dir?[dir,0,0,0,dir,0,0,0,1]:[0,0,-1,0,1,0,1,0,0]
-  camera.set([...basis,2800,0,0])
+  camera.set([...basis,...eye])
   const prior=camera.slice()
   pixel.fill(0)
   g.hd.value=hd
@@ -89,3 +89,31 @@ for(const kind of [1,2,3]){
   console.log('PASS responder',kind,far.solid,near.solid,above.solid)
 }
 assert.equal(silhouettes.size,3)
+
+// A tug called from behind the axial bulkhead is still radio-only on
+// the opposite side. A camera in the bore must not see the cutter dive
+// through the end wall. Once outside, the same dispatch becomes visible.
+for(const sign of [-1,1]){
+  const face=sign===1?5600:0
+  const pilot=restore(start)
+  new DataView(pilot.memory.buffer).setFloat64(64,face+sign*250,true)
+  const g=restore(snapshot(pilot))
+  act(g,1139)
+  act(g,1142)
+  tick(g,60)
+  assert.equal(g.aid_stage(),2)
+  const axial=()=>sign*(new DataView(g.memory.buffer).getFloat64(7333816,true)-face)
+  while(axial()<100)tick(g,1)
+  assert.ok(axial()<120)
+  const closed=restore(snapshot(g))
+  act(closed,1139)
+  act(closed,1143)
+  const eye=[face-sign*24,0,-20]
+  const reference=render(closed,sign,1,eye).depth
+  const depth=render(g,sign,1,eye).depth
+  assert.ok(depth.every((d,i)=>d===reference[i]),'bulkhead blocks dispatch')
+  while(g.aid_stage()===2)tick(g,1)
+  assert.equal(g.aid_stage(),3)
+  const view=[face+sign*250,0,0]
+  assert.ok(render(g,0,1,view).depth.some(d=>d>0.03),'visible at rendezvous')
+}

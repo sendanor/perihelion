@@ -72,6 +72,8 @@ for(const route of [0,1]){
   for(const bad of [1,9<<17,(6<<17),(1<<17)|181,(1<<17)|120,(1<<17)|(481<<8)])reject(bad)
   act(1225)
   tick(299);check(0,299,4)
+  // Change only slow feed to fast. Three steps from 299 would skip the stop at 300.
+  reject((5<<17)|(299<<8))
   tick(1);check(0,300,7)
   read(/RIM STOP/)
   assert.ok(!frame().includes(1110))

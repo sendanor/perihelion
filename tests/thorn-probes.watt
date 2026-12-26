@@ -1,0 +1,27 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; tests/edges.mjs adds the game's private save validator and its callees.
+(module
+  ;; @param mode Slow feed (4), fast feed (5) or speed stop (8).
+  ;; @param z Forward travel from the airlock in steps of 1/60 m.
+  ;; @param ticks Elapsed 60 Hz ticks since Match.
+  ;; @returns One if the saved winch state is valid on the throat axis.
+  (func (export "thorn_feed_valid") (param $mode i32) (param $z i32) (param $ticks i32) (result i32)
+    ;; Two right trims take 120 ticks. Fast feed covers three steps per tick.
+    (test $one_tick_early (args 5 297 218) (expect 0))
+    (test $last_fast_step (args 5 297 219) (expect 1))
+    ;; At the same position and time, only slow feed can reach these steps.
+    (test $fast_skips_stop_by_one (args 5 298 418) (expect 0))
+    (test $slow_at_298 (args 4 298 418) (expect 1))
+    (test $fast_skips_stop_by_two (args 5 299 419) (expect 0))
+    (test $slow_at_299 (args 4 299 419) (expect 1))
+    ;; At 5 m the fast winch has already switched to speed stop.
+    (test $fast_at_stop (args 5 300 220) (expect 0))
+    (test $speed_stop (args 8 300 220) (expect 1))
+    ;; v6 at +4056 packs x = 120 (2 m right), z and mode. Match at tick 1000.
+    (call $thorn_valid
+      (i32.or (i32.const 120) (i32.or (i32.shl (local.get $z) (i32.const 8))
+                                      (i32.shl (local.get $mode) (i32.const 17))))
+      (i32.add (i32.const 1000) (local.get $ticks)) (i32.const 1000)))
+)

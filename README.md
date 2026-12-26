@@ -462,8 +462,11 @@ Settings include a plain delivery without the signal, volume and ambient motion.
 Volume and Ambient Motion choices stay in the current browser across offline
 reopens. They are separate from career saves and are not shared across addresses
 or devices. If storage is unavailable, the choices apply to the current session.
-Progress saves in this browser. Export from pause before clearing storage or
-switching devices. A valid import replaces the active flight. On localhost or
+Progress saves in this browser. Export from Pause before clearing storage or
+switching devices. If **Local save failed** appears, keep the tab open and
+choose **Pause → Export Save**. The download contains the current flight.
+The browser can still hold an older flight. The warning clears when a local
+write succeeds. A valid import replaces the active flight. On localhost or
 HTTPS, allow a full first load for offline caching. A host or embedded browser
 may restrict workers, storage, downloads or offline access. Look for **Offline
 ready** on the title screen. Original v2 saves continue as Mara. Exported v3
@@ -589,6 +592,12 @@ manual return. `node tests/freight-parallax.mjs` compares the same belt
 fragment and planet at a fixed tick. On the local server, run
 `node tests/freight-browser.mjs` for repeated touches across the offer
 and departure, then a deliberate autopilot command.
+
+Generate the save warning controls with `node tests/haven-wings.mjs --fixtures`,
+`node tests/landing.mjs --fixtures` and `node tests/orbit-crane.mjs --fixtures`.
+Run `node tests/save-warning-browser.mjs` against the local server. It denies
+flight writes in isolated offline profiles, checks the previous slot and
+exported bytes, then restores writes and reloads the updated flight.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,

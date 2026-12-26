@@ -3744,3 +3744,49 @@ Chrome 159 loaded the resulting checkpoints with
 offline freight touch tests passed. These checks cover fixed landmarks
 within passages. Global coordinates across passages, selectable fragments
 and dynamics of individual rocks remain separate questions.
+
+## B06 local write failure
+
+Local follow-up `6da3904` on top of the frozen Haven candidate `f039be4`.
+Build `3b5477a64f7dcabf` has Wasm SHA-256
+`bf72abe06ecaba54ab4c0dae4aa57c8bda9d1faab824a6a6cafb4644552e5886`.
+This was a targeted check in an isolated worktree. The Haven package and
+the public game were unchanged.
+
+The original Pause screen offered no failed-write notice. In a 568×320
+cockpit the touch crop hid all 24 sampled points of the warning. Collecting
+a crystal and ordering a crane could also leave a failed checkpoint silent.
+In each case the old slot survived and Export Save still held the new state.
+The host now exposes the current WATT notice as an accessible alert. A
+dedicated row keeps the text outside touch controls and the collision strip.
+The desktop cockpit and Pause retain canvas text.
+
+On the first revision (`0b7f2a0`), a sunlit Haven panel lowered the median
+contrast of 1,355 sampled cockpit glyph pixels to 2.57:1. The regression
+in `tests/ui.mjs` failed with the exposed panel. The dark backing now
+covers all 1,944 tested background pixels. Independent Chrome checks on
+the same approach measured 11.89:1 for all 1,355 core pixels and 10.02:1
+on Pause.
+
+* Native WATT `c710564` rebuilt the changed unit with five cache hits.
+  The guest compiler rebuilt all six units in a fresh disk. All units,
+  both links and the 54 test results for unit 5 matched. Source lint,
+  `tests/ui.mjs`, `tests/assets.mjs` and 12 Haven wing tracks passed.
+  The offline set and worker used 1,632,894 gzip bytes.
+* Both readers preserved 149 previous saves byte for byte after a failed
+  write and a successful retry. One changed checksum and one truncation
+  per file per reader gave 596 rejections without changing the active save.
+* Run `tests/haven-wings.mjs`, `tests/landing.mjs` and
+  `tests/orbit-crane.mjs` with `node` and `--fixtures`. Serve the build
+  and run `node tests/save-warning-browser.mjs`. Chrome 159 passed nine
+  offline cases with 568×320 and 390×844 rotated both ways and desktop
+  1280×720. The test seeds each flight once, denies only writes to
+  `sunwake.flight` and checks the actual download. The 484-byte approach
+  and both 9,540-byte exports matched the refused writes. Export kept
+  the warning and previous slot. A successful local checkpoint cleared
+  the warning. An ordinary offline reload restored the crystal and the
+  crane order with nine ore. All four freight touch checks also passed.
+* Independent checks covered an accepted import followed by a failed
+  write, a rejected import, export, the final visibility change and cold
+  recovery. A stale title in another tab could still overwrite progress
+  on the older build. That is a separate successful-write conflict.

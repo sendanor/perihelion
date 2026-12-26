@@ -21,6 +21,8 @@
   (func $cal_due (param $year i32) (param $at i32) (result i32)
     (select (local.get $at) (i32.const 0) (i32.ge_u (local.get $year) (local.get $at))))
 
+  ;; @param pledge Signing year plus one, or zero without a supply contract.
+  ;; @returns {i32} First shutdown year, independent of any later local battery.
   (func $cal_limit (param $pledge i32) (result i32)
     (select (i32.const 110) (i32.const 50) (local.get $pledge)))
 
@@ -46,7 +48,11 @@
         (i32.store (global.get $cal_stock) (i32.const 0)))
       (else (i32.store (global.get $cal_stock) (i32.sub (local.get $cells) (i32.sub (local.get $new) (local.get $old)))))))
 
-  ;; Independently derive the only legal ledger at this date.
+  ;; @param p Read-only 128-byte district ledger at charter offset 512.
+  ;; @param year Year in the candidate charter (0..999), independent of the live clock.
+  ;; @returns {i32} 1 if the dated events and remaining stock agree, otherwise 0.
+  ;; A Y39 pledge delivered in Y40 stores 40 twice. Offset +4 holds the
+  ;; signing year plus one and +12 holds the actual freight delivery year.
   (func $calendar_valid (export "calendar_valid") (param $p i32) (param $year i32) (result i32)
     (local $pledge i32) (local $stop i32) (local $stock i32) (local $expect i32) (local $i i32)
     (if (i32.gt_u (local.get $year) (i32.const 999)) (then (return (i32.const 0))))
@@ -75,6 +81,8 @@
     (if (i32.eq (local.get $id) (i32.const 213)) (then (return (i32.const 50))))
     (i32.const 0))
 
+  ;; @returns {i32} 1 if the first pledge can still be signed (Y0 through Y39).
+  ;; Confirmation rechecks the live year and existing pledge before charging 2 CR.
   (func $cal_eligible (result i32)
     (i32.and (i32.lt_u (call $year) (i32.const 40)) (i32.eqz (i32.load (global.get $cal_pledge)))))
 

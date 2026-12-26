@@ -18,12 +18,20 @@
   ;; p = (r * vt)^2 / mu. Eccentricity components in the local frame
   ;; are p/r - 1 and -r * vt * vr / mu. Reject an ellipse that looks
   ;; circular at the apoapsis but whose next pass enters the atmosphere.
+  ;; @param r Distance from the planet's centre in metres (11900 to 12100).
+  ;; @param vr Radial velocity in m/s, positive outward (-3 to 3).
+  ;; @param vt Tangential speed in m/s (110 to 114).
+  ;; @returns {i32} One if all three limits hold and periapsis is at least
+  ;; 11200 m from the centre (1200 m above the surface), otherwise zero.
   (func $pilot_clear (export "pilot_clear") (param $r f64) (param $vr f64) (param $vt f64) (result i32)
     (test (args 12000 0 112) (expect 1))
     (test (args 11900 3 110) (expect 0))
     (test (args 12000 4 112) (expect 0))
     (test (args 11899 0 112) (expect 0))
     (test (args 12000 0 115) (expect 0))
+    ;; Energy and angular momentum give minimum altitudes of 1199.883 m and 1200.227 m.
+    (test $next_pass_enters_atmosphere (args 12000 -3 110.135) (expect 0))
+    (test $next_pass_clears_atmosphere (args 12000 -3 110.136) (expect 1))
     (local $h f64) (local $p f64) (local $ecc f64)
     (if (i32.or (f64.gt (f64.abs (f64.sub (local.get $r) (f64.const 12000))) (f64.const 100))
                 (f64.gt (f64.abs (local.get $vr)) (f64.const 3))) (then (return (i32.const 0))))

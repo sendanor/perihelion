@@ -2194,3 +2194,14 @@ previous Wasm as V45_WASM for tests/tow-station.mjs and resume each tick
 on both sides. Check speed and clearance before the first normal step.
 In v46 Jade can back away if neither radial exit is clear. Leave deliberate
 cancel available and verify its unchanged velocity separately.
+
+### Freight handoff at Kestrel
+
+Compare the camera basis and eye as well as the six motion values and tick.
+A berthed exterior shot and an instant heading change made a stationary ship
+look like a different arrival. Retain the seat through selection and release.
+Test both the second and third freight rows before confirming. A second tap
+at the left edge of the undock button can reach Autopilot on a 320 px deck.
+Measure pointer starts and the delayed release separately. A click guard
+alone misses controls that start steering on pointer down. Inspect the same
+asteroid at a fixed tick from several positions before changing scenery.

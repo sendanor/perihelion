@@ -380,6 +380,14 @@ At Kestrel press **Enter** to transfer the cells. Stay for the furnace restart.
 Press **Enter** to open the flight journal. Take freight home for the
 independent courier ending or follow the signal to Echo.
 
+**Freight to Haven** opens the offer while you remain docked at Kestrel.
+Choose **Undock to Haven** to take the load. With a keyboard, move down
+from **Cancel** and press **Enter**. You are still at the amber lights
+of Kestrel, facing its hatch. Haven is 5,600 m behind you. Turn to 180°,
+thrust, coast and brake for the blue lights at Haven, or deliberately
+choose **Autopilot** (**F**). This scheduled run includes clearance.
+Dock at Haven to receive 3 credits.
+
 | Control | Action |
 | --- | --- |
 | W / S | Thrust / brake |
@@ -404,7 +412,7 @@ Manual docking needs range ≤12 m and relative speed ≤2 m/s. Level the ship
 within 10° and align to 0° outbound or 180° inbound. Use **F** to recover
 a bad approach. The pause menu offers a rescue tug if you run out of fuel.
 The tug returns you to the start of the leg and recalls an active survey.
-Traffic and rocks are scenery. Each route uses a local co-orbiting frame.
+Avoid passing ships and station structures. Each route uses a local co-orbiting frame.
 
 ## Approaching Meridian
 
@@ -575,6 +583,12 @@ Clean batch reports omit the filename. Before removing the last exception
 for an existing module, `--prune` checks that file individually. The list
 is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
+
+Run `node tests/pilot-continuity.mjs` for both pilots and a complete
+manual return. `node tests/freight-parallax.mjs` compares the same belt
+fragment and planet at a fixed tick. On the local server, run
+`node tests/freight-browser.mjs` for repeated touches across the offer
+and departure, then a deliberate autopilot command.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,

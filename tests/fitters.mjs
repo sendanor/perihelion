@@ -52,7 +52,10 @@ function bench(){
 function fly(port){
   if(g.scene.value===1 && !(word(44)&1)){
     g.key(1)
-    act(port===0?53:60)
+    if(port===0){
+      act(53)
+      act(84)
+    }else act(60)
   }
   g.key(7)
   const start=word(0)

@@ -23,7 +23,14 @@ const reload = (s=save()) => {
 }
 const step = n => { while(n-->0) g.update(0) }
 const key = k => { g.frame(1000); g.key(k) }
-const act = id => g.passage_act(id)
+const act = id => {
+  const bearing=word(96), docked=!(word(44)&1)
+  g.passage_act(id)
+  if(id===757 && docked){
+    assert.equal(word(96),bearing,'launch from rest must preserve the berth heading')
+    assert.equal(g.speed(),0)
+  }
+}
 const cash = n => {
   assert.equal(g.passage_cash(),n)
   assert.equal(g.passage_valid(book,g.year()),1)

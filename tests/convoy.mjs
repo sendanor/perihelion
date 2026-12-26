@@ -154,10 +154,10 @@ function wait(g,...choices){
   for(const id of choices)command(g,id,216)
   command(g,217)
 }
-function visit(g,port,job){
+function visit(g,port,...actions){
   command(g,100,100)
   key(g,1)
-  command(g,job)
+  command(g,...actions)
   reach(g,port)
   // Opening the journal is not another shipment.
   key(g,1)
@@ -265,11 +265,11 @@ let a=openDeparture(),b=openDeparture()
 wait(a,210,210)
 const kestrel=observe(a,4)
 a=cold(a)
-visit(a,0,53)
+visit(a,0,53,84)
 assert.deepEqual(observe(a,4),kestrel)
 visit(a,2,60)
 assert.deepEqual(observe(a,4),kestrel)
-visit(b,0,53)
+visit(b,0,53,84)
 wait(b,211)
 const haven=observe(b,4)
 assert.deepEqual(haven,kestrel)

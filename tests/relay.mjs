@@ -205,6 +205,7 @@ function staleOffer(sampled,origin){
   key(1)
   assert.match(show(),/FREIGHT TO HAVEN.*\+3 CR/)
   choose(53)
+  choose(84)
   assert.deepEqual([word(52),word(2664),g.funds(),word(2700)],[0,1,money[0],money[4]])
   assert.match(show(),/CARGO 1/)
   const laden=save()
@@ -283,7 +284,8 @@ for(const origin of [0,1]) {
   assert.equal(word(4296),0)
   reload()
   enter()
-  enter(1) // freight home still pays and samples the repeater en route
+  enter(1) // Select freight home.
+  enter(1) // Undock and sample the repeater en route.
   fly(0)
   assert.equal(g.funds(),cash+2)
   assert.equal(word(4296),2)

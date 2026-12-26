@@ -71,7 +71,10 @@ const until=fn=>{
 function freight(){
   assert.equal(g.scene.value,1)
   g.key(1)
-  act(word(44)===2?53:60)
+  if(word(44)===2){
+    act(53)
+    act(84)
+  }else act(60)
   g.key(7)
 }
 function dock(){until(()=>!(word(44)&1))}

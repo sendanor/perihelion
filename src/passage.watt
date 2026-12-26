@@ -103,7 +103,7 @@
     (local.set $survey (i32.load (global.get $rail_survey)))
     ;; Both launches use the regular home freight, resupply, and docking
     ;; path. Only the station's magnetic rail supplies an initial impulse.
-    (if (i32.eq (local.get $id) (i32.const 757)) (then (call $voy_fly (i32.const 0)) return))
+    (if (i32.eq (local.get $id) (i32.const 757)) (then (call $voy_depart (i32.const 0) (i32.const 1)) return))
     (if (i32.eq (local.get $id) (i32.const 758))
       (then
         (if (i32.eqz (call $rail_ready)) (then return))

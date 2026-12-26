@@ -76,9 +76,14 @@ const fly = port=>{
   return word(0)-now
 }
 const launch = ()=>{
+  const toHaven=word(44)===2
   key(1)
   key(4)
   key(1)
+  if(toHaven){
+    key(4) // Move from Cancel to Undock.
+    key(1)
+  }
   assert.ok(word(44)&1)
 }
 

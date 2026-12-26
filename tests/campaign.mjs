@@ -56,7 +56,14 @@ async function journey({binary,origin,mode,close}, capture = null) {
   enter()
   screen(10,'routes')
   if(!mode) {
-    enter(1)
+    const berth = data()
+    enter(1) // Select freight to Haven.
+    screen(10,'freight confirmation')
+    check(g.actionCount.value===2 && g.actionFocus.value===0 &&
+      word(10016)===64 && word(10036)===84,'cancel first, undock second')
+    const preview = data()
+    check(preview.length===berth.length && preview.every((v,i)=>v===berth[i]),'freight selection changed the berthed ship')
+    enter(1) // Explicitly undock.
     fly(0)
     enter()
     enter()

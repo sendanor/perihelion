@@ -38,7 +38,10 @@ function restore(bytes = save()) {
 function fly(port) {
   if (at(40) === 4) {
     enter()
-    select(port === 0 ? 53 : 60)
+    if (port === 0) {
+      select(53)
+      select(84)
+    } else select(60)
   }
   key(7)
   for (let i = 0; i < 8500 && at(44) !== port; i++) g.update(0)

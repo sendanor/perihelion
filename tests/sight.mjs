@@ -65,7 +65,15 @@ const map = () => {
   return log
 }
 const act = id => g.sight_act(id)
-const launch = port => {key(1);pick(port===0?53:60);fly(port);g.sound()}
+const launch = port => {
+  key(1)
+  if(port===0){
+    pick(53)
+    pick(84)
+  }else pick(60)
+  fly(port)
+  g.sound()
+}
 
 g.boot(0)
 key(1);key(1);key(1);key(1)

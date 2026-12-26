@@ -58,6 +58,18 @@ const hot = render(0,5100,1,0,4)
 const lab = render(2,5100,1)
 assert.ok(difference(cold,hot) > 1000, 'the furnaces ignite after delivery')
 assert.ok(difference(cold,lab) > 10000, 'telescope arrays replace furnaces')
+// Flight deck at rest. Look down each local tunnel with ambient motion
+// stopped and no labels. The bright guides must identify the berth even
+// before turning towards the other end of the lane.
+const guides = (x,dir) => {
+  const rgba=render(0,x,dir,0,4,4551)
+  const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,rgba.byteLength/4)
+  return [0xffffc84d,0xff76c4ff].map(colour=>pixels.filter(p=>p===colour).length)
+}
+const [havenBlue,havenAmber]=guides(0,-1)
+const [millBlue,millAmber]=guides(5600,1)
+assert.ok(havenBlue>2000 && millBlue===0,'Haven blue guides')
+assert.ok(millAmber>5000 && havenAmber===0,'Kestrel paired amber guides')
 for (let sector=0; sector<3; sector++) {
   for (const x of [-60,-1,0,1,5599,5600,5625]) render(sector,x,x>100 ? 1 : -1,900)
 }

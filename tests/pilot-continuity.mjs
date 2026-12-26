@@ -77,3 +77,73 @@ act(15);act(53);assert.deepEqual(save(),echoReturn);assert.equal(word(2600),1)
 act(64);assert.deepEqual(save(),echoReturn);act(53);act(84)
 assert.equal(word(2600),0);assert.deepEqual(motion(),echoPose);assert.deepEqual(attitude(),echoYaw);assert.equal(word(0),echoTick);assert.equal(g.course_port(),3)
 flyGuided(0);assert.equal(word(44),0);console.log('PASS existing Kestrel freight offer after Echo remains selectable and separately launchable (world transform still open)')
+
+// Prove that a single click at either old list row never confirms a
+// departure. Confirm by pointer, reload under guidance and check each
+// flight tick until a real, scheduled capture. No clock or pose injection.
+for(const founder of [0,1]){
+  g=instance();g.hd.value=1;g.boot(0)
+  act(2);act(50+founder);act(15);act(15);flyGuided(2);act(15);tick(180)
+  const berth=save(), cash=g.funds()
+  act(15)
+  const click=y=>{frame();g.pointer(442,y,1);g.pointer(442,y,2);frame()}
+  click(220)
+  for(const y of [220,248]){
+    click(y)
+    assert.deepEqual(actionIds(g),[64,84])
+    assert.deepEqual(save(),berth)
+  }
+  click(276)
+  assert.equal(word(44),3)
+  assert.equal(word(2664),1)
+  assert.equal(g.berth_status(),4)
+  assert.equal(word(48),0)
+  assert.ok(textRuns(g).some(line=>line.startsWith('AT KESTREL')))
+  const launch=save()
+  g.key(1) // Dock is still 5600 m away.
+  assert.deepEqual(save(),launch)
+  const start=word(0)
+  g.key(7)
+  assert.equal(word(48),2)
+  let coast,arrival
+  for(let n=1;n<6500;n++){
+    const [x,y,z,vx]=motion()
+    assert.equal(word(44),3)
+    assert.equal(word(2700),0)
+    assert.equal(g.funds(),cash)
+    g.update(0)
+    assert.equal(word(0),start+n)
+    if(word(44)===0){
+      assert.ok(Math.hypot(x,y,z)<=12.1 && Math.abs(vx)<=2.11)
+      arrival=save()
+      break
+    }
+    const [nextX,nextY,nextZ,nextV]=motion()
+    assert.ok(nextX<=x && Math.abs(nextX-x-(vx+nextV)/120)<1e-8)
+    assert.equal(Math.hypot(nextY,nextZ),0)
+    if(n===1){
+      assert.ok(word(96)===0 || word(96)===359,'guidance must turn over time')
+      assert.notEqual(v().getInt32(3000,true),0)
+    }
+    if(n===2048){
+      assert.ok(nextX>1500 && nextX<4000)
+      pilotView()
+      coast=save()
+    }
+  }
+  assert.ok(arrival && coast)
+  assert.equal(g.funds(),cash+3)
+  assert.equal(word(2700),1)
+  const end=word(0)
+  restored(coast)
+  tick(end-word(0))
+  assert.deepEqual(save(),arrival)
+  restored(arrival)
+  const atHome=pilotView()
+  act(15);act(60)
+  assert.deepEqual(pilotView(),atHome)
+  assert.equal(word(48),0)
+  assert.deepEqual(pos(),[0,0,0])
+  assert.equal(g.funds(),cash+3)
+  console.log('PASS founder',founder,'scheduled return in',end-start,'ticks, cold mid-flight, one receipt and continuous next launch')
+}

@@ -65,10 +65,33 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const sitePage=s=>s===50 || s===60 || s===62;
   // Freight, return, rover and work-review transitions can replace a control under a thumb.
   // Ignore a second tap on the replaced control, never a keyboard action.
-  const replacement=new Map([[53,84],[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
+  const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
   let lastRelease;
-  const nearbyRepeat=(e,prior)=>e.detail && prior && e.timeStamp-prior.at<350 &&
+  const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
+  const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
+  // A second tap can land on Undock, then on a live flight control.
+  // Stop it before a held engine or stick takes the pointer. The click
+  // can arrive later, after the 350 ms window, on a different element.
+  let freightTap;
+  shell.addEventListener('pointerdown',e=>{
+    if(freightTap===e.pointerId)freightTap=undefined;
+    if(!active || !lastRelease?.freight || !nearbyPress(e,lastRelease))return;
+    if(screen()!==10 && !flying())return;
+    freightTap=e.pointerId;
+    lastRelease.at=e.timeStamp;
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
+  shell.addEventListener('pointercancel',e=>{
+    if(freightTap===e.pointerId)freightTap=undefined;
+  },true);
+  shell.addEventListener('click',e=>{
+    if(!e.detail || freightTap===undefined || (e.pointerId!=null && e.pointerId!==freightTap))return;
+    freightTap=undefined;
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
   function command(id,label,cls='') {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
@@ -94,7 +117,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         if(prior.next===id){
           // Keep Building returns to the editor, with Add occupying the
           // old slot. A rapid burst must not place an unintended module.
-          if((s===50 && id===950) || (s===10 && id===84))prior.at=e.timeStamp;
+          if(s===50 && id===950)prior.at=e.timeStamp;
           return;
         }
         // The rover keeps one action ID when WATT relabels Unload to
@@ -106,8 +129,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         }
       }
       const service=s===66 && id===1144;
-      lastRelease=e.detail && (replacement.has(id) || unload || service)
-        ? {next:replacement.get(id),unload,service,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const freight=s===10 && (id===53 || id===84);
+      lastRelease=e.detail && (replacement.has(id) || unload || service || freight)
+        ? {next:replacement.get(id),unload,service,freight,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -350,6 +374,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
+    // Short landscape decks need room for both choices without scrolling.
+    // Keep the offer and its instructions. The canvas still shows the
+    // portrait, journal header and desktop shortcuts.
+    if(s===10 && actions.has(84) && window.innerHeight<400)
+      runs=runs.filter(r=>(r.y>=68 && r.y<=154) || r.t.includes('SAVE FAILED'));
     if(s===1){
       // $berth_receipt draws two panels on one row. Keep the total
       // with CITATIONS when the phone wraps the fine onto a second line.

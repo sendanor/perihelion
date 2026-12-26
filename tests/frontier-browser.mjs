@@ -89,7 +89,12 @@ try {
   await key('Escape')
   await key('Enter')
   await key('ArrowDown')
-  await key('Enter')
+  await key('Enter') // Select freight to Haven while still docked.
+  const port = () => page.evaluate(()=>atob(localStorage.getItem('sunwake.flight')).charCodeAt(44))
+  assert.equal(await port(),2)
+  await key('ArrowDown')
+  await key('Enter') // Undock
+  assert.equal(await port(),3)
   await key('f')
   await wait(1100)
   await snap('cruise')

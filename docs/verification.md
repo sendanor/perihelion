@@ -3630,3 +3630,39 @@ An anonymous Chrome 159 flight transferred five cells at tick 4519 and
 started production at 4699. The tick 4741 checkpoint was identical after
 restarting Chrome offline. Both origins passed public.mjs and sharing.mjs.
 The hosting challenge script could not fetch offline. The game resumed.
+
+## Home freight handoff
+
+The archived public v44 package `857ce045f83182ec` at `3765df1` reproduced
+the report. The live game had advanced, so the exact earlier deployment was
+served locally. Both pilots accepted the first five cells at Haven. The
+scheduled flight reached Kestrel at tick 4371 and processing ended at 4551.
+The journal command **Freight to Haven** immediately released the ship,
+switched heading from 0° to 180° and moved the camera from (4500, −305, −285)
+to (5600, 0, 0) m. Ship position stayed at (5600, 0, 0), speed zero,
+warp 1×. On a separate Chrome 159 offline flight at 844×390 the outbound
+warp was 2× and arrival reset it to 1×. After selection the ship stayed
+at Kestrel through tick 4876. An explicit guided return took 4109 simulation
+steps. Arrival paid three credits once.
+
+[Flight checks](../tests/pilot-continuity.mjs) compare both pilots, a
+cancelled offer, an expired input, the pilot camera, real manual rotation,
+thrust, coasting, braking and capture. The scheduled run checks the position
+integral and payout on every tick, then restores from tick 2048 of the
+return. The magnetic rail remains a distinct launch with initial velocity.
+[Touch checks](../tests/freight-browser.mjs) replay physical bursts on
+320×568, 568×320, 390×844 and 844×390. In the first revision `32d8d1b`,
+another tap 174 ms after undocking at (43, 484) on the 320 px deck started
+guidance. On build `e4cb5ae5d8fc0d63`, three taps at each control left the
+ship stationary with the same attitude, fuel and camera until a separate
+autopilot command. Both choices fit before scrolling.
+
+[Fixed-time projection](../tests/freight-parallax.mjs) uses explicit
+test poses, separately from the unedited flight. At tick 4551 facing
+180°, moving from X 5600 through 4320 and 3400 to 2800 m, the same
+fragment spans 3, 5, 8 and 17 pixels. Its front depth falls from 3396
+to 591 m. At heading 0° the giant's limb on row 80 shifts from column
+377 to 381 across the lane. The original home-lane sky already had
+parallax. Keep the rocks and distant sky deterministic. These observations
+cover the home corridor. They do not establish continuous world transforms
+across the Echo, Meridian or interstellar passages.

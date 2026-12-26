@@ -3441,3 +3441,31 @@ on sunwake.quest observed five cells aboard at tick 39, a signal at 1830,
 Kestrel at 4430 and five consumed at 4653. Offline Continue at 4703
 preserved (0,0,5). Gate D novice responses and Gate E physical Pi 4
 measurements remain open.
+
+## Combined candidate eac5320
+
+The first uncached attempt on aaf645b ended with SIGTERM (143) after the crew
+output. Neither the npm log nor the available journal identified a sender.
+The 85-command continuation is diagnostic evidence only.
+
+On 2026-12-26 the new clean tree
+`eac53201d10dc24b0bf0c054d70af9f004147d9bd6047db2df4e19037c295d64`
+passed one uninterrupted `SUNWAKE_CACHE=0 npm test` (120 commands, exit 0,
+10 min 9.309 s). WATT ca6a285 passed its ten file checks. All six C3 units
+and the relink matched native. Independent QA checked 56 artifacts and
+149 v42 save hashes with both readers. Source lint passed its existing
+baseline. Build `3b99debf9cf226e1` has Wasm SHA-256
+`9b7959b8000d953fc397ed941f8b24ebbde24fd5231ebd8ec8aaefe075b7c565`.
+With v42 as predecessor, the 16-file manifest hash is
+`50078d8bfbe238af83ba87067115863f4b755c198be3b4fb032be30e702b8f3e`.
+Local rollout passed with two tabs, two offline opens and eight failed
+response controls. Repeated Keep Building taps left the draft unchanged
+in four phone layouts. Offline checks covered the Thorn locker, coastal
+reflections, heat thresholds, incomplete forecasts and citation text.
+
+For `tests/shoreline.mjs`, compare against the heat-only 79b4143 build.
+A direct v42 comparison flags the new lift text on row 315. Across eleven
+frames every pixel matched the combined independent changes from aaf645b
+and 79b4143. Text differences were confined to rows 315–322. Against v42
+all 393 horizon pairs retained depth and save bytes. These checks cover
+optical changes and a read-only forecast. Damage rules remain unchanged.

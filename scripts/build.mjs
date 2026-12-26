@@ -23,6 +23,12 @@ for (const dir of ['src', 'tests']) {
 // Assemble stateful parts first, then emit compact stack syntax for the compiler.
 for (const name of gameImports) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
 const env = { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' };
+// Fresh release checks also bypass the CLI's optional artifact cache for
+// the source-only probes below, outside the compact unit runner.
+if (env.SUNWAKE_CACHE === '0' || process.argv.includes('--no-cache')) {
+  delete env.WATT_BUILD_CACHE_DIR;
+  delete env.WATT_TEST_CACHE_DIR;
+}
 function watt(...args) {
   execFileSync(cli, args, { stdio: 'inherit', env });
 }
@@ -104,18 +110,16 @@ if (process.argv.includes('--test')) {
     watt('test', file);
     watt('lint', file, '--strict');
   }
-  // Bind the inline result to the exported cases and the exact unit too.
-  // Keep the source test on a miss. The linked target is a separate check.
+  // Test each compact unit before checking the independently linked game.
   const suites = entries.map((file,i) => {
     const suite = 'build/suite-' + i + '.wasm';
-    cache.run('suite',file,['test','--emit-wasm',file,'-o',suite],{output:suite});
-    cache.run('inline',file,['test',file],{inputs:[suite,'build/game-'+i+'.wasm']});
+    cache.testUnit(file,suite);
     cache.run('lint',file,['lint',file,'--strict']);
     return suite;
   });
   for (const [i,suite] of suites.entries()) {
     const target = 'build/game.wasm';
-    cache.run('linked',entries[i],['test',suite,'--target',target],{inputs:[suite,target]});
+    cache.run('linked',entries[i],['test',suite,'--target',target]);
   }
 }
 if (cache.stats.hits) console.error('Sunwake WATT cache',cache.stats.hits,'hits,',cache.stats.misses,'fresh commands');

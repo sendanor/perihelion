@@ -1,7 +1,9 @@
 // Exercise the real CLI on tiny source, suite and target files in a private root.
 // Supply a second native WATT executable to check replacement at the same path.
 import assert from 'node:assert/strict'
-import {spawnSync} from 'node:child_process'
+import child, {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {syncBuiltinESMExports} from 'node:module'
 import {closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -26,13 +28,13 @@ const entry = header+`(module
 const commands = {
   build: [['build',source,'-o',unit],{output:unit}],
   suite: [['test','--emit-wasm',source,'-o',suite],{output:suite}],
-  inline: [['test',source],{inputs:[suite,unit]}],
+  inline: [['test',source],{}],
   lint: [['lint',source,'--strict'],{}],
-  linked: [['test',suite,'--target',target],{inputs:[suite,target]}]
+  linked: [['test',suite,'--target',target],{}]
 }
 const runner = (flags=[],env={}) => unitRunner(cli,{...process.env,SUNWAKE_CACHE:'1',...env},flags)
 
-// Compare replayed text too. Keep expected compiler errors out of the parent log.
+// Keep expected compiler errors out of the parent log.
 function attempt(cache,stage,expect='miss',error) {
   const {hits,misses}=cache.stats
   const stdout=process.stdout.write, stderr=process.stderr.write
@@ -49,6 +51,101 @@ function attempt(cache,stage,expect='miss',error) {
   assert.deepEqual(cache.stats,{hits:hits+Number(expect==='hit'),misses:misses+Number(expect==='miss')},stage)
   if (error) assert.match(text,error)
   else assert.equal(text,['inline','linked'].includes(stage)?'PASS test_next@departure (1)\n':'')
+}
+
+// Trace real child invocations. Identical PASS lines alone cannot prove a run.
+function checkUnitTests(good,cases) {
+  const pinned=createHash('sha256').update(read(cli)).digest('hex')===
+    '695f8a5695244ff059234100d07f1e0918f72064ec41c89a5e8400f40c65bbdd'
+  const binary=['test',suite,'--target',unit], direct=['test',source]
+  const run=child.spawnSync
+  const sink=process.stdout.write, errors=process.stderr.write
+  const calls=[]
+  let log='', swapSuite=false
+  function exercise(cache,fail=false) {
+    calls.length=0
+    log=''
+    cache.run('build',source,...commands.build)
+    const test=()=>cache.testUnit(source,suite)
+    if (fail) assert.throws(test,/WATT test failed/)
+    else test()
+    const control=run(cli,direct)
+    assert.equal(control.status,fail?1:0)
+    assert.equal(log,control.stdout.toString()+control.stderr.toString())
+  }
+  try {
+    process.stdout.write=process.stderr.write=bytes=>{ log+=bytes; return true }
+    child.spawnSync=(path,args,options)=>{
+      calls.push(args)
+      const result=run(path,args,options)
+      if(swapSuite && args.includes('--emit-wasm')) write(suite,cases)
+      return result
+    }
+    syncBuiltinESMExports()
+    const normal=()=>runner(['--test'])
+    exercise(normal())
+    assert.deepEqual(calls.at(-1),pinned?binary:direct)
+    assert.deepEqual(read(unit),good)
+    assert.deepEqual(read(suite),cases)
+    write(suite,'stale')
+    const warm=normal()
+    exercise(warm)
+    warm.run('linked',source,...commands.linked)
+    assert.deepEqual(calls,[pinned?binary:direct,commands.linked[0]])
+    assert.deepEqual(read(suite),cases)
+    for (const cache of [runner(['--test','--no-cache']),runner(['--test'],{SUNWAKE_CACHE:'0'})]) {
+      exercise(cache)
+      assert.deepEqual(calls,[commands.build[0],commands.suite[0],direct])
+    }
+    // Same-size transitive change. Restore it and change only the expectation.
+    write('build/flight.watt',leaf(3))
+    exercise(normal(),true)
+    assert.notDeepEqual(read(unit),good)
+    assert.deepEqual(read(suite),cases)
+    assert.deepEqual(calls.at(-1),direct)
+    if(pinned) assert.deepEqual(calls.at(-2),binary)
+    write('build/flight.watt',leaf(2))
+    write(source,entry.replace('(expect 2)','(expect 3)'))
+    exercise(normal(),true)
+    assert.deepEqual(read(unit),good)
+    assert.notDeepEqual(read(suite),cases)
+    assert.deepEqual(calls.at(-1),direct)
+    write(source,entry.replace('(module',';; @coverage lines >= 100%\n(module'))
+    exercise(normal())
+    assert.deepEqual(calls.at(-1),direct)
+    assert.match(log,/PASS coverage/)
+    write(source,header+`(module (func (export "divide") (param i32 i32) (result i32)
+      (test $zero (args 1 0) (expect (trap integer-divide-by-zero)))
+      (i32.div_s (local.get 0) (local.get 1))))`)
+    exercise(normal())
+    assert.deepEqual(calls.at(-1),direct)
+    if (pinned) {
+      // Substitute a valid passing suite during emission of a different one.
+      write(source,entry.replace('(expect 2)','(expect 4)'))
+      swapSuite=true
+      assert.throws(()=>exercise(normal()),/report does not match/)
+      swapSuite=false
+      write(source,entry)
+      const current=normal()
+      current.run('build',source,...commands.build)
+      write('build/flight.watt',leaf(3))
+      assert.throws(()=>current.testUnit(source,suite),/inputs changed/)
+      write('build/flight.watt',leaf(2))
+      current.run('build',source,...commands.build)
+      write(unit,'stale')
+      assert.throws(()=>current.testUnit(source,suite),/inputs changed/)
+    }
+  } finally {
+    child.spawnSync=run
+    syncBuiltinESMExports()
+    process.stdout.write=sink
+    process.stderr.write=errors
+    write(source,entry)
+    write('build/flight.watt',leaf(2))
+    write(unit,good)
+    write(suite,cases)
+  }
+  console.log('PASS live compact and linked tests, source diagnostics, deep import, expectation, coverage and trap')
 }
 
 // The standalone reader must follow src/ even when build/ contains an old copy.
@@ -109,12 +206,11 @@ try {
   for(const name of ['inline','lint','linked']) attempt(cache,name)
   rmSync(unit)
   write(suite,'stale')
-  for(const name of Object.keys(commands)) attempt(cache,name,'hit')
+  for(const name of Object.keys(commands)) attempt(cache,name,['inline','linked'].includes(name)?'miss':'hit')
   assert.deepEqual(read(unit),good)
   assert.deepEqual(read(suite),cases)
 
-  // A changed target must invalidate a passing suite even after restoring
-  // its source graph. A failed result must never become a cache hit.
+  // A changed target must fail even after restoring its source graph.
   write('build/flight.watt',leaf(3))
   attempt(cache,'build')
   assert.notDeepEqual(read(unit),good)
@@ -122,7 +218,7 @@ try {
   write('build/flight.watt',leaf(2))
   for(let i=0;i<2;i++) attempt(cache,'linked','miss',/FAIL test_next@departure/)
   write(target,good)
-  attempt(cache,'linked','hit')
+  attempt(cache,'linked')
 
   // Change only the expected value. Then isolate the suite byte dependency.
   write(source,entry.replace('(expect 2)','(expect 3)'))
@@ -133,8 +229,8 @@ try {
   write(source,entry)
   attempt(cache,'linked','miss',/FAIL test_next@departure/)
   write(suite,cases)
-  attempt(cache,'inline','hit')
-  attempt(cache,'linked','hit')
+  attempt(cache,'inline')
+  attempt(cache,'linked')
   attempt(runner([],{WATT_TEST_CASES:'0'}),'linked','miss',/WATT_TEST_CASES/)
 
   write(source,entry.replace('call $first','call $missing'))
@@ -182,6 +278,7 @@ try {
     attempt(runCopy(),'build')
   }
   attempt(cache,'build')
+  checkUnitTests(good,cases)
   checkStandalone()
   if(other) {
     assert.ok(!read(other).equals(read(cli)),'Use two distinct compiler binaries')
@@ -190,7 +287,7 @@ try {
     attempt(runner(),'linked')
     console.log('PASS compiler and runner replacement at the same path')
   }
-  console.log('PASS cached unit, imports, lint, test replay, flags, bypass, failed inputs and repair')
+  console.log('PASS cached unit, imports, lint, live tests, flags, bypass, failed inputs and repair')
 } finally {
   process.chdir(original)
   rmSync(root,{recursive:true,force:true})

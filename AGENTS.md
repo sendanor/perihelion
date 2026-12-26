@@ -77,6 +77,10 @@ absolute paths, agent conversations or machine credentials.
   its survey data and legal history, even on a manual polar touchdown.
   Verify the fixed marker after cancelling Free Pin and both sides of
   the delayed burn on a far-side flight.
+- Closing the tow receipt clears its address. Check the exact stationary
+  mooring, prior tow count and full or depot-limited emergency ration when
+  testing local-first cycling. An identical state has no provenance bit.
+  Never auto-select, start guidance or infer permission from a refill.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

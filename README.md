@@ -221,9 +221,11 @@ If your tank is empty when Jade stops, open **Mayday** at the mooring.
 Check **Berth Fuel Units**. **Take Fuel** transfers up to 1,500 units
 from the station depot immediately and free of charge. **Close Report**
 declines the connection. Mist keeps its own allocation. This emergency
-service does not dock the ship or deliver cargo. Before engaging autopilot,
-check the selected port against the tow report. Cycle targets until the
-nearby station is selected. Emergency fuel may not cover a trip across
+service does not dock the ship or deliver cargo. If the cockpit shows **Berth Fuel**, open Mayday to review the offer.
+After filling an empty tank, stay still at the mooring. With no target
+or traffic lock, press **Tab** or tap **Choose target** once for the
+local station. A second press switches to the far station. Check the
+range (24 m locally) before engaging autopilot. Emergency fuel may not cover a trip across
 the lane. Request clearance before entering the regular dock.
 
 For an offline check, run `node tests/mayday.mjs --fixtures` followed by

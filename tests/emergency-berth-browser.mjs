@@ -21,13 +21,24 @@ async function run(phone){
 
     await page.context().setOffline(true)
     for(const x of [1800,3900]){
+      // End the previous flight before staging the next save. A hidden flight saves on reload.
+      if(x===3900){
+        assert((await page.reload()).fromServiceWorker())
+        await page.locator('#status').waitFor({state:'hidden'})
+        await page.setViewportSize(viewport)
+      }
       const raw=readFileSync('build/berth-'+x+'.sav')
       await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),raw.toString('base64'))
       assert((await page.reload()).fromServiceWorker())
       await page.locator('#status').waitFor({state:'hidden'})
       if(!phone)await watchFrame(page)
-      if(phone){await tap(1);await tap(1139)}
-      else await keys('Enter','KeyY')
+      const resume=async()=>phone?tap(1):keys('Enter')
+      const cockpit=async()=>phone?page.locator('#deck').innerText():frameText(page)
+      await resume()
+      assert.match((await cockpit()).replace(/\s+/g,' '),/BERTH FUEL \/ OPEN MAYDAY/)
+      await page.screenshot({path:'build/berth-hint-'+x+'-'+page.viewportSize().width+'.png'})
+      if(phone)await tap(1139)
+      else await keys('KeyY')
       for(const size of phone?[viewport,{width:568,height:320},{width:390,height:844},{width:844,height:390}]:[viewport]){
         await page.setViewportSize(size)
         await wait()
@@ -55,6 +66,18 @@ async function run(phone){
       assert.equal(after.readUInt32LE(100),1500)
       assert.equal(after.readUInt32LE(140),raw.readUInt32LE(140)-1500)
       for(const field of [44,52,144,2708])assert.equal(after.readUInt32LE(field),raw.readUInt32LE(field))
+      if(!phone)await watchFrame(page)
+      await resume()
+      assert.doesNotMatch(await cockpit(),/BERTH FUEL \/ OPEN MAYDAY/)
+      const local=x===1800?'HAVEN':'KESTREL'
+      const far=x===1800?'KESTREL':'HAVEN'
+      for(const port of [local,far,local]){
+        if(phone)await tap(1121)
+        else await keys('Tab')
+        const label=phone?await page.locator('#deck [data-action="1121"]').innerText():await cockpit()
+        assert.ok(label.toUpperCase().includes(port),label)
+        assert.equal(Buffer.from(await saved(),'base64').readUInt32LE(100),1500)
+      }
       console.log('PASS offline berth',x,phone?'touch':'keyboard')
     }
   }finally{await page.close()}

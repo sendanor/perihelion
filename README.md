@@ -211,6 +211,17 @@ time and fuel. Missing an early window can make the cheaper route quicker.
    The rock needs no permit. Fly the return, arrange entry at Home
    and choose **Close**. Survey dates and violations survive reload.
 
+In this local trial, **Match** at Thorn unlocks **Scan Mouth**. Select
+**Tether EVA**, trim right twice and feed at 1 m/s. If you miss the rim
+or approach too fast, correct the line or speed and try again. Choose
+**Reel Back** before you plan the return. The ship stays on its orbit.
+See the [tether limits](docs/thorn-entry.md).
+
+A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
+climb, transfer and tether motion. Watch the seconds remaining. **Cabin
+Empty / Suit Air** means the crew is on suits. You can still return home.
+Shore air restores the reserve. Repair the hull separately before departing.
+
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,
 choose **Flight View** to look along your orbit and **Navigation** to
@@ -758,9 +769,11 @@ export for older builds before you open it.
 
 ![Pad B after an offline restart at the surveyed location](docs/survey-pad.png)
 
-Free pins are available on the home planet. For rover trips or **Base Ops**,
-use the **Coast** or **Cape** beacon. Remote pads currently support planning,
-construction and return flights.
+Free pins are available on the home planet. For cross-country trips or **Base Ops**,
+use the **Coast** or **Cape** beacon. On a completed remote pad, land
+within 20 cm of its centre and choose **Drive Rover** for a
+[deck inspection](docs/pad-rover.md). **Guide to Ship** returns to the
+lander. Select **Board** separately.
 
 ## Land and build an outpost
 

@@ -1982,3 +1982,17 @@ For the local berth audio pilot, observe the live transition in WATT.
 A restored grant, a panel redraw and a delayed audio decode must remain
 silent. Keep the receipt tone distinct from the optional recording and
 test the caption with sound off. See docs/berth-audio.md.
+
+## Excursion checks
+
+- When a malformed rover record is nested inside a camp, reseal every
+  inner envelope before checking semantic rejection. Recomputing only
+  the outer checksum made a bad-coordinate test pass before rover
+  validation ran. Keep the unmodified copy as an identical-byte control.
+- On a transfer, show the cabin warning above the flight status and use
+  the same row for the accessibility description. Test the intercept,
+  match, scan, tether, retraction and pause separately. Do not describe
+  the continuously changing orbital clock as an alert.
+- Keep the remote rover, guide and polar-editor saves in the same build
+  as the optional air suffix. Check both completed pads, the unfinished
+  pad and an actual pole crossing. Board remains an explicit command.

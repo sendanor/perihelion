@@ -25,18 +25,21 @@ function expose(name, ...cases){
 }
 expose('tile',['outside',[1536,64],0],['store',[1536,11],4],
   ['cut',[1536,18],7],['wall',[1536,17],0],['gallery',[1536,24],6])
-expose('bored',['other_deck',[1536,82],0])
+expose('bored',['drilled',[1536,18],1],['other_deck',[1536,82],0])
 expose('extra',['open_cut',[1536],1])
 expose('reach')
 expose('cut')
 expose('valid',['old_save',[0,0,0],1],['connected',[1536,19,12],1],
+  ['upper_19',[1536,20,0],1],['lower_83',[1536,84,0],0],
   ['isolated',[2048,0,0],0],['natural',[2560,0,0],0],
   ['in_wall',[1536,18,0],0],['outside_store',[1536,0,65],0],['wrong_kind',[1536,0,20],0])
 // Site 1536 has a shaft at 27, a corridor at 19, store at 11 and bore at 18.
 // The other two sites contain an isolated hole and a drilling claim in open ice.
+const boreMaskOffset=472
 const data=[
   [1536+27,1],[1536+295,1],[1536+298,27],[1536+388,3],
-  [1536+392,27,1,19,2,11,4],[1536+474,4],[2048+472,1],[2560+475,1]
+  [1536+392,27,1,19,2,11,4],
+  [1536+boreMaskOffset+2,4],[2048+boreMaskOffset,1],[2560+boreMaskOffset+3,1]
 ]
 for(const [offset,...bytes] of data)
   source+='  (data (i32.const '+offset+') "'+bytes.map(b=>'\\'+b.toString(16).padStart(2,'0')).join('')+'")\n'
@@ -55,9 +58,10 @@ run('test','build/icepath-check.watt','--coverage')
 const binary=process.env.ICEPATH_WASM || 'build/icepath.wasm'
 const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(binary))).exports
 const mem=new Uint8Array(g.memory.buffer)
-const p=mem.length-513
-const site=mem.subarray(p,p+512)
-const mask=new DataView(mem.buffer,p+472,8)
+const siteBytes=512
+const p=mem.length-siteBytes-1
+const site=mem.subarray(p,p+siteBytes)
+const mask=new DataView(mem.buffer,p+boreMaskOffset,8)
 const natural=new Set([12,20,24,25,26,27,28,29,30,31,36,44])
 const bit=i=>1n<<BigInt(i)
 function reset(pad=27){
@@ -69,7 +73,7 @@ function reset(pad=27){
 }
 function cut(i){
   const before=mem.slice()
-  if(i>=0 && i<64)before[p+472+Math.floor(i/8)]|=2**(i%8)
+  if(i>=0 && i<64)before[p+boreMaskOffset+Math.floor(i/8)]|=2**(i%8)
   g.ice_cut(p,i)
   assert.deepEqual(mem,before)
 }
@@ -109,7 +113,7 @@ function check(){
 
 reset()
 check()
-for(const i of [-1,64,127,128]){
+for(const i of [-1,64,83,127,128]){
   cut(i)
   assert.equal(g.ice_bored(p,i),0)
   assert.equal(g.ice_tile(p,i),0)
@@ -135,6 +139,18 @@ check()
 reset()
 for(const i of [39,47,55,63])cut(i)
 assert.equal(g.ice_valid(p,64,0),1)
+check()
+
+// Connect bits 0 and 19 as well as 63. A lower tile must stay invalid
+// even when its upper counterpart is drilled and reachable.
+for(const i of [16,8,0,19])cut(i)
+for(const upper of [0,19,63]){
+  const lower=upper+64
+  assert.equal(g.ice_bored(p,upper),1)
+  assert.equal(g.ice_bored(p,lower),0)
+  assert.equal(g.ice_valid(p,upper+1,0),1)
+  assert.equal(g.ice_valid(p,lower+1,0),0,`lower tile ${lower} aliases ${upper} in save`)
+}
 check()
 
 // Slot 19 is already paid for as a bore. The shaft, corridor and store

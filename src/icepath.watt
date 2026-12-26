@@ -2,19 +2,23 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; Coast, upper deck. Site +472..479 records every rock cell drilled
-  ;; from the cave, including those later finished in the base editor.
-  ;; The 64 cells fit in one word. Clamp before shifting so the second
-  ;; deck never aliases a bit on the first deck.
+  ;; Return a one-bit mask for tiles 0..63 and zero otherwise. i64.shl
+  ;; uses only six bits of the shift count, so tile 83 would alias 19.
   (func $ice_bit (param $cell i32) (result i64)
     (select (i64.shl (i64.const 1) (i64.extend_i32_u (local.get $cell)))
       (i64.const 0) (i32.lt_u (local.get $cell) (i32.const 64))))
-  (func $ice_bored (param $p i32) (param $cell i32) (result i32)
-    (i64.ne (i64.and (i64.load offset=472 (local.get $p)) (call $ice_bit (local.get $cell))) (i64.const 0)))
-  ;; Caller checks adjacency, solid rock and available ore before committing.
-  (func $ice_cut (param $p i32) (param $cell i32)
-    (i64.store offset=472 (local.get $p)
-      (i64.or (i64.load offset=472 (local.get $p)) (call $ice_bit (local.get $cell)))))
+
+  ;; @param site_base Byte address of a 512-byte site. Coast stores the bore
+  ;; mask as a little-endian i64 at +472..479. Cape reserves those bytes as zero.
+  ;; @param cell Zero-based tile index. Upper tile n maps to bit n for 0..63.
+  ;; @returns {i32} One for drilled rock, even after construction. Zero otherwise.
+  (func $ice_bored (param $site_base i32) (param $cell i32) (result i32)
+    (i64.ne (i64.and (i64.load offset=472 (local.get $site_base)) (call $ice_bit (local.get $cell))) (i64.const 0)))
+
+  ;; The Coast drill checks adjacency, solid rock and ore before setting a bit.
+  (func $ice_cut (param $site_base i32) (param $cell i32)
+    (i64.store offset=472 (local.get $site_base)
+      (i64.or (i64.load offset=472 (local.get $site_base)) (call $ice_bit (local.get $cell)))))
 
   ;; 0 wall or outside, 1..5 building, 6 natural gallery, 7 raw bore.
   (func $ice_tile (param $p i32) (param $cell i32) (result i32)
@@ -36,16 +40,16 @@
       (br $read)))
     (local.get $built))
 
-  ;; deep_spent already charges the rock surcharge for every built cell.
-  (func $ice_extra (param $p i32) (result i32)
-    (i32.wrap_i64 (i64.popcnt (i64.and (i64.load offset=472 (local.get $p))
-      (i64.xor (call $ice_built (local.get $p)) (i64.const -1))))))
+  ;; Charge one ore per unbuilt bore. After construction deep_spent covers it.
+  (func $ice_extra (param $site_base i32) (result i32)
+    (i32.wrap_i64 (i64.popcnt (i64.and (i64.load offset=472 (local.get $site_base))
+      (i64.xor (call $ice_built (local.get $site_base)) (i64.const -1))))))
 
   ;; Expand from the west entrance at 24 until no open neighbour remains.
   ;; Each byte is one row. Mask the source edge before horizontal shifts.
-  (func $ice_reach (param $p i32) (result i64)
+  (func $ice_reach (param $site_base i32) (result i64)
     (local $open i64) (local $seen i64) (local $old i64) (local $i i32)
-    (local.set $open (i64.or (i64.load offset=472 (local.get $p)) (call $ice_built (local.get $p))))
+    (local.set $open (i64.or (i64.load offset=472 (local.get $site_base)) (call $ice_built (local.get $site_base))))
     (loop $terrain
       (if (i32.eqz (call $deep_rock (i32.const 1) (local.get $i)))
         (then (local.set $open (i64.or (local.get $open) (call $ice_bit (local.get $i))))))
@@ -62,20 +66,21 @@
       (br_if $grow (i64.ne (local.get $seen) (local.get $old))))
     (local.get $seen))
 
-  ;; Validate after deep_valid. Position and equipment store are encoded
-  ;; as tile + 1. Zero means absent. The store must be reachable on foot.
-  (func $ice_valid (param $p i32) (param $cell i32) (param $store i32) (result i32)
-    (local $bores i64) (local $seen i64)
-    (local.set $bores (i64.load offset=472 (local.get $p)))
-    (if (i32.and (i64.eqz (local.get $bores)) (i32.eqz (i32.or (local.get $cell) (local.get $store))))
+  ;; After deep_valid, check that every bore is in reachable rock. The walker
+  ;; and store must be reachable too. Both saved indices use 0 for absent and
+  ;; 1..64 for upper tiles 0..63. Clear bits only in the local mask copy.
+  (func $ice_valid (param $site_base i32) (param $cell i32) (param $store i32) (result i32)
+    (local $bore_mask i64) (local $seen i64)
+    (local.set $bore_mask (i64.load offset=472 (local.get $site_base)))
+    (if (i32.and (i64.eqz (local.get $bore_mask)) (i32.eqz (i32.or (local.get $cell) (local.get $store))))
       (then (return (i32.const 1))))
-    (local.set $seen (call $ice_reach (local.get $p)))
-    (if (i64.ne (i64.and (local.get $seen) (local.get $bores)) (local.get $bores)) (then (return (i32.const 0))))
+    (local.set $seen (call $ice_reach (local.get $site_base)))
+    (if (i64.ne (i64.and (local.get $seen) (local.get $bore_mask)) (local.get $bore_mask)) (then (return (i32.const 0))))
     (block $end (loop $holes
-      (br_if $end (i64.eqz (local.get $bores)))
-      (if (i32.eqz (call $deep_rock (i32.const 1) (i32.wrap_i64 (i64.ctz (local.get $bores)))))
+      (br_if $end (i64.eqz (local.get $bore_mask)))
+      (if (i32.eqz (call $deep_rock (i32.const 1) (i32.wrap_i64 (i64.ctz (local.get $bore_mask)))))
         (then (return (i32.const 0))))
-      (local.set $bores (i64.and (local.get $bores) (i64.sub (local.get $bores) (i64.const 1))))
+      (local.set $bore_mask (i64.and (local.get $bore_mask) (i64.sub (local.get $bore_mask) (i64.const 1))))
       (br $holes)))
     (if (local.get $cell)
       (then
@@ -85,6 +90,6 @@
       (then
         (local.set $store (i32.sub (local.get $store) (i32.const 1)))
         (if (i64.eqz (i64.and (local.get $seen) (call $ice_bit (local.get $store)))) (then (return (i32.const 0))))
-        (if (i32.ne (call $deep_kind (local.get $p) (local.get $store)) (i32.const 4)) (then (return (i32.const 0))))))
+        (if (i32.ne (call $deep_kind (local.get $site_base) (local.get $store)) (i32.const 4)) (then (return (i32.const 0))))))
     (i32.const 1))
 )

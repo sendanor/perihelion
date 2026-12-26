@@ -50,7 +50,6 @@ src/guild.watt NO_INLINE_TEST $guild_access $guild_valid
 src/habitat.watt MISSING_DOC $habitat_act $habitat_draw $habitat_tick $habitat_valid $lum $lum_bill $lum_button $lum_days $lum_heat $lum_hours $lum_line $lum_loss $lum_materials $lum_set $lum_value $lum_view $lum_water
 src/habitat.watt NO_INLINE_TEST $habitat_valid $lum_log
 src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_vertex $hab_walk $hab_x $hab_y
-src/icepath.watt MISSING_DOC $ice_bored
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
 src/instruments.watt MISSING_DOC $guidance
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample

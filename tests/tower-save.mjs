@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
-import {reseal} from './save-envelope.mjs'
+import {editSurface as edit} from './save-envelope.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -19,13 +19,6 @@ function cold(bytes){
   g=fresh()
   continueSave(g,bytes)
   assert.deepEqual(snapshot(g),bytes)
-}
-function edit(bytes,fields){
-  const copy=bytes.slice(),v=new DataView(copy.buffer)
-  assert.equal(bytes[28],6)
-  for(const [offset,value] of fields)v.setUint32(bytes.length-4100+offset,value,true)
-  reseal(copy)
-  return copy
 }
 function reject(fields){
   const before=snapshot(g)

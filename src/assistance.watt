@@ -2,6 +2,9 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Finch and Mist both need three seconds of approved service at 60 Hz.
+  (global $aid_service_ticks i32 (i32.const 180))
+
   ;; @returns {i32} A single tow, propellant units, or a repair kit. Zero means
   ;; unavailable. Never promise fuel outside the donor's 3000-unit allocation.
   (func $aid_offer (result i32)
@@ -81,7 +84,7 @@
     (if (i32.and (i32.eq (local.get $s) (i32.const 2)) (i32.gt_u (local.get $age) (i32.const 3600)))
       (then (call $aid_set (i32.const 6)) return))
     (call $aid_chase)
-    (if (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (local.get $age) (i32.const 180)))
+    (if (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (local.get $age) (global.get $aid_service_ticks)))
       (then (call $aid_deliver (i32.load offset=40 (global.get $aid))))))
 
   ;; Require a displayed and still valid quote. Stop autopilot only when

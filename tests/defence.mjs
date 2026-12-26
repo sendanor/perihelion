@@ -2,7 +2,7 @@
 // Control the trajectory for exact encounter boundaries, never the engagement.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {reseal} from './save-envelope.mjs'
+import {editSurface} from './save-envelope.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -34,11 +34,7 @@ function fixture(name){
   if(process.argv.includes('--fixtures'))writeFileSync('build/wing-'+name+'.sav',snapshot(g))
 }
 function edit(bytes,offset,value){
-  assert.equal(bytes[28],6)
-  const copy=bytes.slice()
-  new DataView(copy.buffer).setUint32(copy.length-4100+offset,value,true)
-  reseal(copy)
-  return copy
+  return editSurface(bytes,[[offset,value]])
 }
 function reject(offset,value){
   const before=snapshot(g)

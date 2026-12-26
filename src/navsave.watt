@@ -2,6 +2,61 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; @returns {i32} Elapsed ticks since the last possible rail command.
+  ;; The 3 m/s advance moves three units per tick, side trims span 60 units.
+  (func $thorn_progress (param $m i32) (param $x i32) (param $z i32) (result i32)
+    (if (i32.eq (local.get $m) (i32.const 4)) (then (return (local.get $z))))
+    (if (i32.eq (local.get $m) (i32.const 5)) (then (return (i32.div_u (local.get $z) (i32.const 3)))))
+    (i32.rem_u (select (i32.sub (i32.const 180) (local.get $x)) (local.get $x)
+      (i32.eq (local.get $m) (i32.const 2))) (i32.const 60)))
+
+  ;; @returns {i32} A staged pilot position must fit the guide rails,
+  ;; the elapsed time since Match, the remaining reel distance and the
+  ;; aperture. No scene globals or live ship data participate in import.
+  (func $thorn_valid (param $line i32) (param $now i32) (param $stamp i32) (result i32)
+    (local $x i32) (local $z i32) (local $m i32) (local $distance i32)
+    (local.set $x (call $thorn_x (local.get $line)))
+    (local.set $z (call $thorn_z (local.get $line)))
+    (local.set $m (call $thorn_mode (local.get $line)))
+    (if (i32.or (i32.gt_u (local.get $x) (i32.const 180)) (i32.gt_u (local.get $z) (i32.const 480)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (i32.sub (local.get $m) (i32.const 1)) (i32.const 7))
+        (i32.and (i32.gt_u (local.get $z) (i32.const 300)) (i32.eqz (call $thorn_aligned (local.get $x)))))
+      (then (return (i32.const 0))))
+    (local.set $distance (i32.add (local.get $x) (local.get $z)))
+    (if (i32.gt_u (local.get $distance) (i32.sub (i32.const 0xfffb6b20) (local.get $now)))
+      (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (local.get $distance)
+        (i32.mul (i32.const 2) (i32.div_u (call $clamp (local.get $z) (i32.const 0) (i32.const 300)) (i32.const 3))))
+        (i32.sub (local.get $now) (local.get $stamp))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $m) (i32.const 6)) (then (return (i32.ne (local.get $distance) (i32.const 0)))))
+    ;; Every accepted running mode must still be valid at its next stop.
+    (if (i32.gt_u (local.get $now) (i32.sub (i32.const 0xfffb6b20) (i32.const 720))) (then (return (i32.const 0))))
+    (if (i32.and (i32.ge_u (local.get $m) (i32.const 2)) (i32.le_u (local.get $m) (i32.const 5)))
+      (then
+        (if (i32.gt_u (local.get $now) (i32.add
+            (i32.sub (i32.const 0xfffb6b20) (i32.const 1200))
+            (call $thorn_progress (local.get $m) (local.get $x) (local.get $z))))
+          (then (return (i32.const 0))))))
+    (if (i32.and (i32.le_u (local.get $m) (i32.const 3)) (i32.ne (local.get $z) (i32.const 0)))
+      (then (if (i32.and (i32.ne (local.get $z) (i32.const 300)) (i32.ne (local.get $z) (i32.const 480)))
+        (then (return (i32.const 0))))))
+    (if (i32.eq (local.get $m) (i32.const 2))
+      (then (return (i32.and (i32.gt_u (local.get $x) (i32.const 0)) (i32.le_u (local.get $z) (i32.const 300))))))
+    (if (i32.eq (local.get $m) (i32.const 3))
+      (then (return (i32.and (i32.lt_u (local.get $x) (i32.const 180)) (i32.le_u (local.get $z) (i32.const 300))))))
+    (if (i32.rem_u (local.get $x) (i32.const 60)) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $m) (i32.const 4))
+      (then (return (i32.and (i32.lt_u (local.get $z) (i32.const 480))
+        (i32.or (i32.lt_u (local.get $z) (i32.const 300)) (call $thorn_aligned (local.get $x)))))))
+    (if (i32.eq (local.get $m) (i32.const 5))
+      (then (return (i32.and (i32.lt_u (local.get $z) (i32.const 300)) (i32.eqz (i32.rem_u (local.get $z) (i32.const 3)))))))
+    (if (i32.eq (local.get $m) (i32.const 7))
+      (then (return (i32.and (i32.eq (local.get $z) (i32.const 300)) (i32.eqz (call $thorn_aligned (local.get $x)))))))
+    (i32.or (i32.eq (local.get $z) (i32.const 300))
+      (i32.and (i32.eq (local.get $m) (i32.const 1))
+        (i32.or (i32.eqz (local.get $z)) (i32.eq (local.get $z) (i32.const 480))))))
+
   ;; v6 owns 44 bytes at +3956 and one word at +4056. Read only candidate
   ;; addresses until unpack has validated both extension and flight.
   (func $nav_stamp_valid (param $track i32) (param $stamp i32) (param $fast i32) (result i32)
@@ -20,8 +75,7 @@
       (local.set $stamp (i32.load offset=20 (i32.add (local.get $p) (i32.mul (local.get $i) (i32.const 4)))))
       (if (local.get $stamp) (then
         (if (i32.gt_u (local.get $stamp) (local.get $now)) (then (return (i32.const 0))))
-        (if (i32.eqz (i32.or (call $nav_stamp_valid (local.get $i) (local.get $stamp) (i32.const 0))
-             (call $nav_stamp_valid (local.get $i) (local.get $stamp) (i32.const 1)))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $nav_arrival_date (local.get $i) (local.get $stamp))) (then (return (i32.const 0))))
         (local.set $seen (i32.const 1))))
       (br_if $dates (i32.le_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 3))))
     (local.set $count (i32.load offset=40 (local.get $p)))
@@ -71,7 +125,11 @@
     (local.set $reserve (call $nav_fare (local.get $track) (i32.const 0) (local.get $a)))
     (if (i32.and (local.get $back) (i32.lt_u (local.get $s) (i32.const 4)))
       (then (if (i32.eqz (call $nav_prior_valid (local.get $p) (local.get $a))) (then (return (i32.const 0)))))
-      (else (if (i32.load offset=100 (local.get $p)) (then (return (i32.const 0))))))
+      (else (if (i32.load offset=100 (local.get $p)) (then
+        (if (i32.or (local.get $back) (i32.or (i32.ne (local.get $track) (i32.const 3))
+            (i32.ne (local.get $s) (i32.const 7)))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $thorn_valid (i32.load offset=100 (local.get $p))
+              (i32.load (global.get $file)) (i32.load offset=32 (local.get $p)))) (then (return (i32.const 0))))))))
     (if (i32.eqz (local.get $s))
       (then (return (i32.and (i32.eqz (local.get $before)) (i32.or (i32.eqz (local.get $back)) (i32.ge_u (local.get $tank) (local.get $reserve)))))))
     (if (i32.gt_u (local.get $before) (i32.const 10000)) (then (return (i32.const 0))))
@@ -84,6 +142,50 @@
     (i32.and (i32.eq (local.get $tank) (i32.sub (local.get $before) (local.get $paid)))
       (i32.ge_u (i32.load offset=144 (global.get $file)) (local.get $paid))))
 
+  ;; @returns {i32} A real outbound survey date at this body on either route.
+  (func $nav_arrival_date (param $body i32) (param $stamp i32) (result i32)
+    (i32.or (call $nav_stamp_valid (local.get $body) (local.get $stamp) (i32.const 0))
+            (call $nav_stamp_valid (local.get $body) (local.get $stamp) (i32.const 1))))
+
+  ;; @param p Staged navigation record. The original founder is read from the same save.
+  ;; @param body Platform bound to this slot. A complete legacy slot is zero.
+  ;; @returns {i32} Reject impossible inventory, owners, dates and missing transfers.
+  (func $crane_valid (param $p i32) (param $body i32) (param $founder i32) (result i32)
+    (local $arm i32) (local $built i32) (local $trip i32) (local $last i32) (local $ore i32)
+    (local.set $arm (call $crane_at (local.get $p) (local.get $body)))
+    (local.set $built (i32.load offset=4 (local.get $arm)))
+    (local.set $trip (i32.load offset=8 (local.get $arm)))
+    (local.set $ore (i32.load8_u (local.get $arm)))
+    (if (i32.eqz (i32.load (local.get $arm)))
+      (then (return (i32.eqz (i32.or (local.get $built) (local.get $trip))))))
+    (if (i32.ne (i32.and (i32.load (local.get $arm)) (i32.const -256))
+                (call $crane_tag (local.get $body) (local.get $founder))) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $ore) (i32.const 3)) (i32.ne (local.get $ore) (i32.const 5)))
+      (then (return (i32.const 0))))
+    (local.set $last (i32.load offset=20 (i32.add (local.get $p) (i32.mul (local.get $body) (i32.const 4)))))
+    (if (i32.gt_u (local.get $built) (local.get $last)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $nav_arrival_date (local.get $body) (local.get $built))) (then (return (i32.const 0))))
+    ;; While this very arrival is still active, the berth receipt must
+    ;; authorize the work. On departure, the planning memo preserves it.
+    (if (i32.and (i32.eq (i32.load (local.get $p)) (local.get $body))
+          (i32.or (i32.eq (local.get $built) (local.get $last)) (i32.eq (local.get $trip) (local.get $last))))
+      (then
+        (if (i32.load offset=8 (local.get $p))
+          (then
+            (if (i32.and (i32.lt_u (i32.load offset=12 (local.get $p)) (i32.const 4))
+                  (i32.ne (call $nav_prior_radio (i32.load offset=100 (local.get $p))) (i32.const 3)))
+              (then (return (i32.const 0)))))
+          (else
+            (if (i32.and (i32.eq (i32.load offset=12 (local.get $p)) (i32.const 7))
+                  (i32.ne (i32.load offset=36 (local.get $p)) (i32.const 3)))
+              (then (return (i32.const 0))))))))
+    (if (i32.eqz (local.get $trip)) (then (return (i32.eq (local.get $ore) (i32.const 3)))))
+    (if (i32.or (i32.gt_u (local.get $trip) (local.get $last)) (i32.lt_u (local.get $trip) (local.get $built)))
+      (then (return (i32.const 0))))
+    (if (i32.and (i32.eq (local.get $trip) (local.get $built)) (i32.eq (local.get $ore) (i32.const 3)))
+      (then (return (i32.const 0))))
+    (call $nav_arrival_date (local.get $body) (local.get $trip)))
+
   ;; @param p Candidate orbital record at v6 extension offset 3956. Never promote it during validation.
   ;; @param chart Candidate chart address, used to exclude incompatible voyages.
   ;; @returns {i32} Zero on inconsistent history, fuel expenditure, radio state or orbital timing.
@@ -92,6 +194,19 @@
     (local $radio i32) (local $stamp i32) (local $start i32) (local $end i32)
     (local.set $now (i32.load (global.get $file)))
     (if (i32.eqz (call $nav_history (local.get $p) (local.get $now))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $crane_valid (local.get $p) (i32.const 1) (i32.load (i32.sub (local.get $chart) (i32.const 868)))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $crane_valid (local.get $p) (i32.const 2) (i32.load (i32.sub (local.get $chart) (i32.const 868)))))
+      (then (return (i32.const 0))))
+    ;; v6 +4064 low byte is total committed ore. The upper bytes must
+    ;; equal the original pilot + 1 and a matched Thorn visit must exist.
+    (if (i32.load offset=108 (local.get $p)) (then
+      (if (i32.eqz (i32.load offset=32 (local.get $p))) (then (return (i32.const 0))))
+      (if (i32.ne (i32.shr_u (i32.load offset=108 (local.get $p)) (i32.const 8))
+            (i32.add (i32.const 1) (i32.load (i32.sub (local.get $chart) (i32.const 868)))))
+        (then (return (i32.const 0))))
+      (if (i32.gt_u (i32.sub (i32.load8_u offset=108 (local.get $p)) (i32.const 2)) (i32.const 1))
+        (then (return (i32.const 0))))))
     (local.set $track (i32.load (local.get $p)))
     (local.set $radio (i32.load offset=36 (local.get $p)))
     (if (i32.eqz (local.get $track))

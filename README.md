@@ -211,6 +211,33 @@ time and fuel. Missing an early window can make the cheaper route quicker.
    The rock needs no permit. Fly the return, arrange entry at Home
    and choose **Close**. Survey dates and violations survive reload.
 
+In this local trial, **Match** at Thorn unlocks **Scan Mouth**. Select
+**Tether EVA**, trim right twice and feed at 1 m/s. If you miss the rim
+or approach too fast, correct the line or speed and try again. Choose
+**Reel Back** before you plan the return. The ship stays on its orbit.
+Inside, [build a wall locker](docs/thorn-locker.md) for two ore. It
+holds one more ore for a later visit. Export your career before building.
+Older builds cannot open a locker save. See the [tether limits](docs/thorn-entry.md).
+
+At the home port, use Preview Cape or Preview Coast to see the
+[air left at touchdown](docs/air-departure.md) with a leaky hull. The estimate
+covers the selected automatic descent only. See the [combined trial](docs/crew-sortie.md).
+
+In the local expedition build, dock with permission at Nacre or Vesper
+to [install a cargo crane](docs/orbit-crane.md) for three ore. Send a
+two-ore pallet and collect it on a later visit. **Keep a separate export
+before installing.** Older versions reject saves with a crane.
+
+On Mayday, [compare Finch's patch time with your air](docs/rescue-margin.md)
+before calling. A call alone costs nothing. At a free pin or surveyed pad,
+[compare contact weather](docs/pin-weather.md) with Delay or T. The ten-minute
+steps apply only when you launch from port.
+
+A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
+climb, transfer and tether motion. Watch the seconds remaining. **Cabin
+Empty / Suit Air** means the crew is on suits. You can still return home.
+Shore air restores the reserve. Repair the hull separately before departing.
+
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,
 choose **Flight View** to look along your orbit and **Navigation** to
@@ -772,9 +799,13 @@ export for older builds before you open it.
 
 ![Pad B after an offline restart at the surveyed location](docs/survey-pad.png)
 
-Free pins are available on the home planet. For rover trips or **Base Ops**,
-use the **Coast** or **Cape** beacon. Remote pads currently support planning,
-construction and return flights.
+Free pins are available on the home planet. For cross-country trips or **Base Ops**,
+use the **Coast** or **Cape** beacon. On a completed remote pad, land
+within 20 cm of its centre and choose **Drive Rover** for a
+[deck inspection](docs/pad-rover.md). Stop at its edge and choose
+[Explore](docs/survey-drive.md) to drive up to 40 m from your lander.
+Keep a direct route back. **Guide to Ship** stops near the hatch.
+Select **Board** separately. Finish the drive before exporting to older builds.
 
 ## Land and build an outpost
 

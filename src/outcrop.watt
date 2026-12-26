@@ -64,11 +64,11 @@
   ;; clear and draw a shared stone only once, from the first survey.
   ;; @param map One renders an individual survey, so shared rocks stay
   ;; visible in each editor. Zero deduplicates flight and collision geometry.
-  (func $rock_hidden (param $map i32) (param $p i32) (param $u f32) (param $v f32) (result i32)
-    (local $b i32) (local $x f32) (local $y f32) (local $z f32)
-    (local $first i32)
-    (local.set $first (i32.eq (local.get $p) (global.get $camps)))
-    (local.set $b (select (global.get $anchor_b) (global.get $anchor_a) (local.get $first)))
+  ;; @param camps Live or staged pair containing p.
+  ;; @param b Opposite survey anchor from the corresponding flight record.
+  (func $rock_hidden (param $map i32) (param $p i32) (param $u f32) (param $v f32)
+      (param $camps i32) (param $b i32) (result i32)
+    (local $x f32) (local $y f32) (local $z f32)
     (if (call $anchor_blank (local.get $b)) (then (return (i32.const 0))))
     (call $rock_world (i32.add (local.get $p) (i32.const 376)) (local.get $u) (local.get $v))
     (call $camp_basis (local.get $b))
@@ -76,7 +76,7 @@
     (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
     (if (i32.and (f32.lt (f32.abs (local.get $x)) (f32.const 10))
         (f32.lt (f32.abs (local.get $y)) (f32.const 10))) (then (return (i32.const 1))))
-    (if (i32.or (local.get $map) (i32.or (local.get $first) (i32.eqz (i32.load8_u offset=400 (global.get $camps)))))
+    (if (i32.or (local.get $map) (i32.or (i32.eq (local.get $p) (local.get $camps)) (i32.eqz (i32.load8_u offset=400 (local.get $camps)))))
       (then (return (i32.const 0))))
     (i32.and (call $rock_inside (f32.mul (f32.sub (local.get $x) (f32.const 8)) (f32.const 0.125)))
       (call $rock_inside (f32.mul (f32.sub (local.get $y) (f32.const 8)) (f32.const 0.125)))))
@@ -84,9 +84,16 @@
   ;; Both the model and the swept collision test consume these same centres.
   ;; The 10 m setback includes the rock radius and the landing gear.
   (func $rock_present (param $map i32) (param $p i32) (param $u f32) (param $v f32) (result i32)
+    (call $rock_present_in (local.get $map) (local.get $p) (local.get $u) (local.get $v)
+      (global.get $camps) (select (global.get $anchor_b) (global.get $anchor_a) (i32.eq (local.get $p) (global.get $camps)))))
+
+  ;; @returns Whether this outcrop is physical in the supplied workshop pair.
+  ;; Does not access the current campaign during a staged rover import.
+  (func $rock_present_in (param $map i32) (param $p i32) (param $u f32) (param $v f32)
+      (param $camps i32) (param $b i32) (result i32)
     (i32.and (i32.or (f32.ge (f32.abs (local.get $u)) (f32.const 10))
       (f32.ge (f32.abs (local.get $v)) (f32.const 10)))
-      (i32.eqz (call $rock_hidden (local.get $map) (local.get $p) (local.get $u) (local.get $v)))))
+      (i32.eqz (call $rock_hidden (local.get $map) (local.get $p) (local.get $u) (local.get $v) (local.get $camps) (local.get $b)))))
 
   ;; @returns Whether this live survey owns the physical obstacle at u,v metres.
   (func $rock_visible (param $p i32) (param $u f32) (param $v f32) (result i32)

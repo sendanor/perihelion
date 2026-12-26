@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
+import {excursionOffset} from './save-envelope.mjs'
 import {resolve} from 'node:path'
 import {continueSave,snapshot} from './game-io.mjs'
 
@@ -31,17 +32,24 @@ async function pilot(phone){
   }
   async function state(){
     const bytes=Buffer.from(await saved(),'base64')
-    assert.equal(bytes[28],6)
-    const word=n=>bytes.readUInt32LE(bytes.length-4100+n)
+    const word=n=>bytes.readUInt32LE(excursionOffset(bytes)+n)
     const address=word(4024)
     return {stage:word(2424),automatic:word(2416),target:address>>4&3,
       permit:address&3,replied:!!(address&4),wait:word(4028),strikes:word(4032),
       fine:word(4036),breach:word(4040)}
   }
-  const waitForClearance=district=>page.waitForFunction(expected=>{
-    const raw=atob(localStorage.getItem('sunwake.flight')||'')
-    return (raw.charCodeAt(raw.length-4100+4024)&3)===expected && raw.charCodeAt(raw.length-4100+4028)===0
-  },district)
+  async function waitForRecord(predicate){
+    const until=Date.now()+14000
+    do{
+      if(predicate(Buffer.from(await saved(),'base64')))return
+      await page.waitForTimeout(30)
+    }while(Date.now()<until)
+    assert.fail('Timed out waiting for the saved surface state')
+  }
+  const waitForClearance=district=>waitForRecord(bytes=>{
+    const p=excursionOffset(bytes)
+    return (bytes[p+4024]&3)===district && bytes[p+4028]===0
+  })
   const waitForGrant=()=>waitForClearance(1)
   async function ready(){
     await page.waitForSelector('#status',{state:'hidden'})
@@ -57,7 +65,7 @@ async function pilot(phone){
     const [chooser]=await Promise.all([page.waitForEvent('filechooser'),phone?button(9).tap():canvas(285,204)])
     await chooser.setFiles(typeof name==='string'?resolve(process.env.SAVE_DIR||'build',name+'.sav'):name)
     if(phone)await scene(arrival)
-    else await page.waitForFunction(()=>atob(localStorage.getItem('sunwake.flight')||'').charCodeAt(28)===6)
+    else await page.waitForFunction(()=>[6,8].includes(atob(localStorage.getItem('sunwake.flight')||'').charCodeAt(28)))
   }
   async function restart(){
     if(phone)await button(939).tap()
@@ -164,14 +172,14 @@ async function pilot(phone){
     if(process.argv.includes('--defence')){
       const defence=async field=>{
         const bytes=Buffer.from(await saved(),'base64')
-        const word=n=>bytes.readUInt32LE(bytes.length-4100+n)
+        const word=n=>bytes.readUInt32LE(excursionOffset(bytes)+n)
         // The wing fixture starts with a full bus at age one. Count only
         // actual lander ticks after the shot, even across a paused report.
         if(field){
           const start=readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+field+'.sav'))
-          assert.equal(start.readUInt32LE(start.length-4100+4048),1)
+          assert.equal(start.readUInt32LE(excursionOffset(start)+4048),1)
           assert.equal(start.readUInt32LE(108),10000)
-          const after=word(2428)-start.readUInt32LE(start.length-4100+2428)-179
+          const after=word(2428)-start.readUInt32LE(excursionOffset(start)+2428)-179
           assert(after>=0)
           assert.equal(bytes.readUInt32LE(108),Math.min(10000,(field==='cape'?4000:7000)+2*after))
           return {damage:word(3592),citations:word(4032)}
@@ -179,12 +187,7 @@ async function pilot(phone){
         return {charge:bytes.readUInt32LE(108),damage:word(3592),citations:word(4032)}
       }
       const initial=field=>readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+field+'.sav')).readUInt32LE(108)
-      const shots=async()=>{
-        await page.waitForFunction(()=>{
-          const raw=atob(localStorage.getItem('sunwake.flight')||'')
-          return raw.charCodeAt(raw.length-4100+3592)===1
-        })
-      }
+      const shots=()=>waitForRecord(bytes=>bytes[excursionOffset(bytes)+3592]===1)
       if(!phone){
         await open('wing-cape')
         await page.waitForTimeout(1400)

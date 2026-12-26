@@ -72,8 +72,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
     b.onpointercancel=()=>{pressed=undefined};
     b.onkeydown=e=>{
-      if(e.code==='Space' && !e.repeat)space=revision();
+      if(e.code==='Space'){
+        if(s===63 || s===66)e.preventDefault();
+        if(!e.repeat)space=revision();
+      }
       if(e.code==='Enter' && e.repeat)e.preventDefault();
+    };
+    // On hybrid displays Chromium can omit the native Space click.
+    // Deliver it once on release only to the same focused live button.
+    if(s===63 || s===66)b.onkeyup=e=>{
+      if(e.code!=='Space')return;
+      e.preventDefault();
+      if(space && document.activeElement===b)b.click();
     };
     b.onblur=()=>{space=undefined};
     b.dataset.action=String(id);
@@ -321,7 +331,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The survey title can also label the shortcut below the chart.
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
-      .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:r.y===185 && r.x>=466?{...r,y:34}:r.y===262?{...r,y:40}:r);
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:(r.y===185 && r.x>=466 || r.y===177 && actions.has(1204))?{...r,y:34}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===62){
@@ -1049,13 +1059,33 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // The HD desktop has no DOM controls. Expose the WATT flight report
       // and its current actions without announcing every altitude change.
       const scene=screen();
-      // The End Scan action identifies a stationary Thorn report.
+      // Plan Home and End Scan identify stationary post-match reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
-      if(scene===63)scanActions();
-      const fullReport=scene===12 || scene===65 || scene===66 || (scene===63 && actions.has(1221));
-      if(scene===49 || fullReport){
-        const report=lines().filter(r=>fullReport||r.y===56||r.y>=300).map(r=>r.t).join(' ');
-        if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
+      if(scene===63 || scene===48 || scene===66)scanActions();
+      const contact=scene===63 && (actions.has(1110) || actions.has(1221));
+      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || contact;
+      if(scene===49 || scene===51 || scene===63 || fullReport){
+        // Keep the rover status and pad name, but omit changing speed.
+        // On the tether expose cabin alerts, the stop reason and actions
+        // without repeating the clock, range or orbital velocity.
+        const tether=scene===63 && actions.has(1227);
+        // Trim commands exist only while stopped. Include the signed
+        // correction then, but never announce each moving centimetre.
+        const trim=tether && (actions.has(1223) || actions.has(1224));
+        let report=lines().filter(r=>{
+          if(fullReport)return true;
+          if(scene===51)return r.y>=300 || (r.x===500 && r.y===14);
+          if(scene===63)return r.y===39 || (tether && (
+            r.y===52 || r.y===78 || r.y===100 || (r.y===166 && (trim || actions.has(1228) ||
+              actions.has(1229) || actions.has(1230))) || r.y>=284));
+          return r.y===56 || r.y>=300;
+        }).map(r=>r.t).join(' ');
+        if(tether || contact || scene===48 || scene===66){
+          const selected=[...actions.values()][game.actionFocus.value];
+          if(selected)report+=' · Selected '+selected;
+        }
+        if(!report)canvas.removeAttribute('aria-description');
+        else if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
       }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');
       return;
     }

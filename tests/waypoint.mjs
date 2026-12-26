@@ -59,7 +59,11 @@ function reject(offset,value,double=false){
 }
 chart()
 const initial=frame()
-g.key(10)
+for(const minutes of [10,20,30,0]){
+  g.key(10)
+  assert.equal(g.wx_minutes(),minutes)
+  assert.match(frame(),new RegExp('DELAY '+minutes+' MIN T'))
+}
 assert.equal(tap(39,70),initial,'miss outside the limb')
 g.pointer(154,170,1);g.pointer(190,190,3)
 assert.equal(frame(),initial)

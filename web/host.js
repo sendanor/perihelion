@@ -342,6 +342,25 @@ function bind() {
     // In the canvas, WATT still owns tool and menu navigation with Tab.
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
+    // On touch displays orbital and Mayday commands are native buttons. After a
+    // panel replacement, the first activation only restores visible focus.
+    // Never let a hidden canvas selection authorize a trade.
+    if (game.touchUI.value && [63,66].includes(game.scene.value) &&
+        !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const step = {ArrowUp:-1, ArrowLeft:-1, KeyW:-1, KeyA:-1,
+        ArrowDown:1, ArrowRight:1, KeyS:1, KeyD:1}[event.code];
+      if (step || ['Tab','Space','Enter'].includes(event.code)) {
+        event.preventDefault();
+        if (event.repeat) return;
+        const buttons = [...document.querySelectorAll(`#shell[data-page="${game.scene.value}"] #deck button[data-action]:enabled`)]
+          .filter(b => b.getClientRects().length);
+        const index = buttons.indexOf(document.activeElement);
+        const delta = step || (event.shiftKey && event.code === 'Tab' ? -1 : 1);
+        const n = buttons.length;
+        if (n) buttons[index < 0 ? (delta < 0 ? n-1 : 0) : (index+delta+n)%n].focus();
+        return;
+      }
+    }
     // Touchdown removes the focused pilot controls. Let the next Tab
     // enter the visible site controls instead of moving a hidden canvas cursor.
     if (event.code === 'Tab' && event.target === document.body && game.touchUI.value &&

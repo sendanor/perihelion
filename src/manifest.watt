@@ -78,10 +78,14 @@
     (if (i32.eqz (call $wing_valid (local.get $p))) (then (return (i32.const 0))))
     ;; +4056 remembers the last orbital contact until the return burn.
     ;; +4060 is the home traffic passage, checked with the course.
-    (local.set $i (i32.const 4064))
-    (loop $padding
-      (if (i32.load (i32.add (local.get $p) (local.get $i))) (then (return (i32.const 0))))
-      (br_if $padding (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 4092))))
+    ;; +4064 is the Thorn locker, checked by nav_valid. A never-opened
+    ;; lander has no workshops to replay, but its ore still backs the locker.
+    ;; +4068 and +4080 hold the same kind of commitment at orbital ports.
+    (if (i32.and (i32.ne (i32.or (i32.load offset=4064 (local.get $p))
+              (i32.or (i32.load offset=4068 (local.get $p)) (i32.load offset=4080 (local.get $p)))) (i32.const 0))
+                 (i32.eqz (i32.load offset=2432 (local.get $p))))
+      (then (if (i32.eqz (call $works_funded (i32.add (local.get $p) (i32.const 2304)) (local.get $camps_in)))
+        (then (return (i32.const 0))))))
     (i32.const 1))
 
   ;; @param n Candidate length in bytes, excluding any validated v7 trailer.
@@ -184,7 +188,8 @@
       (local.set $inner (i32.load offset=4 (local.get $p)))
       (if (i32.gt_u (i32.sub (local.get $debt) (i32.const 1)) (i32.const 10799)) (then (return (i32.const 0))))
       (if (i32.gt_u (i32.sub (local.get $inner) (i32.const 3)) (i32.const 4)) (then (return (i32.const 0))))
-      (if (i32.eqz (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1))) (then (return (i32.const 0))))
+      (if (i32.eqz (i32.or (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1))
+            (call $air_excursion (local.get $p) (local.get $inner)))) (then (return (i32.const 0))))
       (if (i32.ne (i32.load offset=8 (local.get $p)) (call $file_sum (i32.add (local.get $n) (i32.const 8))))
         (then (return (i32.const 0))))
       (if (i32.eq (local.get $debt) (i32.const 10800))

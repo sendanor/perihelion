@@ -1982,3 +1982,41 @@ For the local berth audio pilot, observe the live transition in WATT.
 A restored grant, a panel redraw and a delayed audio decode must remain
 silent. Keep the receipt tone distinct from the optional recording and
 test the caption with sound off. See docs/berth-audio.md.
+
+## Excursion checks
+
+- When a malformed rover record is nested inside a camp, reseal every
+  inner envelope before checking semantic rejection. Recomputing only
+  the outer checksum made a bad-coordinate test pass before rover
+  validation ran. Keep the unmodified copy as an identical-byte control.
+- On a transfer, show the cabin warning above the flight status and use
+  the same row for the accessibility description. Test the intercept,
+  match, scan, tether, retraction and pause separately. Do not describe
+  the continuously changing orbital clock as an alert.
+- Keep the remote rover, guide and polar-editor saves in the same build
+  as the optional air suffix. Check both completed pads, the unfinished
+  pad and an actual pole crossing. Board remains an explicit command.
+
+### Remote excursion integration
+
+- The two edition bytes matter. Round 191 and later decks can share coordinates
+  and touchdown ticks yet have different rocks. Keep the original controls.
+  Rebuild terrain fixtures without PAD_CONTROL for the edition 2 test.
+- Check stored ore against both outposts in the same career. In
+  tests/cross-sortie.mjs an untouched v9 save wraps cabin data around v6.
+  Reseal every layer, and require a byte-identical positive control before
+  attributing rejection to the ledger. Test the previous reader separately.
+- A readable status on screen may be missing from the desktop accessibility
+  tree. Check the actual canvas description after Tab, correction and Back.
+  Keep a moving winch's changing distance out of the report.
+
+### Expedition compatibility
+
+- Match the rollback control to the first feature the reader lacks.
+  The pre-crane build already accepts Thorn lockers. Use the pre-locker
+  build for that negative control. Keep the old export unchanged, check
+  the new reader, and reject each new station record against an active
+  old career. See tests/crane-compat.mjs.
+- Compare accessible selection changes with the same whitespace
+  normalization on both sides. A difference in spacing alone can
+  otherwise appear to confirm a Tab before the new frame is drawn.

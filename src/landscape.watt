@@ -596,7 +596,11 @@
       (then
         (local.set $x (local.get $rx))
         (local.set $y (local.get $ry))
-        (local.set $z (call $land_height (local.get $x) (local.get $y)))
+        (if (call $deck_drive)
+          (then
+            (call $rock_world (global.get $position) (call $bug_x) (call $bug_y))
+            local.set $z local.set $y local.set $x)
+          (else (local.set $z (call $land_height (local.get $x) (local.get $y)))))
         (local.set $r (f32.const 10000))))
     (local.set $alt (f32.sub (local.get $r) (f32.const 10000)))
     (call $squall_prepare (local.get $alt) (i32.eq (local.get $drive) (i32.const 2))
@@ -622,7 +626,11 @@
         f32.demote_f64 local.set $ex))
     ;; Rover yaw is measured in world XY. Lift the forward ray to the
     ;; tangent plane before normalizing, then form right = forward × up.
-    (if (local.get $drive)
+    (if (call $deck_drive)
+      (then
+        (call $deck_heading (local.get $co) (local.get $si))
+        local.set $ez local.set $ey local.set $ex))
+    (if (i32.and (i32.ne (local.get $drive) (i32.const 0)) (i32.eqz (call $deck_drive)))
       (then
         (local.set $ez (f32.neg (f32.div (f32.add (f32.mul (local.get $nx) (local.get $co))
           (f32.mul (local.get $ny) (local.get $si))) (local.get $nz))))
@@ -1065,6 +1073,8 @@
   (func $trail_objects (param $x f32) (param $y f32) (param $z f32)
     (param $sx f32) (param $sy f32) (param $spent i32)
     (local $dx f32) (local $dy f32)
+    (if (call $deck_drive)
+      (then (call $deck_ship (local.get $x) (local.get $y) (local.get $z)) return))
     (local.set $dx (f32.div (local.get $x) (local.get $z)))
     (local.set $dy (f32.div (local.get $y) (local.get $z)))
     (call $save_view_axes)

@@ -33,8 +33,8 @@
   (data (i32.const 7334910) "FREE  /  NO FUEL OR DOCKING\00")
   (data (i32.const 7334960) "DRIVE FUEL  /  FREE  /  3 SEC\00")
   (data (i32.const 7335010) "HULL PATCH SEALS AIR LEAK / 1 KIT / 1 CR / 3 SEC\00")
-  (data (i32.const 7335060) "NO FUEL AVAILABLE OR TANK FULL\00")
-  (data (i32.const 7335110) "NO DAMAGE, SPARE KIT OR FREE CREDIT\00")
+  (data (i32.const 7335060) "YOUR TANK IS FULL\00")
+  (data (i32.const 7335110) "HULL INTACT / NO PATCH NEEDED\00")
   (data (i32.const 7335160) "RETURN TO FLIGHT OR CHANGE SHIP\00")
   (data (i32.const 7335210) "CANCEL SERVICE\00")
   (data (i32.const 7335240) "UNITS\00")
@@ -196,10 +196,30 @@
     (call $aid_component (i32.const 170) (i32.const 7336770) (global.get $aid_sent_vy))
     (call $aid_component (i32.const 187) (i32.const 7336790) (global.get $aid_sent_vz)))
 
+  (data (i32.const 7336890) "MIST ALLOCATION USED\00")
+  (data (i32.const 7336920) "FUEL DEPOT EMPTY\00")
+  (data (i32.const 7336950) "NO PATCH / NEED 1 FREE CR\00")
+
+  ;; @param kind Mist (2) or Finch (3) with a known service limit on a working link.
+  ;; @returns {i32} First blocking reason. Prefer a local limit before
+  ;; reporting donor stock. Only aid_offer can authorize a quantity.
+  (func $aid_refusal (param $kind i32) (result i32)
+    (if (i32.eq (local.get $kind) (i32.const 2)) (then
+      (if (i32.ge_u (i32.load (global.get $sim_fuel)) (i32.const 10000)) (then (return (i32.const 7335060))))
+      (return (select (i32.const 7336890) (i32.const 7336920) (i32.load (global.get $sim_depot))))))
+    (if (i32.eqz (call $rig_get (i32.const 8))) (then (return (i32.const 7335110))))
+    (select (i32.const 7337350) (i32.const 7336950) (i32.load offset=48 (global.get $aid))))
+
   ;; @param kind Dispatch ship. Advertise equipment only at rendezvous.
   ;; @param n Authorized quantity or current available stock at contact.
   (func $aid_terms (param $kind i32) (param $n i32)
     (local $line i32)
+    (if (i32.eqz (local.get $n)) (then
+      (if (i32.le_s (call $aid_link) (i32.const 0)) (then
+        (call $text (i32.const 55) (i32.const 187) (i32.const 7336350) (global.get $orange)) return))
+      (if (i32.eq (local.get $kind) (i32.const 2)) (then
+        (call $aid_read (i32.const 133) (i32.const 7335240) (i32.const 0))))
+      (call $text (i32.const 55) (i32.const 187) (call $aid_refusal (local.get $kind)) (global.get $orange)) return))
     (if (i32.eq (local.get $kind) (i32.const 1))
       (then
         (call $text (i32.const 55) (i32.const 133)
@@ -211,8 +231,8 @@
       (else (if (i32.eq (local.get $kind) (i32.const 2))
         (then
           (call $aid_read (i32.const 133) (i32.const 7335240) (local.get $n))
-          (local.set $line (select (i32.const 7334960) (i32.const 7335060) (local.get $n))))
-        (else (local.set $line (select (i32.const 7335010) (i32.const 7335110) (local.get $n)))))))
+          (local.set $line (i32.const 7334960)))
+        (else (local.set $line (i32.const 7335010))))))
     (call $text (i32.const 55) (i32.const 187) (local.get $line) (global.get $gold)))
 
   ;; @param s Current call stage.
@@ -251,7 +271,7 @@
   (data (i32.const 7335980) "3 S PATCH / BEFORE SUITS\00")
   (data (i32.const 7336010) "3 S PATCH / LAST BREATH\00")
   (data (i32.const 7337310) "SUITS FIRST / 3 S PATCH POSSIBLE\00")
-  (data (i32.const 7337350) "NO PATCH / CHECK KIT AND CREDIT\00")
+  (data (i32.const 7337350) "NO PATCH / FINCH KIT USED\00")
 
   ;; @param ticks Coasting ticks to contact, zero alongside.
   ;; @returns {i32} A conditional estimate assuming immediate approval.
@@ -260,7 +280,7 @@
   (func $aid_margin (param $ticks i32) (result i32)
     (local $people i32) (local $need i32)
     (if (i32.eq (call $aid_ship) (i32.const 2)) (then (return (i32.const 7335940))))
-    (if (i32.eqz (call $aid_offer)) (then (return (i32.const 7337350))))
+    (if (i32.eqz (call $aid_offer)) (then (return (call $aid_refusal (i32.const 3)))))
     (local.set $people (call $life_crew))
     (local.set $need (i32.add (global.get $life_debt)
       (i32.mul (local.get $people) (i32.add (local.get $ticks) (global.get $aid_service_ticks)))))
@@ -314,6 +334,13 @@
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
     (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))
       (then (call $aid_packet)))
+    ;; Before sending, show limits already visible aboard the player's ship.
+    ;; Keep Send available. The craft can burn fuel or take damage en route.
+    (if (i32.and (i32.eqz (local.get $s)) (i32.gt_s (local.get $link) (i32.const 0))) (then
+      (if (i32.or
+          (i32.and (i32.eq (local.get $k) (i32.const 2)) (i32.eq (i32.load (global.get $sim_fuel)) (i32.const 10000)))
+          (i32.and (i32.eq (local.get $k) (i32.const 3)) (i32.eqz (call $rig_get (i32.const 8))))) (then
+        (call $text (i32.const 55) (i32.const 187) (call $aid_refusal (local.get $k)) (global.get $orange))))))
     (call $aid_cabin)
     (if (global.get $hose_quote) (then
       (call $text (i32.const 55) (i32.const 207) (i32.const 7335770) (global.get $mint))
@@ -325,7 +352,7 @@
     ;; the existing price and consent line visible beside the forecast.
     (if (i32.and (call $rig_get (i32.const 8)) (i32.and (i32.gt_s (local.get $link) (i32.const 0))
         (i32.ne (local.get $k) (i32.const 1)))) (then
-      (if (i32.eq (local.get $s) (i32.const 3)) (then
+      (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.ne (global.get $aid_quote) (i32.const 0))) (then
         (call $text (i32.const 55) (i32.const 170) (call $aid_margin (i32.const 0)) (global.get $gold))))
       ;; The recorded speed and tank stay fixed. Recompute the Finch margin
       ;; from the current trajectory and cabin reserve while awaiting reply or arrival.

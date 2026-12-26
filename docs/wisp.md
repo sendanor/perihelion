@@ -9,21 +9,32 @@ control, resume the guide, abort, lift off and return to orbit.
 This first route uses a dry frozen surface. Ice cracks are visual. The
 home giant, maritime fronts, outposts, survey actions, patrols and surface
 radio stay home. Wisp has no local authority. A hard impact still needs
-the tug. Arbitrary Wisp pins, rover travel, construction, independent
+the tug. Rover travel, construction, independent
 body constants and a continuous physical ferry-to-entry transition remain
 open.
+
+## Free pin
+
+From the same log, select **Free Pin**. Drag the globe and tap a point
+or turn with arrows and press **M** to mark the centre. Green marks
+the target while orange marks the flight path. Review body coordinates,
+coast and descent estimates and fuel cost. **Auto Land** schedules a
+burn on the selected pass. **Manual** starts in orbit at once.
+**Orbital Log** or **Esc** cancels the chart without taking flight.
+There is no permit, beacon, rover or saved outpost at these points.
 
 ## Save boundary
 
 The existing excursion block stores flight marker 65539 at FlightState
-+184 for Wisp. An active flight needs campaign system 3, a docked berth,
-one of the two targets (0, ±10000, 0) in metres and stage 1 through 5.
++184 for fixed ice routes and 131075 for a free Wisp pin. An active flight needs campaign system 3, a docked berth,
+and stage 1 through 5. A fixed pin must be (0, ±10000, 0) in metres.
+A free point must be on the 10 km sphere within one micrometre.
 The tower channel, local receipt and pending response must be clear.
 A Kestrel warrant or historic citation can remain. Validate the incoming
 world before promoting the save. The currently running world may differ.
 
 Keep a separate export from before departure. The previous reader rejects
-a Wisp sortie. End Sortie or recovery clears the marker and the tested
+a free Wisp sortie. The polar-only reader can still open both fixed routes. End Sortie or recovery clears the marker and the tested
 former reader can open the returned career.
 
 ## Local checks
@@ -41,7 +52,7 @@ With dist served on localhost and the normal Chrome test dependencies,
 run `node tests/wisp-browser.mjs`. Set GAME_URL if using a different port.
 
 Local build 8062fc1e2345ab21 at f8b152c used dfa76bb as the reader
-control. Both guided paths made contact at tick 11498. Cold continuation
+control. Both fixed paths made contact at tick 11498. Cold continuation
 from 7 m reproduced the parked bytes. Disengaging at 7 m required rescue.
 Taking over below 0.2 m with a home warrant preserved the citation count,
 funds and co-located Survey A through the ferry home.
@@ -53,3 +64,13 @@ the parked flight and home records matched except for the running
 weather clock at +180. Lift Off entered ascent. The desktop check used
 Tab, Enter and the accessibility tree. Phones used emulated touch and
 rotation. These are local functional tests only.
+
+For the free route, set WISP_POLES to the Wasm from 58faab5 before running
+the same fixture commands. Then run `node tests/wisp-browser.mjs --map`.
+The two Node targets (115,116) on the initial globe and (175,180) after
+four right turns reached the surface at ticks 3410 and 23885. The latter
+coasts 20400 ticks. Restores either side of ignition and at final approach
+produced the uninterrupted touchdown bytes. Both returned to orbit at
+ticks 6390 and 26865 respectively. Fixed launches after cancelling the map
+still use the polar marker. The previous reader rejected each new active
+pin without changing its current save and accepted both returned careers.

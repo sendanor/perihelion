@@ -1121,7 +1121,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       shell.dataset.mode=mode;
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
-        (s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
+        (s===48 && game.system_id()===3?' Wisp ice. Tap the surface or mark the centre. No permit needed.':s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':

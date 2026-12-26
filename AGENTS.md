@@ -65,6 +65,8 @@ absolute paths, agent conversations or machine credentials.
 - For [Wisp](docs/wisp.md), resolve world identity from the staged campaign
   and flight tag on import. The home sphere can have the same XYZ. Preserve
   its survey data and legal history, even on a manual polar touchdown.
+  Verify the fixed marker after cancelling Free Pin and both sides of
+  the delayed burn on a far-side flight.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

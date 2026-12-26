@@ -181,6 +181,11 @@
     (if (i32.eq (local.get $s) (i32.const 25)) (then (call $crew_act (local.get $id)) return))
     (if (i32.eq (local.get $s) (i32.const 26)) (then (call $contact_act (local.get $id)) return))
     (if (i32.ne (local.get $s) (i32.const 23)) (then return))
+    ;; Opening the globe previews its visible centre. Only an explicit
+    ;; departure from the map can change the stored flight record.
+    (if (i32.eq (local.get $id) (i32.const 626)) (then
+      (if (call $wisp) (then (call $go (i32.const 48)) (call $way_action (i32.const 1200))))
+      return))
     (if (i32.or (i32.eq (local.get $id) (i32.const 299)) (i32.eq (local.get $id) (i32.const 625)))
       (then (call $wisp_drop (i32.eq (local.get $id) (i32.const 625))) return))
     (if (i32.eq (local.get $id) (i32.const 294)) (then (call $go (i32.const 28)) return))
@@ -327,6 +332,7 @@
             (else
               (call $button (i32.const 306) (i32.const 224) (i32.const 154) (i32.const 5374440) (i32.const 299) (i32.const 0))
               (call $button (i32.const 466) (i32.const 224) (i32.const 154) (i32.const 5374460) (i32.const 625) (i32.const 0))))
+          (call $button (i32.const 502) (i32.const 249) (i32.const 118) (i32.const 7338330) (i32.const 626) (i32.const 0))
           (call $text (i32.const 306) (i32.const 255)
             (select (global.get $warning) (i32.const 5374400) (global.get $warning)) (global.get $cyan)))))
       (else

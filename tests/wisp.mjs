@@ -86,7 +86,7 @@ function malformed(){
     assert.deepEqual(snapshot(g),state)
   }
 }
-function returnToBerth(){
+function returnToBerth(expectedOrbit){
   act(936)
   assert.equal(stage(g),2)
   g.update(0)
@@ -94,6 +94,7 @@ function returnToBerth(){
   exempt()
   until(()=>stage(g)!==2)
   assert.equal(stage(g),4)
+  if(expectedOrbit)assert.equal(tick(g),expectedOrbit)
   reload()
   exempt()
   assert(!actionIds(g).includes(937))
@@ -218,6 +219,7 @@ key(7)
 until(()=>at(44)===2)
 orbitLog()
 fixture('wanted')
+const wanted=snapshot(g)
 const funds=g.funds(),home=records()
 assert.equal(at(7103952),1)
 assert.equal(g.tower_strikes(),1)
@@ -243,3 +245,115 @@ key(19)
 act(101,930,1200)
 assert.match(frame(),/SURVEY A/)
 console.log('PASS Wisp manual landing with a home warrant, citation and Survey A preserved')
+
+// WISP_POLES is the previous reader which already knows the two fixed pins.
+const polar=process.env.WISP_POLES && new WebAssembly.Module(readFileSync(process.env.WISP_POLES))
+const marker=()=>at(7102304+184)
+function chart(start){
+  reload(start)
+  orbitLog()
+  act(626)
+  assert.equal(g.scene.value,48)
+  assert.match(frame(),/FREE PIN.*WISP ICE \/ NO PERMIT NEEDED/)
+  assert.doesNotMatch(frame(),/BEACONS|REQUEST|SURVEY [AB]|PLANETARY|DELAY/)
+  assert.deepEqual(actionIds(g),[1200,1204,1201,1202])
+  key(10)
+  assert.equal(g.wx_minutes(),0)
+  assert.deepEqual(snapshot(g),start)
+}
+function tap(x,y){
+  frame()
+  g.pointer(x,y,1)
+  g.pointer(x,y,2)
+  return frame()
+}
+for(const pole of [299,625]){
+  chart(sector)
+  tap(115,116)
+  if(pole===299)key(2)
+  else act(1204)
+  orbitLog()
+  assert.deepEqual(snapshot(g),sector)
+  act(pole)
+  assert.equal(marker(),65539)
+  if(polar){
+    const reader=fresh(polar)
+    continueSave(reader,snapshot(g))
+    assert.deepEqual(snapshot(reader),snapshot(g))
+    reader.update(0)
+    reload(snapshot(reader))
+  }
+}
+
+for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,4,20400,23885,26865]]){
+  chart(wanted)
+  const prior=frame()
+  assert.equal(tap(40,70),prior,'miss beyond the limb')
+  for(let i=0;i<turns;i++)key(27)
+  const report=tap(x,y)
+  assert.match(report,new RegExp('WISP ICE / NO PERMIT NEEDED COAST SEC '+wait/60+' DESCENT SEC '+Math.ceil((contact-wait)/60)))
+  assert.deepEqual(snapshot(g),wanted)
+  act(1201)
+  assert.equal(marker(),131075)
+  exempt()
+  assert.equal(g.pass_left(),wait)
+  const drop=snapshot(g)
+  const pin=flight(g).slice(6,9)
+  assert.ok(Math.abs(Math.hypot(...pin)-10000)<1e-6)
+  assert.ok(turns?pin[1]<0&&pin[2]<0:pin[1]>0&&pin[2]>0)
+  if(polar){
+    const reader=fresh(polar)
+    continueSave(reader,wanted)
+    assert.equal(importSave(reader,drop),0)
+    assert.deepEqual(snapshot(reader),wanted)
+  }
+  for(const [offset,value] of [[2304+184,65537],[2304+184,65539],[2304+184,131073],
+          [2304+52,0x7ff80000],[2304+60,0],[2304+120,6],[4024,3],[4040,1]]){
+    assert.equal(importSave(g,editSurface(drop,[[offset,value]])),0,'accepted '+offset)
+    assert.deepEqual(snapshot(g),drop)
+  }
+  until(()=>stage(g)!==1,26000)
+  const landed=snapshot(g)
+  assert.equal(stage(g),3)
+  assert.equal(tick(g),contact)
+  assert.ok(Math.hypot(...pin.map((v,i)=>v-flight(g)[i]))<0.02)
+  assert.match(frame(),/WISP FREE PIN.*LANDED/)
+  assert.doesNotMatch(frame(),/SURVEY [AB]|CITATION|DRIVE ROVER/)
+  assert.deepEqual(records(),home)
+  reload(drop)
+  if(wait){
+    until(()=>g.pass_left()===1,wait)
+    reload()
+    g.update(0)
+    assert.equal(automatic(g),1)
+    reload()
+  }
+  until(()=>tick(g)===contact-127)
+  fixture(turns?'far-flare':'near-flare')
+  reload()
+  until(()=>stage(g)!==1)
+  assert.deepEqual(snapshot(g),landed)
+  exempt()
+  reload()
+  returnToBerth(orbital)
+  assert.deepEqual(records(),home)
+  if(polar){
+    const reader=fresh(polar)
+    continueSave(reader,snapshot(g))
+    assert.deepEqual(snapshot(reader),snapshot(g))
+  }
+  console.log('PASS Wisp pin',x,y,'wait',wait,'contact',contact)
+}
+
+chart(sector)
+act(1202)
+assert.equal(automatic(g),0)
+assert.equal(marker(),131075)
+reload()
+exempt()
+act(936)
+until(()=>stage(g)!==2)
+assert.equal(stage(g),4)
+act(1181)
+orbitLog()
+console.log('PASS manual Wisp departure, abort and both fixed routes after chart cancellation')

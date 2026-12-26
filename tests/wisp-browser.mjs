@@ -32,12 +32,25 @@ async function run(width,height,north,touch){
   async function repeatEdge(from,to){
     const r=await button(from).boundingBox()
     const x=r.x+(from===971?r.width-9:9),y=r.y+r.height/2
+    // Observe actual click targets and browser time. Waiting for a locator
+    // between taps can turn the pair into a deliberate second command.
+    await page.evaluate(()=>{
+      window.edgeClicks=[]
+      function capture(e){
+        window.edgeClicks.push([Number(e.target.closest('button')?.dataset.action),e.timeStamp])
+        if(window.edgeClicks.length===2)document.removeEventListener('click',capture,true)
+      }
+      document.addEventListener('click',capture,true)
+    })
     await page.touchscreen.tap(x,y)
-    await button(to).waitFor()
-    await page.waitForTimeout(130)
-    assert.equal(await page.evaluate(([x,y])=>Number(document.elementFromPoint(x,y)?.closest('button')?.dataset.action),[x,y]),to)
+    await page.waitForTimeout(100)
     await page.touchscreen.tap(x,y)
     await page.waitForTimeout(240)
+    const clicks=await page.evaluate(()=>window.edgeClicks)
+    assert.deepEqual(clicks.map(([id])=>id),[from,to])
+    const elapsed=clicks[1][1]-clicks[0][1]
+    assert(elapsed>0 && elapsed<350,'outside repeat window: '+elapsed+' ms')
+    console.log('Edge repeat',width,height,from,to,elapsed,'ms')
     assert(await button(to).isVisible(),[from,to,width,height])
   }
   async function resume(bytes,expected=bytes){

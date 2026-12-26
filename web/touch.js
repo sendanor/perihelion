@@ -70,25 +70,25 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
   const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
-  // A second tap can land on Undock, then on a live flight control.
-  // Stop it before a held engine or stick takes the pointer. The click
-  // can arrive later, after the 350 ms window, on a different element.
-  let freightTap;
+  // Freight can reveal Undock. Undocking or leaving Mayday can put a
+  // live control under the finger. Stop a repeat at the press, even if
+  // its click arrives after the 350 ms window.
+  let transitionTap;
   shell.addEventListener('pointerdown',e=>{
-    if(freightTap===e.pointerId)freightTap=undefined;
-    if(!active || !lastRelease?.freight || !nearbyPress(e,lastRelease))return;
-    if(screen()!==10 && !flying())return;
-    freightTap=e.pointerId;
+    if(transitionTap===e.pointerId)transitionTap=undefined;
+    if(!active || !(lastRelease?.freight || lastRelease?.radioExit) || !nearbyPress(e,lastRelease))return;
+    if(!flying() && !(lastRelease.freight && screen()===10))return;
+    transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
     e.preventDefault();
     e.stopPropagation();
   },true);
   shell.addEventListener('pointercancel',e=>{
-    if(freightTap===e.pointerId)freightTap=undefined;
+    if(transitionTap===e.pointerId)transitionTap=undefined;
   },true);
   shell.addEventListener('click',e=>{
-    if(!e.detail || freightTap===undefined || (e.pointerId!=null && e.pointerId!==freightTap))return;
-    freightTap=undefined;
+    if(!e.detail || transitionTap===undefined || (e.pointerId!=null && e.pointerId!==transitionTap))return;
+    transitionTap=undefined;
     e.preventDefault();
     e.stopPropagation();
   },true);
@@ -128,10 +128,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
           return;
         }
       }
-      const service=s===66 && id===1144;
       const freight=s===10 && (id===53 || id===84);
-      lastRelease=e.detail && (replacement.has(id) || unload || service || freight)
-        ? {next:replacement.get(id),unload,service,freight,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      // Next Ship (1141) stays in the report and may be pressed again.
+      const radioExit=s===66 && [1140,1142,1143,1144,1145].includes(id);
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || radioExit)
+        ? {next:replacement.get(id),unload,freight,radioExit,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -157,8 +158,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   function shortcut(id,label,cls='') {
     return button(label,e=>{
-      // Accept returns to flight with Log or Photo under the same thumb.
-      if(lastRelease?.service && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
+      // Shortcuts can receive a compatibility click without a new press.
+      if(lastRelease?.radioExit && flying() && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
         lastRelease.at=e.timeStamp;
         return;
       }

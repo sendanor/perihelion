@@ -637,6 +637,17 @@ Run `node tests/choice-focus-browser.mjs` to check a keyboard on the
 touch deck. Compare the journal and the active button, then check the
 saved survey decision after a rotation and a cold start.
 
+Run `node tests/menu-focus-browser.mjs` and `node tests/restart-browser.mjs`
+for the title, pause, guide, settings, rescue and pilot controls.
+Check that Tab highlights the button that Enter will use. Confirm a
+rescue only when you want to return to the departure point. To keep
+your current career before starting a new one, choose **Export Save**.
+
+For Site Works, generate the unfinished camp with
+`node tests/camp.mjs --fixtures`, then run
+`node tests/refund-focus-browser.mjs`. Compare Keep Building, a full
+refund and removal of the last unpaid plot.
+
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server. Add `--timing` to

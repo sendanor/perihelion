@@ -21,6 +21,13 @@ returning a Set deletion from a DOM keyup handler. An unheld key can
 return false and cancel the browser's Space activation. Include a
 held key whose first repeat lands on the newly focused button.
 
+At Restart, keep an existing delivery in the slot. Hold the second
+contact for half a second and tap again just after release. Also test
+pointer cancellation. A timer that starts at press can already have
+expired by the time the third tap lands. Check the original file after
+a cold load and exercise a deliberate new pilot choice separately.
+From Settings, keep focus on the same action when its value changes.
+
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics

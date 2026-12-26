@@ -4085,3 +4085,178 @@ releasing a key did not arm a replacement button in the signal,
 journal, orbital or Mayday controls. A new held key shared or
 undocked once. After a rotation, Shift+Tab could highlight the last
 button without activating it. These are emulated viewports.
+
+### Restart and review focus
+
+At a completed first delivery, the restart question and the pilot
+portraits replaced the canvas on the touch layout. On the v46 control,
+two Tab presses moved the hidden selection to Start New Flight.
+The picture and accessibility tree stayed the same. Enter twice started
+Mara's flight. A cold read showed Mara's 412-byte first flight where Iris's
+700-byte delivery record had been. The same issue reproduced on `3005f27`.
+
+At 568 × 320, three taps at (132, 220) selected New Flight,
+Start New Flight and Mara in that order. On the v46 control the taps
+were 327 and 169 ms apart. At 320 × 568, 390 × 844 and 844 × 390
+an intentional confirmation followed by one rapid tap selected a
+pilot. A new launch writes the slot immediately.
+
+In `3a979ec` the first Tab focuses Cancel. The second visibly
+selects Export Save. The file matches the local checkpoint. An
+activation held while changing panels cannot pick a pilot. During
+a touch burst the new confirmation or portrait ignores a press
+within 16 CSS pixels and 350 ms of the previous release. Cancel,
+Export and Back remain available. A later deliberate tap still
+works at the same point.
+
+Chrome 159 offline passed all eight restart checks at the four sizes.
+The old build failed all eight. Separate cold reloads after the bursts
+kept all 700 bytes and all five delivered cells in four of four cases.
+The desktop flight simulation and file format are unchanged.
+
+The first burst guard used the press time. In a separate control,
+a second finger contact lasted 486–500 ms, then a quick third press
+chose a pilot within 143–150 ms of release. This still replaced the
+old file in both orientations. `ec95fd7` restarts that interval at
+lift or cancellation. The expanded `tests/restart-browser.mjs` passed
+eight of eight against six on the first revision. A separate set of
+four held presses kept all four careers. An independent run on build
+`d23fac2887efcad5` passed ten cases including both cancellations,
+a late repeat and immediate input at another point.
+
+### Site Works review keys
+
+Use the original `camp-unfinished.sav` from `tests/camp.mjs --fixtures`.
+It has two paid modules and 120 ticks left on the first. Open Site Works
+and Review Work. The review freezes construction. In both v46 and
+`3005f27`, Tab and Enter could refund three ore while the picture and
+accessibility tree stayed unchanged after Tab. A new order began at
+120 ticks and lost the progress of the old one.
+
+`0c3631b` routes arrow and keyboard choices through the visible
+review buttons. The normal editor still uses W to select the next
+plot. Chrome 159 offline passed 12 of 12 checks in
+`tests/refund-focus-browser.mjs`. The control failed all 12.
+Keep Building retained nine ore and the paid queue. A deliberate
+refund restored twelve ore. Undo Last removed just the third,
+unpaid plot. A separate reader checked the final saved bytes after
+suspension. These checks cover emulated phone layouts.
+
+### Title, pause, settings and rescue
+
+With the touch deck visible, the title and pause screens hid the
+canvas selection. At the title, Tab left Continue highlighted, yet
+Enter opened Restart. In Settings, the same keys changed ambient
+motion while Audio stayed highlighted. At the rescue question a
+single Tab and Enter called a tug. The guided flight returned to
+its departure point with a full tank. This is a separate action from
+the freight offer. Compare v46 at tick 1821 on a 568 × 320 screen.
+Before and after Tab the pictures were identical.
+
+Run `node tests/menu-focus-browser.mjs` with the served package.
+In `c9ebe29`, the first Tab selected Cancel. The ship continued under
+guidance without spending a tow. Reverse traversal explicitly selected
+Request Tow and Space returned the ship to its launch point once.
+The test checked five units of cargo and one tow after a cold read.
+The audio and motion controls kept focus while their labels changed.
+Chrome 159 passed 12 of 12 offline checks at the four phone sizes,
+compared with zero on `ec95fd7`.
+
+An independent run at tick 1821 confirmed that Cancel continued the
+approach. The two measured positions were 2268 and 2270 metres along the
+route. A deliberate Request Tow returned to the origin and restored once.
+Audio cycles through Off, Low, Medium and High. Two steps from Medium
+mute it.
+
+### Combined phone keyboard and touch checks
+
+The local candidate `c9ebe29` uses build `6ff770bc5fec8a4a`.
+The last public control was v46, build `11000a7556c80f41`.
+This candidate includes the local Haven, save, radio and input
+corrections. It has no publication decision.
+
+On 26 December 2026 a clean Git worktree with compiler `c710564` and
+the two original recordings ran `npm run lint:source` and
+`SUNWAKE_CACHE=0 npm test`. The latter completed in 10m9.214s with
+exit 0, all 126 commands and 1,987 PASS lines. The source baseline
+held at 155 modules, 87 clean, 483 missing documentation entries and
+94 missing inline tests. The 43 Wasm files matched the preceding
+save and input build. WATTLE compiled six identical game units with
+the pinned C3, passed all 58 tests in game-5 and linked to
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+
+The 149 save fixtures matched v46. With v46 and then `f039be4` as
+the other reader, import and repacking preserved every file in both
+directions. In each comparison all 596 truncated or altered imports
+failed without changing the open career. Verification also covered
+the saved state after a failed write, a conflict notice and a retry.
+
+| SHA-256 input | Digest |
+| --- | --- |
+| Test log | `8d488510523d7297ca32b482a29fdc3116bcd3a91adac504631cf4253823a3f0` |
+| 56 build files | `d860f029643a977ce54b206140c9b7e018647d42bb865a8d22ad91a936911292` |
+| 149 saves | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| 17 packaged files against v46 | `c7931db9527548b915e5c51ed874da34ad851650b0dc25ac3e8b882641ee8308` |
+
+Recreate the manifests from the worktree root with
+`sha256sum build/*.wasm dist/*` and `sha256sum build/*.sav`.
+In the separate Git archive with the public predecessor supplied to
+`scripts/package.mjs`, use `sha256sum dist/*`. Hash each manifest again.
+The offline set and worker total 1,634,734 bytes with level 9 gzip.
+An independent archive produced all 17 matching files.
+
+The packaged game completed a local v46 upgrade. Both old tabs kept
+working until the last close. Two offline starts returned the exact
+last save. A 503, a missing dependency and eight wrong HTTP 200 responses
+were refused, including both old touch assets. The repaired update
+kept an unrelated cache. A separate rollout reproduced both offline
+opens. The 120,000-tick replay matched the fixture state and event
+hashes on Node 24.24.0, Chrome 159 and Firefox 157.
+
+Run the browser scripts from the packaged Git archive with the saved
+fixtures and the life, mayday and haven-wings fixtures. For each name
+below run `node tests/NAME-browser.mjs`, adding `--missed` for the
+second tab-recovery run. Use a fresh profile each time.
+
+| Chrome 159 offline scripts | PASS lines |
+| --- | --- |
+| menu-focus, restart, refund-focus, choice-focus | 12, 8, 12, 20 |
+| first-contract, preferences, pulse-repeat, radio-exit | 2, 2, 9, 8 |
+| freight, flight-tabs, save-helm, aid-repeat | 4, 2, 4, 8 |
+| rover-repeat, refund-repeat, chart-focus, crane-focus | 4, 4, 1, 4 |
+| emergency-berth, save-warning, tab-recovery, tab-recovery --missed, helm | 4, 9, 12, 12, 1 |
+
+All 21 runs finished successfully with 142 PASS lines in total.
+The first attempt at the desktop preferences test timed out waiting
+for the settings text after offline reload. A separate trace found
+the expected audio and motion labels on all 16 reloads. The same
+unmodified test then passed. This does not identify the cause of the
+original timeout. In both v46 and this game, sending the first key
+before the title frame creates its actions drops that key. The same
+three Down presses and Enter can then open the Observatory.
+
+An independent offline check confirmed Audio Off and Motion Off
+through a cold start in both 320 × 568 and 568 × 320. In the idle,
+paused and failed-write cases, the first tab retained its export
+alongside the newer career on disk. A three-tap Mayday request did
+not open the map. This covers sequential writes. The check and the
+write to browser storage are still separate operations.
+
+The desktop keyboard flight started offline in a fresh Chrome 159
+profile. Enter transferred five cells at Kestrel. All five were consumed
+by tick 4591. Selecting the Haven offer left the clock at 4611 and the
+ship at X = 5600 m. A separate departure left the camera, fuel and
+heading unchanged at tick 4715. Holding D turned to 132 degrees at rest.
+F engaged guidance, T increased the tick rate and C allowed a coast at
+−120 m/s. The tank reading held while X fell to 3324 m. After F resumed
+guidance, the balance was still 2 CR at 199.47 m and −43.84 m/s.
+By tick 8990 the ship was stationary at Haven with 5 CR and one freight
+receipt. Pause, close, reopen offline and Continue preserved the file
+and the 5 CR balance. The saved file had SHA-256
+`e3c93d3d3f2a82479e68c5f3ebb4f69fe2d236489e4933338e97be47481f0f30`.
+
+A separate calendar check found that the phone could still show
+Cancel while the small canvas selected Confirm. A repeat at +2 Y
+could advance from year 38 to year 40 in one gesture. This issue also
+reproduced in v46. The checks above do not establish calendar safety,
+physical device results or a public update.

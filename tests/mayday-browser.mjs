@@ -87,6 +87,27 @@ async function flight(mobile){
       await press(1144)
     }else {await key('ArrowDown');await key('ArrowDown');await key('Enter')}
     await state(4,start)
+    // Let a second elapse, then pause via the same channel. A pause must
+    // preserve the same remaining time across every phone rotation.
+    await page.waitForTimeout(1150)
+    if(mobile)await press(1139)
+    else await key('KeyY')
+    const client=await page.context().newCDPSession(page)
+    async function remaining(){
+      const tree=await client.send('Accessibility.getFullAXTree')
+      const ax=tree.nodes.filter(n=>!n.ignored).map(n=>[n.name?.value,n.description?.value].join(' ')).join(' ')
+      const text=ax.replace(/\s+/g,' ')
+      const match=text.match(/SERVICE SEC LEFT ([12])/)
+      assert.ok(match,text)
+      assert.doesNotMatch(text,/3 SEC/)
+      if(mobile)assert.ok((await page.locator('.brief').innerText()).replace(/\s+/g,' ').includes(match[0]))
+      return match[1]
+    }
+    const before=await remaining()
+    await check('working')
+    assert.equal(await remaining(),before)
+    if(mobile)await press(1140)
+    else await key('Enter')
     await state(5,repair?start:1500)
     if(mobile)await press(1139)
     else await key('KeyY')
@@ -103,4 +124,4 @@ async function flight(mobile){
     console.log('PASS offline Mayday, cold intercept and consent',repair?'suit to sealed hull':'fuel',mobile?'touch':'keyboard')
   }finally{await page.close()}
 }
-try{await Promise.all([flight(true),flight(false)])}finally{await browser.close()}
+try{await flight(true);await flight(false)}finally{await browser.close()}

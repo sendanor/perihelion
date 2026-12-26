@@ -233,6 +233,12 @@ A full tank, an empty depot and a spent Mist allocation are separate limits.
 Finch checks hull damage, its kit and your available credit. Choose **End Call**,
 then **Mayday** and **Next Ship** to ask someone else.
 
+During a tow, Jade can turn around a station ring to reach the open
+approach. **Tow Sec Est** can fall as a shorter path opens. If you cancel,
+you keep the current velocity. Check your heading before you coast.
+During a patch or fuel transfer, **Service Sec Left** shows remaining
+flight time, rounded up. Return to flight to let work continue.
+
 A call or arrival never places an order. You can wait, end the call,
 decline by leaving the channel without accepting, or cancel unfinished
 work. If you see **Radio Shadow**, fly clear or wait for the Kite relay

@@ -496,6 +496,8 @@ choose **Pause → Export Save**. The download contains the current flight.
 The browser can still hold an older flight. The warning clears when a local
 write succeeds. If the warning appears at the main menu, choose **Continue**
 before opening Pause to export. A valid import replaces the active flight.
+Stay in Settings or Pause until the file opens. Leaving the menu or
+opening another file picker cancels the previous read.
 
 Play in one tab at a time. Two tabs at the same address share one local
 save. An idle title can pick up a newer flight before **Continue**.
@@ -660,6 +662,11 @@ Use the same fixtures with `node tests/tab-recovery-browser.mjs` to test two
 offline tabs at the same address. Check the idle title, an active site and
 Pause before and after the other tab saves a sample or a crane order.
 Repeat with `--missed` to withhold storage and focus notifications.
+After generating the landing, shipyard and fitter fixtures, run
+`node tests/import-order-browser.mjs`. It delays one real file read.
+Verify that returning to the same menu, continuing the flight, choosing
+another file or saving in a second tab cannot revive a stale import.
+Check the in-memory flight, the export and a cold offline reload.
 Run `node tests/flight-tabs-browser.mjs` to pause one approach while another
 tab delivers the same freight. Check the paid receipt after a cold start
 and replay the exported approach separately. For a short landscape phone,

@@ -1,6 +1,7 @@
 // Generate land-berth.sav with tests/landing.mjs --fixtures.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {masters} from '../scripts/sound-input.mjs'
 import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
@@ -11,8 +12,8 @@ const speech=process.argv.includes('--speech')
 assert(Number(mock)+Number(silent)+Number(speech)<=1)
 const withClip=mock||silent||speech
 // A scheduled source alone could be silent or from an unrelated build.
-if(speech)assert(process.env.BERTH_WAV,'Set BERTH_WAV to the reviewed local recording')
-const expected=speech?createHash('sha256').update(readFileSync(process.env.BERTH_WAV)).digest('hex'):null
+if(speech)assert(process.env.SOUND_INPUT||process.env.BERTH_WAV,'Set BERTH_WAV to the reviewed local recording')
+const expected=process.env.SOUND_INPUT?masters.clearance.sha:speech?createHash('sha256').update(readFileSync(process.env.BERTH_WAV)).digest('hex'):null
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(phone,muted,failed){
   const page=await browser.newPage({viewport:phone?{width:320,height:568}:{width:1280,height:720},hasTouch:phone,isMobile:phone})
@@ -90,7 +91,7 @@ async function run(phone,muted,failed){
       await button(1124).filter({hasText:'Clear'}).waitFor()
       await page.setViewportSize({width:568,height:320})
     }
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(speech?2700:600)
     assert.deepEqual(await page.evaluate(()=>[grants,plays,document.querySelector('#clearance').innerText]),[1,Number(withClip&&!muted&&!failed),'Docking clearance granted.'])
     if(speech&&!muted&&!failed){
       const measured=await page.evaluate(()=>window.recording)

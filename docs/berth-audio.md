@@ -83,3 +83,39 @@ Chrome 159 offline rejected the existing silent decoder fixture as speech
 and a mismatched reference file by digest. The asset-free four cases
 passed including mute, caption, rotation and reload. Repackaging without
 BERTH_WAV restored all 13 files of 215ced4484aa9caf byte for byte.
+
+## Paired Sound review · local branch
+
+The pair is optional. Supply the two unmodified WAV files named in
+`scripts/sound-input.mjs` together in a private directory. Keep credentials,
+download links and Library identifiers outside the repository. The paired
+build checks exact length, SHA-256, frame count and stereo PCM16 at 48 kHz
+before writing the site. Missing or substituted masters abort that build.
+The host carries both recordings under the existing service worker digest.
+No network call supplies audio during flight.
+
+Use the same game.wasm and fixtures for the control and the paired build.
+Run the control without SOUND_INPUT or BERTH_WAV and omit the browser flags.
+Serve dist with the usual test server and use fresh profiles per case.
+
+```sh
+export SOUND_INPUT="$PWD/build/sound-input"
+node scripts/package.mjs
+node tests/assets.mjs
+node tests/sound-input.mjs --recordings
+node tests/berth-audio-browser.mjs --speech
+node tests/sound-warning-browser.mjs --recordings
+```
+
+Compare gzip bytes from assets and installed response bytes from the
+warning test. Confirm the scheduled buffer digests after offline reload.
+Listen for “Docking clearance granted” once at the live grant and two
+short chirps at an impact warning. Check the mix with the original
+instruments. A collision takes priority over tower speech. Late decoding
+never replays an earlier event. The text remains available when muted.
+
+Control only, e8cba04834e46f56, Chrome 159. Four clearance cases and
+three impact cases passed without masters. The control measured 1,266,720
+gzip bytes and 1,589,204 cached response bytes. Both a missing file and
+a substituted file stopped packaging without changing any of the 13
+output files. Paired playback, load delta and listening review remain open.

@@ -1,0 +1,27 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Run with the other life support rules for whole-module coverage.
+;; watt test src/lifesupport.watt --suite tests/pulse-edges.watt --coverage
+
+(interface $Drive
+  ;; Return the fraction of a requested velocity change (m/s) allowed by
+  ;; acceleration (m/s²), heat after cooling and charge available to the drive.
+  (func $pulse (param $request f64) (param $acceleration f64)
+    (param $heat i32) (param $cell i32) (result f64)))
+
+(test-suite $PulseEdges
+  (target $Drive)
+  ;; Each case starts cold with exactly four charge units for one pulse.
+  ;; Manual thrust requests 1 m/s. At 60 Hz a 6000 N Cutter gains 1/10 m/s
+  ;; empty (1000 kg) or 1/12 m/s with five 40 kg crates (1200 kg).
+  (test $pulse $empty_cutter (args 1 6 0 4) (expect 0.1))
+  (test $pulse $loaded_cutter (args 1 5 0 4) (expect 0.08333333333333333))
+
+  ;; Return the fraction of the request. Doubling a large request halves
+  ;; the fraction, while a request below the tick limit is met in full.
+  (test $pulse $loaded_double_request (args 2 5 0 4) (expect 0.041666666666666664))
+  (test $pulse $loaded_small_request (args 0.05 5 0 4) (expect 1))
+
+  ;; A 5800 N drive on a 725 kg ship can deliver 0.125 m/s in one tick.
+  (test $pulse $above_stock_acceleration (args 0.125 8 0 4) (expect 1)))

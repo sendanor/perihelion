@@ -392,6 +392,12 @@ thrust, coast and brake for the blue lights at Haven, or deliberately
 choose **Autopilot** (**F**). This scheduled run includes clearance.
 Dock at Haven to receive 3 credits.
 
+On a phone paired with a keyboard, press **Tab** to focus the first
+visible decision. At Kestrel this is **Cancel**. Press **Tab** again
+to select **Undock to Haven**, then **Enter** or **Space** to leave.
+After a scan the first choice keeps the report private. Check the
+white outline before sharing a report with Kestrel.
+
 | Control | Action |
 | --- | --- |
 | W / S | Thrust / brake |
@@ -626,6 +632,10 @@ Run `node tests/pulse-repeat-browser.mjs` to exercise the signal controls
 on a guided first delivery. Repeat a press where the choice just vanished,
 check the flight against a single decision and resume the save through
 docking. A fresh press on the flight controls must still take over.
+
+Run `node tests/choice-focus-browser.mjs` to check a keyboard on the
+touch deck. Compare the journal and the active button, then check the
+saved survey decision after a rotation and a cold start.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,

@@ -4050,3 +4050,38 @@ without moving focus to a visible button. Enter could then share the
 report. In the freight confirmation, the large Cancel button could
 stay highlighted while the smaller journal selected Undock. A second
 test must verify the visible choice before activating it.
+
+### Signal and freight focus
+
+On a phone layout with a hardware keyboard, start a delivery, scan the
+first signal and press Tab with focus on the page. In `b015f09`, the
+invisible canvas selection moved to Share. The large buttons and
+accessibility tree did not change. Enter shared the observation with
+Kestrel, changing the private record from 3 to 4. A cold read confirmed
+that choice. At the freight offer, the small canvas selected Undock
+while the large orange button still said Cancel. Enter changed the
+flight from berthed to manually released. The ship remained at rest.
+On an explicitly focused native button, Space instead did nothing.
+
+In `3005f27`, the first key restores visible focus to the current
+panel. The native button and the two-choice journal highlight move
+together. A release only activates a button after a new press there.
+On the first attempt 18 of 20 checks passed. Holding Space through a
+focus change could still activate Cancel. Preventing the key repeat
+from arming a fresh target fixed both failures. A deliberate Space
+held on Undock still produces exactly one activation.
+
+Run `node tests/choice-focus-browser.mjs` after building and serving
+the game. Chrome 159 offline passed 20 of 20 checks across both pilots
+and 320 × 568, 568 × 320, 390 × 844 and 844 × 390. The same script
+failed all 20 visibility checks on the control. Tests covered a second
+press after cancellation, explicit undocking from rest, private and
+shared reports, postponement, rotation during a held Space, cold
+restoration and reverse traversal. The gameplay binary is unchanged.
+
+An independent run on build `3fe9589ee996315a` confirmed five signal
+cases, six freight cases and six Space controls. Moving focus before
+releasing a key did not arm a replacement button in the signal,
+journal, orbital or Mayday controls. A new held key shared or
+undocked once. After a rotation, Shift+Tab could highlight the last
+button without activating it. These are emulated viewports.

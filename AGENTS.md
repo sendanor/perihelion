@@ -15,6 +15,12 @@ with a new press elsewhere. Read the autopilot mode at the third press
 and compare the saved flight to one decision at the same tick. A single
 frame of bank or braking can cancel guidance for the entire approach.
 
+Check Tab from the page itself after replacing a menu. The journal
+preview and the native button must indicate the same choice. Avoid
+returning a Set deletion from a DOM keyup handler. An unheld key can
+return false and cancel the browser's Space activation. Include a
+held key whose first repeat lands on the newly focused button.
+
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics

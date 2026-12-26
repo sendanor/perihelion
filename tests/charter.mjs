@@ -39,12 +39,29 @@ const select = id=>{
   }
   assert.fail('No action '+id+' scene '+g.scene.value+' found '+choices)
 }
-const fly = port=>{
-  key(7)
-  step(600)
+const finishFlight = port=>{
   reload()
   for(let i=0;i<7500 && word(44)!==port;i++) step(1)
   assert.equal(word(44),port)
+}
+const fly = port=>{
+  key(7)
+  step(600)
+  finishFlight(port)
+}
+// The 68-byte foundry record starts 192 bytes into the v4 charter.
+// Change only its work counter and keep the outer checksum valid.
+function rejectWork(phase, ticks, invalid) {
+  const active = save()
+  const candidate = active.slice()
+  assert.equal(candidate[28],4)
+  const foundry = new DataView(candidate.buffer,candidate.length-640-4+192,68)
+  assert.equal(foundry.getUint32(8,true),phase)
+  assert.equal(foundry.getUint32(28,true),ticks)
+  foundry.setUint32(28,invalid,true)
+  reseal(candidate)
+  assert.equal(load(candidate),0,'invalid work counter '+invalid+' in phase '+phase)
+  assert.deepEqual(save(),active,'rejected work must preserve the active career')
 }
 const base = ()=>{key(19);assert.equal(g.scene.value,16)}
 const back = ()=>key(2)
@@ -208,7 +225,14 @@ back()
 back()
 enter()
 select(60)
-fly(2)
+// Reload the last unfinished tick. The next tick must clear work immediately.
+key(7)
+step(599)
+rejectWork(5,599,600)
+reload()
+step(1)
+rejectWork(6,0,1)
+finishFlight(2)
 assert.equal(word(3400),6)
 assert.equal(word(3212),2)
 assert.equal(word(60),5)

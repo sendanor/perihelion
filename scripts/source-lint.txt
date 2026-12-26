@@ -38,7 +38,7 @@ src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_draw $fit_offer $fit_read
 src/flareview.watt MISSING_DOC $flare_draw $flare_trace
 src/flotilla.watt NO_INLINE_TEST $flotilla_valid $sable_dim $sable_leg $sable_lending $sable_months $sable_pell $sable_stores
 src/footprint.watt MISSING_DOC $foot_limit
-src/foundry.watt MISSING_DOC $forge_acquire $forge_aligned $forge_coils $forge_label $forge_metal $forge_option $forge_page $forge_pay $forge_power $forge_rate $forge_refund $forge_row $forge_siteName $forge_stock $forge_title $foundry_act $foundry_draw $foundry_tick $foundry_valid $sensor $sensor_read
+src/foundry.watt MISSING_DOC $forge_acquire $forge_aligned $forge_coils $forge_label $forge_metal $forge_option $forge_page $forge_pay $forge_power $forge_rate $forge_refund $forge_row $forge_siteName $forge_stock $forge_title $foundry_act $foundry_draw $sensor $sensor_read
 src/foundry.watt NO_INLINE_TEST $forge_coils $forge_stock $forge_units $foundry_valid $sensor
 src/frontier.watt MISSING_DOC $advance $at_home_port $at_mill $earn $frontier_init $frontier_tick $frontier_valid $funds $mill_report $spend $year
 src/frontier.watt NO_INLINE_TEST $funds $year

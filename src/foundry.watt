@@ -143,6 +143,10 @@
     (local.set $z (f64.load (global.get $sim_z)))
     (f64.le (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))) (f64.const 90000)))
 
+  ;; @param p Start of the 68-byte foundry record in the staged charter.
+  ;; @param year Charter year, unused because assembly advances in flight ticks.
+  ;; @returns {i32} One for a consistent record, zero on failure. Reads only.
+  ;; The work counter at +28 can hold 0..599 ticks in phase 5 and zero elsewhere.
   (func $foundry_valid (export "foundry_valid") (param $p i32) (param $year i32) (result i32)
     (local $t i32) (local $s i32) (local $i i32)
     (local.set $t (i32.load (local.get $p)))
@@ -264,6 +268,8 @@
   (func $forge_power (result i32)
     (i32.and (i32.ge_u (i32.load (global.get $sim_power)) (i32.const 1000)) (i32.le_u (i32.load (global.get $sim_heat)) (i32.const 9500))))
 
+  ;; Advance assembly or sample the survey lane once per 60 Hz flight tick.
+  ;; Tick 600 switches the batch to ready (phase 6) and clears work in the same tick.
   (func $foundry_tick (export "foundry_tick")
     (local $x i32)
     (if (i32.eqz (call $flying)) (then return))

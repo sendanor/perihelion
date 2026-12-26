@@ -49,6 +49,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   const sitePage=s=>s===50 || s===60 || s===62;
+  // The return dialog shares cells with Patch Hull and Flight View.
+  // Ignore a second tap on the replaced control, never a keyboard action.
+  let patchRelease;
   function command(id,label,cls='') {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
@@ -67,6 +70,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         : space??revision();
       pressed=space=undefined;
       if(!source || (addressed && source.address!==game.berth_epoch.value))return;
+      const prior=patchRelease;
+      patchRelease=undefined;
+      if(s===63 && e.detail){
+        if(prior?.next===id && e.timeStamp-prior.at<350 &&
+           Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16)return;
+        if(id===1236 || id===1237)
+          patchRelease={next:id===1236?1160:1235,at:e.timeStamp,x:e.clientX,y:e.clientY};
+      }
       game.site_touch(s,id,source.menu);
     },cls);
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};

@@ -2130,3 +2130,10 @@ For each address, keep a separate disposable profile from the previous release.
 Wait for the complete replacement cache before closing the last old tab.
 In the [v43 check](docs/verification.md#sites-v43) the worker installed after
 about a minute. Check the last saved bytes again on a cold offline launch.
+
+### Sites v44 compiler checks
+
+When changing the verified compiler, match the executable digest in both
+the unit runner and its negative control. Confirm an actual test invocation
+on a warm binary pair and check a wrong expectation with and without caching.
+Keep the uncached release run separate. See [v44 evidence](docs/verification.md#sites-v44).

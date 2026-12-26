@@ -24,7 +24,11 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v43](docs/verification.md#sites-v43).
+The [public game](https://sunwake.quest/) is on [v44](docs/verification.md#sites-v44).
+At the first freight berth on a phone, open **Flight Guide** beside Map
+and Pause. On the compact Veil chart, compare **Direct** and **Detour**
+reserves before choosing a route.
+
 **Lift Peak** estimates the highest heat along a guided ascent. An unknown
 result means the forecast could not establish a peak. It gives no safety
 guarantee. Look through Thorn’s opening to see the chamber. Distant

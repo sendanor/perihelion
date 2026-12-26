@@ -3498,3 +3498,51 @@ a second offline browser start. A clean signed-out primary flight used
 the release Wasm, departed at tick 42, received the signal at 1831,
 arrived at 4431 and recorded [0,0,5] at 4650 and offline at 4690.
 These were developer live checks following independent preflight QA.
+
+## Sites v44
+
+The [public game](https://sunwake.quest/) and [original address](https://sunwake.jheusala.chatgpt.site/)
+now show the full Flight Guide control in the short landscape layout at
+the first freight berth. The compact Veil chart labels each route reserve.
+Neither the route calculations nor the save format changed.
+
+| Record | Value |
+| --- | --- |
+| Frozen game source | `3765df16fca989a526a7805ae9772dee89d57c1fcadbda8e3d7e8138a5edefcf` |
+| Build | `857ce045f83182ec` |
+| Wasm SHA-256, identical to v43 | `9b7959b8000d953fc397ed941f8b24ebbde24fd5231ebd8ec8aaefe075b7c565` |
+| 16 files, sha256sum dist/* piped to sha256sum | `157b35cee071fa0bfa4ea36fb2230ace5da5a0c2fde4fe6a2b4cee43b3c6e53e` |
+| Dedicated Sites source | `b96e598363e477232b6d1b9e04047678b8c3b72a` |
+| Hosting archive SHA-256 | `8ca7ed23b3ee407d523c01c10714408f8076799344624ff354fa0527d0f71b77` |
+| Deployment, 2026-12-26 13:59 UTC | `appgdep_6b2fc81ad0188191adcb02ae072ad221` succeeded |
+
+One uninterrupted `SUNWAKE_CACHE=0 npm test` ran 120 commands and exited 0
+in 9 min 16.704 s. Source lint passed its existing baseline. Independent QA
+verified all 56 products, 149 unchanged saves in both readers and the six
+C3 parts plus relink. Compiler c710564 used native SHA-256
+`107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81`,
+C3 `c85dc6125299f206c5bf0a1980eb8e291c43353567d7a6a2e336aae1e22020c1`
+and tool manifest `8550448a85b3a8625e3cd685ae208ea1b69b9333ba1549cd843e630b9f7c9a7a`.
+The active host includes both approved Sound recordings. Offline assets and
+the worker total 1,630,100 bytes with gzip.
+
+The unchanged 16-file package retained the four-layout Veil and first-contract
+browser checks, including keyboard flights with both founders. The convoy test
+distinguishes physical arrival in year 6 from the report and single payment
+in year 7. Manual orbit and Cutter checks cover the 11,200 m and seven-unit
+boundaries. Local v43 rollout covered two tabs, failed updates and two offline
+opens. Both public origins passed the 16-file comparison.
+
+Chrome 159 loaded the exact active Wasm, worker and host on both addresses.
+Anonymous launch, sharing metadata and offline resume passed. The hosting
+challenge script could not load offline, without affecting the game.
+Independent v43 upgrade profiles retained their respective saves at ticks
+4696 and 4779 byte for byte, including after closing Chrome and starting
+offline. Both caches contained the expected eight entries. The first
+original-address process received SIGTERM before installation. The completed
+check used a separate copy of the same v43 starting profile.
+
+Independent signed-out first cargo on sunwake.quest advanced from [5,0,0]
+through [0,5,0] to [0,0,5]. Production restarted at tick 4656. The tick
+4701 pause save survived a cold offline launch byte for byte and Continue
+restored the completed delivery.

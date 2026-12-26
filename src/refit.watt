@@ -2,8 +2,8 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; The registered keel at helm carries its own fairings, thrusters and
-  ;; inspection terms travel together. Dry mass never includes cargo.
+  ;; Each registered hull keeps its own fairing, thrusters and inspection history.
+  ;; Dry mass never includes cargo.
   (global $kit i32 (i32.const 3460))
   (global $derated i32 (i32.const 3464))
   (global $refit_legs i32 (i32.const 3468))
@@ -26,6 +26,8 @@
     (call $rig_thrust (i32.load (global.get $rig))))
   (func $refit_inc (param $addr i32)
     (i32.store (local.get $addr) (i32.add (i32.load (local.get $addr)) (i32.const 1))))
+  ;; Count one charter leg for the active hull. A Kite awaiting inspection
+  ;; stays at reduced thrust until a fitter clears it.
   (func $refit_arrive
     (if (i32.eqz (i32.load (global.get $charter))) (then return))
     (call $refit_inc (global.get $refit_legs))
@@ -41,6 +43,10 @@
       (else (i32.store (global.get $derated) (i32.const 0))
         (call $refit_inc (global.get $refit_visits)))))
 
+  ;; @param p Start of a readable 28-byte record for the active or stored hull.
+  ;; @returns {i32} One for a consistent record, zero otherwise. Reads only.
+  ;; Each paid remote service (+20) counts as a completed inspection (+16).
+  ;; A pending Kite inspection (+4) leaves one leg (+8) unchecked.
   (func $refit_valid (export "refit_valid") (param $p i32) (result i32)
     (local $module i32) (local $due i32) (local $legs i32) (local $age i32) (local $checks i32) (local $away i32)
     (local.set $module (i32.load (local.get $p)))

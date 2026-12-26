@@ -1,19 +1,39 @@
 // Earn one ship identity. Compare three fairings on the same pair of legs.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { reseal } from './save-envelope.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
 const word = p=>new DataView(g.memory.buffer).getUint32(p,true)
 const save = ()=>new Uint8Array(g.memory.buffer,1024,g.snapshot()).slice()
+const load = data=>{
+  new Uint8Array(g.memory.buffer,1024,data.length).set(data)
+  return g.resume(data.length)
+}
 const restore = data=>{
   g = fresh()
-  new Uint8Array(g.memory.buffer,1024,data.length).set(data)
-  assert.equal(g.resume(data.length),1)
+  assert.equal(load(data),1)
   g.boot(1)
   key(1)
   assert.deepEqual(save(),data)
+}
+function rejectKiteChecks(snapshot,{due,checks,remote},wrong,reason) {
+  const live=save()
+  const bad=snapshot.slice()
+  // The active hull sits at +260 in the 640-byte v4 charter before the file checksum.
+  assert.equal(bad[28],4)
+  const refit=new DataView(bad.buffer,bad.length-640-4+260,28)
+  assert.equal(refit.getUint32(0,true),2,'Kite fairing')
+  assert.equal(refit.getUint32(4,true),due)
+  assert.equal(refit.getUint32(8,true),1,'first leg to Haven')
+  assert.equal(refit.getUint32(16,true),checks)
+  assert.equal(refit.getUint32(20,true),remote)
+  refit.setUint32(16,wrong,true)
+  reseal(bad)
+  assert.equal(load(bad),0,reason)
+  assert.deepEqual(save(),live,'rejected history must preserve the active career')
 }
 const refuse = id=>{
   const before = save()
@@ -105,7 +125,12 @@ for(const kit of [0,1,2]) {
     assert.equal(g.refit_thrust(),6000)
     assert.equal(g.funds(),money-1)
     refuse(263)
+    const paid=save()
+    restore(paid)
+    refuse(263)
+    rejectKiteChecks(haven,{due:1,checks:0,remote:0},1,'a pending inspection cannot count as completed')
     restore(haven)
+    rejectKiteChecks(paid,{due:0,checks:1,remote:1},0,'paid remote service requires a completed inspection')
   } else refuse(263)
   launch()
   legs.push([out,fly(2)])
@@ -129,7 +154,6 @@ const clean=save()
 new DataView(g.memory.buffer).setUint32(3464,1,true)
 const bad=save()
 restore(clean)
-new Uint8Array(g.memory.buffer,1024,bad.length).set(bad)
-assert.equal(g.resume(bad.length),0)
+assert.equal(load(bad),0)
 assert.deepEqual(save(),clean)
 console.log('PASS KV-17, dry masses, service, sale and ledger. Outbound and return ticks',legs)

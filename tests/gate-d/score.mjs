@@ -1,7 +1,6 @@
 // Judge only after both observations. Missing participants stay in the denominator.
 import {readFileSync,existsSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {pathToFileURL} from 'node:url'
 import {createInterface} from 'node:readline/promises'
 import assert from 'node:assert/strict'
 import {roster,phases,questions,paired,digest,expected,requiredActions} from './protocol.mjs'
@@ -37,7 +36,7 @@ export async function score(folder,practice,judge){
   return result
 }
 
-if(import.meta.url===pathToFileURL(process.argv[1]).href){
+if(import.meta.main){
   const [folder,mode]=process.argv.slice(2)
   const practice=mode==='--practice'
   assert(folder&&(practice||!mode),'Supply a private cohort directory [--practice]')

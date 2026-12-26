@@ -121,6 +121,10 @@ arrow keys and **Enter**, or tap a ship through the canopy. A drag steers.
 **Pell arrival.** During the ferry approach to Pell, open **Contacts**
 to track a passing ship or match its speed. Manual **Match** does not avoid walls. If the Veil
 Gate impact warning appears, brake or turn immediately.
+**Match: Brake** predicts up to ten seconds of uninterrupted Match,
+including thrust limits, passage expiry and survey forces. Press Coast to
+return to the straight-line estimate. The two countdowns can differ even
+at the same position and speed.
 Automatic Follow is unavailable in the survey field. Use **Contacts →
 Release Lock** before guiding the ship to its fixed destination. Home
 and Pell share call signs but a lock belongs to one corridor.

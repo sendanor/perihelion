@@ -54,5 +54,18 @@ try{
     assert.doesNotMatch(await lock.innerText(),/IBIS 01/i)
     console.log('PASS Pell lock, cold restore and release',w,h)
   }
+  await page.setViewportSize({width:320,height:568})
+  await button(1190).tap()
+  await button(1193).tap()
+  await button(17).tap()
+  const warning=page.locator('#deck').getByText(/MATCH: BRAKE/i)
+  await warning.first().waitFor({timeout:3000})
+  assert.match(await page.locator('#deck').innerText(),/VEIL GATE\s+AFT\s+MATCH: BRAKE/i)
+  assert.match(await page.locator('.route-lock').innerText(),/Matching/i)
+  await page.screenshot({path:'build/pell-risk.png'})
+  await button(18).tap()
+  await warning.first().waitFor({state:'hidden',timeout:1500})
+  assert.match(await page.locator('.route-lock').innerText(),/Track only/i)
+  console.log('PASS Match warning and return to coasting')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

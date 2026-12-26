@@ -146,9 +146,13 @@ for(const action of [1193,1195,1196]){
   const id=g.lock_id()
   assert.equal(g.lock_lane(),action-1191)
   key(8)
+  const unchanged=save()
+  assert.equal(g.impact_tenths(),70)
+  assert.equal(g.impact_side(),3,'aft even before the first thrust pulse')
+  assert.deepEqual(save(),unchanged)
   for(let i=0;i<130;i++){
     g.update(0)
-    assert.equal(g.impact_tenths(),i===129?100:0)
+    assert.equal(g.impact_tenths(),Math.ceil((415-i)/6))
   }
   const warning=save()
   for(const brake of [false,true]){
@@ -159,9 +163,10 @@ for(const action of [1193,1195,1196]){
     assert.equal(g.lock_id(),id)
     assert.equal(word(48),1)
     assert.ok(Math.abs(scalar(80)+13)<1e-8)
-    assert.equal(g.impact_tenths(),100)
-    assert.match(textRuns(g).join(' '),/IMPACT VEIL GATE AFT .*BRAKE OR TURN/)
+    assert.equal(g.impact_tenths(),48)
+    assert.match(textRuns(g).join(' '),/IMPACT VEIL GATE AFT .*MATCH: BRAKE/)
     for(let i=130;i<=415;i++){
+      if(!brake)assert.equal(g.impact_tenths(),Math.ceil((416-i)/6))
       g.update(brake?8:0)
       assert.equal(g.lock_id(),id)
       assert.equal(g.life_fault(),!brake&&i===415?2:0)
@@ -183,3 +188,31 @@ for(const action of [1193,1195,1196]){
   }
 }
 console.log('PASS three Pell Match warnings, cold braking and ignored impacts')
+
+// Challenge the same controller with a depleted bus, limited fuel and an
+// off-axis course. These probes change only the in-memory starting state.
+for(const [fuel,heat,power,lateral] of [
+  [5,0,10000,0],[210,0,10000,0],[9000,9999,10000,0],
+  [9000,0,120,0],[9000,0,10000,10],[9000,0,10000,22]
+]){
+  g=fresh()
+  continueSave(g,initial)
+  key(26)
+  select(1193)
+  key(8)
+  const d=new DataView(g.memory.buffer)
+  d.setUint32(100,fuel,true)
+  d.setUint32(104,heat,true)
+  d.setUint32(108,power,true)
+  d.setFloat64(88,lateral,true)
+  const before=save()
+  const prediction=g.impact_tenths()
+  assert.deepEqual(save(),before)
+  let hit=0
+  for(let i=1;i<=600;i++){
+    g.update(0)
+    if(word(48)===0){hit=i;break}
+  }
+  assert.equal(prediction,Math.ceil(hit/6),JSON.stringify({fuel,heat,power,lateral,hit}))
+}
+console.log('PASS Match limits and off-axis projection against 60 Hz flight')

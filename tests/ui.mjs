@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
+import { textRuns } from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(module), [])
@@ -129,7 +130,7 @@ assert.deepEqual(rim(0,0),bright)
 assert.ok(red(52,311)>red(52,313) && red(52,313)>red(52,317))
 console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')
 
-// Preserve a real in-flight save across the title, export and failed import.
+// Preserve a settled Kestrel save across the title, export and failed import.
 // Generate it here so this suite runs independently of the patrol fixtures.
 const file=5440000
 const snapshot=g=>new Uint8Array(g.memory.buffer,file,g.pack()).slice()
@@ -182,6 +183,25 @@ for (const touch of [0,1]) {
   screen(3)
   pilot.key(2)
   screen(1)
+
+  // Exporting a copy cannot clear a failed local write. Only a
+  // successful checkpoint may remove the warning from the cockpit.
+  pilot.hd.value=1
+  const checkpoint=ok=>{
+    pilot.suspend()
+    screen(2)
+    assert.equal(pilot.request(),1)
+    pilot.storage(ok)
+  }
+  checkpoint(0)
+  action(8,2)
+  assert.equal(pilot.request(),2)
+  assert.equal(pilot.request(),0)
+  action(1,1)
+  assert.match(textRuns(pilot).join(' '),/SAVE FAILED.*PAUSE AND EXPORT/)
+  checkpoint(1)
+  action(1,1)
+  assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
 }
 console.log('PASS saved flight, warning, help, cancelled restart, export and both import outcomes')
 

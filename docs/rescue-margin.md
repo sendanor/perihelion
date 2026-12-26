@@ -50,3 +50,37 @@ Thrust for the first 60 ticks extended the wait to 343 ticks and left
 176, 177 or 178 ticks. All arrival saves matched v38. Send, wait and
 cancel cost nothing. Confirming service cost one credit once, including
 a repeated command and cold restoration one tick before completion.
+
+## AT04a · Original readings on the active call
+
+In build `905e3f0367aa1622`, Send records the crew-rated cabin reserve
+in seconds and the inertial velocity vector in the outgoing call. During
+the reply delay and pursuit the pilot can compare that copy with the
+current cabin reserve and coast estimate. Components are rounded to cm/s.
+The preview and original speed show `<1` for nonzero drift below 1 m/s.
+The v7 save retains whole m/s, tank, recipient and timestamp as before.
+A restored call labels the missing sent air and vector explicitly. It
+keeps the recorded integer speed, including zero, without inferring an
+earlier direction from the current ship. A failed import leaves the
+original report usable. Closing a call or losing contact ends its display.
+Dispatch and service authorization remain unchanged.
+
+Run `node tests/mayday.mjs --fixtures`, `node tests/life.mjs --fixtures`,
+`node tests/distress-report.mjs --fixtures` and
+`node tests/transmission.mjs --fixtures`. For an optional compatibility
+check set DISTRESS_CONTROL to the archived 9ad6ce1 game Wasm for the last
+command. The old reader reproduced the selected saves byte for byte.
+With the old game as the test target, the first packet check failed.
+The newer test also rejects the original 0 m/s preview for a measured
+drift of −72, −24 and +24 cm/s. Sending did not consume a kit or credit.
+
+Serve dist and run `node tests/transmission-browser.mjs` and
+`node tests/distress-report-browser.mjs` with GAME_URL pointing at the
+server. Offline Chrome passed ten live and restored report checks and
+ten coast and thrust checks. These cover the visible text and accessibility
+tree at 640×360 with keyboard and both orientations of 320×568 and
+390×844 with emulated touch. The 320, 568 and 640 screenshots showed
+the report, current air and both call controls together. The transmission
+fixture starts with a synthetic signed drift on a real impact save.
+No hardware acceptance, permanent packet history or new dispatch rule
+is implied.

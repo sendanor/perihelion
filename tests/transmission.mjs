@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
-const control=process.env.DISTRESS_CONTROL&&new WebAssembly.Module(readFileSync(process.env.DISTRESS_CONTROL))
+const control=!process.env.LINE_COUNT&&process.env.DISTRESS_CONTROL&&new WebAssembly.Module(readFileSync(process.env.DISTRESS_CONTROL))
 const file=name=>Uint8Array.from(readFileSync('build/'+name+'.sav'))
 let g
 function cold(bytes){
@@ -129,6 +129,24 @@ absent()
 act(1142,1139)
 assert.match(frame(),/SENT AIR SEC 180/)
 assert.doesNotMatch(frame(),/SENT VX CM\/S - 1235/)
+
+// Slow three-axis flight is different from rest despite the same v7
+// whole-speed field. Restoring that value gives no evidence of motion.
+cold(file('life-leak'))
+tick(10655)
+tick(14,34)
+tick(10,4)
+assert.ok(g.speed()>0&&g.speed()<1)
+act(1139,1141,1141)
+assert.match(frame(),/SPEED M\/S <1/)
+act(1142)
+const slow=checkpoint()
+act(1139)
+assert.match(frame(),/SENT SPEED M\/S <1 .*SENT VX CM\/S - 72 SENT VY CM\/S - 24 SENT VZ CM\/S 24/)
+cold(slow)
+act(1139)
+assert.match(frame(),/SENT SPEED M\/S 0 /)
+assert.match(frame(),missing)
 
 // A live empty bottle is a measurement. It cannot be encoded as missing.
 cold(file('life-suit'))

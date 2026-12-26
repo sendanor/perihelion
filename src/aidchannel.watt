@@ -125,6 +125,29 @@
   (data (i32.const 7336810) "SENT AIR NOT SAVED\00")
   (data (i32.const 7336840) "SENT VECTOR NOT SAVED\00")
 
+  (data (i32.const 7336870) "<1\00")
+
+  ;; @param sent Nonzero for the original transmission. Show sub-metre
+  ;; motion only when supported by the live preview or retained vector.
+  ;; The archived integer alone cannot distinguish slow drift from rest.
+  (func $aid_speed (param $sent i32)
+    (local $label i32) (local $whole i32) (local $exact f64)
+    (local.set $label (select (i32.const 7336160) (i32.const 7334690) (local.get $sent)))
+    (if (local.get $sent)
+      (then
+        (local.set $whole (i32.load offset=56 (global.get $aid)))
+        (if (i32.ge_s (global.get $aid_sent_air) (i32.const 0)) (then
+          (local.set $exact (call $sim_length (global.get $aid_sent_vx) (global.get $aid_sent_vy)
+            (global.get $aid_sent_vz))))))
+      (else
+        (local.set $exact (call $speed))
+        (local.set $whole (i32.trunc_f64_u (local.get $exact)))))
+    (if (i32.and (f64.gt (local.get $exact) (f64.const 0)) (i32.eqz (local.get $whole)))
+      (then
+        (call $text (i32.const 55) (i32.const 170) (local.get $label) (global.get $ice))
+        (call $text (i32.const 166) (i32.const 170) (i32.const 7336870) (global.get $white)))
+      (else (call $aid_read (i32.const 170) (local.get $label) (local.get $whole)))))
+
   ;; @param y Channel row in pixels.
   ;; @param label Text address of the inertial component and unit.
   ;; @param speed Velocity at send in m/s. Round to signed cm/s before
@@ -259,8 +282,7 @@
             (else (call $text (i32.const 55) (i32.const 133) (i32.const 7336100) (global.get $orange))))))
         (call $aid_read (i32.const 151) (select (i32.const 7336140) (i32.const 7334710) (local.get $s))
           (select (i32.load offset=60 (global.get $aid)) (i32.load (global.get $sim_fuel)) (local.get $s)))
-        (call $aid_read (i32.const 170) (select (i32.const 7336160) (i32.const 7334690) (local.get $s))
-          (select (i32.load offset=56 (global.get $aid)) (i32.trunc_f64_u (call $speed)) (local.get $s)))
+        (call $aid_speed (local.get $s))
         (if (local.get $s) (then (call $aid_read (i32.const 187) (i32.const 7334670)
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
     (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))

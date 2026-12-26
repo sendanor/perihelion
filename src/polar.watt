@@ -18,7 +18,11 @@
     (if (f64.gt (f64.add (call $sq (f64.load (local.get $p)))
       (call $sq (f64.load offset=16 (local.get $p)))) (f64.const 16000000))
       (then (return (i32.const 0))))
-    (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 5))
+    ;; Keep the parked ship's polar heading while inspecting a remote
+    ;; workshop (6) or driving its deck (7). Within the 4 km cylinder
+    ;; neither ordinary depot can be local. land_valid also requires
+    ;; the matching staged workshop and checks its rover before import.
+    (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 7))
       (f64.le (f64.abs (f64.sub (f64.add (call $sq (f64.load offset=192 (local.get $p)))
         (call $sq (f64.load offset=200 (local.get $p)))) (f64.const 1))) (f64.const 1e-9))))
 

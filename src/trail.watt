@@ -2,8 +2,9 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; Rover XY in metres relative to the selected beacon. The ship stays
-  ;; where contact occurred. Trail edits never move the lander.
+  ;; Rover XY in metres relative to a depot beacon or, on a remote
+  ;; deck, the real touchdown. The ship stays where contact occurred.
+  ;; A remote guide targets only the ship. Both cell words stay zero.
   ;; +0,+4 XY f32, +8 heading degrees CCW from east, +12 speed f32,
   ;; +16 mode (manual, waypoint, crew), +20 selected cell, +24 next cell,
   ;; +28 elapsed ticks. Site byte 362 is the mineral (in situ, aboard, field analysis, lab).
@@ -29,11 +30,14 @@
   (func $deck_valid (param $p i32) (param $site i32) (result i32)
     (local $d f32) (local $s f32)
     (if (i32.eqz (call $deck_ready (local.get $p) (local.get $site))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 148)) (i32.add (local.get $p) (i32.const 160))))
+    (if (i32.gt_u (i32.load offset=148 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 152)) (i32.add (local.get $p) (i32.const 160))))
       (then (return (i32.const 0))))
     (if (i32.ge_u (i32.load offset=140 (local.get $p)) (i32.const 360)) (then (return (i32.const 0))))
     (local.set $d (call $deck_distance2 (f32.load offset=132 (local.get $p)) (f32.load offset=136 (local.get $p))))
     (local.set $s (f32.load offset=144 (local.get $p)))
+    (if (i32.and (i32.load offset=148 (local.get $p)) (f32.lt (local.get $s) (f32.const 0)))
+      (then (return (i32.const 0))))
     (i32.and (f32.le (f32.abs (local.get $s)) (f32.const 3))
       (i32.and (f32.ge (local.get $d) (f32.const 23.03999)) (f32.le (local.get $d) (f32.const 59.29)))))
 
@@ -75,9 +79,13 @@
   ;; Read the active site's crystal state. Values 0–3 mean untouched, aboard, field analysis and lab analysis.
   (func $bug_core (result i32) (i32.load8_u offset=362 (global.get $foot_base)))
   ;; Convert the ship's touchdown position to metres east of the active beacon.
-  (func $bug_home_x (result f32) (if (call $deck_drive) (then (return (f32.const 0)))) (f32.demote_f64 (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target)))))
+  (func $bug_home_x (result f32)
+    (if (call $deck_drive) (then (return (f32.const 0))))
+    (f32.demote_f64 (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target)))))
   ;; Convert the ship's touchdown position to metres north of the active beacon.
-  (func $bug_home_y (result f32) (if (call $deck_drive) (then (return (f32.const 0)))) (f32.demote_f64 (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target)))))
+  (func $bug_home_y (result f32)
+    (if (call $deck_drive) (then (return (f32.const 0))))
+    (f32.demote_f64 (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target)))))
   ;; Return the crystal's north offset in metres. Both regions place it 168 m east of the beacon.
   (func $bug_lode (result f32) (select (f32.const -40) (f32.const 32) (call $cape)))
   ;; Return the east component of the rover's forward unit vector for motion and the camera.
@@ -339,6 +347,8 @@
   (func $bug_obstacle (param $x f32) (param $y f32) (result i32)
     (local $hit i32)
     (local.set $hit (call $bug_segment (call $bug_x) (call $bug_y) (local.get $x) (local.get $y)))
+    (if (i32.and (call $deck_drive) (i32.eq (local.get $hit) (i32.const 1)))
+      (then (return (i32.const 5461480))))
     (if (local.get $hit)
       (then (return (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $hit) (i32.const 1))))))
     (if (call $deck_drive)
@@ -425,6 +435,29 @@
     (local.set $step (f32.min (f32.const 1) (f32.div (local.get $speed) (f32.mul (f32.const 60) (local.get $d)))))
     (call $bug_move (call $planet_mix (call $bug_x) (local.get $x) (local.get $step))
       (call $planet_mix (call $bug_y) (local.get $y) (local.get $step))))
+  ;; Turn toward the parked ship at up to three degrees per tick.
+  ;; Drive forward through the checked annulus at up to 3 m/s until
+  ;; within reach of the hatch. Boarding always needs a new command.
+  (func $deck_guide
+    (local $delta i32) (local $speed f32)
+    (local.set $delta (call $sim_error (call $bug_bearing (f32.const 0) (f32.const 0)) (call $bug_yaw)))
+    (call $bug_turn (call $clamp (local.get $delta) (i32.const -3) (i32.const 3)))
+    (if (i32.gt_u (i32.add (local.get $delta) (i32.const 3)) (i32.const 6))
+      (then (f32.store offset=12 (global.get $bug) (f32.const 0)) return))
+    (if (f32.le (call $bug_home) (f32.const 5.2)) (then (call $bug_arrive) return))
+    (local.set $speed (f32.min (f32.const 3) (f32.add (f32.load offset=12 (global.get $bug)) (f32.const 0.2))))
+    (call $bug_roll (local.get $speed)))
+
+  ;; @param speed Signed metres per second along the actual wheel heading.
+  ;; Both manual drive and the deck guide check the whole step before
+  ;; moving. The shared stop rule can cancel speed and guidance.
+  (func $bug_roll (param $speed f32)
+    (local $step f32)
+    (f32.store offset=12 (global.get $bug) (local.get $speed))
+    (local.set $step (f32.div (local.get $speed) (f32.const 60)))
+    (call $bug_move (f32.add (call $bug_x) (f32.mul (local.get $step) (call $bug_east)))
+      (f32.add (call $bug_y) (f32.mul (local.get $step) (call $bug_north)))))
+
   ;; In the driving view, step site work and the rover by 1/60 s. Any of the low six
   ;; input bits takes over steering. Request a save every 120 driving ticks.
   (func $bug_update (param $keys i32)
@@ -441,7 +474,7 @@
 
   ;; @param keys Held driving controls for one live tick, after scene checks.
   (func $bug_drive (param $keys i32)
-    (local $t i32) (local $speed f32) (local $goal f32) (local $step f32)
+    (local $t i32) (local $speed f32) (local $goal f32)
     (call $works_tick)
     (local.set $t (i32.add (i32.load offset=28 (global.get $bug)) (i32.const 1)))
     (i32.store offset=28 (global.get $bug) (local.get $t))
@@ -450,7 +483,10 @@
       (then (global.set $warning (i32.const 0))
         (i32.store offset=16 (global.get $bug) (i32.const 0))
         (i32.store offset=24 (global.get $bug) (i32.const 0))))
-    (if (call $bug_mode) (then (call $bug_guide) return))
+    (if (call $bug_mode)
+      (then
+        (if (call $deck_drive) (then (call $deck_guide)) (else (call $bug_guide)))
+        return))
     (call $bug_turn (i32.sub (i32.mul (i32.const 2) (i32.and (local.get $keys) (i32.const 1)))
       (i32.and (local.get $keys) (i32.const 2))))
     (local.set $goal (select (f32.const 12) (f32.const 0) (i32.and (local.get $keys) (i32.const 20))))
@@ -460,10 +496,7 @@
     (local.set $speed (f32.load offset=12 (global.get $bug)))
     (local.set $speed (f32.min (f32.add (local.get $speed) (f32.const 0.20))
       (f32.max (f32.sub (local.get $speed) (f32.const 0.35)) (local.get $goal))))
-    (f32.store offset=12 (global.get $bug) (local.get $speed))
-    (local.set $step (f32.div (local.get $speed) (f32.const 60)))
-    (call $bug_move (f32.add (call $bug_x) (f32.mul (local.get $step) (call $bug_east)))
-      (f32.add (call $bug_y) (f32.mul (local.get $step) (call $bug_north)))))
+    (call $bug_roll (local.get $speed)))
 
   ;; Select a cell in 0–1975 and request a save. Ignore invalid indices. Route only on command.
   (func $bug_select (param $cell i32)
@@ -511,7 +544,11 @@
         return))
     (if (i32.ne (global.get $scene) (i32.const 51)) (then return))
     (if (i32.eq (local.get $id) (i32.const 939)) (then (call $pause) return))
-    (if (i32.and (call $deck_drive) (i32.ne (local.get $id) (i32.const 971))) (then return))
+    (if (i32.and (call $deck_drive) (i32.ne (local.get $id) (i32.const 971)))
+      (then
+        (if (i32.eq (local.get $id) (i32.const 972))
+          (then (call $bug_brake) (i32.store offset=16 (global.get $bug) (i32.const 1))))
+        return))
     (if (i32.eq (local.get $id) (i32.const 974))
       (then (call $bug_brake) (call $land_stage_set (i32.const 8)) (call $go (i32.const 52)) return))
     (if (i32.eq (local.get $id) (i32.const 972)) (then (call $bug_order (i32.const 1) (call $bug_objective)) return))

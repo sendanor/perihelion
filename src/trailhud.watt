@@ -75,13 +75,18 @@
   (data (i32.const 5461340) "DECK / STOP WITHIN 5.6 M TO BOARD\00")
   (data (i32.const 5461380) "DECK / BOARD OR INSPECT PAD\00")
   (data (i32.const 5461420) "EDGE M\00")
-  (data (i32.const 5461440) "PAD EDGE / TURN BACK\00")
+  (data (i32.const 5461440) "PAD EDGE / GUIDE BACK TO SHIP\00")
+  (data (i32.const 5461480) "LANDER STOP / BOARD OR REVERSE\00")
+  (data (i32.const 5461520) "GUIDE TO SHIP\00")
+  (data (i32.const 5461540) "RETURNING / BRAKE TO STOP\00")
 
   ;; Return a status text address. Warnings override route and sampling prompts.
   ;; Preview the local payout at unloading range without crediting it.
   (func $bug_status (param $action $RoverAction) (result i32)
     (if (call $deck_drive)
-      (then (return (select (i32.const 5461380) (i32.const 5461340)
+      (then
+        (if (call $bug_mode) (then (return (i32.const 5461540))))
+        (return (select (i32.const 5461380) (i32.const 5461340)
         (i32.eq (unwrap $RoverAction (local.get $action)) (global.get $rover_board))))))
     (if (i32.eq (call $bug_mode) (i32.const 2))
       (then (return (select (i32.const 7133730) (i32.const 7132400) (call $bug_core)))))
@@ -134,7 +139,7 @@
       (call $bug_east) (call $bug_north) (f32.add (local.get $x) (f32.const 168)) (f32.add (local.get $y) (call $bug_lode)) (call $bug_core))
     (local.set $x (select (call $bug_home_x) (f32.const 168) (i32.or (call $deck_drive) (call $bug_core))))
     (local.set $y (select (call $bug_home_y) (call $bug_lode) (i32.or (call $deck_drive) (call $bug_core))))
-    (if (call $bug_mode)
+    (if (i32.and (i32.ne (call $bug_mode) (i32.const 0)) (i32.eqz (call $deck_drive)))
       (then (local.set $x (call $bug_cx (call $bug_goal))) (local.set $y (call $bug_cy (call $bug_goal)))))
     (local.set $dir (call $sim_error (call $bug_bearing (local.get $x) (local.get $y)) (call $bug_yaw)))
     ;; Steering scale and a moving chevron toward the active destination.
@@ -176,6 +181,7 @@
     (call $button (i32.const 12) (i32.const 328) (i32.const 120) (call $bug_label (local.get $action)) (i32.const 971) (i32.const 0))
     (if (call $deck_drive)
       (then
+        (call $button (i32.const 138) (i32.const 328) (i32.const 147) (i32.const 5461520) (i32.const 972) (i32.const 0))
         (call $button (i32.const 508) (i32.const 328) (i32.const 120) (i32.const 7132160) (i32.const 939) (i32.const 0))
         return))
     (call $button (i32.const 138) (i32.const 328) (i32.const 120) (i32.const 7132100) (i32.const 972) (i32.const 0))

@@ -66,7 +66,13 @@ try{
     assert(parked.readFloatLE(flight+132)>7.4)
     await resume(parked)
     await check(971,height,width,'restored')
-    await hold('Drive',/LANDER STOP/i)
+    if(letter==='A')await hold('Drive',/LANDER STOP/i)
+    else{
+      await button(972).tap()
+      await page.getByText(/RETURNING/i).first().waitFor()
+      await page.getByText(/BOARD OR INSPECT/i).first().waitFor()
+      await check(971,height,width,'guided')
+    }
     await button(971).tap()
     await check(970,height,width,'returned')
     assert.equal(await button(1208).innerText(),'AT SITE '+letter)
@@ -76,6 +82,38 @@ try{
     assert.deepEqual(returned.subarray(-1032,-8),first.subarray(-1032,-8))
     assert.deepEqual(errors,[])
     console.log('PASS offline touch',letter,width,height,'rotation, resume and board')
+    await page.close()
+  }
+  // The polar checkpoint is optional when using only archived approaches.
+  if(process.argv.includes('--pole')){
+    const page=await browser.newPage({viewport:{width:640,height:360}})
+    const bytes=readFileSync('build/deck-polar-drive.sav')
+    const offset=excursionOffset(bytes)+2304
+    const saved=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    await page.goto(url)
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.evaluate(data=>localStorage.setItem('sunwake.flight',data),bytes.toString('base64'))
+    await page.context().setOffline(true)
+    assert((await page.reload()).fromServiceWorker())
+    await page.waitForSelector('#status',{state:'hidden'})
+    assert.deepEqual(await saved(),bytes)
+    await page.keyboard.press('Enter')
+    const waitFor=async(index,value)=>page.waitForFunction(([index,value])=>
+      atob(localStorage.getItem('sunwake.flight')).charCodeAt(index)===value,[index,value])
+    await page.waitForTimeout(500)
+    await page.keyboard.press('f')
+    await waitFor(offset+148,1)
+    await waitFor(offset+148,0)
+    assert.equal((await saved()).readUInt32LE(offset+120),7)
+    await page.waitForTimeout(300)
+    await page.screenshot({path:'build/deck-polar-640.png'})
+    await page.keyboard.press('Enter')
+    await waitFor(offset+120,3)
+    const result=await saved()
+    assert.deepEqual(result.subarray(offset,offset+120),bytes.subarray(offset,offset+120))
+    assert.deepEqual(result.subarray(offset+192,offset+208),bytes.subarray(offset+192,offset+208))
+    assert.deepEqual(result.subarray(-1032,-8),bytes.subarray(-1032,-8))
+    console.log('PASS polar rover restored offline, F, Enter and parked compass')
     await page.close()
   }
 }finally{await browser.close()}

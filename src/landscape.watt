@@ -223,14 +223,35 @@
     (call $planet_mix (call $grit (local.get $x) (local.get $y) (local.get $d) (local.get $n))
       (call $grit (local.get $x) (local.get $z) (local.get $d) (local.get $n)) (local.get $weight)))
 
+  ;; @param alt Eye altitude in metres above the surface.
+  ;; @param gap Angular separation from the spherical limb, dimensionless.
+  ;; @param distance Ray parameter in metres; incidence is its radial cosine.
+  ;; @param pitch Pixel angle in radians at this focal length.
+  ;; @returns {f32} Inverse widening of the wet foam highlight, 0.5..1.
+  ;; A two-pixel grazing sample covers a larger world footprint. Spread
+  ;; the thin highlight over more relief values and lower its peak, keeping
+  ;; its integral instead of blurring or moving the actual wet boundary.
+  (func $shore_coverage (param $alt f32) (param $gap f32) (param $distance f32)
+    (param $incidence f32) (param $pitch f32) (result f32)
+    (local $raw f32) (local $weight f32)
+    (local.set $raw (f32.max (f32.const 0.5) (call $sample_unit
+      (f32.div (f32.mul (f32.const 6) (local.get $incidence))
+        (f32.mul (f32.mul (f32.const 2) (local.get $pitch)) (local.get $distance))))))
+    (local.set $weight (f32.mul
+      (f32.mul (call $sample_unit (f32.sub (f32.const 1) (f32.div (local.get $alt) (f32.const 110))))
+        (call $sample_unit (f32.sub (f32.const 1) (f32.div (local.get $gap) (f32.const 0.04)))))
+      (call $sample_unit (f32.mul (f32.sub (local.get $distance) (f32.const 40)) (f32.const 0.05)))))
+    (call $planet_mix (f32.const 1) (local.get $raw) (local.get $weight)))
+
   ;; @param x East coordinate on the surface, metres.
   ;; @param y North coordinate on the surface, metres.
   ;; @param z Signed polar coordinate at the hit, independent of the camera position.
   ;; @param d Metres from the viewer along the ray.
   ;; @param sea Water highlight intensity.
   ;; @param haze Atmospheric blend fraction.
+  ;; @param foam Inverse width of the wet highlight, 1 outside grazing ground rays.
   ;; @returns {i32} Ground colour with local structures only on their true hemisphere.
-  (func $land_color (param $x f32) (param $y f32) (param $z f32) (param $d f32) (param $sea f32) (param $haze f32) (result i32)
+  (func $land_color (param $x f32) (param $y f32) (param $z f32) (param $d f32) (param $sea f32) (param $haze f32) (param $foam f32) (result i32)
     (local $r f32) (local $g f32) (local $b f32) (local $h f32) (local $n f32) (local $q f32)
     (local $a f32) (local $w f32) (local $l f32) (local $k f32) (local $f f32) (local $rx f32)
     (local $ry f32) (local $u f32) (local $v f32)
@@ -317,16 +338,31 @@
         (local.set $l
           (f32.add (f32.mul (f32.sub (local.get $n) (f32.const 0.5)) (f32.const 25))
             (f32.mul
-              (call $sample_unit (f32.sub (f32.const 1) (f32.mul (f32.abs (f32.sub (local.get $h) (f32.const 146))) (f32.const 0.6))))
-              (f32.const 127))))
+              (f32.mul (call $sample_unit (f32.sub (f32.const 1)
+                (f32.mul (f32.mul (f32.abs (f32.sub (local.get $h) (f32.const 146))) (f32.const 0.6)) (local.get $foam))))
+                (f32.const 127)) (local.get $foam))))
         (local.set $l
           (f32.add (local.get $l)
             (f32.mul (local.get $sea) (f32.add (f32.const 0.2) (f32.mul (f32.mul (f32.const 2.1) (local.get $n)) (local.get $n))))))
-        (local.set $r (f32.add (f32.add (f32.const 5) (f32.mul (f32.const 19) (local.get $w))) (local.get $l)))
-        (local.set $g
-          (f32.add (f32.add (f32.const 33) (f32.mul (f32.const 139) (local.get $w))) (f32.mul (local.get $l) (f32.const 0.74))))
-        (local.set $b
-          (f32.add (f32.add (f32.const 71) (f32.mul (f32.const 105) (local.get $w))) (f32.mul (local.get $l) (f32.const 0.41)))))
+        (local.set $r (f32.add (f32.const 5) (f32.mul (f32.const 19) (local.get $w))))
+        (local.set $g (f32.add (f32.const 33) (f32.mul (f32.const 139) (local.get $w))))
+        (local.set $b (f32.add (f32.const 71) (f32.mul (f32.const 105) (local.get $w))))
+        ;; At a grazing wet sample only, let the last two relief units
+        ;; approach the adjacent dry albedo. Keep the separate reflected
+        ;; light term intact and the wet classification exactly at 150.
+        (if (i32.and (f32.lt (local.get $foam) (f32.const 1)) (f32.gt (local.get $h) (f32.const 148)))
+          (then
+            (local.set $a (f32.mul (f32.sub (f32.const 1) (local.get $foam))
+              (call $sample_unit (f32.mul (f32.sub (local.get $h) (f32.const 148)) (f32.const 0.5)))))
+            (local.set $r (call $planet_mix (local.get $r)
+              (f32.sub (f32.const 245) (f32.mul (f32.const 137) (local.get $f))) (local.get $a)))
+            (local.set $g (call $planet_mix (local.get $g)
+              (f32.sub (f32.const 211) (f32.mul (f32.const 118) (local.get $f))) (local.get $a)))
+            (local.set $b (call $planet_mix (local.get $b)
+              (f32.sub (f32.const 175) (f32.mul (f32.const 112) (local.get $f))) (local.get $a)))))
+        (local.set $r (f32.add (local.get $r) (local.get $l)))
+        (local.set $g (f32.add (local.get $g) (f32.mul (local.get $l) (f32.const 0.74))))
+        (local.set $b (f32.add (local.get $b) (f32.mul (local.get $l) (f32.const 0.41)))))
       (else
         (local.set $weight (call $polar_weight (local.get $y)))
         (if (f32.gt (local.get $weight) (f32.const 0))
@@ -604,7 +640,7 @@
     (local $fx f32) (local $fy f32) (local $fz f32) (local $k f32) (local $w f32) (local $t f32)
     (local $rim f32) (local $fade f32) (local $d f32) (local $air f32) (local $sun f32) (local $limb f32) (local $depth f32)
     (local $fine i32) (local $row i32) (local $col i32) (local $p i32) (local $paint i32)
-    (local $scale f32) (local $axis f32)
+    (local $scale f32) (local $axis f32) (local $foam f32) (local $shore_filter i32)
     (local.set $scale (call $lens_factor (local.get $drive) (global.get $lens_scale)))
     (if (i32.and (global.get $tall_landing) (i32.eq (global.get $scene) (i32.const 49)))
       (then (local.set $scale (f32.const 0.625))))
@@ -633,6 +669,7 @@
           (else (local.set $z (call $land_height (local.get $x) (local.get $y)))))
         (local.set $r (f32.const 10000))))
     (local.set $alt (f32.sub (local.get $r) (f32.const 10000)))
+    (local.set $shore_filter (i32.and (f32.lt (local.get $alt) (f32.const 110)) (i32.eqz (call $wisp))))
     (call $squall_prepare (local.get $alt) (i32.eq (local.get $drive) (i32.const 2))
       (f64.promote_f32 (local.get $x)) (f64.promote_f32 (local.get $y)))
     (local.set $nx (f32.div (local.get $x) (local.get $r))) (local.set $ny (f32.div (local.get $y) (local.get $r)))
@@ -755,11 +792,21 @@
               (f32.min (f32.const 0.85)
                 (f32.add (f32.div (f32.const 0.65) (f32.add (f32.const 1) (f32.max (local.get $fade) (f32.mul (f32.const 44) (local.get $h)))))
                   (f32.mul (f32.const 0.38) (f32.sub (f32.const 1) (local.get $w))))))
+            (local.set $foam (f32.const 1))
+            (if (i32.and (local.get $shore_filter)
+              (i32.and (f32.lt (local.get $h) (f32.const 0.04)) (f32.gt (local.get $t) (f32.const 40))))
+              (then
+                ;; At the near intersection the radial cosine is
+                ;; (r*b-a*t)/R, normalized by the ray's length.
+                (local.set $foam (call $shore_coverage (local.get $alt) (local.get $h) (local.get $t)
+                  (f32.mul (f32.mul (f32.sub (f32.mul (local.get $r) (local.get $b))
+                    (f32.mul (local.get $a) (local.get $t))) (local.get $k)) (f32.const 0.0001))
+                  (global.get $ray_pitch)))))
             (local.set $paint
               (call $land_color (f32.add (local.get $x) (f32.mul (local.get $dx) (local.get $t)))
                 (f32.add (local.get $y) (f32.mul (local.get $dy) (local.get $t)))
                 (f32.add (local.get $z) (f32.mul (local.get $dz) (local.get $t))) (local.get $t)
-                (f32.mul (f32.mul (local.get $m) (local.get $m)) (f32.const 207)) (local.get $d)))
+                (f32.mul (f32.mul (local.get $m) (local.get $m)) (f32.const 207)) (local.get $d) (local.get $foam)))
             ;; Trace the path through a second spherical shell of sunlit
             ;; vapour. It thins as the canopy passes through its altitude.
             (if (f32.gt (local.get $alt) (f32.const 420)) (then

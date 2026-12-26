@@ -108,7 +108,7 @@
     local.set $z local.set $y local.set $x
     (local.set $y (f32.neg (local.get $y)))
     (local.set $c (call $land_color (local.get $x) (local.get $y) (local.get $z) (f32.const 2500)
-      (f32.mul (f32.const 40) (call $sample_unit (f32.mul (local.get $a) (f32.const 0.014)))) (f32.const 0)))
+      (f32.mul (f32.const 40) (call $sample_unit (f32.mul (local.get $a) (f32.const 0.014)))) (f32.const 0) (f32.const 1)))
     ;; High cloud veils warp as they cross the terminator.
     (local.set $a (f32.mul (f32.add (local.get $x) (f32.min (local.get $z) (f32.const 0))) (f32.const 0.022)))
     (local.set $b (f32.mul (local.get $y) (f32.const 0.031)))

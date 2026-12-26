@@ -2122,3 +2122,11 @@ Try both stations after a cold restore, including a partial fill and an
 empty depot. A cleared lock at Kestrel can select Haven first. Confirm the
 named target before starting guidance. A nonstop assisted burn and a
 coast-assisted trip have different fuel needs.
+
+### Sites v43 update check
+
+Verify the frozen distribution against its own manifest before source sync.
+For each address, keep a separate disposable profile from the previous release.
+Wait for the complete replacement cache before closing the last old tab.
+In the [v43 check](docs/verification.md#sites-v43) the worker installed after
+about a minute. Check the last saved bytes again on a cold offline launch.

@@ -24,7 +24,13 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v42](docs/verification.md#sites-v42).
+The [public game](https://sunwake.quest/) is on [v43](docs/verification.md#sites-v43).
+**Lift Peak** estimates the highest heat along a guided ascent. An unknown
+result means the forecast could not establish a peak. It gives no safety
+guarantee. Look through Thorn’s opening to see the chamber. Distant
+water highlights are smoother. In Site Works, a rapid second tap after
+**Keep Building** no longer adds a corridor to the draft.
+
 [Volume and Ambient Motion](docs/browser-preferences.md) now follow your
 settings across restarts in the same browser at the same address.
 After a dry tow, open **Mayday** to review fuel, accept it if you want

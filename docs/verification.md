@@ -3469,3 +3469,32 @@ frames every pixel matched the combined independent changes from aaf645b
 and 79b4143. Text differences were confined to rows 315–322. Against v42
 all 393 horizon pairs retained depth and save bytes. These checks cover
 optical changes and a read-only forecast. Damage rules remain unchanged.
+
+## Sites v43
+
+Published the [verified candidate](#combined-candidate-eac5320) on
+2026-12-26 at 13:37 UTC. The public [primary](https://sunwake.quest/)
+and [original](https://sunwake.jheusala.chatgpt.site/) addresses remain separate save origins.
+The release adds the guided ascent heat preview, a view into Thorn's chamber,
+smoother distant water highlights and protection against unintended corridor
+placement after Keep Building. No damage or save rules changed.
+
+| Record | Value |
+| --- | --- |
+| Game source | `eac53201d10dc24b0bf0c054d70af9f004147d9bd6047db2df4e19037c295d64` |
+| Build | `3b99debf9cf226e1` |
+| Dedicated Sites source | `a3d70106c4a79d5b891a76d2df75146ea198a70e` |
+| Archive SHA-256 | `0d955464c704230bf4c660e615fd15a7e01424be701c2c2a33e30ad4da474b18` |
+| Deployment | `appgdep_6b2fc31395ec8191b170e208e01537a6` succeeded |
+
+Chrome 159 verified 16/16 files per origin under the public-files HTML
+rule, including previous dependencies. Sharing, launch and offline resume
+passed on both. The hosting challenge script could not load offline.
+The game did not depend on it. In separate copies of the v42 test profiles,
+worker activation and old cache retirement took 61.916 s on the primary
+and 61.927 s on the original address. Both retained only the complete
+eight-entry v43 cache and the exact prior save with five cells after
+a second offline browser start. A clean signed-out primary flight used
+the release Wasm, departed at tick 42, received the signal at 1831,
+arrived at 4431 and recorded [0,0,5] at 4650 and offline at 4690.
+These were developer live checks following independent preflight QA.

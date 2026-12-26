@@ -2186,6 +2186,13 @@ job actually finishes and check the single charge. A quiet later tap must
 still open the intended view. Keep the saved work age separate from total
 flight time since transmission when validating a restored receipt.
 
+Take Fuel at a tow mooring closes the report immediately. Test the left
+quarter of its button in portrait and the right edge in landscape. The
+same point can become Map or Log. Record the actual press times and check
+the cockpit, local fuel, depot and reopened report after going offline.
+A third tap can turn autopilot or time acceleration back off. Check the
+live mode and speed multiplier before that tap as well as after the burst.
+
 ### Restoring a tow near new geometry
 
 A valid active tow can start between ribs that were decorative when the

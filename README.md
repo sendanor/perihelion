@@ -267,6 +267,10 @@ the lane. Request clearance before entering the regular dock.
 
 For an offline check, run `node tests/mayday.mjs --fixtures` followed by
 `node tests/emergency-berth-browser.mjs` against the local game server.
+Use `node tests/radio-exit-browser.mjs` to check rapid taps when leaving
+Mayday. Return to manual flight at normal speed. Open the map or log,
+engage autopilot or change speed only with a deliberate press. After
+**Take Fuel**, reload offline and verify the single transfer.
 
 ## Orbital flight
 

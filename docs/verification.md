@@ -2275,6 +2275,38 @@ reproduced the final state exactly. Campaign transfer, preview, collision
 and save integration are pending. The playable chart still assumes one
 primary body.
 
+## Returning to flight from Mayday
+
+The local candidate `f6a15a8` uses build `309b9c14f64feb8b`. The WATT
+game and both Sound recordings match the frozen `f039be4` package.
+Only the touch module and the three files naming changed assets differ.
+With v46 as predecessor, the 16-file manifest has SHA-256
+`39e3d09f32e04eef12887b5a475a9c915cd6e3a9ceeef2b91a2c9a3bf638223c`.
+
+Run `node tests/mayday.mjs --fixtures`, serve the game and run
+`node tests/radio-exit-browser.mjs`. Seed one flight in a new browser
+profile. Check the bytes before Continue and use normal persistence on
+the next reload. The first flight is a real launch with five cells.
+Mist reaches the ship before End Call. The two Jade fixtures come from
+completed tows with an empty tank.
+
+| First action | Chrome 159 offline control on `f039be4` | Corrected result |
+| --- | --- | --- |
+| Return to Flight at 320×568 | A second press at (48,480) after 166.8 ms started autopilot. A third stopped it with 9,988 fuel remaining. | Manual throughout, 10,000 fuel |
+| Send Mayday at 390×844 | Map interrupted the call display | Call pending in flight |
+| End Call or Close Report | Time reached 2× and a third tap restored 1× | Both stayed at 1× |
+| Take Fuel at 320 or 390 wide | Map opened | One transfer, still in flight |
+| Take Fuel at 568 or 844 wide | Log opened | One transfer, still in flight |
+
+The test captured the state before the third tap as well as after it.
+All eight controls reproduced the unwanted action. All eight corrected
+runs accepted a later tap at the same spot after 450 ms of quiet. The
+four refills moved 1,500 units from depot to tank exactly once, with
+no second offer after offline reload. The 350 ms and 16 CSS pixel
+limits use the existing freight rule. Next Ship stays in the panel.
+The same build passed four freight departures, eight service acceptance
+checks and keyboard and touch refuelling at both ports.
+
 ## Mayday radio experiment
 
 [Radio path](../src/radiopath.watt) tests one body at a time against the

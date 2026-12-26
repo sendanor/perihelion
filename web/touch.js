@@ -371,6 +371,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   function briefing(s,runs) {
+    // The persistent browser alert stays visible even when the report scrolls.
+    if(s===2)runs=runs.filter(r=>!r.t.startsWith('LOCAL SAVE FAILED.'));
     if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
@@ -385,7 +387,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const receipt=runs.filter(r=>r.y===60).sort((a,b)=>a.x-b.x);
       const citation=receipt.filter(r=>r.x<370).map(r=>r.t).join('\u00a0');
       const impact=receipt.filter(r=>r.x>=370).map(r=>r.t).join(' ');
-      const report=runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
+      const report=runs.filter(r=>r.x<354 && r.y>=90 && r.y<=205 && r.x!==236)
         .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
       return [citation,impact,report].filter(Boolean).join('\n');
     }

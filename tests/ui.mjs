@@ -193,13 +193,28 @@ for (const touch of [0,1]) {
     assert.equal(pilot.request(),1)
     pilot.storage(ok)
   }
+  const pauseAlert=/LOCAL SAVE FAILED[.] USE EXPORT SAVE[.]/
+  const notice=page=>{
+    const p=pilot.save_notice(pilot.storageError.value,page)
+    if(!p)return ''
+    const b=new Uint8Array(pilot.memory.buffer)
+    return new TextDecoder().decode(b.subarray(p,b.indexOf(0,p)))
+  }
   checkpoint(0)
+  screen(2)
+  assert.match(notice(2),pauseAlert)
+  for(const s of [1,51,63])assert.equal(notice(s),'LOCAL SAVE FAILED. PAUSE AND EXPORT.')
+  assert.match(textRuns(pilot).join(' '),pauseAlert)
   action(8,2)
+  assert.match(textRuns(pilot).join(' '),pauseAlert)
   assert.equal(pilot.request(),2)
   assert.equal(pilot.request(),0)
   action(1,1)
   assert.match(textRuns(pilot).join(' '),/SAVE FAILED.*PAUSE AND EXPORT/)
   checkpoint(1)
+  screen(2)
+  for(const s of [1,2,51,63])assert.equal(notice(s),'')
+  assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
   action(1,1)
   assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
 }

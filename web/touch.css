@@ -1,3 +1,14 @@
+/* A failed write gets a separate row, outside the scrolling deck and
+   collision strip. Keep the whole canvas in view for desktop panels. */
+#save-alert:not(.banner) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#save-alert.banner {
+  position:relative;z-index:3;top:env(safe-area-inset-top);width:100%;height:24px;
+  color:#ffe0ac;background:#47210c;text-align:center;pointer-events:none;
+  font:750 clamp(12px,3vw,14px)/24px system-ui,sans-serif;
+}
+body:not(.phone):has(#save-alert.banner) {grid-template-rows:24px minmax(0,1fr)}
+body:not(.phone) #save-alert.banner + #shell canvas {max-width:calc((100dvh - 24px) * 16 / 9)}
+.phone #save-alert.banner + #shell {height:calc(100dvh - 24px)}
 /* The cockpit is the viewport. Keep every game action inside the safe area. */
 body.phone {
   --gold:#ffaf58; --ice:#a6c4df; --glow:#7bf4ed;

@@ -3,6 +3,7 @@ let deck;
 // The module owns all simulation, controls, UI, drawing and save validation.
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
+const saveAlert = document.querySelector('#save-alert');
 const screen = canvas.getContext('2d', { alpha: false });
 const picker = document.querySelector('input[type=file]');
 const asset = path => new URL(path, import.meta.url);
@@ -108,6 +109,22 @@ function compositeGeometry(width) {
   screen.drawImage(sheet, 0, 80);
 }
 
+// The desktop cockpit and Pause menu already paint the warning. Keep its
+// accessible text outside the canvas, including while a touch panel scrolls.
+let lastNotice = 0;
+function showSaveNotice() {
+  const failed = game.storageError.value;
+  if (!failed && !lastNotice) return;
+  const address = game.save_notice(failed, game.scene.value);
+  if (address !== lastNotice) {
+    const bytes = new Uint8Array(game.memory.buffer);
+    saveAlert.textContent = address ? decoder.decode(bytes.subarray(address, bytes.indexOf(0, address))) : '';
+    lastNotice = address;
+  }
+  const painted = !game.touchUI.value && (game.scene.value === 1 || game.scene.value === 2);
+  saveAlert.classList.toggle('banner', !!address && !painted);
+}
+
 function present() {
   if (!hd) return screen.putImageData(pixels, 0, 0);
   layer.putImageData(pixels, 0, 0);
@@ -121,8 +138,9 @@ function present() {
     const scale = labels[i+12], pitch = labels[i+13], count = labels[i+14];
     if (!count || (game.touchUI.value && labels[i+15])) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
-    // On touch this cue is already in the responsive flight strip.
+    // On touch these cues have dedicated, uncropped text.
     if (game.touchUI.value && (
+      (x === 280 && y === 98 && game.scene.value === 1) ||
       (y === 570 && (game.scene.value === 49 || game.scene.value === 56)) ||
       (y === 112 && game.scene.value === 49)
     )) continue;
@@ -509,6 +527,7 @@ function draw(now) {
     if (!deck || deck.due(now)) {
       game.frame(now);
       deck?.render();
+      showSaveNotice();
       showCredits();
       if (!deck?.hidden()) present();
     }

@@ -1,6 +1,6 @@
 # Sunwake Quest · Full game roadmap
 
-**Planning hold.** Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) before further work. Implementation and publication each require explicit creator approval.
+**Sprint 2.** [Runtime comparison and approval gates](docs/sprint-2-baseline.md#runtime-comparison) cover the bounded local verification of Return to the Same Pad. Keep the two source revisions distinct. Independent qualification and release approval remain separate.
 
 **The first adventure is playable. The wider game is unfinished.** The
 [public release](https://sunwake.quest/) is Sites v36, build `67b67560f1281b2a`,

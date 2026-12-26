@@ -1,6 +1,8 @@
 # Working on Sunwake Quest
 
-The [Sprint 2 planning hold](docs/sprint-2-baseline.md) supersedes standing development and publication instructions below. Obtain explicit approval from Jaakko-Heikki and verify the baseline with independent QA before implementation. Release requires separate approval.
+Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release. Separate release approval supersedes the standing publication rule below.
+
+For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of

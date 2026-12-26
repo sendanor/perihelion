@@ -36,13 +36,13 @@ A detached local clone from repository objects had an empty porcelain status inc
 
 Archived v34 build 8b2edc9096e5594d contains game.de9834884f531aba.wasm with SHA-256 de9834884f531aba1aaa04d97172ed9c1883b6693d29f62a185541b33d105136. Historical live parity remains unverified in this review. Keep the staged v35 candidate b6705457988df257, released v35 78e171c0b6efc350 and documented v36 67b67560f1281b2a separate. Preserve each version's saves. Never roll back the public site to obtain evidence.
 
-On 2026-12-25 independent QA repeated the detached checkout in a separate local clone. Both checkouts had empty porcelain status including untracked files and matched all source identifiers and the delivery fixture digest above. Only AGENTS.md, PLAN.md, README.md, docs/verification.md and docs/outpost-approach.png differ from the sole parent. Local build feb1d25aedc771a4 (399665 bytes of Wasm) belongs to that parent. Gate A source identity is confirmed. Reproduction of the untouched build and baseline captures remains open.
+On 2026-12-25 independent QA repeated the detached checkout in a separate local clone. Both checkouts had empty porcelain status including untracked files and matched all source identifiers and the delivery fixture digest above. Only AGENTS.md, PLAN.md, README.md, docs/verification.md and docs/outpost-approach.png differ from the sole parent. The earlier report of feb1d25aedc771a4 belongs to that parent. The separate reproduction below used the exact round 191 commit.
 
 The [historical verification record](verification.md) and QA archive document v34 checks on both public origins. All 15 paths passed after a retry, allowing a bounded hosting addition to HTML. The active 347157-byte Wasm matched the local archive. Complete original responses from both origins were unavailable for independent revalidation.
 
 ## Gate A fixture provenance
 
-Static inspection of the round 191 tree identified this preparation order for a future approved run. No fixtures were generated in this review.
+The initial source review identified this preparation order. The [runtime comparison](#runtime-comparison) below records the later local run.
 
 1. On the untouched baseline, `node tests/landing.mjs --fixtures` supplies land-berth.sav, land-reentry.sav and land-parked.sav under build/.
 2. `node tests/waypoint.mjs --fixtures --rim` consumes those inputs and supplies build/patch-pair.sav.
@@ -51,15 +51,52 @@ Static inspection of the round 191 tree identified this preparation order for a 
 5. Preserve build/camp-port.sav for both camp-view and the offline return. Also retain build/patch-south.sav and build/camp-both.sav for the isolated geometry comparison. Record hashes before comparison and reuse the exact same inputs for each candidate. Keep copies used for geometry isolation separate from authoritative saves.
 6. The pinned waypoint-browser script prints the contact tick without asserting baseline equality. Independently compare each candidate tick with its recorded control for desktop A and 844 CSS pixel wide touch B separately. A passing range check alone leaves timing unverified.
 
+## Runtime comparison
+
+Local developer run on 26 December 2026 (Finnish time). Rechecked all eleven pending references above, including both halves of 196, plus the 192 and 193 revisions linked from 200. No change to the recorded revision or editVersion values.
+
+Two independent detached local clones with clean status before and after the runs used the round 191 source above and develop at `c2069594b1e18c4eda339160177b50b40d24b92b62a21bf7280a26eb0437a0eb`. Linux 6.18.55 x86-64, Node 24.24.0, Playwright 1.62.1, Chrome 159.0.8154.112, Python 3.14.8 and Wasmtime 51.0.0. WATT 6604aca executable SHA-256 `2d94552ef5f83eebd8cae24d2c388d6c06d70d8ba093fcc5521174ae6739d477`. Each ran `npm run build` without a packaged predecessor, then the three fixture commands above and `node tests/camp-view.mjs`.
+
+| Input | Build | Bytes | Wasm SHA-256 |
+| --- | --- | ---: | --- |
+| Round 191 | feb1d25aedc771a4 | 399665 | 70e3a7819a66ee6ba3839b1614248eab300b7aa16035e9231523b2f193cb8fcb |
+| develop control | fa20421e5c66a2ec | 403592 | 4b3e50a3bb683db3b4436fce21e6451c7cccee331d7bedadff9d3b7e26a731e5 |
+
+Use the reviewed test scripts from develop with each clone as the working directory. Keep generated files out of the source tree. Run `node tests/replay.mjs --browser --wasmtime` as described in the README. Both report streams matched byte for byte. The independent Python driver restored all 176 world bytes and the ordered 36-byte events in a fresh instance. The three scheduled reports matched the fixture separately over 105000 intervals and 120000 ticks. The uninterrupted control matched the same final state and ten events. Negative controls rejected a different module digest and separate changes to each expected hash. The initial stdin approach stalled under restricted process I/O. The final driver reads the module from disk and checks its SHA-256 against the bytes read by Node.
+
+For the pad comparison, from the candidate root invoke `node tests/pad-baseline.mjs "$ROUND191_BUILD" "$NEW_CAPTURE_DIRECTORY"` with the original build directory and a new optional output directory. The test rejects the develop binary as a substitute baseline. It derives the paid B order from the original start save. The SHA-256 of that order is `11c9971eb9c5d11009d902148391583f0d74c62ae063dac280bcb2f9746b2e51`. At elapsed ticks 0, 119, 120 and 180 the completed counts were 0, 0, 1 and 2, with 9 ore throughout. Taking off immediately instead preserved 120 ticks of work until touchdown. Score the actual displayed state at each observation. The first module completes after only two seconds of parked time.
+
+Newly generated camp-start-a, camp-both and camp-port saves differed between builds only in the workshop terrain fields, terrain edition and checksum. Retain the original inputs. Using the **same** round 191 saves, all 14 flight values, stages and clocks matched at every step. Complete save bytes matched on cold restoration at all 12 checkpoints.
+
+| Return | 200 m | 30 m | 7 m | Contact |
+| --- | ---: | ---: | ---: | ---: |
+| A completed | 21351 | 21884 | 22031 | 22158 |
+| B completed | 21339 | 21871 | 22018 | 22145 |
+| B prepaid | 21339 | 21871 | 22018 | 22145 |
+
+Chrome ran each local dist separately with the pinned saves, normal settings and offline reload after worker readiness. Use `node tests/waypoint-browser.mjs --build-pad` and `node tests/waypoint-browser.mjs --camps --fly`. Both versions passed 10 construction cases each. Actual contact was 22158 on desktop A (1280 × 720, 12.675 mm error) and 22145 on emulated touch B (844 × 390, 11.631 mm). The candidate also passed A at 568 × 320 with `--short-return`. For checkpoint pictures, stage a save once at document start and confirm its bytes before Continue. Allow ordinary persistence on the second parked reload. A live page can overwrite a staged save on unload. Pictures after Continue show a moving approach and cannot establish the exact tick.
+
+The original phone view showed the adjacent H at B and omitted the built count. Existing develop showed the near pad edge, corridor and B 2/2 on arrival and offline reopening. Desktop A retained A 1/1 and Site Works. For `--readout`, use the captured return files and a disposable copy of return-unfinished-0.sav as camp-unfinished.sav. All 18 grayscale checks passed on develop including the prepaid B 0/2 case. This supports retaining current framing until observed confusion. Actual paired player answers, physical devices, performance qualification and release approval remain separate.
+
+### Evidence limits
+
+The four parked Chrome image pairs (two builds, A desktop and B emulated touch) were each byte-identical across offline reopening. The checkpoint captures used saves verified before Continue. The live browser test separately imported an exported save and exercised the active flight. The original v35 rehearsal launcher has two fixed hashes that differ from the round 191 captures. Keep its file checks intact. Use a separate verified preparation package for any future paired study, with a record of the visible construction state when the question is asked.
+
+Both clones also passed `node tests/sim.mjs`, `node tests/migration.mjs` and `node tests/recovery.mjs` after `node scripts/build.mjs --ledgers`. The latter prepares the test-only ledger module missing from a normal build. The shipping Wasm hashes remained unchanged. The five delivery choices including dismissal preserved the five-cell transfer, consumption and single settlement across restores.
+
+Independent QA reproduced the two builds, both replay hashes on all three hosts, four offline returns and 20 construction cases. QA also confirmed the B order at 0/2 with 9 ore and subsequent pad and corridor completion. Matched simulation checkpoints are the byte controls. Browser saves can include additional elapsed time in menus or while parked. No gameplay or renderer change was needed to obtain these captures.
+
+The source and runtime comparison supports Gate A for this pair of builds. Record separate QA discrepancies before promoting any change. The replay extension has independent runtime evidence. Neither result qualifies the whole slice. Preserve the existing framing and labels until an actual remaining problem is identified. Full regression, paired first-time player outcomes and Raspberry Pi presentation traces remain separate.
+
 ## Return to the Same Pad
 
-Only consider a demonstrated presentation gap on develop after approval and baseline agreement. Compare existing behavior first. Preserve WATT/Wasm, CPU Canvas 2D, simulation, permissions, save format and rewards. Exclude WebGL, WebGPU and new gameplay. Record expected and actual results separately by requirement, build, host and reviewer. The following gates remain open.
+Only consider a demonstrated presentation gap on develop after approval and baseline agreement. Compare existing behavior first. Preserve WATT/Wasm, CPU Canvas 2D, simulation, permissions, save format and rewards. Exclude WebGL, WebGPU and new gameplay. Record expected and actual results separately by requirement, build, host and reviewer.
 
 | Gate and rounds | Required evidence |
 | --- | --- |
 | A · 191–193 | Independent QA and developer agree on source objects. Freeze tools, OS, browser, settings, inputs, saves and camp fixture preparation. Reproduce the untouched build and capture controls before any change. Stop if unavailable. |
 | B · 91–95, 195 | Embedded and linked checks, camp-view, invalid saves and restoration of all nine camera values. Run node tests/replay.mjs --browser against tests/fixtures/orbit-transfer-01.json. Check Node and Chromium independently against six versions, 105000 intervals, outcome, ordered events and both hashes. Reload at tick 30000, warp at 60000, restore at 90000, finish at 120000. |
-| B extension · 195 | **BLOCKED** pending an independently verified equivalent Wasmtime driver. Compare canonical state and full event history hashes separately with Chromium. Exclude operational markers. Wasmer is supplemental. |
+| B extension · 195 | Developer and independent QA comparisons passed on both binaries with Wasmtime 51.0.0. Use the driver in 9b0de3a to compare canonical state and full event history hashes separately with Chromium. Exclude operational markers. Wasmer is supplemental. |
 | C · 91–94, 107, 136, 138, 141, 193–195 | After existing B checks, waypoint-browser --build-pad and --camps --fly may provide diagnostics. Capture 200 m, 30 m, final approach, contact, parked and offline reload. Compare desktop A and phone B to their own controls. Reconfirm reported contact ticks 22158 and 22145. Check adjacent sites, horizon, completed prefix, prepaid work, balances, available actions, no ghost geometry or carried input and zero network dependency after readiness. |
 | C · 81–84, 99–100 | Always replay five-cell delivery including pulse refusal, one mill restart and no duplicate settlement. Repeat the separate randomized A/B study only if its own scope changes. |
 | C/D · 14, 118, 124, 136, 184 | Compare muted reception with failed reception. Preserve knowledge boundaries. Check keyboard, touch, rotation, focus, reduced motion, grayscale, 640 × 360 clipping and assistive text independently. |

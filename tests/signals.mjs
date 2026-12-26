@@ -99,6 +99,10 @@ bad(24,30)
 bad(40,40)
 assert.equal(g.chorus_reply(1),4*day+1)
 assert.equal(g.chorus_reply(30*day),34*day)
+// The hearing advances in whole events. Probe the intervening seconds too.
+for (const [seconds, flags] of [[2*day-1,0],[2*day,1],[3*day-1,1],[3*day,3]]) {
+  assert.equal(g.chorus_remote(seconds),flags,'remote log at second '+seconds)
+}
 const origin = snapshot()
 for (const [step, seconds] of [0,day,2*day,3*day,4*day,4*day+1,5*day,10*day].entries()) {
   if (step) act(690+step)
@@ -107,6 +111,8 @@ for (const [step, seconds] of [0,day,2*day,3*day,4*day,4*day+1,5*day,10*day].ent
   if (step < 7) refuse(699)
   assert.equal(at(12), seconds)
   assert.equal(at(36), step >= 3 ? 3 : step >= 2 ? 1 : 0)
+  if (step === 1) bad(36,1) // The site is still unsealed.
+  if (step === 2) bad(36,3) // Tala's observation is still in transit.
   assert.deepEqual(balances(), step >= 5 ? [40,35,25] : [0,0,0])
   const text = inbox()
   assert.equal(text.includes('SEALED'), step >= 5)

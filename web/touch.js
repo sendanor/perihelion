@@ -78,7 +78,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(!active || !nearbyPress(e,lastRelease))return;
     // Freight reveals Undock. Share replaces its own upper edge with
     // Return. Neither second choice should inherit a burst of taps.
-    const replaced=lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    // New Flight, confirmation and a pilot portrait can share one point.
+    // Keep Cancel, Export and Back available even during a repeated press.
+    const action=lastRelease.restart && e.target.closest('button')?.dataset.action;
+    const restart=lastRelease.restart && (screen()===6 && action==='13' ||
+      screen()===9 && (action==='50' || action==='51'));
+    const replaced=restart || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
@@ -135,8 +140,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const flightExit=s===66 && [1140,1142,1143,1144,1145].includes(id) ||
         s===7 && [1,23,25].includes(id);
       const shared=s===7 && id===24;
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared)
-        ? {next:replacement.get(id),unload,freight,flightExit,shared,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared || restart)
+        ? {next:replacement.get(id),unload,freight,flightExit,shared,restart,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -529,7 +535,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
-  const decision=()=>screen()===7 || (screen()===10 && actions.has(84));
+  const decision=()=>[6,7,9].includes(screen()) || (screen()===10 && actions.has(84));
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
@@ -588,6 +594,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       }
       controls.append(b);
     }
+    if(s===9)controls.append(shortcut(2,'Back','back'));
     if(decision()){
       controls.classList.add('decision');
       const buttons=[...controls.children];
@@ -600,7 +607,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         if(s===10 && screen()===s && game.actionCount.value===2 &&
             index!==game.actionFocus.value)game.key(12);
       };
-      select(buttons[0]);
+      // Neither pilot is selected until the player focuses a portrait.
+      if(s!==9)select(buttons[0]);
       controls.addEventListener('focusin',e=>select(e.target.closest('button')));
     }
     if(s===62){
@@ -657,7 +665,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       }
       if(s===48)controls.append(shortcut(17,'Centre','centre-globe'));
     }
-    if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
     if(s===1){
       // Keep both ways to leave a berth on the first row.

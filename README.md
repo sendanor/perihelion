@@ -541,6 +541,8 @@ node tests/timing.mjs
 node tests/mobile.mjs
 node tests/sharing.mjs
 node tests/landing.mjs --fixtures
+node tests/return-fuel.mjs --fixtures
+node tests/return-fuel-browser.mjs
 node tests/weather.mjs --fixtures
 node tests/weather-browser.mjs
 node tests/weather-browser.mjs --fly

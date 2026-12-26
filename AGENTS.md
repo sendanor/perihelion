@@ -2051,3 +2051,17 @@ most. Bit 22 identifies Pell in the saved word. Strip it only for
 local kinematics and compare the complete key for expiration. Both
 corridors require sector zero. The home predictor lacks the remote
 survey force, so keep Follow unavailable on Pell.
+
+### Return fuel · local check
+
+Compare the immediate automatic lift with the actual next ascent. Keep
+the touchdown cost and heat peak before trying the return in scratch
+FlightState. A successful descent alone says nothing about the fuel left
+for climbing. In tests/return-fuel.mjs wait 20 minutes, land, return to
+orbit and select the same site again. After 34,800 coast ticks both second
+landings succeed, but guided lift runs dry at sortie tick 46,891 (Coast)
+or 47,791 (Cape). Manual Lift remains available. Keep the two forecasts
+separate and test a fresh instance at each stop. Waiting 720 weather ticks
+on the first pad can reverse the result even at unchanged displayed DV.
+The estimate covers departure at touchdown or now while parked. It does
+not certify a manual trajectory, crew endurance, clearance or heat safety.

@@ -240,6 +240,42 @@
   (func $pin_y (param $east i32) (result f64)
     (select (f64.const -1200) (f64.const 56) (local.get $east)))
 
+  ;; @param start First powered ascent tick in the local weather cycle.
+  ;; @returns 1 stable orbit, 2 depleted reserve, 0 unknown or obstructed.
+  ;; Consumes the caller's scratch FlightState. Caller restores it and wind.
+  ;; No gameplay clock, berth transaction or authority changes in this trial.
+  (func $return_trial (param $start i32) (result i32)
+    (local $i i32) (local $result i32)
+    (if (i32.eqz (call $ascend)) (then (return (i32.const 2))))
+    (loop $step
+      (call $land_departure)
+      (call $wx_apply (i32.rem_u (i32.add (local.get $start) (local.get $i)) (i32.const 144000)))
+      (local.set $result (call $climb))
+      (if (call $land_hazard) (then (return (i32.const 0))))
+      (if (i32.eq (local.get $result) (i32.const 1)) (then (return (i32.const 1))))
+      (if (f64.le (f64.load (global.get $reserve)) (f64.const 0)) (then (return (i32.const 2))))
+      (if (local.get $result) (then (return (i32.const 0))))
+      (br_if $step (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4800))))
+    (i32.const 0))
+
+  ;; @returns Immediate guided ascent result using actual touchdown and weather.
+  ;; Recheck on the ground because waiting changes wind and the pilot can divert.
+  (func $parked_return (result i32)
+    (local $result i32)
+    (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
+    (local.set $result (call $return_trial (call $wx_time)))
+    (call $wx_clear)
+    (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))
+    (local.get $result))
+
+  (global $trial_up (mut i32) (i32.const 0))
+
+  ;; @param east Coast 0, Cape 1 or 2 for a free pin.
+  ;; @param start First descent tick in the weather cycle.
+  ;; @returns Existing one-way clearance. A return estimate never gates flight.
+  (func $land_trial (param $east i32) (param $start i32) (result i32)
+    (call $route_trial (local.get $east) (local.get $start) (i32.const 0)))
+
   ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @returns {i32} Whether the flight computer accepted these coordinates in metres.
   (func $aim_pin (param $east i32) (result i32)
@@ -262,7 +298,8 @@
   ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @param start Forecast phase at ignition, including any orbital coast.
   ;; @returns {i32} Time to safe contact in ticks, or zero for an unsafe route.
-  (func $land_trial (param $east i32) (param $start i32) (result i32)
+  ;; @param check_up Also measure immediate lift-off after a successful landing.
+  (func $route_trial (param $east i32) (param $start i32) (param $check_up i32) (result i32)
     (local $i i32) (local $ok i32) (local $result i32)
     (global.set $trial_hazard (i32.const 0))
     (global.set $trial_peak (f64.load (global.get $heat)))
@@ -290,6 +327,11 @@
     (if (i32.and (local.get $ok) (i32.eq (local.get $east) (i32.const 2)))
       (then (call $way_weather (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1))))))
     (global.set $trial_cost (f64.sub (f64.load offset=96 (global.get $clear_backup)) (f64.load (global.get $reserve))))
+    ;; Keep the descent cost and peak separate from the return forecast.
+    (global.set $trial_up (i32.const 0))
+    (if (i32.and (local.get $check_up) (local.get $ok))
+      (then (global.set $trial_up (call $return_trial
+        (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1)))))))
     (call $wx_clear)
     (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))
     (select (i32.add (local.get $i) (i32.const 1)) (i32.const 0) (local.get $ok))))

@@ -812,7 +812,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const work=runs.filter(r=>r.y===315&&r.x<=86);
     const title=runs.find(r=>r.x===16&&r.y===304);
     const site=[title?.t,work.map(r=>r.t).join(' ')].filter(Boolean).join(' · ');
-    const status=runs.filter(r=>r.y>=300 && r.y<324).map(r=>
+    const lift=screen()===49 && runs.find(r=>r.x===108 && r.y===315 && actions.has(998));
+    const status=runs.filter(r=>r.y>=300 && r.y<324 && r!==lift).map(r=>
       r===title&&work.length?site+' ·':work.includes(r)?'':r.t).filter(Boolean).join(' ');
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
     const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
@@ -820,8 +821,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       [site,'Ignition in '+game.nav_seconds(game.pass_left())+' s'].join(' · ') :
       cue?[site,manual?'Manual':'Auto',tip.t].join(' · '):status;
     const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
-    note.classList.toggle('tower-alert',!!warning);
-    setText(note,warning?guidance+'\n'+warning:guidance);
+    note.classList.toggle('tower-alert',!!warning || (lift?.color>>>0)===0xff398bff);
+    // Keep the receipt on its own line even in the short landscape layout.
+    const summary=lift && warning ? site+' · '+lift.t : guidance;
+    setText(note,[summary,warning||lift?.t].filter(Boolean).join('\n'));
     let i=0;
     for(const [id,title] of actions){
       if(id===1180)continue;

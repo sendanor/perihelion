@@ -1120,8 +1120,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
+    let reading;
     if(changed){
       const prev=shell.dataset.page;
+      // A phone resize invalidates the layout even on the same paused
+      // page. Restore a deliberately opened report only in that case.
+      // Actual scene changes must start with a fresh, closed report.
+      const report=!last && prev===String(s) && deck.querySelector('details.report[open]');
+      if(report)reading={top:deck.scrollTop,focused:report.firstChild===document.activeElement};
       release();
       if(deck.contains(feedback) && !sitePage(s))shell.append(feedback);
       deck.replaceChildren();
@@ -1197,6 +1203,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     else if(s===63)orbitStatus(lines());
     else if(s===58)registerReport(lines());
     else if(mode!=='pilots' && mode!=='passage')setText(note,briefing(s,worksLines||lines()));
+    // Restore after WATT's report text is in the new deck. Restoring
+    // before that would clamp the scroll position to its collapsed height.
+    if(reading){
+      const report=deck.querySelector('details.report');
+      if(report){
+        report.open=true;
+        if(reading.focused)report.firstChild.focus({preventScroll:true});
+        deck.scrollTop=reading.top;
+      }
+    }
     if(changed && s===54)fitLens(now);
   }
   // Throttle idle raster work independently of fixed-rate simulation and sound.

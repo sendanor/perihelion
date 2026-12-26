@@ -64,9 +64,9 @@ function replace(path,data) {
   }
 }
 
-// The verified ca6a285 host measures the same ordinary cases from a binary
+// The verified c710564 host measures the same ordinary cases from a binary
 // pair. Other hosts, metadata-bearing suites and diagnostics need the source.
-const pairHost = '695f8a5695244ff059234100d07f1e0918f72064ec41c89a5e8400f40c65bbdd'
+const pairHost = '107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81'
 
 function plainCases(report,bytes,unit) {
   if (report.implementation_sha256!==unit.hash || report.suite_sha256!==digest(bytes))

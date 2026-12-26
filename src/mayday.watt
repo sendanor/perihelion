@@ -12,6 +12,14 @@
   (global $aid_pick (mut i32) (i32.const 1))
   (global $aid_quote (mut i32) (i32.const 0))
 
+  ;; Session-only copy of the outgoing radio payload. Negative air marks
+  ;; a missing packet, distinct from a real transmission on empty bottles.
+  ;; The v7 ledger stores only scalar speed, fuel, ship and send time.
+  (global $aid_sent_air (mut i32) (i32.const -1))
+  (global $aid_sent_vx (mut f64) (f64.const 0))
+  (global $aid_sent_vy (mut f64) (f64.const 0))
+  (global $aid_sent_vz (mut f64) (f64.const 0))
+
   ;; @returns {i32} Idle, calling, inbound, alongside, working, delivered, lost or stale.
   (func $aid_stage (export "aid_stage") (result i32)
     (test $quiet_channel (args) (expect 0))
@@ -72,6 +80,7 @@
 
   ;; Close without replenishing the donor. An open order is never a debt.
   (func $aid_close
+    (global.set $aid_sent_air (i32.const -1))
     (memory.fill (global.get $aid) (i32.const 0) (i32.const 44))
     (memory.fill (i32.add (global.get $aid) (i32.const 52)) (i32.const 0) (i32.const 12))
     (global.set $io (i32.const 1)))
@@ -83,8 +92,14 @@
     (global.set $cue (i32.const 3))
     (global.set $io (i32.const 1)))
 
-  ;; Broadcast position, speed and remaining propellant. No service is selected.
+  ;; Address one call. Capture the crew-rated reserve in seconds and
+  ;; inertial coast velocity in m/s before any reply or new maneuver.
+  ;; Neither the report nor its acknowledgement authorizes service.
   (func $aid_send
+    (global.set $aid_sent_air (call $life_seconds))
+    (global.set $aid_sent_vx (f64.load (global.get $sim_vx)))
+    (global.set $aid_sent_vy (f64.load (global.get $sim_vy)))
+    (global.set $aid_sent_vz (f64.load (global.get $sim_vz)))
     (i32.store offset=4 (global.get $aid) (call $aid_ship))
     (i32.store offset=8 (global.get $aid) (i32.load (i32.const 0)))
     (i32.store offset=52 (global.get $aid) (call $aid_port))

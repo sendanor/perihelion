@@ -169,7 +169,11 @@
       (else
         (local.set $ok (call $campaign_unpack (local.get $n) (local.get $camps_in)))
         (if (local.get $ok) (then (memory.fill (global.get $aid) (i32.const 0) (i32.const 64))))))
-    (if (local.get $ok) (then (call $globe_home)))
+    ;; Even the same ship and send tick cannot identify a session-only
+    ;; packet. A rejected import must preserve the current channel.
+    (if (local.get $ok) (then
+      (global.set $aid_sent_air (i32.const -1))
+      (call $globe_home)))
     (local.get $ok))
 
   ;; @param n Staged bytes, at most 9684 plus the optional 12-byte suffix.

@@ -118,6 +118,39 @@
     (call $text (i32.const 55) (local.get $y) (local.get $label) (global.get $ice))
     (call $number (i32.const 166) (local.get $y) (local.get $n) (global.get $white)))
 
+  (data (i32.const 7336730) "SENT AIR SEC\00")
+  (data (i32.const 7336750) "SENT VX CM/S\00")
+  (data (i32.const 7336770) "SENT VY CM/S\00")
+  (data (i32.const 7336790) "SENT VZ CM/S\00")
+  (data (i32.const 7336810) "SENT AIR NOT SAVED\00")
+  (data (i32.const 7336840) "SENT VECTOR NOT SAVED\00")
+
+  ;; @param y Channel row in pixels.
+  ;; @param label Text address of the inertial component and unit.
+  ;; @param speed Velocity at send in m/s. Round to signed cm/s before
+  ;; drawing the sign to suppress negative zero.
+  (func $aid_component (param $y i32) (param $label i32) (param $speed f64)
+    (local $cm f64)
+    (local.set $cm (f64.nearest (f64.mul (local.get $speed) (f64.const 100))))
+    (call $text (i32.const 215) (local.get $y) (local.get $label) (global.get $ice))
+    (if (f64.lt (local.get $cm) (f64.const 0))
+      (then (call $text (i32.const 294) (local.get $y) (i32.const 20204) (global.get $white))))
+    (call $number (i32.const 300) (local.get $y) (i32.trunc_sat_f64_u (f64.abs (local.get $cm))) (global.get $white)))
+
+  ;; Display the pilot's copy while awaiting the reply and during pursuit.
+  ;; Imported calls keep the live forecast but cannot reconstruct old air
+  ;; or direction from the scalar speed. Never substitute current readings.
+  (func $aid_packet
+    (if (i32.lt_s (global.get $aid_sent_air) (i32.const 0)) (then
+      (call $text (i32.const 215) (i32.const 151) (i32.const 7336810) (global.get $ice))
+      (call $text (i32.const 215) (i32.const 170) (i32.const 7336840) (global.get $ice))
+      return))
+    (call $text (i32.const 215) (i32.const 116) (i32.const 7336730) (global.get $ice))
+    (call $number (i32.const 300) (i32.const 116) (global.get $aid_sent_air) (global.get $white))
+    (call $aid_component (i32.const 151) (i32.const 7336750) (global.get $aid_sent_vx))
+    (call $aid_component (i32.const 170) (i32.const 7336770) (global.get $aid_sent_vy))
+    (call $aid_component (i32.const 187) (i32.const 7336790) (global.get $aid_sent_vz)))
+
   ;; @param kind Dispatch ship. Advertise equipment only at rendezvous.
   ;; @param n Authorized quantity or current available stock at contact.
   (func $aid_terms (param $kind i32) (param $n i32)
@@ -230,6 +263,8 @@
           (select (i32.load offset=56 (global.get $aid)) (i32.trunc_f64_u (call $speed)) (local.get $s)))
         (if (local.get $s) (then (call $aid_read (i32.const 187) (i32.const 7334670)
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
+    (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))
+      (then (call $aid_packet)))
     (call $aid_cabin)
     ;; Avoid promising an intercept during radio loss. On arrival keep
     ;; the existing price and consent line visible beside the forecast.

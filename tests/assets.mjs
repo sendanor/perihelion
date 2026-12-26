@@ -26,6 +26,26 @@ for(const client of ['host.js','touch.js']){
     assert.equal(api.get(name),kind,client+' requires '+kind+' game.'+name)
   }
 }
+// Browser-local accessibility preferences are independent of flight archives.
+{
+  const game=new WebAssembly.Instance(new WebAssembly.Module(bytes('game.wasm'))).exports
+  game.boot(0)
+  const saved=()=>{const length=game.pack();return new Uint8Array(game.memory.buffer,5440000,length).slice()}
+  const before=saved()
+  assert.equal(game.display_preferences(),6) // Audio medium, motion on.
+  for(let packed=0;packed<8;packed++){
+    game.restore_preferences(packed)
+    assert.equal(game.display_preferences(),packed)
+    assert.equal(game.volume(),packed&3)
+    assert.deepEqual(saved(),before,'preferences must not change the flight archive')
+  }
+  for(const packed of [-1,8,255,2147483647]){
+    game.restore_preferences(packed)
+    assert.equal(game.display_preferences(),7)
+  }
+  assert.deepEqual(saved(),before)
+  console.log('PASS local preference bit bounds and unchanged flight archive')
+}
 const artwork=readFileSync('docs/artwork.md','utf8').split('\n')
 for(const name of ['title.png','portraits.png','sunwake-eclipse.png','sunwake-square.png']){
   const hash=createHash('sha256').update(bytes(name)).digest('hex')

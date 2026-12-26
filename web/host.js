@@ -77,6 +77,9 @@ function showCredits() {
   if (credits.hidden === visible) credits.hidden = !visible;
 }
 const slot = 'sunwake.flight';
+// Accessibility settings belong to this browser, not to an exported career.
+const preferencesSlot = 'sunwake.preferences.v1';
+let lastPreferences;
 const tick = 1000 / 60;
 let game, staging, pixels, audio, previous, elapsed = 0;
 
@@ -149,6 +152,22 @@ function restore(bytes) {
   if (!bytes.length || bytes.length > staging.length) return 0;
   staging.set(bytes);
   return game.unpack(bytes.length);
+}
+
+function restorePreferences() {
+  try {
+    const stored = localStorage.getItem(preferencesSlot);
+    if (stored !== null && stored.length === 1 && /^[0-7]$/.test(stored)) game.restore_preferences(Number(stored));
+  } catch { /* The settings still work for this session without storage. */ }
+  lastPreferences = game.display_preferences();
+}
+
+function rememberPreferences() {
+  const current = game.display_preferences();
+  if (current === lastPreferences) return;
+  lastPreferences = current;
+  try { localStorage.setItem(preferencesSlot, String(current)); }
+  catch { /* No retry on every tick; another explicit setting can try again. */ }
 }
 
 function persist() {
@@ -295,6 +314,8 @@ function transmit(clip, volume) {
 }
 
 function outputs() {
+  // Only settings controls change these bits; leave the flight hot path alone.
+  if (game.scene.value === 4) rememberPreferences();
   const volume = game.volume();
   const inactive = game.scene.value !== 1 || document.hidden;
   if (inactive || !volume) silence(warning);
@@ -493,6 +514,7 @@ async function start() {
       valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
+  restorePreferences();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }

@@ -106,7 +106,7 @@ for(const route of [0,1]){
   reject((4<<17)|(360<<8)|60)
   tick(120);check(120,480,1)
   read(/INSIDE THORN/)
-  assert.deepEqual(frame(),[1227,1112])
+  assert.deepEqual(frame(),g.ore()>=2?[1227,1228,1112]:[1227,1112])
   assert.deepEqual(stock(),inventory)
   const inside=save()
   if(process.argv.includes('--fixtures'))writeFileSync('build/thorn-inside-'+route+'.sav',inside)

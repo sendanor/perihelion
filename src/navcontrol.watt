@@ -98,10 +98,48 @@
       (then (return (i32.and (i32.eq (local.get $m) (i32.const 4)) (call $thorn_aligned (call $thorn_x (local.get $line)))))))
     (i32.le_u (i32.sub (local.get $m) (i32.const 4)) (i32.const 1)))
 
+  ;; @returns {i32} Total ore held at Thorn, including two locked in the frame.
+  (func $thorn_held (result i32)
+    (i32.load8_u offset=108 (global.get $nav)))
+
+  ;; @param line Live tether in the moving reference frame.
+  ;; @returns {i32} A stopped pilot at the end of the inward feed can reach the hatch.
+  (func $thorn_inside (param $line i32) (result i32)
+    (i32.and (i32.eq (call $thorn_mode (local.get $line)) (i32.const 1))
+             (i32.eq (call $thorn_z (local.get $line)) (i32.const 480))))
+
+  ;; @returns {i32} The sole transaction available to that pilot, or zero when short of ore.
+  (func $thorn_offer (result i32)
+    (if (i32.eq (call $thorn_held) (i32.const 3)) (then (return (i32.const 1230))))
+    (if (call $thorn_held)
+      (then (return (select (i32.const 1229) (i32.const 0) (call $ore)))))
+    (select (i32.const 1228) (i32.const 0) (i32.ge_u (call $ore) (i32.const 2))))
+
+  ;; @param id Rechecked command. Register the founder on installation.
+  ;; Move one unit between the quarry and the locker only on later commands.
+  (func $thorn_trade (param $id i32)
+    (if (i32.eq (local.get $id) (i32.const 1228))
+      (then
+        (call $use_ore (i32.const 2))
+        (i32.store offset=108 (global.get $nav) (i32.or (i32.const 2)
+          (i32.shl (i32.add (i32.const 1) (i32.load (global.get $voy_origin))) (i32.const 8)))))
+      (else
+        (if (i32.eq (local.get $id) (i32.const 1229))
+          (then (call $use_ore (i32.const 1)) (i32.store8 offset=108 (global.get $nav) (i32.const 3)))
+          (else
+            (i32.store (i32.const 3288) (i32.add (call $ore) (i32.const 1)))
+            (i32.store8 offset=108 (global.get $nav) (i32.const 2))))))
+    (call $nav_stop (i32.const 7)))
+
   ;; Send a winch command. Stale navigation or radio actions cannot
   ;; overwrite a live tether, even at the exact moment of retraction.
   (func $thorn_cmd (param $line i32) (param $id i32)
     (local $m i32)
+    (if (i32.ge_u (local.get $id) (i32.const 1228))
+      (then
+        (if (i32.and (call $thorn_inside (local.get $line)) (i32.eq (local.get $id) (call $thorn_offer)))
+          (then (call $thorn_trade (local.get $id))))
+        return))
     (local.set $m (i32.sub (local.get $id) (i32.const 1221)))
     (if (i32.eqz (call $thorn_ready (local.get $line) (local.get $m))) (then return))
     (if (i32.and (i32.eq (local.get $m) (i32.const 6))

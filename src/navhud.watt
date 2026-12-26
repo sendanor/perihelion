@@ -215,6 +215,33 @@
 
   (data (i32.const 7148950) "NOW / DAYLIGHT\00")
   (data (i32.const 7148970) "NOW / SHADOW\00")
+  (data (i32.const 7040700) "WALL LOCKER / HOLDS 1 ORE\00")
+  (data (i32.const 7040730) "BUILD COST / 2 ORE\00")
+  (data (i32.const 7040760) "MARA / THORN LOCKER\00")
+  (data (i32.const 7040790) "IRIS / THORN LOCKER\00")
+  (data (i32.const 7040820) "EMPTY / HOLDS 1 ORE\00")
+  (data (i32.const 7040850) "STORED / 1 ORE\00")
+  (data (i32.const 7040870) "BUILD 2 ORE\00")
+  (data (i32.const 7040890) "STORE 1 ORE\00")
+  (data (i32.const 7040910) "TAKE 1 ORE\00")
+
+  ;; @returns {i32} Founder and contents of a registered bay, or a quote for a new one.
+  (func $thorn_label (result i32)
+    (if (i32.eqz (call $thorn_held)) (then (return (i32.const 7040700))))
+    (select (i32.const 7040790) (i32.const 7040760)
+      (i32.eq (i32.load8_u offset=109 (global.get $nav)) (i32.const 2))))
+
+  ;; Keep each transaction in its own slot. Repeated taps cannot trade back.
+  (func $thorn_controls
+    (local $id i32)
+    (local.set $id (call $thorn_offer))
+    (if (i32.eq (local.get $id) (i32.const 1228))
+      (then (call $nav_slot (i32.const 0) (i32.const 7040870) (local.get $id))))
+    (if (i32.eq (local.get $id) (i32.const 1229))
+      (then (call $nav_slot (i32.const 1) (i32.const 7040890) (local.get $id))))
+    (if (i32.eq (local.get $id) (i32.const 1230))
+      (then (call $nav_slot (i32.const 3) (i32.const 7040910) (local.get $id)))))
+
   ;; @returns {i32} Status determined from current winch and pilot position.
   (func $thorn_note (param $line i32) (result i32)
     (local $m i32)
@@ -237,8 +264,16 @@
     (call $type (i32.const 324) (i32.const 14) (i32.const 7148520) (i32.const 2) (i32.const 12) (global.get $white))
     (call $nav_line (i32.const 52) (call $thorn_note (local.get $line))
       (select (global.get $orange) (global.get $mint) (i32.ge_u (call $thorn_mode (local.get $line)) (i32.const 7))))
-    (call $nav_line (i32.const 78) (i32.const 7148550) (global.get $ice))
-    (call $nav_line (i32.const 100) (i32.const 7148870) (global.get $cyan))
+    (if (call $thorn_inside (local.get $line))
+      (then
+        (call $nav_line (i32.const 78) (call $thorn_label) (global.get $ice))
+        (call $nav_line (i32.const 100)
+          (select (select (i32.const 7040850) (i32.const 7040820) (i32.eq (call $thorn_held) (i32.const 3)))
+            (i32.const 7040730) (call $thorn_held)) (global.get $cyan))
+        (call $nav_read (i32.const 166) (i32.const 7006860) (call $ore)))
+      (else
+        (call $nav_line (i32.const 78) (i32.const 7148550) (global.get $ice))
+        (call $nav_line (i32.const 100) (i32.const 7148870) (global.get $cyan))))
     (call $nav_read (i32.const 122) (i32.const 7148590)
       (i32.div_u (i32.mul (call $thorn_z (local.get $line)) (i32.const 5)) (i32.const 3)))
     (call $nav_read (i32.const 144) (i32.const 7148610) (call $thorn_rate (call $thorn_mode (local.get $line))))
@@ -253,6 +288,7 @@
           (i32.add (i32.const 7148380) (i32.mul (local.get $m) (i32.const 20)))
           (i32.add (i32.const 1221) (local.get $m)))))
       (br_if $choices (i32.le_u (local.tee $m (i32.add (local.get $m) (i32.const 1))) (i32.const 6))))
+    (if (call $thorn_inside (local.get $line)) (then (call $thorn_controls)))
     (call $nav_btn (i32.const 7146040) (i32.const 1112)))
 
   ;; Compare existing ore with Icefall drilling capacity. This survey
@@ -263,6 +299,7 @@
     (call $nav_read (i32.const 188) (select (i32.const 7147912) (i32.const 7147928) (call $thorn_light)) (global.get $thorn_window))
     (call $nav_read (i32.const 210) (i32.const 7006860) (call $ore))
     (call $nav_read (i32.const 232) (i32.const 7147940) (i32.div_u (call $ore) (global.get $ice_cost)))
+    (if (call $thorn_held) (then (call $nav_line (i32.const 254) (call $thorn_label) (global.get $mint))))
     (if (call $thorn_room) (then (call $nav_slot (i32.const 1) (i32.const 7148400) (i32.const 1222))))
     (call $nav_slot (i32.const 0) (i32.const 7147902) (i32.const 1221)))
 

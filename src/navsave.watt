@@ -151,6 +151,15 @@
     (local $radio i32) (local $stamp i32) (local $start i32) (local $end i32)
     (local.set $now (i32.load (global.get $file)))
     (if (i32.eqz (call $nav_history (local.get $p) (local.get $now))) (then (return (i32.const 0))))
+    ;; v6 +4064 low byte is total committed ore. The upper bytes must
+    ;; equal the original pilot + 1 and a matched Thorn visit must exist.
+    (if (i32.load offset=108 (local.get $p)) (then
+      (if (i32.eqz (i32.load offset=32 (local.get $p))) (then (return (i32.const 0))))
+      (if (i32.ne (i32.shr_u (i32.load offset=108 (local.get $p)) (i32.const 8))
+            (i32.add (i32.const 1) (i32.load (i32.sub (local.get $chart) (i32.const 868)))))
+        (then (return (i32.const 0))))
+      (if (i32.gt_u (i32.sub (i32.load8_u offset=108 (local.get $p)) (i32.const 2)) (i32.const 1))
+        (then (return (i32.const 0))))))
     (local.set $track (i32.load (local.get $p)))
     (local.set $radio (i32.load offset=36 (local.get $p)))
     (if (i32.eqz (local.get $track))

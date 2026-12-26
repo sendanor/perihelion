@@ -385,6 +385,25 @@
         (br_if $cols (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 316))))
       (br_if $rows (i32.lt_u (local.tee $j (i32.add (local.get $j) (i32.const 1))) (i32.const 304))))
     (call $ov_instruments (local.get $speed)))
+  ;; @param z Axial metres along the right wall, 3 to 4 from the lip.
+  ;; @param y Vertical displacement in metres, positive down.
+  ;; @returns {i32} Flush hatch with illuminated rails and a cargo window.
+  ;; A visible gold ingot distinguishes a loaded bay without reading the HUD.
+  (func $thorn_hatch (param $z f32) (param $y f32) (result i32)
+    (local $v f32) (local $u f32)
+    (local.set $u (f32.abs (f32.sub (local.get $z) (f32.const 3.5))))
+    (local.set $v (f32.abs (local.get $y)))
+    (if (f32.gt (local.get $u) (f32.const 0.46)) (then (return (global.get $ink))))
+    (if (f32.gt (local.get $v) (f32.const 0.37)) (then (return (global.get $mint))))
+    (if (f32.gt (local.get $u) (f32.const 0.36)) (then (return (i32.const 0x603824))))
+    (if (f32.gt (local.get $v) (f32.const 0.28))
+      (then (return (select (global.get $ice) (i32.const 0x583f30) (f32.lt (local.get $y) (f32.const 0))))))
+    (if (i32.and (i32.eq (call $thorn_held) (i32.const 3))
+                 (f32.lt (f32.add (local.get $u) (local.get $v)) (f32.const 0.23)))
+      (then (return (select (global.get $gold) (global.get $orange) (f32.lt (local.get $y) (f32.const 0))))))
+    (call $haze_mix (i32.const 0x382016) (i32.const 0x886538)
+      (f32.sub (f32.const 0.4) (local.get $y))))
+
   ;; @returns {i32} A ray through the approach plane, then the open
   ;; cylindrical bore. Position and axial depth are metres in Thorn's
   ;; translating frame. The target ring marks the actual one-metre radius.
@@ -412,6 +431,12 @@
     (local.set $b (f32.mul (local.get $t) (local.get $v)))
     (local.set $t (f32.sub (local.get $t) (local.get $d)))
     (if (f32.gt (local.get $t) (f32.const 6)) (then (return (global.get $ink))))
+    (if (call $thorn_held)
+      (then
+        (if (i32.and (i32.and (f32.gt (local.get $a) (f32.const 0))
+                              (f32.le (f32.abs (local.get $b)) (f32.const 0.4)))
+                     (f32.le (f32.abs (f32.sub (local.get $t) (f32.const 3.5))) (f32.const 0.5)))
+          (then (return (call $thorn_hatch (local.get $t) (local.get $b)))))))
     (if (i32.and (f32.lt (f32.abs (local.get $b)) (f32.const 0.04))
         (f32.lt (f32.abs (f32.sub (local.get $t) (f32.nearest (local.get $t)))) (f32.const 0.15)))
       (then (return (global.get $cyan))))

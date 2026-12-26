@@ -106,12 +106,17 @@ function pack(source, parts, lookup) {
     const op = v[0]
     if (declarations.has(op)) return folded(v)
     if (control.has(op)) {
+      // In flat code the list after offset= is part of the immediate.
       // The condition of a folded if is itself a folded expression.
       return '(' + atom(v,0) + ' ' + v.slice(1).map((a,i)=>{
         if (!Array.isArray(a)) return atom(v,i+1)
+        if (v[i] === 'offset=') return folded(a)
         return op === 'if' && !['then','else'].includes(a[0]) ? folded(a) : expression(a)
       }).join(' ') + ')'
     }
+    // Keep a folded access intact. Moving (offsetof ...) before its opcode
+    // would turn the immediate into a stack operand. WATT checks the syntax.
+    if (v.includes('offset=')) return folded(v)
     const fields = v.filter(Array.isArray).map(expression)
     for (let i=0;i<v.length;i++) if (!Array.isArray(v[i])) fields.push(atom(v,i))
     return fields.join(' ')

@@ -55,6 +55,41 @@ for (const [code,error] of [
 assert.match(compact(';; call_indirect\n(data (i32.const 0) "with-object (;")'),/with-object/)
 console.log('PASS original and compact WATT agree on mixed locals, unsupported forms rejected explicitly')
 
+// A field offset belongs to its load or store. The pinned compiler predates
+// this syntax, so check the token stream and source positions directly.
+const field = 'offset=(offsetof $Coast $bores)'
+const noted = 'offset= (; offset=473 ;) (offsetof $Coast ;; 🧊\n $bores)'
+const text = '"offset=(offsetof $Fake $text) ;; (literal)"'
+const access = `(record $Coast (size 512) (field $bores i64 offset=472))
+  (memory 1)
+  (func $test (param $p i32)
+  local.get $p i64.load ${noted} align=1 drop
+  (i64.store ${field} (local.get $p)
+    (i64.load ${noted} (i32.wrap_i64 (i64.load ${field} (local.get $p))))))
+  (data (i32.const 0) ${text})`
+const listing = compact(access)
+assert.match(listing,/local\.get 0 i64\.load offset=\(offsetof \$Coast \$bores\)\s*align=1/)
+assert.equal(listing.split('i64.load '+field).length-1,3)
+assert.ok(listing.includes('i64.store '+field))
+assert.ok(listing.includes(text))
+assert.equal(listing,compact(access.replaceAll(noted,field)))
+assert.equal(listing.includes('offset=473'),false)
+const fields = [...access.matchAll(/\$bores/g)]
+for (const [i,match] of [...listing.matchAll(/\$bores/g)].entries()) {
+  const start = fields[i].index
+  const byte = Buffer.byteLength(listing.slice(0,match.index))
+  assert.deepEqual(originalToken(access,1,0,listing,byte),{start,end:start+6})
+}
+for (const offset of [472,473]) {
+  assert.equal(compact(`(func (i64.load offset=${offset} (i32.const 0)))`),
+    `(func i32.const 0 i64.load offset=${offset})`)
+}
+assert.throws(()=>compact('(func (i64.load offset=(offsetof $Coast $bores)'),/Incomplete/)
+// Keep malformed immediates visible to the compiler, including the missing field.
+const missing = '(i64.load offset=(offsetof $Coast) (i32.const 0))'
+assert.ok(compact('(func '+missing+')').includes('i64.load offset=(offsetof $Coast)'))
+console.log('PASS named memory offsets, comments, strings and numeric immediates')
+
 // Pin the two writable ranges independently of the compactor. Check real
 // bytes from the compiler at each boundary, including UTF-8 and hex escapes.
 for (const [first,after] of [[5440000,5450728],[5460000,5461024],[5636096,6240256],[7340032,9756672]]) {

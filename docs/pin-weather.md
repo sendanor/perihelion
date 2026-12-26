@@ -48,3 +48,28 @@ The browser's real berth time can change the wind (22 m/s observed).
 The test flies each browser launch file separately to compare its exact
 contact wind. The resumed touch flight reached B at tick 22,145.
 No extra planet, new weather model or save format is introduced.
+
+## WX01 · Geographic weather across two bodies
+
+The full test suite runs [weather geography](../tests/weather-geography.mjs)
+following the waypoint and Wisp fixture generators. It restores the actual
+parked contacts from these flights, aligns them to the same phase by waiting
+in the game and observes one full 144,000-tick (40-minute) cycle. Pell's
+southern pin and Wisp's southern ice landing have identical contact XYZ.
+The comparison uses actual game updates, not an edited clock or a standalone
+climate module. It also checks the position and reserve, the live HUD,
+cold restoration before a storm observation and the cycle seam.
+
+| Contact | Active ticks | Peak strength / 1000 | Sum of strength |
+| --- | ---: | ---: | ---: |
+| Pell, sheltered middle latitude | 47,850 | 319 | 7,656,000 |
+| Pell, exposed southern pin | 47,952 | 999 | 23,976,000 |
+| Wisp, same southern XYZ | 0 | 0 | 0 |
+
+At phase 72,000 the parked HUDs report mist, lightning and no maritime
+weather respectively. An isolated control binary with Wisp's maritime
+exclusion removed fails at phase 48,025, the first nonzero strength at its
+actual southern contact. Tested with v40's 416,806-byte game Wasm
+(`a3aa6b714ab49cd7`), unchanged from the approved baseline. The new
+comparison does not introduce another climate, modify the model or resolve
+WX01's dusty-world and remaining cross-scale requirements.

@@ -879,9 +879,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   // A paused list uses the same fixed lane IDs as picking a rendered hull.
   function buildContacts(){
-    const heading=node('h2','','Ship contacts');
+    const pell=game.system_id()===1;
+    const heading=node('h2','',pell?'Pell contacts':'Ship contacts');
     heading.append(node('span','','Paused'));
-    const help=node('p','','Tap to lock. Autopilot follows a reachable ship. + means moving away.');
+    const help=node('p','',pell?'Tap to track. Use Match for speed. + means moving away.':'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
     const list=node('div','lane-list'), footer=node('div','lane-tools');
     const current=game.lock_lane();
     for(const id of actions.keys()){
@@ -987,7 +988,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // context in the same slot without suggesting a disabled command.
     if(lock.hidden===fixed)lock.hidden=!fixed;
     if(fixed){
-      setText(lock,port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
+      setText(lock,tracking?port+'\nTrack only\nContacts to clear':port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
     }else{
       const action=tracking?'Select port':idle?'Choose target':'Change target';
       setText(destination,port+'\n'+action);

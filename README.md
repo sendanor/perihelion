@@ -118,6 +118,12 @@ arrow keys and **Enter**, or tap a ship through the canopy. A drag steers.
   **Tab** selects a port. A ship leaving the corridor ends guidance. A new
   ship with the same call sign must be selected separately.
 
+**Pell arrival.** During the ferry approach to Pell, open **Contacts**
+to track a passing ship or match its speed. Check the impact warning.
+Automatic Follow is unavailable in the survey field. Use **Contacts →
+Release Lock** before guiding the ship to its fixed destination. Home
+and Pell share call signs but a lock belongs to one corridor.
+
 ![IBIS 01 holding formation at 449 m](docs/formation.png)
 
 The saved lock uses a previously reserved field. Release it before

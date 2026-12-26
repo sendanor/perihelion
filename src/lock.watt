@@ -2,15 +2,19 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; v6 +4060. A passage is scoped to the home corridor. The interrupted
+  ;; v6 +4060. Bit 22 selects Pell. The largest lap uses bits 3..21. The interrupted
   ;; port choice stays at +4000 for release, with any old permit revoked.
   (global $tracked i32 (i32.const 7104060))
   (global $lock_press (mut i32) (i32.const 0))
 
   ;; @returns {i32} Saved passage identity or zero without a ship lock.
-  (func $lock_id (export "lock_id") (result i32)
+  (func $lock_key (export "lock_id") (result i32)
     (test $initial (args) (expect 0))
     (i32.load (global.get $tracked)))
+
+  ;; @returns {i32} Local passage for the shared pose and velocity solver.
+  (func $lock_id (result i32)
+    (i32.and (call $lock_key) (i32.const 0xffbfffff)))
 
   ;; @returns {i32} Lane index 0..5, or -1 without a lock.
   (func $lock_lane (export "lock_lane") (result i32)
@@ -22,9 +26,13 @@
   (func $lane_id (param $lane i32) (result i32)
     (call $passage_id (local.get $lane) (i32.load (i32.const 0))))
 
-  ;; @returns {i32} Only the post-delivery home lane can identify contacts.
+  ;; @returns {i32} Post-delivery home and Pell arrivals only, both in sector zero.
   (func $lock_allowed (result i32)
-    (i32.and (call $course_switchable) (i32.eqz (call $aid_towing))))
+    (i32.and (i32.eqz (call $aid_towing))
+      (i32.or (call $course_switchable)
+        (i32.and (i32.eq (call $system_id) (i32.const 1))
+          (i32.and (i32.eqz (i32.load (global.get $voy_sector)))
+            (i32.and (call $flying) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))))))))
 
   ;; @param p Candidate course flags at v6 +4000, already checked for home
   ;; system and sector, post-delivery phase and a ship in flight.
@@ -61,7 +69,7 @@
   (func $lock_tick
     (if (call $lock_id) (then
       (if (i32.or (i32.eqz (call $lock_allowed))
-          (i32.ne (call $lock_id) (call $lane_id (call $lock_lane))))
+          (i32.ne (call $lock_key) (i32.or (call $lane_id (call $lock_lane)) (i32.shl (call $system_id) (i32.const 22)))))
         (then (call $lock_release) (call $message (i32.const 7125900)))))))
 
   ;; @param id Identity that the pilot actually saw on the chart or camera.
@@ -75,8 +83,8 @@
       (call $frontier_init)
       (call $course_release)
       (call $berth_clear (select (i32.const 0) (i32.const 32)
-        (i32.eq (i32.load (global.get $course)) (i32.const 1))))
-      (i32.store (global.get $tracked) (local.get $id))
+        (i32.or (call $system_id) (i32.eq (i32.load (global.get $course)) (i32.const 1)))))
+      (i32.store (global.get $tracked) (i32.or (local.get $id) (i32.shl (call $system_id) (i32.const 22))))
       (i32.store (global.get $sim_mode) (i32.const 0))
       (global.set $timeout (i32.const 0))
       (global.set $warp (i32.const 1))

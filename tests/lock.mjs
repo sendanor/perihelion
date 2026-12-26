@@ -77,7 +77,7 @@ for(const ui of [0,1]){
   const locked=snapshot(g)
   const ext=locked.length-4100
   assert.equal(locked[28],6)
-  for(const id of [1,3,7,0x40000006,0x40000008,0xffffffff])reject(ext+4060,id)
+  for(const id of [1,3,7,0x40000006,0x40400000,0x40000008,0xffffffff])reject(ext+4060,id)
   reject(ext+4000,5)
   reject(ext+4004,32)
   reject(ext-4096,1)

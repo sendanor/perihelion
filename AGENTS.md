@@ -2036,3 +2036,13 @@ Keep the hull state matching an open fuel receipt. A crane repair
 belongs to the confirmed home burn, after a separate lawful pickup.
 Compare the same pre-burn save with and without repair, including
 an immediate cold reload on both sides. See docs/orbit-crane.md.
+
+### Pell contact checks
+Use `node tests/pell-lock.mjs --fixtures` to fly to Pell, then
+`node tests/pell-browser.mjs` against the same package offline.
+Set PELL_CONTROL to the prior Wasm to verify refusal of scoped Pell
+locks and acceptance after release. Passage laps use bits 3…21 at
+most. Bit 22 identifies Pell in the saved word. Strip it only for
+local kinematics and compare the complete key for expiration. Both
+corridors require sector zero. The home predictor lacks the remote
+survey force, so keep Follow unavailable on Pell.

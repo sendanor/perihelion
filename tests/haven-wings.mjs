@@ -22,9 +22,7 @@ for(const sign of [-1,1])for(const turn of [84,85,86,87,88,89]){
   tick(12)
   tick(450,4)
   const before=snapshot(g)
-  if(turn===86&&process.argv.includes('--fixtures')){
-    writeFileSync('build/impact-wing-'+(sign>0?'left':'right')+'.sav',before)
-  }
+
   const cold=fresh()
   continueSave(cold,before)
   let forecast=g.impact_port(),tenths=g.impact_tenths(),start=0
@@ -36,6 +34,9 @@ for(const sign of [-1,1])for(const turn of [84,85,86,87,88,89]){
       forecast=g.impact_port()
       tenths=g.impact_tenths()
       start=steps
+      if(turn===86&&process.argv.includes('--fixtures')){
+        writeFileSync('build/impact-wing-'+(sign>0?'left':'right')+'.sav',snapshot(g))
+      }
     }
     tick(1)
     cold.update(0)

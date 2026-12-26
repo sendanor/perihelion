@@ -21,7 +21,9 @@ try{
   await visible()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
-  for(const name of process.argv.includes('--mill')?['mill-right','mill-left']:['kestrel','haven','idle','traffic']){
+  const fixtures=process.argv.includes('--wings')?['wing-left','wing-right']:
+    process.argv.includes('--mill')?['mill-right','mill-left']:['kestrel','haven','idle','traffic']
+  for(const name of fixtures){
     for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
       await page.setViewportSize({width,height})
       await page.reload()
@@ -47,7 +49,8 @@ try{
         })
         await page.screenshot({path:'build/alarm-'+name+'-'+width+'-'+mode+'.png'})
         assert.deepEqual(state.clipped,[],name+' '+mode+' '+width+' '+JSON.stringify(state))
-        const object=name==='traffic'?'IBIS 01':name==='haven'?'HAVEN STATION':'KESTREL MILL'
+        const object=name==='traffic'?'IBIS 01':
+          (name==='haven'||name.startsWith('wing-'))?'HAVEN STATION':'KESTREL MILL'
         assert.ok(state.bearing.includes(object),name+' '+mode+' '+width+' '+state.bearing)
         assert.match(state.bearing,name==='traffic'?/TURN \+ THRUST/:/BRAKE OR TURN/)
         assert.match(state.time,/impact\s*\d{1,2}\.\ds/i)

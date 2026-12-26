@@ -2164,3 +2164,15 @@ coasting ticks. Expect a second warning on rebound. The wheel is only
 both skim the wheel, but only the horizontal path strikes the case.
 A radial escape at 360 m can lead a tug into that housing. Check every
 leg at the Mill's wider 530 m detour, including the return to the port.
+
+### Overlap after a station update
+
+A pilot can load inside a part that lacked contact geometry in an earlier
+release. Skip the connected overlap only. A negative entry into one piece
+must not suppress the next separate wall. Test a 47 m clear gap between
+Kestrel casings with tests/mill-casing.mjs. On an old flight at tick 5742,
+the 3.2 s warning let braking stop at |Y| = 429.411 m. Waiting for the first
+exit delayed the warning by 85 ticks and caused a hard hit at 443 m.
+Haven controls use tests/haven-wings.mjs --fixtures followed by
+tests/collision-browser.mjs --wings. A turn of 84 ticks clears the end,
+85–88 hit the rail, and 89 reaches the wheel first.

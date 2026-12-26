@@ -179,7 +179,7 @@ to contact. Brake or turn and thrust clear. The first alert interrupts fast
 time. A second sounds at three seconds. You can fly with sound muted.
 A hard hit costs power and creates heat. After your first delivery, a hard
 unshielded hit can also leave hull damage. A rejected docking request by
-itself causes no collision. The station core, rings, Kestrel's side exchanger
+itself causes no collision. The station core, rings, Haven’s solar banks, Kestrel’s side exchanger
 casings and passing ships have collision surfaces. A moving ship can strike you while you are stopped. Follow
 **Turn + Thrust** to clear its path. Jade routes around fixed station
 profiles during a tow. Rotating struts and moving traffic under tow remain open.

@@ -40,3 +40,45 @@ Use node tests/thorn-keys.mjs to repeat the offline approach with a
 640 × 360 desktop keyboard. Confirming the scan twice must not send the
 pilot outside. Tab to Tether EVA and choose it explicitly. A second
 Enter on the replaced scan menu only places focus.
+
+## Observable chamber
+
+The bore now opens into a natural chamber rather than dropping the visor's
+rays into black space at 6 m behind the lip. A 2.6 m radius cavity with its
+centre 2.4 m farther in shares the bore's 1 m radius at the junction. Rays
+can hit the textured far surface only when they pass through the actual
+circular neck. The view and its range both use the same neck coordinate.
+The existing pilot stop remains 8 m from the airlock; the neck is 12 m
+from it. **Chamber ahead 400 cm / out of reach** is an observation, not an
+entry command or a constructed room.
+
+The original rim, alignment, speed, rail, air, locker, ownership and
+material rules do not change. No new movement, excavation, cost, stored
+record or save version is introduced. Later entry and room construction
+need a separate design for extended reach/retraction, per-room ownership
+and material commitments, and validation of reachable staged saves. Do not
+reuse the return-plan word for an additional persistent room ledger.
+
+### Local check
+
+`node tests/thorn-chamber.mjs` uses the real pre-match and quarry-load
+fixtures produced by the existing Thorn tests. Run with
+`LEGACY_WASM=/path/to/prior/game.wasm` for the cross-build comparison,
+and `--captures` for raw 640 × 360 RGBA frames. The independent JS oracle
+checks the ray at both lip and neck; it rejects any visual change outside
+their shared opening. On v41 the test fails because the ray hits black
+space. On the candidate both routes retain identical save bytes and action
+lists at every step. The missed rim is unchanged. The chamber adds 208
+textured pixels in the initial approach, 1,324 after alignment, 1,808 at
+the lip and 4,120 at the inward stop (including edge samples). Cold
+restore retains the exact view. Installation, deposit and withdrawal
+retain the original stock, owner and control semantics.
+
+The existing Thorn entry, locker and orbital checks passed. Offline Chrome
+passed both phone sizes in portrait/landscape (including the new range
+line, build, deposit, repeat tap, cold restore and withdrawal) and the
+desktop keyboard route. Alternating 100 Wasm frame samples of the same
+stopped pilot after 30 warmup frames per build measured median 4.566 →
+5.139 ms and p95 5.279 → 6.145 ms on the development machine. This is not
+a physical phone or Raspberry Pi benchmark. No full release suite or
+deployment is claimed.

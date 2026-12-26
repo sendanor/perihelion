@@ -474,9 +474,54 @@
     (call $haze_mix (i32.const 0x382016) (i32.const 0x886538)
       (f32.sub (f32.const 0.4) (local.get $y))))
 
+  ;; The bore meets the natural chamber 6 m beyond the lip. The value
+  ;; is measured from the airlock in sixtieths of a metre, like the rail.
+  ;; It describes visible geometry only, not a new permitted pilot stop.
+  (global $thorn_chamber_start i32 (i32.const 720))
+
+  ;; @returns {f32} Axial metres of the chamber neck relative to the lip.
+  (func $thorn_neck (result f32)
+    (f32.div (f32.convert_i32_u (i32.sub (global.get $thorn_chamber_start) (i32.const 360))) (f32.const 60)))
+
+  ;; @param x Pilot lateral offset in metres relative to the bore axis.
+  ;; @param d Metres from the visor to the lip; negative while inside.
+  ;; @param u Horizontal ray slope.
+  ;; @param v Vertical ray slope.
+  ;; @param sun Existing orbital illumination.
+  ;; @returns {i32} Rock on the far surface of the connected natural chamber.
+  ;; A sphere of radius 2.6 m centred 2.4 m beyond the neck shares the
+  ;; bore's 1 m radius at the junction. Only rays crossing that aperture
+  ;; reach this branch; it is not a painted hole nor a traversable room.
+  (func $thorn_chamber_ray (param $x f32) (param $d f32) (param $u f32) (param $v f32) (param $sun f32) (result i32)
+    (local $q f32) (local $a f32) (local $b f32) (local $c f32)
+    (local $t f32) (local $z f32) (local $f f32) (local $n f32) (local $grain f32)
+    (local.set $q (f32.sub (f32.sub (f32.const 0) (local.get $d))
+      (f32.add (call $thorn_neck) (f32.const 2.4))))
+    (local.set $a (f32.add (f32.const 1) (call $ov_norm (local.get $u) (local.get $v))))
+    (local.set $b (f32.add (f32.mul (local.get $x) (local.get $u)) (local.get $q)))
+    (local.set $c (f32.sub (call $ov_norm (local.get $x) (local.get $q)) (f32.const 6.76)))
+    (local.set $t (f32.div (f32.sub (f32.sqrt (f32.max (f32.const 0)
+      (f32.sub (call $ov_sq (local.get $b)) (f32.mul (local.get $a) (local.get $c))))) (local.get $b)) (local.get $a)))
+    (local.set $a (f32.add (local.get $x) (f32.mul (local.get $t) (local.get $u))))
+    (local.set $b (f32.mul (local.get $t) (local.get $v)))
+    (local.set $z (f32.add (local.get $q) (local.get $t)))
+    ;; Scattered light from the bore fades along the chamber walls. The
+    ;; material coordinates stay fixed on Thorn as the pilot advances.
+    (local.set $n (call $planet_noise (f32.mul (local.get $a) (f32.const 2.8))
+      (f32.add (f32.mul (local.get $b) (f32.const 3.2)) (local.get $z))))
+    (local.set $grain (call $planet_noise (f32.mul (f32.add (local.get $a) (local.get $z)) (f32.const 14))
+      (f32.mul (local.get $b) (f32.const 17))))
+    (local.set $f (f32.add (f32.const 0.18)
+      (f32.mul (f32.const 0.68) (f32.max (f32.const 0) (f32.div (local.get $z) (f32.const 2.6))))))
+    (call $haze_mix (i32.const 0x21121a) (i32.const 0xb9a68e)
+      (f32.mul (f32.mul (local.get $f) (f32.add (f32.const 0.28)
+        (f32.add (f32.mul (local.get $n) (f32.const 0.55)) (f32.mul (local.get $grain) (f32.const 0.17)))))
+        (f32.add (f32.const 0.35) (f32.mul (local.get $sun) (f32.const 0.65))))))
+
   ;; @returns {i32} A ray through the approach plane, then the open
-  ;; cylindrical bore. Position and axial depth are metres in Thorn's
-  ;; translating frame. The target ring marks the actual one-metre radius.
+  ;; cylindrical bore and connected chamber. Position and axial depth
+  ;; are metres in Thorn's translating frame. The target ring marks
+  ;; the actual one-metre radius.
   (func $thorn_ray (param $x f32) (param $d f32) (param $u f32) (param $v f32) (param $sun f32) (result i32)
     (local $a f32) (local $b f32) (local $r f32) (local $t f32) (local $n f32)
     (local.set $a (f32.add (local.get $x) (f32.mul (local.get $d) (local.get $u))))
@@ -493,14 +538,16 @@
         (return (call $haze_mix (i32.const 0x221725) (i32.const 0x7cb1d5)
           (f32.mul (local.get $sun) (f32.sub (local.get $n) (f32.const 0.22)))))))
     (local.set $r (call $ov_norm (local.get $u) (local.get $v)))
-    (if (f32.eq (local.get $r) (f32.const 0)) (then (return (global.get $ink))))
+    (if (f32.eq (local.get $r) (f32.const 0))
+      (then (return (call $thorn_chamber_ray (local.get $x) (local.get $d) (local.get $u) (local.get $v) (local.get $sun)))))
     (local.set $a (f32.mul (local.get $u) (local.get $x)))
     (local.set $t (f32.div (f32.sub (f32.sqrt (f32.add (call $ov_sq (local.get $a))
       (f32.mul (local.get $r) (f32.sub (f32.const 1) (call $ov_sq (local.get $x)))))) (local.get $a)) (local.get $r)))
     (local.set $a (f32.add (local.get $x) (f32.mul (local.get $t) (local.get $u))))
     (local.set $b (f32.mul (local.get $t) (local.get $v)))
     (local.set $t (f32.sub (local.get $t) (local.get $d)))
-    (if (f32.gt (local.get $t) (f32.const 6)) (then (return (global.get $ink))))
+    (if (f32.gt (local.get $t) (call $thorn_neck))
+      (then (return (call $thorn_chamber_ray (local.get $x) (local.get $d) (local.get $u) (local.get $v) (local.get $sun)))))
     (if (call $thorn_held)
       (then
         (if (i32.and (i32.and (f32.gt (local.get $a) (f32.const 0))

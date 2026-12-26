@@ -39,6 +39,11 @@ try{
         await b.waitFor()
         const text=page.locator('.brief').filter({hasText:status})
         await text.waitFor()
+        assert.match((await text.innerText()).replace(/\s+/g,' '),/CHAMBER AHEAD CM 400 OUT OF REACH/)
+        assert(await text.evaluate(el=>{
+          const rect=el.getBoundingClientRect()
+          return rect.y>=0&&rect.bottom<=innerHeight&&el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth
+        }),'chamber status remains visible')
         const bounds=await b.boundingBox()
         assert(bounds.height>=44&&bounds.width>=44&&bounds.y>=0&&bounds.y+bounds.height<=page.viewportSize().height)
         await page.screenshot({path:'build/thorn-bay-'+page.viewportSize().width+'-'+id+'.png'})

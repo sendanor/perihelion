@@ -201,6 +201,8 @@
   (data (i32.const 7147940) "ICEFALL BORES\00")
   (data (i32.const 7147956) "HOLLOW / TETHER ACCESS\00")
 
+  (data (i32.const 7148350) "CHAMBER AHEAD CM\00")
+  (data (i32.const 7148370) "OUT OF REACH\00")
   (data (i32.const 7148400) "TETHER EVA\00")
   (data (i32.const 7148420) "LEFT 1 M\00")
   (data (i32.const 7148440) "RIGHT 1 M\00")
@@ -291,6 +293,10 @@
       (call $nav_read (i32.const 166) (select (i32.const 7148630) (i32.const 7148650) (i32.gt_s (local.get $dx) (i32.const 0)))
         (i32.div_u (i32.mul (select (local.get $dx) (i32.sub (i32.const 0) (local.get $dx)) (i32.gt_s (local.get $dx) (i32.const 0))) (i32.const 5)) (i32.const 3)))))
     (call $nav_read (i32.const 188) (i32.const 7146328) (call $nav_now))
+    (if (call $thorn_inside (local.get $line)) (then
+      (call $nav_read (i32.const 210) (i32.const 7148350)
+        (i32.div_u (i32.mul (i32.sub (global.get $thorn_chamber_start) (call $thorn_z (local.get $line))) (i32.const 5)) (i32.const 3)))
+      (call $text (i32.const 486) (i32.const 210) (i32.const 7148370) (global.get $ice))))
     (local.set $m (i32.const 2))
     (loop $choices
       (if (call $thorn_ready (local.get $line) (local.get $m))

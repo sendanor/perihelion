@@ -2137,3 +2137,9 @@ When changing the verified compiler, match the executable digest in both
 the unit runner and its negative control. Confirm an actual test invocation
 on a warm binary pair and check a wrong expectation with and without caching.
 Keep the uncached release run separate. See [v44 evidence](docs/verification.md#sites-v44).
+
+### Mayday receipts and controls
+
+- Test a completed receipt against the cumulative debit. A second Mist delivery can leave a larger counter than the last order. A Jade tow consumes neither Mist fuel nor a Finch kit. Verify the inner v7 checksum before resealing any air wrapper and check that rejection preserves the live save.
+- At 60 Hz the first 60 ticks are the answer delay. Contact takes at least one more tick, even beside the depot. A lost call may end before the answer. Preserve this distinction in cold reload tests.
+- Measure real click timestamps on both sides of accepting service. Log and Photo can replace the same button on return to flight. Check a deliberate later activation as well as a fast second touch.

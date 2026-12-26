@@ -20,7 +20,7 @@
   ;; @param p Start of the candidate trailer. Never consult the live channel.
   ;; @returns {i32} Check bounded inventory, responder, clocks and order before promotion.
   (func $aid_valid (param $p i32) (result i32)
-    (local $s i32) (local $k i32) (local $age i32) (local $n i32) (local $i i32) (local $now i32)
+    (local $s i32) (local $k i32) (local $age i32) (local $n i32) (local $i i32) (local $now i32) (local $elapsed i32)
     (local.set $s (i32.load (local.get $p)))
     (local.set $k (i32.load offset=4 (local.get $p)))
     (local.set $age (i32.load offset=12 (local.get $p)))
@@ -42,7 +42,16 @@
     (if (i32.gt_u (i32.load offset=56 (local.get $p)) (i32.const 1001)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=60 (local.get $p)) (i32.const 10000)) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=8 (local.get $p)) (local.get $now)) (then (return (i32.const 0))))
-    (if (i32.gt_u (local.get $age) (i32.sub (local.get $now) (i32.load offset=8 (local.get $p)))) (then (return (i32.const 0))))
+    (local.set $elapsed (i32.sub (local.get $now) (i32.load offset=8 (local.get $p))))
+    (if (i32.gt_u (local.get $age) (local.get $elapsed)) (then (return (i32.const 0))))
+    ;; Reply at tick 60, earliest rendezvous on the next flight tick.
+    ;; A lost link (6) may precede the reply. Never infer the flown path.
+    (if (i32.eq (local.get $s) (i32.const 1)) (then
+      (if (i32.ne (local.get $age) (local.get $elapsed)) (then (return (i32.const 0))))))
+    (if (i32.eq (local.get $s) (i32.const 2)) (then
+      (if (i32.ne (i32.sub (local.get $elapsed) (local.get $age)) (i32.const 60)) (then (return (i32.const 0))))))
+    (if (i32.and (i32.ge_u (local.get $s) (i32.const 3)) (i32.ne (local.get $s) (i32.const 6))) (then
+      (if (i32.lt_u (i32.sub (local.get $elapsed) (local.get $age)) (i32.const 61)) (then (return (i32.const 0))))))
     (if (i32.eqz (f64.le (call $sim_length (f64.load offset=16 (local.get $p))
       (f64.load offset=24 (local.get $p)) (f64.load offset=32 (local.get $p))) (f64.const 1e11))) (then (return (i32.const 0))))
     (if (i32.and (i32.eq (local.get $s) (i32.const 1)) (i32.ge_u (local.get $age) (i32.const 60))) (then (return (i32.const 0))))
@@ -53,6 +62,9 @@
     ;; Only a completed delivery consumes stock. Mist's counter includes
     ;; earlier transfers. A Jade tow never draws from either responder.
     (if (i32.eq (local.get $s) (i32.const 5)) (then
+      (if (i32.lt_u (local.get $elapsed)
+        (i32.add (i32.const 61) (select (i32.const 1) (i32.const 180) (i32.eq (local.get $k) (i32.const 1)))))
+        (then (return (i32.const 0))))
       (if (i32.eq (local.get $k) (i32.const 2)) (then
         (if (i32.lt_u (i32.load offset=44 (local.get $p)) (local.get $n)) (then (return (i32.const 0))))))
       (if (i32.eq (local.get $k) (i32.const 3)) (then

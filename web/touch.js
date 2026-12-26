@@ -84,7 +84,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const restart=lastRelease.restart && (screen()===6 && action==='13' ||
       screen()===9 && (action==='50' || action==='51'));
     // At the district clock a wait can put Confirm where +2 Y just was.
-    // Neither the proposal nor its answer can authorize the next tap.
+    // Pinning the skyline can expose a sequence of two purchases there.
     const calendar=lastRelease.calendar && screen()===20;
     const replaced=restart || calendar || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
@@ -150,7 +150,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         s===7 && [1,23,25].includes(id);
       const shared=s===7 && id===24;
       const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
-      const calendar=s===20 && id>=210 && id<=216;
+      const calendar=s===20 && id>=210 && id<=222;
       lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared || restart || calendar)
         ? {next:replacement.get(id),unload,freight,flightExit,shared,restart,calendar,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
@@ -557,7 +557,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || s===20 || dialog(s) || (s===10 && actions.has(84)) ||
       (s===50 && actions.has(960));
   }
   function buildPanel(s) {
@@ -626,10 +626,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         const index=buttons.indexOf(target);
         if(index<0)return;
         for(const b of buttons)b.classList.toggle('primary',b===target);
-        // The two-button freight sheet also shows the journal canvas.
-        // Mirror focus with WATT's next-choice key, never Confirm.
-        if(s===10 && screen()===s && game.actionCount.value===2 &&
-            index!==game.actionFocus.value)game.key(12);
+        // The freight sheet and district clock show the canvas as well.
+        // Mirror native focus using only WATT's next-choice key.
+        if((s===10 || s===20) && screen()===s && game.actionCount.value===buttons.length){
+          for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
+        }
       };
       // Neither pilot is selected until the player focuses a portrait.
       if(s!==9)select(buttons[0]);

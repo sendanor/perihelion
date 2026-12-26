@@ -80,7 +80,8 @@
   ;; @returns Next visible XYZ waypoint and remaining ticks beyond it.
   ;; Recompute each tick so a restored tow needs no stored path. Prefer
   ;; the straight segment, then turn 8 m in front of the dock. Behind the
-  ;; wheel, clear the hub at 170 m or go outside. Haven needs 360 m.
+  ;; wheel, clear the hub at 170 m or go outside. Haven's end brackets reach
+  ;; hypot(584,88) < 591 m. Allow 600 m.
   ;; Kestrel's expanded side casing reaches hypot(486,184) < 520 m.
   ;; Allow 530 m so the second, axial leg also clears both casings.
   ;; A shorter leg may open during the approach.
@@ -114,7 +115,7 @@
             (call $tow_ticks (f64.abs (f64.sub (local.get $front) (local.get $x))))
             (call $tow_ticks (call $sim_length (f64.const 0) (f64.sub (local.get $u) (f64.const 24)) (local.get $v))))))))
       (if (f64.eq (local.get $lane) (f64.const 170)) (then (local.set $lane
-        (select (f64.const 530) (f64.const 360) (i32.eq (call $aid_port) (i32.const 1))))
+        (select (f64.const 530) (f64.const 600) (i32.eq (call $aid_port) (i32.const 1))))
         (br $try))))
     ;; No clear departure from an embedded position in an older save.
     (local.get $x) (local.get $y) (local.get $z) (f64.const -1))

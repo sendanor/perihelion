@@ -77,6 +77,46 @@
       (local.get $t) (local.get $axis)) local.set $axis local.set $t
     (local.get $t) (local.get $axis))
 
+  ;; Haven solar collectors. Mirror the panel bank around the lane.
+  ;; The 4 m envelope closes the 3 m gaps between cells, so adjacent
+  ;; cells and their rails form one slab each. Keep the four raised
+  ;; edges separate. Dimensions in station-local metres. Excludes the
+  ;; long inboard spar, fine busbars and decorative hardware.
+  (func $haven_bank (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
+    (local $t f64) (local $axis i32) (local $row f64)
+    (if (f64.lt (f64.max (local.get $y) (f64.add (local.get $y) (local.get $dy))) (f64.const 328))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.set $t (f64.const 2))
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 460.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 145) (f64.const 162) (f64.const 110.5) (f64.const -126) (f64.const 126)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 462)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 134) (f64.const 154) (f64.const 112) (f64.const -16) (f64.const 16)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 341)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 134) (f64.const 202) (f64.const 13) (f64.const -42) (f64.const 42)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 349.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 131) (f64.const 205) (f64.const 8.5) (f64.const -29) (f64.const 29)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 576)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 131) (f64.const 169) (f64.const 8) (f64.const -88) (f64.const 88)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (local.set $row (f64.const 356))
+    (loop $edges
+      (call $hull_clip (local.get $x) (f64.sub (local.get $y) (local.get $row)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 143) (f64.const 165) (f64.const 6) (f64.const -126) (f64.const 126)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (br_if $edges (f64.le (local.tee $row (f64.add (local.get $row) (f64.const 54))) (f64.const 518))))
+    (local.get $t) (local.get $axis))
+
   ;; Return segment fraction, station and normal code. Zero means the
   ;; revolved profile. Negative axes distinguish fixed planar faces from
   ;; moving ships so alerts still name the station and carry is zero.
@@ -96,6 +136,21 @@
             (then
               (local.set $t (local.get $hit))
               (local.set $port (i32.const 1))
+              (local.set $axis (i32.sub (i32.const 0) (local.get $face)))))
+          (local.set $oy (f64.neg (local.get $oy)))
+          (local.set $dy (f64.neg (local.get $dy)))
+          (br_if $side (local.tee $mirrored (i32.eqz (local.get $mirrored)))))))
+    (if (i32.and (f64.le (f64.min (local.get $ox) (f64.add (local.get $ox) (local.get $dx))) (f64.const -131))
+          (i32.eqz (call $impact_style (i32.const 3))))
+      (then
+        (loop $side
+          (call $haven_bank (f64.neg (local.get $ox)) (local.get $oy) (local.get $oz)
+            (f64.neg (local.get $dx)) (local.get $dy) (local.get $dz)) local.set $face local.set $hit
+          (if (i32.and (i32.and (f64.ge (local.get $hit) (f64.const 0)) (f64.le (local.get $hit) (f64.const 1)))
+                (i32.or (i32.eqz (local.get $port)) (f64.lt (local.get $hit) (local.get $t))))
+            (then
+              (local.set $t (local.get $hit))
+              (local.set $port (i32.const 3))
               (local.set $axis (i32.sub (i32.const 0) (local.get $face)))))
           (local.set $oy (f64.neg (local.get $oy)))
           (local.set $dy (f64.neg (local.get $dy)))

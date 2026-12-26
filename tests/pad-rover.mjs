@@ -34,7 +34,21 @@ const pair=b=>b.slice(-1032,-8)
 function reject(offset,type,value){
   const before=snapshot(g),bad=before.slice()
   new DataView(bad.buffer)[type](excursionOffset(bad)+2304+offset,value,true)
-  reseal(bad)
+  // Reseal every layer so the semantic checks see the modified rover.
+  function seal(bytes){
+    const size={9:1032,8:12,7:72}[bytes[28]]
+    if(size){
+      const version=bytes[28]
+      bytes[28]=bytes.at(-8)
+      seal(bytes.subarray(0,-size))
+      bytes[28]=version
+    }else assert.equal(bytes[28],6)
+    reseal(bytes)
+  }
+  const control=before.slice()
+  seal(control)
+  assert.deepEqual(control,before)
+  seal(bad)
   assert.equal(importSave(g,bad),0,'Accepted '+offset+' = '+value)
   assert.deepEqual(snapshot(g),before)
 }

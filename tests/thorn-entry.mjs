@@ -36,9 +36,10 @@ function check(x,z,m){
   cold()
   assert.deepEqual(state(),[x,z,m])
 }
-function reject(line){
+function reject(line,now){
   const before=save(),bad=before.slice()
   new DataView(bad.buffer).setUint32(excursionOffset(bad)+4056,line,true)
+  if(now!==undefined)new DataView(bad.buffer).setUint32(0,now,true)
   reseal(bad)
   assert.equal(importSave(g,bad),0)
   assert.deepEqual(save(),before)
@@ -49,6 +50,12 @@ for(const route of [0,1]){
   reject(1<<17)
   act(1109,1220,1222)
   check(0,0,1)
+  // At zero travel a fresh retract is immediate. No free tick or fuel.
+  const instant=word(0)
+  act(1227)
+  check(0,0,0)
+  assert.equal(word(0),instant)
+  act(1220,1222)
   const start=word(0),anchor=pos()
   const stock=()=>[g.ore(),g.funds(),word(100),word(144),word(7103992),word(7103996)]
   const inventory=stock()
@@ -69,7 +76,12 @@ for(const route of [0,1]){
   assert.deepEqual(save(),paused)
   act(1)
   tick(28);check(60,0,1)
-  act(1223);tick(60);check(0,0,1)
+  reject((1<<17)|(1<<8)) // stopped between legal stations
+  const limit=0xfffb6b20
+  reject((6<<17)|60,limit-59) // one tick short of retraction
+  reject((2<<17)|60,limit-1199) // no room to begin a left trim
+  act(1223);tick(59);check(1,0,2)
+  tick(1);check(0,0,1)
   act(1224);tick(60)
   act(1224);tick(60);check(120,0,1)
   act(1226)

@@ -1,3 +1,4 @@
+// --excursions also uses pad-rover.mjs and orbit-air.mjs with --fixtures.
 // Combined feature check. Use lander-bus.mjs --fixtures and orbits.mjs --thorn
 // on a build that includes both experimental features. No save edits.
 import assert from 'node:assert/strict'

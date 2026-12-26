@@ -782,7 +782,10 @@
     (call $text (i32.const 159) (i32.const 307) (i32.const 16570) (; [ENTER] ;) (global.get $gold))
     (call $text (i32.const 207) (i32.const 307) (i32.const 16578) (; SELECT ;) (global.get $white))
     (if (global.get $unreadableSave)
-      (then (call $text (i32.const 45) (i32.const 325) (i32.const 64620) (global.get $gold)))))
+      (then
+        ;; Keep one full text row between the navigation hint and the
+        ;; offline status at y330; neither classic nor HD glyphs overlap.
+        (call $text (i32.const 45) (i32.const 319) (i32.const 64620) (global.get $gold)))))
 
   ;; @param label Static title address for the shared modal panel.
   (func $dialog (param $label i32)

@@ -552,6 +552,35 @@
   (data (i32.const 7158600) "GUIDED APPROACH /\00")
   (data (i32.const 7158700) "S / PEAK HEAT\00")
 
+  (data (i32.const 7124300) "COAST LEAK / AIR\00")
+  (data (i32.const 7124340) "CAPE LEAK / AIR\00")
+  (data (i32.const 7124380) "S / SUITS BY PAD - TRY COAST\00")
+  (data (i32.const 7124430) "S / SUITS BY PAD - GO BACK\00")
+  (data (i32.const 7124480) "S / AT PAD\00")
+  (data (i32.const 7124520) "S\00")
+
+  ;; @param east Coast 0 or Cape 1, matching the weather trial just drawn.
+  ;; Compare guided flight ticks against the bottle before rounding seconds.
+  ;; The umbilical supplies air until ignition, including any departure wait.
+  ;; Keep the berth's actual crew, debt, seal and flight state untouched.
+  (func $land_bottle (param $east i32)
+    (local $y i32) (local $crew i32) (local $left i32) (local $used i32)
+    (local.set $y (select (i32.const 46) (i32.const 138) (global.get $touchUI)))
+    (local.set $crew (call $life_crew))
+    (local.set $used (i32.add (global.get $life_debt) (i32.mul (global.get $wx_eta) (local.get $crew))))
+    (if (i32.lt_u (local.get $used) (i32.const 10800))
+      (then (local.set $left (call $air_time (local.get $used) (local.get $crew)))))
+    (call $text (i32.const 320) (local.get $y)
+      (select (i32.const 7124340) (i32.const 7124300) (local.get $east)) (global.get $gold))
+    (call $number (i32.const 422) (local.get $y) (call $life_seconds) (global.get $white))
+    (if (local.get $left)
+      (then
+        (call $text (i32.const 446) (local.get $y) (i32.const 7124480) (global.get $gold))
+        (call $number (i32.const 536) (local.get $y) (local.get $left) (global.get $white))
+        (call $text (i32.const 560) (local.get $y) (i32.const 7124520) (global.get $gold)))
+      (else (call $text (i32.const 446) (local.get $y)
+        (select (i32.const 7124380) (i32.const 7124430) (local.get $east)) (global.get $orange)))))
+
   ;; Draw the polar map and register available routes without committing the preview pin.
   (func $land_brief
     (local $east i32)
@@ -568,6 +597,8 @@
     (call $way_tabs)
     (call $wx_estimate (local.get $east) (global.get $sortie_budget))
     (call $text (i32.const 320) (i32.const 128) (i32.const 7123200) (global.get $white))
+    (if (i32.and (call $rig_get (i32.const 8)) (i32.ne (global.get $wx_eta) (i32.const 0)))
+      (then (call $land_bottle (local.get $east))))
     (call $text (i32.const 320) (i32.const 149) (select (i32.const 7158100) (i32.const 7158000) (local.get $east)) (global.get $ice))
     (call $text (i32.const 320) (i32.const 167) (select (i32.const 7158300) (i32.const 7158200) (local.get $east)) (global.get $ice))
     (call $text (i32.const 320) (i32.const 185) (i32.const 7123900) (global.get $ice))

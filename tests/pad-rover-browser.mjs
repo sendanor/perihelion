@@ -9,7 +9,10 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
 try{
-  for(const [letter,width,height] of [['A',320,568],['B',390,844]]){
+  const sizes=[['A',320,568],['B',390,844]]
+  const repeat=process.argv.includes('--repeat')
+  const runs=repeat?[2,3].flatMap(n=>sizes.map(size=>[...size,n])):sizes
+  for(const [letter,width,height,taps] of runs){
     const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -53,6 +56,40 @@ try{
     await button(970).tap()
     await check(971,width,height,'wheel')
     assert.match(await page.locator('.landing-data').innerText(),new RegExp('PAD '+letter))
+    if(repeat){
+      const b=await button(971).boundingBox()
+      const x=b.x+b.width/2,y=b.y+b.height/2
+      for(let i=0;i<taps;i++){
+        await page.touchscreen.tap(x,y)
+        await page.waitForTimeout(taps===2?245:210)
+      }
+      await page.waitForTimeout(450)
+      const stopped=await save()
+      assert.equal(stopped.readUInt32LE(flight+120),3,'Repeated Board must not launch')
+      assert.deepEqual(stopped.subarray(flight,flight+120),first.subarray(flight,flight+120))
+      assert.deepEqual(stopped.subarray(-1032,-8),first.subarray(-1032,-8))
+      assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.dataset.action,[x,y]),'1208')
+      await button(939).tap()
+      await button(1).waitFor()
+      await page.waitForTimeout(300)
+      await resume(await save())
+      await check(998,width,height,'safe')
+      const restored=await save()
+      assert.equal(restored.readUInt32LE(flight+120),3)
+      assert.deepEqual(restored.subarray(flight,flight+120),first.subarray(flight,flight+120))
+      assert.deepEqual(restored.subarray(-1032,-8),first.subarray(-1032,-8))
+      await button(998).tap()
+      await button(934).tap()
+      await page.waitForFunction(([p,reserve])=>{
+        const bytes=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+        const view=new DataView(bytes.buffer)
+        return view.getUint32(p+120,true)===2 && view.getFloat64(p+96,true)<reserve-1
+      },[flight,first.readDoubleLE(flight+96)])
+      assert.deepEqual(errors,[])
+      console.log('PASS repeated Board stays parked, separate manual and auto launch',letter,width,taps)
+      await page.close()
+      continue
+    }
     await hold('Reverse',/PAD EDGE/i)
     await page.setViewportSize({width:height,height:width})
     await check(971,height,width,'edge')

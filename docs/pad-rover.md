@@ -31,3 +31,9 @@ Serve dist with the usual local server and run `node tests/pad-rover-browser.mjs
 - The active polar test finishes the pad, drives across Z=0, compares wind and camera axes to an independent calculation and boards at the unchanged coordinates. The browser test uses offline storage and actual keyboard or emulated touchscreen events. These tests do not establish physical-device performance or player comprehension.
 
 Wider terrain routes, remote resource collection, other worlds and a new survey map remain outside this inspection drive.
+
+Run `node tests/pad-rover-browser.mjs --repeat` on both portrait layouts.
+On the six-button parked deck the passive site receipt occupies the former
+Board position. Before this placement a third tap started ascent. Verify
+two and three taps, pause, offline reload, unchanged flight and workshops,
+then a deliberate Manual Lift and Auto that spends thrust reserve.

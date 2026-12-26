@@ -527,6 +527,11 @@ body:not(.phone) #copy {
   .phone #shell[data-page="49"] .switches:has(> :nth-child(6)) {
     grid-template-columns:repeat(3,minmax(0,1fr))
   }
+  /* The rover Board button occupies the lower left. Keep that spot
+     passive after boarding, even when the six commands wrap. */
+  .phone #shell[data-page="49"] .switches:has(> :nth-child(6)) > [data-action="1208"] {
+    grid-area:2 / 1
+  }
 }
 
 /* Inspection. Keep rows 33..316 in the aperture and spend all remaining

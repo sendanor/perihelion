@@ -1973,10 +1973,18 @@ heading sweep with a pitched approach as well as a level one.
 
 ### Sites v37 · a79f2a254c74e79b
 
-Use the verified v37 distribution as the next predecessor. Keep the two
+Use the verified v37 distribution as the predecessor for v38. Keep the two
 default ascent cost checks separate from text parsing. A forecast can
 correctly warn of an insufficient reserve even after a successful landing.
 Run tests/beacons.mjs and tests/return-fuel.mjs after changing the report.
+
+### Sites v38 · 7e908788e25c00d1
+
+Use the verified v38 distribution for the next update. Keep a v37 profile
+on each origin until installation finishes. Close every old tab before
+the offline restart. Check the last save as well as the active worker.
+For direct Wisp pole drives, verify rejection by v37 while driving and
+acceptance after Board. A moving rover offers Brake in the same slot.
 
 ## Paired observations
 

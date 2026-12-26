@@ -3113,3 +3113,49 @@ restarting offline twice produced v37 on each origin with all eight cached
 responses correct and the final five-cell save byte-identical per profile.
 A separate fresh run delivered all five cells and restarted production on
 the primary origin. Offline resume retained that outcome.
+
+### Sites v38
+
+2026-12-26. Sites deployment `appgdep_6b2f9292c2ac8191a3bd8c1cb19a5f78`
+succeeded at 10:10:38 UTC. Public access and static hosting retained.
+
+**Release notes.** Drive from both Wisp ice pole shortcuts. Stay within
+40 m of the ship and use Guide to return. Board before transferring a
+direct polar drive to v37. Its reader rejects this new active state.
+The foundry, Lumen Dock and Kite changes strengthen tests for completion,
+payout and inspection without changing their gameplay.
+
+| Identity | Value |
+| --- | --- |
+| Game source | `2984e4489bcfe9bcfe126c459728e04ab70feaf43d4c8ddf78de6bbb4bd43b27` |
+| WATT | `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5` |
+| Release / predecessor | `7e908788e25c00d1` / v37 `a79f2a254c74e79b` |
+| Wasm, 416177 bytes | `7cf2bc8d2e0079dcd7e21e70da58f872df82336c9bfe296a7845f69487ff5dda` |
+| 15 files, sha256sum dist/* piped to sha256sum | `f51b8c0b112eba9b95d371c4a86234e212d2f9786e6ab0e91381bb90e30ed90b` |
+| Dedicated Sites source | `dee9d4949bfa340e679263eab72652b7c6d8f277` |
+| Hosting archive SHA-256 | `26c080f2227e38bdbd06b0d8eece4231ffd37872dd1ecb3e09f98cf5546da0c0` |
+
+Frozen compiler, SOUND_INPUT=assets/sound. SUNWAKE_CACHE=0 npm test
+passed in 12 min 16.64 s. Checked 56 products. Native and C3 agreed on
+all six units and relink. Both readers repacked 143 v37 saves identically.
+The fresh saves also matched the old digests. npm run release with the
+v37 distribution retained 13 active files and carried two dependencies.
+Offline set plus worker measured 1,626,913 gzip bytes. Independent QA
+matched all 15 files, tested two tabs, broken updates and a cold Wisp
+rover trip after updating a v37 North Ice profile.
+
+Chrome 159.0.8154.112 ran public.mjs and sharing.mjs signed out on
+[sunwake.quest](https://sunwake.quest/) and the
+[original address](https://sunwake.jheusala.chatgpt.site/).
+Each returned 15/15 files and passed pilot selection, launch, offline
+resume and sharing. The hosting challenge lost its network as expected
+during the offline test.
+
+QA measured installation, final old tab closure and activation on two
+live v37 profiles. Times in seconds were 60.543 / 61.009 / 62.041 on
+the primary domain and 60.392 / 60.893 / 61.931 on the original address.
+Wait for installation before closing all old tabs. These measurements
+do not establish a fixed delay. Only the v38 cache remained (8/8).
+Both profiles reopened offline from a cold start with the final save
+byte-identical and five cells on Continue. Gates D and E still require
+novice responses and physical Pi presentation traces.

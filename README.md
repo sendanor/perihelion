@@ -24,10 +24,12 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v37](docs/verification.md#sites-v37).
+The [public game](https://sunwake.quest/) is on [v38](docs/verification.md#sites-v38).
 Check **Plan Passes** before committing to a second landing. Coast and Cape
 now show whether an immediate guided ascent has enough fuel. Manual lift
-remains available. On Wisp, choose **Free Pin** for a rover excursion.
+remains available. On Wisp, drive up to 40 m from a **Free Pin** landing or
+either ice pole shortcut. Use **Guide**, wait for the rover to stop and
+choose **Board** before exporting a polar drive back to v37.
 Listen for docking clearance, watch for the two-pulse collision warning
 and use the matching text cues when muted.
 
@@ -783,7 +785,7 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ## Wisp polar flight
 
-In this local preview, take the ferry to Wisp and dock. Open the orbital
+Take the ferry to Wisp and dock. Open the orbital
 log and select **Land South Ice** or **Land North Ice**. To fly elsewhere,
 choose **Free Pin**, rotate the globe, mark a point and select **Auto
 Land** or **Manual**. After landing by either route, choose **Drive Rover**, stay within 40 m, then use **Guide** and **Board**. No Wisp landing needs a permit. Take over with **Manual** or the flight controls. Use

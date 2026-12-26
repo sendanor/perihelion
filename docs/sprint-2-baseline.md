@@ -162,6 +162,8 @@ calibration experiment does not authorize a lethal encounter, migration,
 later environmental profiles or deployment.
 
 
+The [optional v42 replay](p0-exit-oracle.md) measures conditional exits only. It adds no live warning.
+
 ### F01d acceptance order
 
 Use deterministic rules for every captain. Replay the same craft state, route,

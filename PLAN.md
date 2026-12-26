@@ -1,6 +1,6 @@
 # Sunwake Quest · Full game roadmap
 
-**Sprint 2.** [Runtime comparison and approval gates](docs/sprint-2-baseline.md#runtime-comparison) cover the bounded local verification of Return to the Same Pad. Keep the two source revisions distinct. Independent qualification and release approval remain separate. See the [paired observation kit](tests/gate-d/README.md) for the Gate D procedure.
+**Sprint 2.** [Runtime comparison and approval gates](docs/sprint-2-baseline.md#runtime-comparison) cover the bounded local verification of Return to the Same Pad. Keep the two source revisions distinct. Independent qualification and release approval remain separate. See the [paired observation kit](tests/gate-d/README.md) for the Gate D procedure. [Gate C handoff](docs/sprint-2-baseline.md#gate-c-automated-evidence--26-december) checks focus, input release and the unchanged site records.
 
 **The first adventure is playable. The wider game is unfinished.** The
 [public release](https://sunwake.quest/) is Sites v36, build `67b67560f1281b2a`,

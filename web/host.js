@@ -307,6 +307,10 @@ function bind() {
     // In the canvas, WATT still owns tool and menu navigation with Tab.
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
+    // Touchdown removes the focused pilot controls. Let the next Tab
+    // enter the visible site controls instead of moving a hidden canvas cursor.
+    if (event.code === 'Tab' && event.target === document.body && game.touchUI.value &&
+        game.scene.value === 49 && document.querySelector('#deck [data-action="938"]')) return;
     let id = (chartOpen() && chartArrows[event.code]) || bindings[event.code];
     if (event.code === 'KeyK' && [1,8].includes(game.scene.value)) id = 26;
     if (event.code === 'KeyY' && game.scene.value === 1) id = 25;

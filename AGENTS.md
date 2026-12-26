@@ -1959,3 +1959,7 @@ heading sweep with a pitched approach as well as a level one.
 ## Paired observations
 
 Use the [Gate D kit](tests/gate-d/README.md) only with its pinned captures. Freeze presentation at the first landed readout in the test harness. A paid pad can finish while a participant answers. Check the saved bytes again before the offline Continue and score the same five assignments together.
+
+Test focus after a parked control replaces a held landing button. Use real
+Tab presses after rotation. Calling focus() on the destination hides a
+keyboard trap. Keep the desktop canvas cursor and in-flight Tab shortcuts.

@@ -103,3 +103,28 @@ Only consider a demonstrated presentation gap on develop after approval and base
 | D · 14, 194–195 | Pre-record truth from saves and enabled actions. Include completed and prepaid unfinished cases. Ask five first-time players independently about location, completed and remaining work, and an available action while parked and again after offline reload with no intervening feedback. The same four or more must each answer all six correctly. Missing, assisted or incorrect answers fail that participant. |
 | E · 95, 185 | After C, alongside D, Pi 4 4 GB, 64-bit OS, Chromium, 640 × 360. Warm up 10 s then measure 120 s in each of three runs. Verify game-surface presentation feedback in Perfetto. Each nearest-rank p95 ≤33.3 ms, peak Wasm ≤32 MiB including warmup. Target ≤2 MiB compressed initial load. |
 | F · 197–200 | Independent evidence per applicable requirement, discrepancies resolved and rollback documented. A blocked or missing mandatory check prevents qualification. Release requires a separate decision. |
+
+## Gate C automated evidence · 26 December
+
+Keep the runtime comparison above as the flight and construction control.
+The focus candidate changes only host keyboard routing in the game. With
+the same predecessor-free packaging its build is 6d63793989754cba. The
+403592-byte game, camera, inputs for flight, save layout and awards are
+unchanged. The paired observation package still targets fa20421e5c66a2ec.
+Do not present its results as observations of a later build.
+
+| Check | Evidence and limits |
+| --- | --- |
+| Delivery, refusal and settlement | The paired sim, recovery and replay runs above already cover the unchanged module. The five choices in tests/sim.mjs require the 5/0/0 → 0/5/0 → 0/0/5 ledger and ordered single settlement, including after reload. |
+| Approach and occlusion | The earlier camp-view runs isolated each pad and corridor from its neighbour. At 30 m, B contributed 13305 pad and 2887 corridor pixels. At contact the counts were 76811 and 8247. Both diversions selected the actual site. The far side stayed hidden and all nine camera entries returned. The camp test also kept a cancelled or unfinished corridor invisible until the last parked tick. |
+| Work and offline continuity | Use the 12 matched controls and original Chrome construction and flight runs above. The separate paired rehearsal checked the exact offline save before Continue with the origin stopped, including prepaid B at 0/2 with 120 ticks left and 9 ore. These are automated observations. |
+| Control handoff | With the candidate served locally, run node tests/pad-handoff-browser.mjs CAPTURES against the paired directory. Chrome 159 starts each run offline from a verified 7 m save. Desktop 640 × 360 uses Tab and Enter. Emulated touch holds Manual by finger or Space, releases at contact and rotates 320 × 568 to landscape for A or 844 × 390 to portrait for B. Require actual Tab traversal to Site Works, at least 44 CSS pixels per axis, a fresh activation, both 512-byte site records unchanged and zero successful page responses outside the worker after disconnect. |
+| Timing | The scorer in scripts/studies.mjs compares integer nanoseconds. Synthetic three-run CLI checks at 33299999, 33300000 and 33300001 ns gave pass, pass and fail. See docs/studies.md for the trace format. No Pi measurement is implied. |
+
+On the prior host a programmatic focus call masked the failure. Eight real
+Tabs stayed on the body after the held control disappeared. The new host
+lets the browser handle Tab from the body in the touch landing scene with
+Site Works available. The desktop canvas keeps its own cursor. All five
+handoffs reached the editor at the expected contact ticks (A 22158, B 22145).
+The radio and receiver comparisons, physical devices, human comprehension,
+performance and release decisions must be tracked separately from this result.

@@ -16,8 +16,11 @@ local Kite service, surface warrants, in-flight patrols, underground labs,
 Flare Watch and the Icefall expedition. [Version 26](docs/verification.md#sites-v26)
 checks that the offline files belong to the same release.
 [Version 27](docs/verification.md#sites-v27) keeps the previous page's
-files available during an update. Open the game online, allow time for
-the update to download, close all game tabs, then open it again.
+files available during an update. Open the game online at the address
+where you saved your flight. Leave it open while the update installs.
+One Chrome check took just over a minute. Close all game tabs and reopen
+the same address. Keep your site data and export a backup before moving
+to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 

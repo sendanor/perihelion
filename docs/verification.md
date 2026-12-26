@@ -3103,3 +3103,13 @@ release marker, worker, pilot selection, first launch, offline reload and
 Continue passed. The hosting challenge script reported the expected loss of
 network during intentional offline operation. Static previews, crawler files
 and share metadata passed. No novice or Raspberry Pi acceptance is inferred.
+
+Independent live upgrade check from profiles created on v36 before deployment.
+Chrome reported updatefound / installed after 60.654 / 60.902 s on
+sunwake.quest and 60.219 / 60.464 s on sunwake.jheusala.chatgpt.site.
+These are observations from two profiles, not an update deadline. The old
+tabs stayed on v36 through installation. Closing the last old tab and
+restarting offline twice produced v37 on each origin with all eight cached
+responses correct and the final five-cell save byte-identical per profile.
+A separate fresh run delivered all five cells and restarted production on
+the primary origin. Offline resume retained that outcome.

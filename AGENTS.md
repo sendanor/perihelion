@@ -2263,6 +2263,9 @@ before testing the follow-up with enough credit to buy both.
 
 On the first delivery, measure the facing edges of Accept and Undock.
 Two centers can be far apart while a 10 px drift still launches a ship.
+Keep the original coordinates when retesting a layout fix. Chrome can
+move a click towards a nearby button. Compare the next pointerdown with
+the preceding pointerup and record the click coordinate separately.
 Watch for a download event as well as a changed screen. At Kestrel the
 second tap can export a save without leaving the berth. Verify the
 processing save and let the furnace finish after an offline restart.

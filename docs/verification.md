@@ -4357,3 +4357,18 @@ conditions. The title advertised four WATT actions and, on phones,
 six DOM buttons. Settings opened in every case and no flight was
 written. The separate preferences test retained Audio Off and Motion
 Off and passed the denied-storage comparison.
+
+### Touch adjustment at Haven
+
+The eight relative positions above passed on `af58149`, but a separate
+replay of the original absolute coordinates still launched the ship.
+Increasing the gap alone did not prevent it. On Chrome 159 at 568 × 320,
+the finger lifted at (469, 206). The browser moved the click to (459, 206).
+The next press at (479, 206) was 10 CSS pixels from the lift and 20
+from the click. On `25cbcf8` that was enough to launch with five cells.
+
+Run `node tests/cargo-repeat-browser.mjs --gap` on a local server.
+The first delivery now compares the next press with the matching physical
+release when available. The old 174 ms pair launched. The new 163 ms pair
+stayed docked, including after offline reload. A separate press on Undock
+still worked. The game rules and save format are unchanged.

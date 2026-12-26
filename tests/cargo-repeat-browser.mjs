@@ -21,7 +21,9 @@ const starts=[50,51].map(pilot=>{
   return {home,mill:stash(g)}
 })
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function run(width,height,pilot,atMill,fraction){
+async function run(width,height,pilot,gesture){
+  const atMill=gesture==='transfer'
+  const snapped=gesture==='gap'
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
   const btn=id=>p.locator('#deck [data-action="'+id+'"]')
   const slot=()=>p.evaluate(()=>localStorage.getItem('sunwake.flight'))
@@ -39,7 +41,7 @@ async function run(width,height,pilot,atMill,fraction){
         sessionStorage.started='1'
       }
       window.log=[]
-      for(const type of ['pointerdown','click'])document.addEventListener(type,e=>{
+      for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{
         log.push([type,e.timeStamp,e.target.closest('button')?.dataset.action,e.clientX])
       },true)
     },start)
@@ -53,7 +55,9 @@ async function run(width,height,pilot,atMill,fraction){
     await btn(15).waitFor()
     await p.waitForTimeout(420)
     const r=await btn(15).boundingBox()
-    const x=atMill?Math.round(r.x+r.width*fraction):Math.floor(r.x+r.width)-2
+    // At 568 × 320 Chrome 159 delivers the physical lift at x=469
+    // but dispatches a click on Accept at x=459. Undock starts at 476.
+    const x=snapped?469:atMill?Math.round(r.x+r.width/2):Math.floor(r.x+r.width)-2
     const y=Math.round(r.y+r.height/2)
     await p.evaluate(()=>{window.log=[]})
     await p.touchscreen.tap(x,y)
@@ -61,13 +65,19 @@ async function run(width,height,pilot,atMill,fraction){
     await p.touchscreen.tap(x+(atMill?0:10),y)
     await p.waitForTimeout(140)
     const trace=await p.evaluate(()=>window.log)
-    assert.equal(trace[1][0],'click')
-    assert.equal(trace[1][2],'15')
-    assert.equal(trace[2][0],'pointerdown')
-    const gap=trace[2][1]-trace[1][1]
-    console.log(width,atMill?'transfer':'accept',x,y,trace[2][2],Math.round(gap),'ms',await scene())
+    const [,up,click,down]=trace
+    assert.equal(up[0],'pointerup')
+    assert.equal(click[0],'click')
+    assert.equal(click[2],'15')
+    assert.equal(down[0],'pointerdown')
+    const gap=down[1]-click[1]
+    console.log(width,gesture,x,y,down[2],Math.round(gap),'ms','lift/click/press',up[3],click[3],down[3])
     assert.ok(gap>0&&gap<350,'inconclusive click to press timing')
-    assert.equal(trace[2][3]-trace[0][3],atMill?0:10)
+    assert.equal(down[3]-up[3],atMill?0:10)
+    if(snapped){
+      assert.equal(down[2],'15','did not reach Undock')
+      assert.ok(down[3]-click[3]>=16,'browser did not adjust this tap')
+    }
     assert.deepEqual(downloads,[],'the tap exported a save')
     assert.equal(await scene(),'1','a second tap opened another panel')
     const expected=atMill?[3,2,0,5,0]:[1,0,5,0,0]
@@ -105,15 +115,16 @@ async function run(width,height,pilot,atMill,fraction){
       await p.waitForSelector('#shell[data-mode="flight"]')
     }
     assert.deepEqual(errors,[])
-    console.log('PASS',width,height,pilot,atMill?'transfer and production':'accept and undock',fraction)
+    console.log('PASS',width,height,pilot,gesture,atMill?'cold production':'deliberate undock')
   }finally{await p.close()}
 }
 let failures=0
 try{
   for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
-    for(const f of [0,.5]){
-      try{await run(w,h,Number(w>380),f!==0,f)}
-      catch(e){failures++;console.error('FAIL',w,f,e.message,e.stack.split('\n').find(l=>l.includes('    at ')))}
+    for(const gesture of ['edge','transfer','gap']){
+      if(gesture==='gap' ? w!==568 : process.argv.includes('--gap'))continue
+      try{await run(w,h,Number(w>380),gesture)}
+      catch(e){failures++;console.error('FAIL',w,gesture,e.message,e.stack.split('\n').find(l=>l.includes('    at ')))}
     }
   }
 }finally{await browser.close()}

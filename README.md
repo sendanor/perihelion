@@ -618,6 +618,7 @@ Run `node tests/initial-berth.mjs` for both pilots at Haven. On the local
 server, run `node tests/initial-berth-browser.mjs` for mouse and touch
 repeats and `node tests/cargo-repeat-browser.mjs` for the edges of
 Accept and Undock, transfer, cold resume and the furnace restart.
+Use `--gap` to isolate the 568 × 320 Chrome tap adjustment.
 Run `node tests/first-contract-browser.mjs` for Guide and controls.
 
 Run `node tests/pilot-continuity.mjs` for both pilots and a complete

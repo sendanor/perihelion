@@ -157,12 +157,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const shared=s===7 && id===24;
       const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
       const calendar=s===20 && id>=210 && id<=222;
+      // Chrome can snap a tap in the gap to a button's edge. Compare
+      // the next physical press with the actual lift, not that click.
+      const point=cargo && source.lift || e;
       lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar)
-        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,at:e.timeStamp,x:e.clientX,y:e.clientY}
+        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
+    if(s===1 && id===15)b.onpointerup=e=>{
+      if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
+    };
     b.onpointercancel=()=>{pressed=undefined};
     b.onkeydown=e=>{
       if(e.code==='Space'){

@@ -4573,3 +4573,69 @@ including a long hold and a cancelled hold followed by a tap.
 The unarmed pilot could not raid. The new package passed all
 five checks. A later choice still produced the exact encounter
 or service record, checked again after a cold start.
+
+## Local release check · 27 December 2026
+
+Build `1c579664bf46a64e` fixes unintended departures and orders,
+keeps the active choice visible during keyboard and touch changes,
+and warns before older tabs can replace a newer save. The flight
+view keeps the departure attitude during ordinary freight selection.
+Nearby rocks now depend on the passage as well as the system.
+The home route retains its original field. There is no save migration.
+
+| Item | SHA-256 |
+| --- | --- |
+| Source commit | `82ac4295576c41073c5ef1cda9dd1ab6a6224881d1777e99080682527e6bd2ef` |
+| Source tree | `1c435123cb3301efb39e765d845dab452e8e59fee1632ea6a0a42133e7964d22` |
+| WATT c710564 tool manifest | `8550448a85b3a8625e3cd685ae208ea1b69b9333ba1549cd843e630b9f7c9a7a` |
+| Game | `ca3c909977fc4232db972aebe901bd0b5ccb82b69b916c06682487768f9858bb` |
+| Test ledger | `2fe94110850eddcb149ac0295b561837c6d3cee3b93308db385fd42e5268792d` |
+| Full log | `092ce2026207e881386c560df93b95d8a76cc4da2d702a8b6ad09e58fb865a78` |
+| 56 build outputs | `769c702e9f132ebf4a23082af183928b3d0b2023fc1c4baee22ee03fb503e768` |
+| 149 saves | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| Public v46 input manifest | `988ba5d57dae53b2585cf06a98a1cea356dd33876f7e58d69e967d5d207d0a55` |
+| Packaged 17 files | `6656cebdcccbb902e5a2191ed35d78a40b99218cd32168eaf3868e92796b8eea` |
+
+On a clean checkout with Node 24.24.0, verify the pinned compiler
+and two approved recordings, run `npm run lint:source`, then run
+`SUNWAKE_CACHE=0 npm test`. The 127 commands exited successfully in
+10 min 25.615 s with 2,008 PASS lines. The source lint baseline still
+contains 481 missing contracts and 94 inline test gaps across 155
+modules. Use `sha256sum build/*.wasm dist/*` immediately after the
+suite for the 56 outputs and `sha256sum build/*.sav` for saves.
+
+WATTLE C3 matched the six game and six ledger units and both
+relinked binaries. All 58 guest checks passed. Compared with
+`addd889`, only `fit_draw` at function 711 changed in either
+binary. Its body grew from 248 to 257 bytes.
+
+Both directions of the save comparison with v46 passed for every
+file, including conflict and retry displays. A damaged last byte
+and a missing last byte each failed without replacing the active
+career. This gave 596 rejections across the two readers. The same
+comparison passed separately against `f039be4`.
+
+Package from the clean source archive with the checked game,
+approved recordings and the verified v46 dist as predecessor.
+The manifest is the digest of `sha256sum dist/*`. The compressed
+offline set and worker took 1,636,270 bytes. Independent local QA
+matched all 17 files, both links, the save comparisons, the v46
+upgrade, four startup checks and 26 targeted offline tests for
+radio, contracts and shipyard actions.
+
+Chrome 159.0.8154.112 offline, 1280 × 720, fresh keyboard career.
+After the five-cell delivery, selection and the freight preview
+both showed tick 4605. Explicit Undock left the ship motionless
+at X = 5,600 m at tick 4708. D turned it to 132° without moving
+the ship. F started assistance. At tick 6578 after C, the pilot
+coasted at 120 m/s, X = 3,332 m, with unchanged fuel and velocity.
+After re-engaging guidance, the balance was still 2 CR at 199.47 m.
+At tick 8975 the ship was stationary at Haven with 5 CR and one
+completed trip. A new offline page read the identical paused save
+and resumed the same paid flight. Node 24, Chrome 159 and Firefox
+157 independently passed the 120,000-tick replay fixture.
+
+This was a local checkpoint. The public deployment remained v46.
+The later Research Works keyboard check reproduced an older issue
+on this build as well. Keyboard navigation could select a different
+lab agreement from the one highlighted on the phone.

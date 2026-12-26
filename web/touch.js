@@ -1049,10 +1049,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // The HD desktop has no DOM controls. Expose the WATT flight report
       // and its current actions without announcing every altitude change.
       const scene=screen();
-      // The End Scan action identifies a stationary Thorn report.
+      // Plan Home and End Scan identify stationary post-match reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
       if(scene===63 || scene===48 || scene===66)scanActions();
-      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || (scene===63 && actions.has(1221));
+      const contact=scene===63 && (actions.has(1110) || actions.has(1221));
+      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || contact;
       if(scene===49 || scene===51 || scene===63 || fullReport){
         // Keep the rover status and pad name, but omit changing speed.
         // On the tether expose cabin alerts, the stop reason and actions
@@ -1069,7 +1070,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
               actions.has(1229) || actions.has(1230))) || r.y>=284));
           return r.y===56 || r.y>=300;
         }).map(r=>r.t).join(' ');
-        if(tether || scene===48 || scene===66){
+        if(tether || contact || scene===48 || scene===66){
           const selected=[...actions.values()][game.actionFocus.value];
           if(selected)report+=' · Selected '+selected;
         }

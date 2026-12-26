@@ -61,6 +61,37 @@ async function run(name,tower){
       assert.equal(g.life_fault(),4)
       assert.equal(g.scene.value,held===2?63:49)
     }
+    if(name==='cross-nacre'){
+      await wait(/CARGO CRANE/)
+      assert.match(await description(),/CARGO CRANE .*BUILD FOR 3 ORE/)
+      async function choose(label){
+        for(let i=0;i<5;i++){
+          const old=await description()
+          if(old.includes('Selected '+label)){
+            await page.keyboard.press('Enter')
+            return
+          }
+          await page.keyboard.press('Tab')
+          await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')?.replace(/\s+/g,' ')!==old,old,{timeout:3000})
+        }
+        assert.fail('No selection for '+label)
+      }
+      await choose('CRANE 3 ORE')
+      await wait(/BAY EMPTY/)
+      assert.match(await description(),/SHIP ORE 13 .*CARGO CRANE .*BAY EMPTY/)
+      await choose('SEND 2 ORE')
+      await wait(/VISIT COMPLETE/)
+      const done=await description()
+      assert.match(done,/SHIP ORE 11 .*BAY 2 ORE/)
+      assert.match(done,/SENT 2 ORE .*VISIT COMPLETE/)
+      assert.doesNotMatch(done,/SEND 2 ORE|TAKE 2 ORE/)
+      await choose('PLAN HOME')
+      await wait(/SWAP ROUTE/)
+      assert.doesNotMatch(await description(),/SENT 2 ORE|CRANE|VISIT COMPLETE/)
+      assert.deepEqual(errors,[])
+      console.log('PASS offline Nacre quote, crane installation, receipt and departure')
+      return
+    }
     if(name==='life-leak'){
       const key=key=>page.keyboard.press(key)
       async function select(label){
@@ -131,7 +162,7 @@ async function run(name,tower){
       for(let i=0;i<3 && !(await description()).includes('Selected TAKE 1 ORE');i++){
         const old=await description()
         await page.keyboard.press('Tab')
-        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')!==old,old,{timeout:3000})
+        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')?.replace(/\s+/g,' ')!==old,old,{timeout:3000})
       }
       assert.match(await description(),/Selected TAKE 1 ORE/)
       await page.keyboard.press('Enter')
@@ -171,7 +202,7 @@ async function run(name,tower){
       let current=stopped
       for(let i=0;i<4;i++){
         await page.keyboard.press('Tab')
-        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')!==old,current,{timeout:3000})
+        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')?.replace(/\s+/g,' ')!==old,current,{timeout:3000})
         const next=await description()
         assert.notEqual(next,current)
         assert.match(next,correction)
@@ -259,7 +290,9 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
-  if(process.argv.includes('--service')){
+  if(process.argv.includes('--crane-report')){
+    await run('cross-nacre',false)
+  }else if(process.argv.includes('--service')){
     await run('life-leak',false)
   }else if(process.argv.includes('--air-chart')){
     await run('air-port-3',false)

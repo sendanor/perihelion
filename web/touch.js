@@ -894,9 +894,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   // A paused list uses the same fixed lane IDs as picking a rendered hull.
   function buildContacts(){
-    const heading=node('h2','','Ship contacts');
+    const pell=game.system_id()===1;
+    const heading=node('h2','',pell?'Pell contacts':'Ship contacts');
     heading.append(node('span','','Paused'));
-    const help=node('p','','Tap to lock. Autopilot follows a reachable ship. + means moving away.');
+    const help=node('p','',pell?
+      (game.life_fault()===4?'Track only. + means moving away.':'Tap to track. Use Match for speed. + means moving away.'):
+      'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
     const list=node('div','lane-list'), footer=node('div','lane-tools');
     const current=game.lock_lane();
     for(const id of actions.keys()){
@@ -912,7 +915,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
-        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':game.life_fault()===4?'Track only':'Out of reach')),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || game.life_fault()===4?'Track only':'Out of reach')),
         node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }
@@ -996,13 +999,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       setText(radio,'Radio\n'+label);
       if(radio.dataset.permit!==String(permit))radio.dataset.permit=String(permit);
     }
+    const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
     const fixed=!actions.has(1121);
     if(destination.hidden!==fixed)destination.hidden=fixed;
     // WATT owns the list of switchable flights. A fixed contract provides
     // context in the same slot without suggesting a disabled command.
     if(lock.hidden===fixed)lock.hidden=!fixed;
     if(fixed){
-      setText(lock,port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
+      setText(lock,tracking?port+'\n'+(match?'Matching':'Track only')+'\nContacts to clear':port+'\nTarget locked\n'+(word(40)===4?'Until home lane':'Until first delivery'));
     }else{
       const action=tracking?'Select port':idle?'Choose target':'Change target';
       setText(destination,port+'\n'+action);
@@ -1019,7 +1023,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       impact?(tenths/10).toFixed(1)+'s':tracking?laneRate(lane):idle?'—':ready?'Ready':Math.trunc(game.margin()),level?game.dispatch_range():word(96)+'°'];
     for(let i=0;i<4;i++)setText(telemetry.children[i].lastChild,String(values[i]));
     telemetry.children[2].classList.toggle('warn',impact || (!tracking && values[2]<0));
-    const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
     const isolated=!actions.has(17);
     const airAlarm=game.life_fault()!==0;
     if(controls.children[3].disabled!==airAlarm)controls.children[3].disabled=airAlarm;
@@ -1053,7 +1056,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
     const trackingHint=tracking && !game.aid_stage() && !extra?
       targetDirection[game.lock_turn.value]+'\n'+
-        (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':'Out of reach'):hint;
+        (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':
+          game.system_id()===1?(isolated?'Track only':'Use Match'):'Out of reach'):hint;
     // Replace only the generic steering prompt. Leave radio, emergency,
     // refusal and hazard messages in control of their existing strip.
     const turn=game.lock_turn.value;

@@ -97,9 +97,12 @@
   ;; On a direct crossing, classify whole track metres as A (1), B (2)
   ;; or outside (0). Window endpoints count for instruments.
   (func $sv_gate (result i32)
-    (local $x i32)
+    (call $sv_gate_at (call $track)))
+
+  ;; @param x Whole metres at a live or projected crossing.
+  ;; @returns {i32} Gate number, zero outside a direct survey.
+  (func $sv_gate_at (param $x i32) (result i32)
     (if (i32.or (i32.eqz (call $system_id)) (i32.eqz (call $direct))) (then (return (i32.const 0))))
-    (local.set $x (call $track))
     (if (i32.le_u (i32.sub (local.get $x) (i32.const 1100)) (i32.const 1000)) (then (return (i32.const 1))))
     (select (i32.const 2) (i32.const 0) (i32.le_u (i32.sub (local.get $x) (i32.const 3500)) (i32.const 1000))))
 
@@ -108,11 +111,17 @@
   ;; Use the ship's fractional X position. Each 500 m half-window falls
   ;; quadratically to zero at the edge. Detours and the home system give zero.
   (func $survey_force (export "survey_force") (param $z_m f64) (result f64)
+    (call $survey_force_at (f64.load (global.get $sim_x)) (local.get $z_m)))
+
+  ;; @param x Along-track metres at the beginning of a tick.
+  ;; @param z_m Cross-track metres at that same tick.
+  ;; @returns {f64} Signed acceleration in m/s², independent of live position.
+  (func $survey_force_at (param $x f64) (param $z_m f64) (result f64)
     (local $gate i32) (local $window_fraction f64)
-    (if (i32.eqz (local.tee $gate (call $sv_gate))) (then (return (f64.const 0))))
+    (if (i32.eqz (local.tee $gate (call $sv_gate_at (i32.trunc_sat_f64_u (local.get $x))))) (then (return (f64.const 0))))
     (local.set $window_fraction
       (f64.div
-        (f64.sub (f64.load (global.get $sim_x))
+        (f64.sub (local.get $x)
           (select (f64.const 1600) (f64.const 4000) (i32.eq (local.get $gate) (i32.const 1))))
         (f64.const 500)))
     (f64.mul

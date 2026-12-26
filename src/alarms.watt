@@ -29,6 +29,7 @@
   (data (i32.const 7336650) "IMPACT / SHIELDS HIT\00")
 
   (data (i32.const 7336680) "TURN + THRUST\00")
+  (data (i32.const 7336700) "MATCH: BRAKE\00")
 
   ;; Announce first threat and crossing three seconds once per approach.
   ;; Do not advance from rendering or sound polling. Pause retains the latch.
@@ -64,6 +65,8 @@
       (i32.eq (i32.and (local.get $prediction) (i32.const 3)) (i32.const 1))))
     (global.set $alarm_bearing (i32.add (i32.const 7336400) (i32.mul (call $impact_side) (i32.const 10))))
     (global.set $alarm_action (select (i32.const 7336490) (i32.const 7336510) (i32.load (global.get $sim_fuel))))
+    (if (i32.and (call $impact_matching) (i32.ne (i32.load (global.get $sim_fuel)) (i32.const 0)))
+      (then (global.set $alarm_action (i32.const 7336700))))
     (if (i32.eq (i32.and (local.get $prediction) (i32.const 3)) (i32.const 2)) (then
       (global.set $alarm_name (call $passage_label (call $impact_ship)))
       (if (i32.load (global.get $sim_fuel)) (then (global.set $alarm_action (i32.const 7336680))))))

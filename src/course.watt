@@ -134,8 +134,17 @@
     (if (i32.gt_u (local.get $flags) (i32.const 6)) (then (return (i32.const 0))))
     (if (i32.ne (i32.load offset=40 (global.get $file)) (i32.const 4)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.and (i32.load offset=44 (global.get $file)) (i32.const 1))) (then (return (i32.const 0))))
-    (if (i32.or (i32.load (local.get $chart)) (i32.load offset=12 (local.get $chart))) (then (return (i32.const 0))))
+    (if (i32.load offset=12 (local.get $chart)) (then (return (i32.const 0))))
     (if (i32.load (i32.sub (local.get $chart) (i32.const 872))) (then (return (i32.const 0))))
+    ;; Pell has no local port switching or home guidance. Require an exact
+    ;; scoped passage and an idle radio even when restoring into another system.
+    (if (i32.load (local.get $chart)) (then
+      (if (i32.ne (i32.load (local.get $chart)) (i32.const 1)) (then (return (i32.const 0))))
+      (if (i32.or (local.get $flags) (i32.load offset=4 (local.get $p))) (then (return (i32.const 0))))
+      (if (i32.eq (i32.load offset=48 (global.get $file)) (i32.const 2)) (then (return (i32.const 0))))
+      (local.set $pilot (call $passage_id (i32.and (i32.load offset=60 (local.get $p)) (i32.const 7)) (i32.load (global.get $file))))
+      (return (i32.and (i32.ne (local.get $pilot) (i32.const 0))
+        (i32.eq (i32.load offset=60 (local.get $p)) (i32.or (i32.const 0x400000) (local.get $pilot)))))))
     (if (i32.load offset=60 (local.get $p))
       (then (return (i32.and (call $lock_valid (local.get $p))
         (i32.or (i32.ne (local.get $flags) (i32.const 1))

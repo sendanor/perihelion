@@ -1,0 +1,82 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Run node tests/pell-match.mjs against a linked game. Each case owns a
+;; fresh instance. These expectations ask how long the selected command
+;; can continue. A straight-line projection alone fails the Match cases.
+(module
+  ;; The Pell lock at 7104060 is the highest address in this fixture.
+  (import "game" "memory" (memory 109))
+  (import "game" "init" (func $init (param i32)))
+  (import "game" "command" (func $command (param i32)))
+  (import "game" "step" (func $step (param i32)))
+  (import "game" "lock_id" (func $lock_id (result i32)))
+  (import "game" "impact_port" (func $port (result i32)))
+  (import "game" "impact_ship" (func $ship (result i32)))
+  (import "game" "impact_tenths" (func $tenths (result i32)))
+  (import "game" "life_fault" (func $fault (result i32)))
+
+  ;; @param n Completed 60 Hz burns at Pell since tick 4552, 1..415.
+  ;; Set only the flight slice. The empty stock hull has 6000 N / 1000 kg.
+  ;; LYRA moves at -75 m/s. Match accelerates at -6 m/s² all the way to
+  ;; the wall, so x = -n²/1200 m and vx = -n/10 m/s before the next step.
+  (func $approach (param $n i32)
+    (call $init (i32.const 0))
+    (i32.store (i32.const 0) (i32.add (i32.const 4552) (local.get $n)))
+    (i32.store (i32.const 40) (i32.const 4)) ;; delivery settled
+    (i32.store (i32.const 44) (i32.const 1)) ;; outbound
+    (i32.store (i32.const 60) (i32.const 5)) ;; consumed cells
+    (i32.store (i32.const 4096) (i32.const 1)) ;; Pell
+    (i32.store (i32.const 7104060) (i32.const 0x40400002)) ;; scoped lane 2, lap 0
+    (f64.store (i32.const 64) (f64.div (f64.convert_i32_u (i32.mul (local.get $n) (local.get $n))) (f64.const -1200)))
+    (f64.store (i32.const 80) (f64.div (f64.convert_i32_u (local.get $n)) (f64.const -10)))
+    ;; One fuel unit per burn. Cooling and recharge start after the first.
+    (i32.store (i32.const 100) (i32.sub (i32.const 10000) (local.get $n)))
+    (i32.store (i32.const 104) (i32.add (i32.const 3) (i32.mul (i32.const 2) (local.get $n))))
+    (i32.store (i32.const 108) (i32.sub (i32.const 9998) (i32.mul (i32.const 2) (local.get $n))))
+    (call $command (i32.const 3)))
+
+  ;; @param elapsed Burns at the observation, including one real game step.
+  ;; @param held One keeps Match. Zero releases it at the very same pose.
+  ;; @returns {i32} Veil Gate countdown in tenths, 0 clear, -1 inconsistent alarm.
+  ;; Entry at x = -144 m gives 415² < 144 * 1200 < 416². Round the remaining
+  ;; (416 - elapsed) ticks up in groups of six. Coasting at tick 4682 covers
+  ;; 130 m in ten seconds, just enough for the remaining 129 11/12 m.
+  (func $gate (export "gate") (param $elapsed i32) (param $held i32) (result i32)
+    (test $coast_short (args 129 0) (expect 0))
+    (test $coast_reaches (args 130 0) (expect 100))
+    (test $match_before_coast_warning (args 129 1) (expect 48))
+    (test $match_at_coast_warning (args 130 1) (expect 48))
+    (test $match_283_ticks (args 133 1) (expect 48))
+    (test $match_282_ticks (args 134 1) (expect 47))
+    (test $last_tick (args 415 1) (expect 1))
+    (local $station i32) (local $eta i32)
+    (call $approach (i32.sub (local.get $elapsed) (i32.const 1)))
+    (call $step (i32.const 0))
+    (if (i32.eqz (local.get $held)) (then (call $command (i32.const 3))))
+    (if (i32.ne (i32.load (i32.const 48)) (local.get $held)) (then unreachable))
+    (if (i32.ne (call $lock_id) (i32.const 0x40400002)) (then unreachable))
+    (local.set $station (call $port))
+    (local.set $eta (call $tenths))
+    (if (call $ship) (then (return (i32.const -1))))
+    (if (i32.eqz (i32.or (local.get $station) (local.get $eta))) (then (return (i32.const 0))))
+    ;; Every sampled position still has positive clearance.
+    (if (i32.eqz (local.get $eta)) (then (return (i32.const -1))))
+    (select (local.get $eta) (i32.const -1) (i32.eq (local.get $station) (i32.const 3))))
+
+  ;; @param before Elapsed ticks before a single real controller step.
+  ;; @returns {i32} Axial velocity in mm/s. Pin thrust and both sides of
+  ;; the predicted wall crossing independently of every alarm function.
+  (func $motion (export "motion") (param $before i32) (result i32)
+    (test $under_thrust (args 129) (expect -13000))
+    (test $still_approaching (args 414) (expect -41500))
+    (test $rebound (args 415) (expect 10400))
+    (call $approach (local.get $before))
+    (call $step (i32.const 0))
+    (if (i32.eq (local.get $before) (i32.const 415))
+      (then
+        (if (f64.ne (f64.load (i32.const 64)) (f64.const -144)) (then unreachable))
+        (if (i32.ne (call $fault) (i32.const 2)) (then unreachable)))
+      (else (if (call $fault) (then unreachable))))
+    (i32.trunc_f64_s (f64.nearest (f64.mul (f64.load (i32.const 80)) (f64.const 1000)))))
+)

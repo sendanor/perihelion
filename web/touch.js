@@ -1038,7 +1038,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     setText(controls.children[3],fast?'Time ×2':'Time ×1');
     setText(gauges,'Fuel '+Math.floor(word(100)/100)+'%   Heat '+Math.floor(word(104)/100)+'%   Power '+Math.floor(word(108)/100)+'%');
     const bearing=tracking?'   Bearing '+game.lane_bearing(lane)+'°':'';
-    setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°'+bearing);
+    const coast=tracking || idle?'':'   Coast miss '+game.coast_miss()+' m';
+    setText(info,'Pitch '+word(164)+'°   Roll '+word(168)+'°'+bearing+coast);
     const status=runs.find(r=>r.x===158 && r.y===280)?.t;
     const compact=shell.classList.contains('scenic');
     const help=isolated?'Drive off · Pause for rescue':auto?'Autopilot on · Steer to take over':match?'Matching speed · Tap Match to cancel':compact?'Drag to steer · Look pauses':'Drag to steer · Hold thrust or brake';

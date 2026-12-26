@@ -25,13 +25,17 @@ function delivered(founder){
 }
 const berths=[delivered(0),delivered(1)]
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function run(width,height,founder,part){
+async function run(width,height,founder,part,route=53,sector=0){
+  const raw=route===53?berths[founder]:readFileSync('build/corridor-'+route+'-'+sector+'.sav','base64')
+  const fromMill=route===53||route===54
+  const origin=fromMill?'KESTREL MILL':route===68?'LYRA GATE':sector?'ECHO RELAY':'HAVEN STATION'
+  const target={53:'HAVEN',54:'ECHO',60:'KESTREL',68:'MERIDIAN'}[route]
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(12000)
   const button=id=>page.locator('#deck [data-action="'+id+'"]')
-  const screenshot=tag=>page.screenshot({path:'build/freight-'+width+'-'+tag+'.png'})
+  const screenshot=tag=>page.screenshot({path:'build/freight-'+width+'-'+(route===53?'':route+'-'+sector+'-')+tag+'.png'})
   const read=()=>page.evaluate(()=>window.readFlight())
   // No remote queries between taps. Keep measured input intervals, including
   // a third tap where the second would otherwise have changed scenes.
@@ -81,33 +85,38 @@ async function run(width,height,founder,part){
         label:e.target.closest('button')?.innerText
       }),true)
     })
+    await page.addInitScript(data=>{
+      if(!sessionStorage.started){
+        localStorage.setItem('sunwake.flight',data)
+        sessionStorage.started='1'
+      }
+    },raw)
     await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
     await page.waitForSelector('#status',{state:'hidden'})
-    await page.evaluate(async data=>{
-      await navigator.serviceWorker.ready
-      localStorage.setItem('sunwake.flight',data)
-    },berths[founder])
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await page.context().setOffline(true)
     assert.ok((await page.reload()).fromServiceWorker())
     await page.waitForSelector('#status',{state:'hidden'})
+    assert.ok(await page.evaluate(()=>localStorage.getItem('sunwake.flight'))===raw)
     await button(1).tap()
     await button(15).waitFor()
     const berth=await read()
-    assert.equal(berth.port,2)
-    assert.deepEqual(berth.motion,[5600,0,0,0,0,0])
+    assert.equal(berth.port,fromMill?2:0)
+    assert.deepEqual(berth.motion,[fromMill?5600:0,0,0,0,0,0])
     assert.deepEqual(berth.camera.slice(9),berth.motion.slice(0,3))
     await button(15).tap()
-    await button(53).waitFor()
+    await button(route).waitFor()
     // Time runs at the berth until the journal opens. Compare the paused
     // journal to the preview, not to an earlier live cockpit frame.
     const journal=await read()
     const parked=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
-    await burst(53,.5)
+    await burst(route,.5)
     await button(84).waitFor()
     const preview=await read()
-    assert.deepEqual([preview.port,preview.time,preview.cargo],[2,journal.time,0])
+    assert.deepEqual([preview.port,preview.time,preview.cargo],[berth.port,journal.time,0])
     assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),parked)
-    assert.match(await page.locator('#deck').innerText(),/DOCKED AT KESTREL MILL/)
+    assert.ok((await page.locator('#deck').innerText()).includes('DOCKED AT '+origin))
+    assert.equal((await button(84).innerText()).trim(),'UNDOCK TO '+target)
     for(const id of [64,84]){
       const box=await button(id).boundingBox()
       assert.ok(box.height>=44 && box.y>=0 && box.y+box.height<=height,'choice clipped: '+id)
@@ -115,21 +124,25 @@ async function run(width,height,founder,part){
     await screenshot('offer')
     await burst(84,part)
     const ship=await read()
-    assert.deepEqual([ship.scene,ship.port,ship.mode,ship.warp,ship.cargo,ship.paid],[1,3,0,1,1,0])
+    const paid=route===60&&sector===0?1:0
+    assert.deepEqual([ship.scene,ship.port,ship.mode,ship.warp,ship.cargo,ship.paid],[1,berth.port+1,0,1,Number(route===53),paid])
     assert.ok(ship.time>journal.time)
     for(const key of ['motion','attitude','camera','fuel','funds'])assert.deepEqual(ship[key],berth[key],key)
     await screenshot('launch')
     await button(16).tap()
-    await page.waitForFunction(()=>window.readFlight().motion[0]<5599)
+    await page.waitForFunction(mill=>mill?window.readFlight().motion[0]<5599:window.readFlight().motion[0]>1,fromMill)
     const moving=await read()
     assert.equal(moving.mode,2)
-    assert.ok(moving.motion[3]<0 && moving.fuel<ship.fuel && !moving.paid)
+    assert.ok((fromMill?moving.motion[3]<0:moving.motion[3]>0) && moving.fuel<ship.fuel && moving.paid===paid)
     assert.deepEqual(errors,[])
-    console.log('PASS offline freight',width,height,'founder',founder,'untouched berth, deliberate flight')
+    console.log('PASS offline',origin,'to',target,width,height,'founder',founder,'untouched berth, deliberate flight')
   }catch(error){await screenshot('failure');throw error}
   finally{await page.close()}
 }
 try{
-  for(const [w,h,f,p] of [[320,568,0,.1],[568,320,1,.5],[390,844,1,.9],[844,390,0,.5]])
+  if(process.argv.includes('--routes')){
+    for(const [w,h,f,id,s] of [[320,568,1,54,0],[568,320,1,60,1],[390,844,1,54,1],[844,390,1,68,2],[568,320,0,60,0]])
+      await run(w,h,f,.5,id,s)
+  }else for(const [w,h,f,p] of [[320,568,0,.1],[568,320,1,.5],[390,844,1,.9],[844,390,0,.5]])
     await run(w,h,f,p)
 }finally{await browser.close()}

@@ -1,7 +1,7 @@
 // Real campaign inputs only. Verify each ordinary story departure previews
 // the route without leaving the berth, then launches through a fresh action.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
 const wasm=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const instance=()=>new WebAssembly.Instance(wasm).exports
@@ -29,6 +29,7 @@ function pointerAt(id){frame();const index=actionIds(g).indexOf(id);assert.ok(in
 function click(x,y){g.pointer(x,y,1);g.pointer(x,y,2);frame()}
 function preview(id,origin,destination,newSector){
   const parked=save(), pose=pilotView(), oldMotion=motion(), oldYaw=attitude(), oldTime=word(0), money=economy(), oldSector=word(2600), oldPort=word(44)
+  if(process.argv.includes('--fixtures'))writeFileSync('build/corridor-'+id+'-'+oldSector+'.sav',parked)
   // Photo is explicitly outside the same stationary ship, including Echo and Lyra.
   g.key(20);assert.equal(g.scene.value,47);assert.notDeepEqual(view().slice(9),pos());assert.deepEqual(save(),parked);g.key(2);assert.equal(g.scene.value,1);assert.deepEqual(pilotView(),pose)
   act(15);assert.equal(g.scene.value,10)

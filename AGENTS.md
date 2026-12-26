@@ -2143,3 +2143,12 @@ Keep the uncached release run separate. See [v44 evidence](docs/verification.md#
 - Test a completed receipt against the cumulative debit. A second Mist delivery can leave a larger counter than the last order. A Jade tow consumes neither Mist fuel nor a Finch kit. Verify the inner v7 checksum before resealing any air wrapper and check that rejection preserves the live save.
 - At 60 Hz the first 60 ticks are the answer delay. Contact takes at least one more tick, even beside the depot. A lost call may end before the answer. Preserve this distinction in cold reload tests.
 - Measure real click timestamps on both sides of accepting service. Log and Photo can replace the same button on return to flight. Check a deliberate later activation as well as a fast second touch.
+
+### Rescue visibility
+
+Run mayday.mjs and rescue-sight.mjs with --fixtures in that order under tests/,
+then tests/rescue-sight-browser.mjs against the matching offline build.
+Compare the same tick with and without the call before testing the overlay.
+All three ships appeared at 200 m and 100 m and above the pilot alongside.
+Chrome covered keyboard and four phone orientations. At 320 px the optional
+pulse control can overlap the top edge of the ship. Keep the controls usable.

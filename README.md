@@ -219,7 +219,7 @@ In flight between Haven and Kestrel, press **Y** or tap **Mayday**.
 This works even on your first delivery, with an empty tank or offline.
 **Next Ship** cycles through three responders. Check the estimated
 arrival time for your current drift. **Send Mayday** calls the selected
-ship. Resume flight to let it catch up. Open the channel again when
+ship. Resume flight to let it catch up. After the reply, look above the flight lane to see the responder. Its position follows the intercept. Seeing the ship does not authorize service. Open the channel again when
 the ship comes alongside.
 
 | Ship | Help after you accept | Cost |

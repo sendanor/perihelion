@@ -97,9 +97,9 @@ body.phone {
 .phone #shell[data-mode=berth] .choices.first-contract button {
   min-height:44px;font-size:12px;padding:4px 3px;overflow-wrap:anywhere
 }
-/* Loading the five cells keeps the pilot moored. Keep the two actions
-   on opposite sides, even after the shortcut changes its label. */
-.phone #shell[data-mode=berth] .first-contract .accept {grid-area:1/1/2/3}
+/* Keep the edge of Accept outside a 16 px repeat of Undock, even when
+   the last CSS pixel in the 5 px grid gap is rounded at layout time. */
+.phone #shell[data-mode=berth] .first-contract .accept {grid-area:1/1/2/3;margin-right:12px}
 .phone #shell[data-mode=berth] .first-contract .depart {grid-area:1/3/2/4}
 .phone #shell .first-contract .moored {
   grid-area:1/3/2/4;display:flex;align-items:center;justify-content:center;gap:6px;

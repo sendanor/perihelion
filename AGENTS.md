@@ -2260,3 +2260,9 @@ the saved result. Use real Tab and Shift+Tab. Tab on the final button can
 leave the page. Test the same physical position after a choice disappears,
 including on the desktop hit table. Check the first purchase on its own
 before testing the follow-up with enough credit to buy both.
+
+On the first delivery, measure the facing edges of Accept and Undock.
+Two centers can be far apart while a 10 px drift still launches a ship.
+Watch for a download event as well as a changed screen. At Kestrel the
+second tap can export a save without leaving the berth. Verify the
+processing save and let the furnace finish after an offline restart.

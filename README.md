@@ -342,7 +342,10 @@ Player-built orbital stations and full multi-body flight are in development.
 
 ## Play by touch
 
-Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
+Choose **New Flight**, pick a pilot and tap **Accept delivery** on the left.
+Your ship stays docked at Haven with five cells aboard. Tap **Undock** on
+the right when ready. The ship stays at rest until you give it thrust
+or engage guidance.
 Drag the stick or the sky while holding **Thrust** or **Brake** with your
 other thumb. Tap **Autopilot** to let the ship fly and dock. Steer to take
 over. Rotate to landscape for the eclipse, or use **Wide** in portrait.
@@ -605,6 +608,12 @@ Clean batch reports omit the filename. Before removing the last exception
 for an existing module, `--prune` checks that file individually. The list
 is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
+
+Run `node tests/initial-berth.mjs` for both pilots at Haven. On the local
+server, run `node tests/initial-berth-browser.mjs` for mouse and touch
+repeats and `node tests/cargo-repeat-browser.mjs` for the edges of
+Accept and Undock, transfer, cold resume and the furnace restart.
+Run `node tests/first-contract-browser.mjs` for Guide and controls.
 
 Run `node tests/pilot-continuity.mjs` for both pilots and a complete
 manual return. `node tests/freight-parallax.mjs` compares the same belt

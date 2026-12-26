@@ -86,7 +86,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // At the district clock a wait can put Confirm where +2 Y just was.
     // Pinning the skyline can expose a sequence of two purchases there.
     const calendar=lastRelease.calendar && screen()===20;
-    const replaced=restart || calendar || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    // At the first two berths a new control can appear under a lifted
+    // finger. Only protect the actual change of phase, including takeoff.
+    const cargo=lastRelease.cargo && screen()===1 && word(40)===lastRelease.cargo;
+    const replaced=restart || calendar || cargo || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
@@ -94,10 +97,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     e.stopPropagation();
   },true);
   // A suppressed press can outlast the burst interval. Measure the next
-  // restart or calendar tap from lift-off, including a cancelled hold.
+  // restart, calendar or cargo tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.undock)lastRelease.at=e.timeStamp;
+    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;
   }
   shell.addEventListener('pointerup',finishTransition,true);
@@ -145,17 +148,17 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         }
       }
       const freight=s===10 && (id===53 || id===84);
-      // The first Undock gives its rectangle to the flight deck. A held
-      // repeat must not start a roll or fire an engine after departure.
-      const undock=s===1 && id===15 && word(40)===1 && word(44)===0;
+      // WATT owns the phase change. Accept, Undock and Transfer all use
+      // 15, with the flight deck, Pause or Export replacing the old button.
+      const cargo=s===1 && id===15 && word(40)<3 && !game.system_id()?word(40)+1:0;
       // Next Ship (1141) stays in the report and may be pressed again.
-      const flightExit=s===66 && [1140,1142,1143,1144,1145].includes(id) ||
+      const flightExit=cargo===2 || s===66 && [1140,1142,1143,1144,1145].includes(id) ||
         s===7 && [1,23,25].includes(id);
       const shared=s===7 && id===24;
       const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
       const calendar=s===20 && id>=210 && id<=222;
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || undock || shared || restart || calendar)
-        ? {next:replacement.get(id),unload,freight,flightExit:flightExit||undock,undock,shared,restart,calendar,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar)
+        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);

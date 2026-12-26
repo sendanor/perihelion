@@ -4295,3 +4295,46 @@ changed from the preceding six native units. The linked Wasm has
 SHA-256 `31446b640a3c8649946d5a9ee2afa06a8308b1145d573725c27c38d9554eb6ef`.
 The source check removed only the resolved documentation finding for
 `$legacy_draw`.
+
+Independent checks on `92ccd0d` covered 20 offline decisions and 18
+unchanged files from `c9ebe29`. Repeats at 151 and 163 ms left the year
+at 38. Confirming separately produced the same year 40 as two annual
+steps. The two desktop funding clicks at (477, 226) left 3 of 5 CR.
+Selecting the supplier at (477, 252) left 2. At years 11, 12 and 13,
+the separate supplier costs were 1, 3 and 3 CR respectively.
+
+### First delivery controls
+
+On Chrome 159 offline, a rapid repeat of Accept could also release the
+ship. The archived v46 interface and `92ccd0d` reused the same point.
+The pilot still had five cells, zero speed and a full tank. An idle
+ship therefore concealed the difference. Compare the berth and velocity
+after six ticks of thrust, then load the saved flight in a new instance.
+A moored ship stays still. A released ship reaches 0.5 m/s and moves
+0.025 m. The trip to Kestrel still requires flight.
+
+`tests/initial-berth.mjs` presses the actual desktop rectangle on both
+pilots. It tries a second press before redraw and after zero, eleven or
+45 ticks. All eight old cases launched. The separate rectangles and the
+check for a retired WATT frame keep the new ship docked. From the loaded
+checkpoint both explicit mouse departure and keyboard departure give the
+same bytes. Six hundred idle ticks after departure leave the ship at rest.
+
+The first fix in `e2e9648` passed ten center and departure cases across
+four phone orientations and 1280 × 720, but missed two touch transitions.
+`tests/cargo-repeat-browser.mjs` measures the time from the first click to
+the next press. The old build failed all eight trials at 161–182 ms.
+
+| Action | Before | Expected result |
+| --- | --- | --- |
+| Accept near its right edge, then move 10 CSS pixels right | Undock at all four sizes | Five cells aboard, still docked, including after reload |
+| Transfer twice, 320 × 568 | Unexpected save download, no scene change | No download |
+| Transfer twice, 390 × 844, 568 × 320 or 844 × 390 | Pause opened while processing | Stay in the berth with five cells at the mill |
+
+The two home controls now have at least 16 CSS pixels between their
+facing edges. A nearby repeated press during the first contract has
+to match the changed phase to be filtered. The guard uses the existing
+limits of less than 16 CSS pixels and less than 350 ms. All eight
+cases passed. After pausing on purpose, a new document read the same
+saved bytes offline. The mill consumed all five cells once. The path
+does not edit a saved state, force a tick or start guidance on loading.

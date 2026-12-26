@@ -1,6 +1,8 @@
 # Working on Sunwake Quest
 
-Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release. Separate release approval supersedes the standing publication rule below.
+Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release.
+
+On 27 December 2026 the creator gave standing Sites release approval for stable Sunwake Quest versions. Publish the newest stable playable version to the existing public Site as soon as its R06 checks and independent QA pass. Keep both origins and the public audience. If publication is blocked, retain the verified package and report the blocker. This approval leaves the implementation gates and the restriction on pushing the main Git remote in place.
 
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 

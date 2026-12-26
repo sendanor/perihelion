@@ -190,6 +190,7 @@ async function run(width,height,north,touch){
       await shot('free')
       const report=await page.locator('#deck .brief').innerText()
       assert.match(report,/WISP ICE.*NO PERMIT NEEDED/i)
+      assert.match(report,/AUTO LIFT.*FUEL OK.*ESTIMATE FOR LIFT AT TOUCHDOWN/is)
       assert.doesNotMatch(report,/BEACONS|REQUEST|PLANETARY|SURVEY [AB]/)
       await press(1201)
     }else{
@@ -198,6 +199,7 @@ async function run(width,height,north,touch){
       await shot('free')
       const report=await canvas.getAttribute('aria-description')
       assert.match(report,/WISP ICE.*NO PERMIT NEEDED/i)
+      assert.match(report,/AUTO LIFT.*FUEL OK.*ESTIMATE FOR LIFT AT TOUCHDOWN/is)
       assert.doesNotMatch(report,/BEACONS|REQUEST|PLANETARY|SURVEY [AB]/)
       await key('Tab')
       await key('Tab')
@@ -235,6 +237,7 @@ async function run(width,height,north,touch){
   assert.deepEqual(reopened.subarray(184),parked.subarray(184))
   if(touch){
     assert.match(await page.locator('.notice').innerText(),free?/WISP.*FREE PIN.*LIFT OFF/i:north?/WISP.*NORTH ICE.*LIFT OFF/i:/WISP.*SOUTH ICE.*LIFT OFF/i)
+    assert.match(await page.locator('.notice').innerText(),/AUTO LIFT.*FUEL OK/i)
     assert.equal(await button(970).count(),1)
     for(const id of [938,1131,1205])assert.equal(await button(id).count(),0)
     await press(936)

@@ -1,4 +1,5 @@
 // Serve dist on GAME_URL after generating the return-hold and return-pad fixtures.
+// Use --pin after tests/waypoint.mjs --fixtures for the second far-side descent.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -62,7 +63,7 @@ async function verify(kind,site,[width,height]){
       await page.waitForTimeout(350)
       await check()
     }
-    if(kind==='pad'){
+    if(kind!=='hold'){
       await press(998,360,337)
       await page.keyboard.press('Escape')
       const at=excursionOffset(Buffer.from(save,'base64'))+2304
@@ -77,7 +78,8 @@ async function verify(kind,site,[width,height]){
   await page.close()
 }
 try{
-  for(const site of [0,1])for(const kind of ['hold','pad']){
+  const pin=process.argv.includes('--pin')
+  for(const site of pin?[0]:[0,1])for(const kind of pin?['pin']:['hold','pad']){
     for(const size of [[640,360],[320,568],[390,844]])await verify(kind,site,size)
   }
 }finally{await browser.close()}

@@ -760,7 +760,7 @@
       (else (call $text (i32.const 108) (i32.const 304) (local.get $label) (global.get $cyan))))
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $tower_band)))
     (if (i32.and (i32.eqz (call $wisp)) (i32.eq (local.get $s) (i32.const 3))) (then (call $tower_receipt)))
-    (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eqz (call $way_active)))
+    (if (i32.eq (local.get $s) (i32.const 3))
       (then (call $return_text (i32.const 108) (i32.const 315) (call $parked_return))))
     ;; A stopped ship has no live countdown. Retain the full citation and rescue rows.
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $sortie_warning)))

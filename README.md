@@ -807,7 +807,11 @@ to the named sites.
 
 The green pin stays on the surface as the globe turns. The amber mark
 shows where guidance begins. Check the wait, descent time, weather and
-delta-v cost. **Auto land** and **Manual** request clearance from the
+delta-v cost. In this development build, **Auto Lift** checks fuel for an
+immediate guided departure from the predicted touchdown on either world.
+It rechecks the actual position and weather while parked. A delay, manual
+input or diversion can change the outcome. The estimate never blocks
+manual flight. **Auto land** and **Manual** request clearance from the
 listed authority. **Silent** leaves the call to you. Water or a failed
 trial rules out automatic descent. **Border / Move the pin** means the
 predicted touchdown falls under a different authority. Move the pin

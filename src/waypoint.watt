@@ -120,7 +120,9 @@
         (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
       (br $sample)))
     (global.set $way_wait (local.get $t))
-    (global.set $way_eta (call $land_trial (i32.const 2) (i32.add (local.get $start) (local.get $t))))
+    ;; Use the projected contact, including the coast delay, for the immediate return.
+    ;; Only descent success enables Auto Land. A short return remains advisory.
+    (global.set $way_eta (call $route_trial (i32.const 2) (i32.add (local.get $start) (local.get $t)) (i32.const 1)))
     (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 

@@ -3159,3 +3159,44 @@ do not establish a fixed delay. Only the v38 cache remained (8/8).
 Both profiles reopened offline from a cold start with the final save
 byte-identical and five cells on Continue. Gates D and E still require
 novice responses and physical Pi presentation traces.
+
+### F01e free-pin candidate · a507fa526a547796
+
+Separate from Sites v38. The chart uses the landing trial's projected
+contact state and weather for immediate guided lift. It keeps descent
+cost separate. A failed descent offers no ascent claim. After touchdown
+the report uses the actual parked state. Direct polar shortcuts skip
+the chart. A manual launch remains available with a low fuel warning.
+
+Reproduce with landing.mjs --fixtures, waypoint.mjs --fixtures --rim,
+camp.mjs --fixtures, return-fuel.mjs, veil.mjs --wisp, customs.mjs --fixtures, wisp.mjs --fixtures
+and camp-view.mjs --fixtures under tests. On the far-side point (90,170)
+after four right turns from the held orbit, the old 260 m/s warning
+appeared on both sides of the measured 461.0077926409 m/s departure
+budget. At ±0.000001 m/s, the lower case needed rescue and the upper
+case reached orbit. Both forecasts matched both before descent and
+after a cold restart at touchdown. Wisp free pins reached the surface
+at ticks 3410 and 23885. wisp-browser.mjs --map passed
+five layouts. waypoint-browser.mjs --readout passed 18 monochrome
+checks including incomplete work. The candidate kept the same 143
+save digests as v38.
+
+On the initial cb4c95b319f866e6 build, a short Node CPU check of parked frame calls with 5 warmups and 20
+samples per case gave median 15.98 → 16.18 ms at the low-fuel pin,
+11.08 → 11.36 ms at Wisp south and 17.59 → 18.94 ms on pad B. All
+six runs preserved the save. Recheck on target hardware. Do not reuse
+a cached decision across changes in local weather.
+
+The initial chart drew the forecast condition at y=211 over the service
+notice or survey buttons. The revised chart uses y=190 and y=251, leaving
+the entire y=203–225 button strip clear. The waypoint check rejected
+the earlier layout and passed on the revised one. No navigation or
+landing inputs changed in that adjustment.
+
+On a507fa526a547796, independent QA checked five previously overlapping
+reports, six flights, 18 state digests and 14 boundary cases. Selecting
+water cleared the old advisory. Run tests/return-fuel-browser.mjs --pin
+after waypoint.mjs --fixtures. Desktop and both phone sizes (including
+rotation) showed insufficient fuel on the second landing and allowed
+manual gear release after a cold restart. The five Wisp map cases passed
+again. No new damage or equipment fields are involved.

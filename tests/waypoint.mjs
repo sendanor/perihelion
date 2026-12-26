@@ -41,6 +41,22 @@ function tap(x,y){
   g.pointer(x,y,2)
   return frame()
 }
+// Reserve the complete survey button band, including when only the
+// no-services notice occupies it. HD text is composited after buttons.
+function liftLayout(){
+  const view=new DataView(g.memory.buffer)
+  const runs=textRuns(g).map((text,i)=>{
+    const p=5308416+128*i
+    return {text,x:view.getInt32(p,true),y:view.getInt32(p+4,true)}
+  })
+  for(const prefix of ['AUTO LIFT /','ESTIMATE FOR LIFT']){
+    const row=runs.find(r=>r.text.startsWith(prefix))
+    assert.ok(row,prefix)
+    assert.ok(row.y+10<=203 || row.y>=225,'lift report overlaps survey slots')
+    for(const other of runs)if(other!==row && other.x>=305 && other.text!=='LAND OK /')
+      assert.ok(Math.abs(row.y-other.y)>=10,row.text+' overlaps '+other.text)
+  }
+}
 function far(){
   for(let i=0;i<4;i++)g.key(27)
   assert.match(tap(154,170),/WATER/)
@@ -145,7 +161,10 @@ for(const from of [berth,orbit]){
     const before=snapshot(g),start=pose()
     far()
     assert.deepEqual(snapshot(g),before)
-    if(from===orbit)assert.match(frame(),/LOW RETURN DV/)
+    const lift=from===orbit?'NOT ENOUGH FUEL':'FUEL OK'
+    assert.ok(frame().includes('LAND OK / AUTO LIFT / '+lift+' ESTIMATE FOR LIFT AT TOUCHDOWN.'))
+    liftLayout()
+    assert.ok(actionIds(g).includes(1202))
     act(1201)
     if(from===orbit)assert.deepEqual(pose(),start)
     const t=7500/(145+Math.sqrt(116**2-64**2))
@@ -187,11 +206,22 @@ for(const from of [berth,orbit]){
     else reference=snapshot(g)
     load(reference,+accelerated)
     assert.match(frame(),/WILDERNESS/)
+    assert.ok(frame().includes('AUTO LIFT / '+lift))
+    assert.deepEqual(snapshot(g),reference)
     if(from===berth&&!accelerated){firstCamp=reference;recordTouchdown('far')}
     assert.deepEqual(actionIds(g),[1205,998,936,939])
     advance(15)
     assert.deepEqual(bases(),records)
-    if(from===berth){
+    if(from===orbit){
+      if(!accelerated && process.argv.includes('--fixtures'))writeFileSync('build/return-pin-0.sav',reference)
+      load(reference,+accelerated)
+      act(998)
+      assert.equal(stage(g),2)
+      load(reference,+accelerated)
+      act(936)
+      advance(3100)
+      assert.equal(stage(g),5)
+    }else{
       act(936)
       advance(3100)
       assert.equal(stage(g),4)
@@ -204,6 +234,28 @@ for(const from of [berth,orbit]){
   }
   console.log('PASS far-side pin, clearance, clock, fast time and restore from',from===berth?'berth':'held orbit')
 }
+
+// The previous 260 m/s rule warned on both sides. A full flight from
+// 465 m/s left 3.9922073591 m/s in orbit. Bracket that flown cost by 1 µm/s.
+for(const sign of [-1,1]){
+  const copy=new Uint8Array(orbit)
+  new DataView(copy.buffer).setFloat64(excursionOffset(copy)+2304+96,461.0077926409+sign*1e-6,true)
+  reseal(copy)
+  chart(copy)
+  far()
+  const label='AUTO LIFT / '+(sign>0?'FUEL OK':'NOT ENOUGH FUEL')
+  assert.ok(frame().includes(label))
+  assert.deepEqual(snapshot(g),copy)
+  act(1201)
+  advance(24749-tick(g))
+  assert.equal(stage(g),3)
+  load(snapshot(g))
+  assert.ok(frame().includes(label))
+  act(936)
+  advance(3100)
+  assert.equal(stage(g),sign>0?4:5)
+}
+console.log('PASS free pin return across the measured fuel boundary and cold touchdown')
 
 // Home surveys are the actual contacts, distinct from the map's original
 // guesses. Only the two XYZ triples and the covering checksum may change.
@@ -250,6 +302,7 @@ function selectLog(save,id,touch){
   const camera=new Float64Array(g.memory.buffer,7339048,3)
   assert(camera[0]*p[0]-camera[1]*p[1]+camera[2]*p[2]>9999.9999)
   assert.match(frame(),id===1206?/SURVEY A.*CONTROL PLANETARY.*AUTO LAND/:/SURVEY B.*CONTROL PLANETARY.*AUTO LAND/)
+  liftLayout()
   assert.deepEqual(snapshot(g),before)
 }
 function approachSurvey(){

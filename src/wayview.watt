@@ -25,7 +25,6 @@
   (data (i32.const 7338820) "BODY XYZ M\00")
   (data (i32.const 7338840) "-\00")
   (data (i32.const 7338880) "DIVERT TO CAPE\00")
-  (data (i32.const 7338900) "LOW RETURN DV / TUG MAY BE NEEDED\00")
   (data (i32.const 7338850) "NO SERVICES AT FREE PINS\00")
 
   ;; The same strip is used at the berth and during a held orbit.
@@ -78,9 +77,8 @@
     (call $text (i32.const 476) (i32.const 177) (i32.const 7337740) (global.get $ice))
     (call $text (i32.const 520) (i32.const 177) (i32.const 7337780) (global.get $ice))
     (call $number (i32.const 542) (i32.const 177) (i32.trunc_sat_f64_u (f64.ceil (global.get $trial_cost))) (global.get $white))
-    (if (f64.lt (f64.sub (select (f64.load (global.get $reserve)) (global.get $sortie_budget) (call $landing))
-        (global.get $trial_cost)) (f64.const 260))
-      (then (call $text (i32.const 320) (i32.const 194) (i32.const 7338900) (global.get $gold))))
+    (call $pass_result (i32.const 190) (global.get $trial_up))
+    (call $text (i32.const 320) (i32.const 251) (i32.const 7159200) (global.get $white))
     (call $button (i32.const 320) (i32.const 277) (i32.const 145) (i32.const 7338460) (i32.const 1201) (i32.const 0)))
 
   (data (i32.const 7337850) "DELAY 0 MIN T\00")

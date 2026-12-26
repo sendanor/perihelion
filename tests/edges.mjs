@@ -11,8 +11,8 @@ const options = {
   stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
 }
 const only = process.argv[2]
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ['thorn', 'air', 'journal'].includes(only)),
-  'Usage: node tests/edges.mjs [thorn|air|journal]')
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ['thorn', 'air', 'journal', 'yard'].includes(only)),
+  'Usage: node tests/edges.mjs [thorn|air|journal|yard]')
 mkdirSync('build', {recursive:true})
 if (!only) {
   for (const name of ['controller', 'flight']) {
@@ -69,4 +69,7 @@ if (!only || only === 'air') {
 if (!only || only === 'journal') {
   probe('journal', definitions('src/register.watt',
     ['book_year_valid', 'book_stamp_valid', 'book_log_valid'], {preamble:true}))
+}
+if (!only || only === 'yard') {
+  probe('yard', definitions('src/shipyard.watt', ['rig_capacity', 'rig_bus', 'rig_config']))
 }

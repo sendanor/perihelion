@@ -1,0 +1,14 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Run node tests/edges.mjs yard. Only this test module exports the check.
+(module
+  ;; @param parts Standard drive, shield (16) and either pulse (64) or tether (128).
+  ;; Set bit 0 for a Manta with the same equipment.
+  ;; @returns {i32} One if the selected hull can power the fitted parts.
+  (func (export "yard_allowed") (param $parts i32) (result i32)
+    (test $cutter_at_seven (args 80) (expect 1))
+    (test $cutter_rejects_eight (args 144) (expect 0))
+    (test $manta_accepts_same_eight (args 145) (expect 1))
+    (call $rig_config (local.get $parts)))
+)

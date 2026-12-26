@@ -164,6 +164,23 @@ assert.equal(g.ore(),12)
 assert.equal(g.funds(),3)
 fixture('fresh')
 const coast=save()
+
+// Standard drive and shield leave two bus units on the Cutter. Fit the
+// pulse, then try importing the same build with a three-unit tether.
+reload(coast)
+design()
+for(const id of [1013,1014,1016])act(id)
+assert.deepEqual([rig(0),rig(4),g.funds(),g.ore()],[16+64,1,1,10])
+reload()
+invalid(0,16+128)
+
+// The pilot can afford the tether. Overload alone must block the purchase.
+reload(coast)
+design()
+for(const id of [1013,1014,1014])act(id)
+reject(1016)
+receipt(4,/POWER OVERLOAD/)
+
 // The gesture authorises the displayed hull and quote, even if an input
 // changes the hull twice before release. Spinning the model costs nothing.
 for(const input of ['Enter','canvas','Tab']){

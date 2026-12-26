@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { compact } from '../scripts/compact.mjs'
+import { compact, originalToken } from '../scripts/compact.mjs'
+import { assemble, compilerByte } from '../scripts/sources.mjs'
 
 const sibling = '../watt/target/debug/watt'
 const cli = process.env.WATT || (existsSync(sibling) ? sibling : 'watt')
 const dir = 'build/compact'
 mkdirSync(dir, {recursive:true})
 
-function compile(name, code) {
-  const base = dir + '/' + name
-  writeFileSync(base + '.watt', `;; Copyright Sendanor <info@sendanor.fi>
+const prefix = `;; Copyright Sendanor <info@sendanor.fi>
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-${code})
-`)
+`
+function compile(name, code) {
+  const base = dir + '/' + name
+  writeFileSync(base + '.watt', prefix + code + ')\n')
   execFileSync(cli, ['build', base + '.watt', '-o', base + '.wasm'], {
     stdio:'inherit', env:{...process.env, LLVM_PROFILE_FILE:dir + '/compiler-%p.profraw'}
   })
@@ -79,7 +80,37 @@ for (const [first,after] of [[5440000,5450728],[5460000,5461024],[5636096,624025
     `(data (i32.const ${first-1}) "ä")`
   ]) assert.throws(()=>compact(bad),/overlaps reserved/)
 }
-assert.throws(()=>compact('(data (i32.const 12) "AB") (data (i32.const 13) "C")'),/overlapping data/)
+// A zero-length range inside AB writes nothing. A single byte at the same
+// address would overwrite B. An adjoining byte belongs after both letters.
+const letters = '(data (i32.const 12) "AB")'
+const empty = offset => '(data (i32.const '+offset+') "")'
+const page = '(memory (export "memory") 1)\n'
+const withEmpty = letters + empty(13)
+const rawLetters = compile('empty-original',page+withEmpty)
+assert.deepEqual([...new Uint8Array(rawLetters.memory.buffer,12,3)],[65,66,0])
+for (const offset of [12,13,14]) {
+  assert.equal(compact(letters+empty(offset)),compact(letters))
+  assert.equal(compact(empty(offset)+letters),compact(letters))
+}
+assert.throws(()=>compact(letters+'(data (i32.const 13) "C")'),/overlapping data/)
+assert.throws(()=>compact(letters+'(data (i64.const 13) "")'),/Unsupported/)
+assert.throws(()=>compact(letters+'(data (i32.const bad) "")'),/Unsupported/)
+assert.throws(()=>compact(letters+'(data (i32.const 13 14) "")'),/Unsupported/)
+assert.throws(()=>compact(letters+'(data (i32.const 13) 0)'),/Unsupported/)
+assert.throws(()=>compact(letters+empty('13.0')),/Unsupported/)
+assert.equal(compact(letters+empty('0xD')),compact(letters))
+assert.throws(()=>compact(letters+empty(4294967296)),/Unsupported/)
+const joined = compile('empty-adjacent',compact(page+withEmpty+'(data (i32.const 14) "C")'))
+assert.deepEqual([...new Uint8Array(joined.memory.buffer,12,3)],[65,66,67])
+
+// An active empty segment must still fit at instantiation. The byte after
+// the end traps, even with no payload and regardless of declaration order.
+for (const [kind,emit] of [['original',code=>code],['compact',compact]]) {
+  assert.equal(compile('empty-end-'+kind,emit(page+empty(65536))).memory.buffer.byteLength,65536)
+  assert.throws(()=>compile('empty-past-'+kind,emit(page+empty(65537)+letters+empty(13)+empty(65536))),
+    WebAssembly.RuntimeError)
+  assert.throws(()=>compile('empty-signed-'+kind,emit(page+empty(-1)+letters)),WebAssembly.RuntimeError)
+}
 console.log('PASS parsed WATT data respects the backup and HD film boundaries')
 
 // A test in unit 0 needs the full transitive implementation from unit 1.
@@ -101,6 +132,9 @@ for(const [kind,target] of [['named','$inner'],['numbered','2']]){
   assert.ok(first.source.includes('call '+target))
   assert.ok(first.source.includes('global.set $counter'))
   assert.ok(first.source.includes('global.get $counter'))
+  const start = source.lastIndexOf('i32.add')
+  assert.deepEqual(originalToken(source,2,0,first.source,first.source.lastIndexOf('i32.add')),
+    {start,end:start+7},'a copied callee keeps the origin in its defining unit')
   const name='cross-'+kind
   assert.equal(compile(name,first.source).probe(),12)
   execFileSync(cli,['test',dir+'/'+name+'.watt'],{
@@ -108,3 +142,60 @@ for(const [kind,target] of [['named','$inner'],['numbered','2']]){
   })
 }
 console.log('PASS named and numeric transitive calls across compiler units')
+
+// Two real modules reduced to a type, a local and the departure window.
+// The bad subtraction moves behind its operands when emitted as stack code.
+const files = {
+  'src/clock.watt': prefix + `  (distinct $Year i32)
+  (func $home (param $y i32) (result i32)
+    (i32.sub (i32.const 2) (local.get $y))))`,
+  'src/convoy.watt': prefix + `  ;; Departure window — years 2, 10, 18.
+  (func $convoy_window (export "convoy_window") (param $y i32) (result i32)
+    (i32.add (local.get $y) (i32.and (i64.sub (i32.const 2) (local.get $y)) (i32.const 7)))))`
+}
+const mini = assemble(Object.keys(files), file => files[file])
+const entry = compact(mini.source)
+assert.equal(compile('window',entry.replace('i64.sub','i32.sub')).convoy_window(3),10)
+const bad = dir + '/bad-window.watt'
+writeFileSync(bad, prefix + entry + ')\n')
+const result = spawnSync(cli,['build',bad,'-o',dir + '/bad-window.wasm'],{
+  stdio:['ignore','inherit','pipe'], encoding:'utf8',
+  env:{...process.env,LLVM_PROFILE_FILE:dir + '/compiler-%p.profraw'}
+})
+assert.equal(result.status,2,result.stderr)
+assert.match(result.stderr,/TYPE_MISMATCH/)
+const offset = compilerByte(result.stderr,bad)
+assert.equal(offset,281)
+const byte = offset - Buffer.byteLength(prefix)
+assert.deepEqual(mini.locate({entry,byte}),{file:'src/convoy.watt',line:7,column:39,start:247,end:254})
+assert.equal(compilerByte(result.stderr,'other.watt'),undefined)
+assert.equal(compilerByte(result.stderr + result.stderr,bad),undefined)
+assert.equal(compilerByte('unclosed parenthesis',bad),undefined)
+assert.equal(mini.locate({entry:entry.replace('i64.sub','i32.sub'),byte}),undefined)
+assert.equal(mini.locate({entry,byte:byte+7}),undefined)
+
+// Reverse the order of identical opcodes. Keep identical local names in
+// different directories and a longer generated alias before the failing form.
+const second = (prefix + `  (memory (export "memory") 1 1)
+  (func $route (param $x i32) (param $y i32) (result i32)
+    (call $drift (i32.const 1))
+    (; 🛰 ä ;) (i32.sub (i32.sub (local.get $x) (local.get $y)) (local.get $y))))`).replaceAll('\n','\r\n')
+const pair = assemble(['left/math.watt','right/math.watt'],file=>
+  file.startsWith('left/') ? files['src/convoy.watt'].replace('i64.sub','i32.sub') : second)
+const packed = compact(pair.source,2)
+assert.deepEqual(packed[1].definitions,[false,true])
+const right = packed[1].source
+const find = byte => pair.locate({entry:right,byte,parts:2,unit:1})
+const body = Buffer.from(right)
+const outer = body.lastIndexOf('i32.sub')
+const inner = body.lastIndexOf('i32.sub',outer-1)
+for (const [where,start,column] of [[inner,Buffer.from(second).lastIndexOf('i32.sub'),25],
+                                    [outer,Buffer.from(second).indexOf('i32.sub'),16]]) {
+  for (let i=0;i<7;i++)
+    assert.deepEqual(find(where+i),{file:'right/math.watt',line:8,column,start,end:start+7})
+}
+assert.equal(find(body.lastIndexOf('local.get 1')+10).start,Buffer.from(second).lastIndexOf('$y'))
+assert.ok(body.includes('$sim_advance') && body.includes('unreachable'))
+assert.equal(find(body.indexOf('$sim_advance')),undefined)
+assert.equal(find(body.indexOf('unreachable')),undefined)
+console.log('PASS WATT compiler bytes map to original UTF-8 tokens across modules, locals and stack order')

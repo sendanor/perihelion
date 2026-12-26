@@ -33,12 +33,15 @@
   (global $dr_sent i32 (i32.const 4428))
   (global $dr_cost i32 (i32.const 4432))
   (global $dr_phase i32 (i32.const 4436))
-  (func $dr_open (param $r i32) (result i32)
-    (select (i32.const 720) (i32.const 1800) (i32.eq (local.get $r) (i32.const 1))))
-  (func $dr_due (param $r i32) (result i32)
-    (select (i32.const 1440) (i32.const 3120) (i32.eq (local.get $r) (i32.const 1))))
-  (func $dr_budget (param $r i32) (result i32)
-    (select (i32.const 540) (i32.const 180) (i32.eq (local.get $r) (i32.const 1))))
+  ;; First of 300 launch ticks at 60 Hz. Route 1 is express, 2 economy.
+  (func $dr_open (param $route i32) (result i32)
+    (select (i32.const 720) (i32.const 1800) (i32.eq (local.get $route) (i32.const 1))))
+  ;; Osprey arrival tick on the same clock, independent of launch time.
+  (func $dr_due (param $route i32) (result i32)
+    (select (i32.const 1440) (i32.const 3120) (i32.eq (local.get $route) (i32.const 1))))
+  ;; Maximum combined velocity change in m/s. An exact fit is allowed.
+  (func $dr_budget (param $route i32) (result i32)
+    (select (i32.const 540) (i32.const 180) (i32.eq (local.get $route) (i32.const 1))))
   (func $dr_valid_date (param $date i32) (param $y i32) (result i32)
     (i32.le_u (i32.sub (local.get $y) (local.get $date)) (i32.const 2)))
   (func $drift_valid (export "drift_valid") (param $p i32) (param $y i32) (result i32)
@@ -71,19 +74,24 @@
         (return (i32.and (i32.ge_u (local.get $t) (local.get $s)) (i32.le_u (local.get $t) (call $dr_due (local.get $r)))))))
     (i32.and (i32.eqz (local.get $c)) (i32.lt_u (local.get $t) (select (i32.const 1020) (i32.const 2101) (i32.eq (local.get $r) (i32.const 1))))))
 
-  ;; Solve the free coast from the actual ship. Include both injection
-  ;; relative to the pilot and final velocity match to the moving receiver.
-  (func $dr_burn (export "drift_burn") (param $due i32) (param $t i32) (result i32)
-    (local $a i32) (local $s f64) (local $c f64) (local $k f64)
+  ;; @param arrival_tick Osprey rendezvous at 60 Hz, ten ticks per degree.
+  ;; @param launch_tick Departure on the same clock, using the current ship state.
+  ;; @returns {i32} Total delta-v in m/s, or -1 at or after arrival.
+  ;; Add the launch and velocity-matching impulses before rounding up once.
+  (func $dr_burn (export "drift_burn") (param $arrival_tick i32) (param $launch_tick i32) (result i32)
+    (test $from_rest_half_turn (args 1800 300) (expect 219))
+    (test $at_arrival (args 1800 1800) (expect -1))
+    (test $after_arrival (args 1800 1801) (expect -1))
+    (local $degrees i32) (local $s f64) (local $c f64) (local $inv_seconds f64)
     (local $x f64) (local $y f64) (local $z f64)
-    (if (i32.ge_u (local.get $t) (local.get $due)) (then (return (i32.const -1))))
-    (local.set $a (i32.div_u (local.get $due) (i32.const 10)))
-    (local.set $s (call $sim_sine (local.get $a)))
-    (local.set $c (call $sim_sine (i32.add (local.get $a) (i32.const 90))))
-    (local.set $k (f64.div (f64.const 60) (f64.convert_i32_u (i32.sub (local.get $due) (local.get $t)))))
-    (local.set $x (f64.mul (local.get $k) (f64.sub (f64.add (f64.const 3100) (f64.mul (f64.const 600) (local.get $c))) (f64.load (global.get $sim_x)))))
-    (local.set $y (f64.mul (local.get $k) (f64.sub (f64.mul (f64.const 600) (local.get $s)) (f64.load (global.get $sim_y)))))
-    (local.set $z (f64.mul (local.get $k) (f64.neg (f64.load (global.get $sim_z)))))
+    (if (i32.ge_u (local.get $launch_tick) (local.get $arrival_tick)) (then (return (i32.const -1))))
+    (local.set $degrees (i32.div_u (local.get $arrival_tick) (i32.const 10)))
+    (local.set $s (call $sim_sine (local.get $degrees)))
+    (local.set $c (call $sim_sine (i32.add (local.get $degrees) (i32.const 90))))
+    (local.set $inv_seconds (f64.div (f64.const 60) (f64.convert_i32_u (i32.sub (local.get $arrival_tick) (local.get $launch_tick)))))
+    (local.set $x (f64.mul (local.get $inv_seconds) (f64.sub (f64.add (f64.const 3100) (f64.mul (f64.const 600) (local.get $c))) (f64.load (global.get $sim_x)))))
+    (local.set $y (f64.mul (local.get $inv_seconds) (f64.sub (f64.mul (f64.const 600) (local.get $s)) (f64.load (global.get $sim_y)))))
+    (local.set $z (f64.mul (local.get $inv_seconds) (f64.neg (f64.load (global.get $sim_z)))))
     (i32.trunc_sat_f64_u (f64.ceil (f64.add
       (call $sim_length (f64.sub (local.get $x) (f64.load (global.get $sim_vx))) (f64.sub (local.get $y) (f64.load (global.get $sim_vy))) (f64.sub (local.get $z) (f64.load (global.get $sim_vz))))
       (call $sim_length (f64.add (local.get $x) (f64.mul (f64.const 62.831853) (local.get $s))) (f64.sub (local.get $y) (f64.mul (f64.const 62.831853) (local.get $c))) (local.get $z))))))

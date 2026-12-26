@@ -18,7 +18,7 @@ src/charter.watt MISSING_DOC $can_land $frontier_act $frontier_draw $frontier_op
 src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
-src/convoy.watt MISSING_DOC $convoy_act $convoy_count $convoy_draw $convoy_init $convoy_open $convoy_paid $convoy_time $convoy_window
+src/convoy.watt MISSING_DOC $convoy_draw
 src/convoy.watt NO_INLINE_TEST $convoy_stock $convoy_valid
 src/course.watt NO_INLINE_TEST $course_hold $course_idle $course_port $course_switchable
 src/crew.watt MISSING_DOC $bell_handover $bell_line $bell_option $bell_skiff $bell_team_view $bell_title $crew_act $crew_draw $crew_tick $crew_time $crew_valid
@@ -30,8 +30,8 @@ src/dispatch.watt MISSING_DOC $dispatch_age $dispatch_axis $dispatch_level $disp
 src/dispatch.watt NO_INLINE_TEST $dispatch_age $dispatch_level
 src/dispatchview.watt MISSING_DOC $dispatch_hud $dispatch_label export:dispatch_range
 src/dispatchview.watt NO_INLINE_TEST export:dispatch_range
-src/drift.watt MISSING_DOC $dr_active $dr_alarm $dr_budget $dr_dot $dr_due $dr_note $dr_open $dr_valid_date $drift_act $drift_draw $drift_hud $drift_tick $drift_time $drift_valid
-src/drift.watt NO_INLINE_TEST $dr_burn $drift_valid
+src/drift.watt MISSING_DOC $dr_active $dr_alarm $dr_dot $dr_note $dr_valid_date $drift_act $drift_draw $drift_hud $drift_tick $drift_time $drift_valid
+src/drift.watt NO_INLINE_TEST $drift_valid
 src/echo.watt MISSING_DOC $deep_lab $echo_power
 src/echo.watt NO_INLINE_TEST $deep_lab
 src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_draw $fit_offer $fit_ready $fit_valid
@@ -88,7 +88,7 @@ src/starlight.watt MISSING_DOC $comet $local_sky
 src/storm.watt MISSING_DOC $storm_act $storm_cost $storm_lab $storm_spent $storm_valid
 src/strata.watt MISSING_DOC $deep_pair $deep_place
 src/strata.watt NO_INLINE_TEST $deep_kind $deep_place $deep_spent $deep_valid
-src/survey.watt MISSING_DOC $survey_act $survey_draw $survey_force $survey_hud $survey_tick $survey_valid $sv_field $sv_gate $sv_label $sv_option $sv_profile $sv_scope
+src/survey.watt MISSING_DOC $survey_act $survey_draw $survey_hud $survey_tick $survey_valid $sv_label $sv_option $sv_scope
 src/survey.watt NO_INLINE_TEST $survey_force $survey_valid
 src/tides.watt MISSING_DOC $rill $rill_bid $rill_next $rill_open $rill_orders $rill_set $rill_share $tides_act $tides_active $tides_bill $tides_cargo $tides_draw $tides_field $tides_power $tides_stock $tides_tick $tides_valid
 src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_stock $tides_valid

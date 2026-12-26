@@ -6,13 +6,27 @@ const reserved = [
   {start:7340032, end:7340032+1280*472*4, name:'HD photo and refit film'}
 ]
 
+const tokens = /;;[^\n]*|\(;[^]*?;\)|\$?"(?:\\.|[^"\\])*"|[();]|[^\s();"]+/g
+
 // WATT's compiler uses a fixed token arena. Folded instructions cost two
 // extra tokens apiece. Emit equivalent stack syntax for straight-line code
 // in the assembled entry, retaining the readable source files for editing.
 // Preserve all declarations, test expressions and structured control.
 export function compact(source, parts = 1) {
+  return pack(source, parts)
+}
+
+// Replay only on a compiler error. The input byte is relative to the compact
+// entry, excluding its module header. Return a JS slice of the assembled source.
+export function originalToken(source, parts, unit, entry, byte) {
+  if (!Number.isSafeInteger(byte) || byte < 0 || byte >= Buffer.byteLength(entry)) return
+  return pack(source, parts, {unit, entry, byte})
+}
+
+function pack(source, parts, lookup) {
   const forms = [], stack = [forms]
-  for (const [t] of source.matchAll(/;;[^\n]*|\(;[^]*?;\)|\$?"(?:\\.|[^"\\])*"|[();]|[^\s();"]+/g)) {
+  for (const match of source.matchAll(tokens)) {
+    const t = match[0]
     if (t.startsWith(';;')) continue
     if (t.startsWith('(;')) {
       if (t.includes('(;',2)) throw Error('Unsupported nested block comment')
@@ -29,12 +43,17 @@ export function compact(source, parts = 1) {
     }
     if (t === '(') {
       const list = []
+      if (lookup) list.origins = []
       stack.at(-1).push(list)
       stack.push(list)
     } else if (t === ')') {
       if (stack.length === 1) throw Error('Unexpected closing parenthesis')
       stack.pop()
-    } else stack.at(-1).push(t)
+    } else {
+      const list = stack.at(-1)
+      if (list.origins) list.origins[list.length] = {start:match.index, end:match.index+t.length}
+      list.push(t)
+    }
   }
   if (stack.length !== 1) throw Error('Incomplete WATT expression')
   // WATT resolves named functions and globals. Preserve names in the
@@ -57,8 +76,11 @@ export function compact(source, parts = 1) {
         if (d.length !== 3 || locals.has(d[1])) throw Error('Invalid local ' + d)
         locals.set(d[1],String(nextIndex++))
         d.splice(1,1)
+        d.origins?.splice(1,1)
         if (v[i-1][0] === d[0]) {
           v[i-1].push(d[1])
+          v[i-1].origins?.push(d.origins[1])
+          v.origins?.splice(i,1)
           v.splice(i--,1)
         }
       }
@@ -70,35 +92,59 @@ export function compact(source, parts = 1) {
     }
   }
   resolve(forms)
-  const folded = v => Array.isArray(v) ? '(' + v.map(folded).join(' ') + ')' : v
+  // Capture atoms in actual print order only for the failing form. Matching
+  // text alone cannot distinguish repeated opcodes or renamed local indices.
+  let emitted
+  function atom(v,i) {
+    if (emitted) emitted.push({text:v[i], origin:v.origins?.[i]})
+    return v[i]
+  }
+  const folded = v => '(' + v.map((a,i)=>Array.isArray(a) ? folded(a) : atom(v,i)).join(' ') + ')'
   const declarations = new Set(['export','import','type','param','result','local','test'])
-  const control = new Set(['if','loop','block','then','else'])
+  const control = new Set(['func','if','loop','block','then','else'])
   function expression(v) {
-    if (!Array.isArray(v)) return v
-    const [op,...args] = v
+    const op = v[0]
     if (declarations.has(op)) return folded(v)
     if (control.has(op)) {
       // The condition of a folded if is itself a folded expression.
-      return '(' + op + ' ' + args.map(a =>
-        op === 'if' && !['then','else'].includes(a[0]) ? folded(a) : expression(a)
-      ).join(' ') + ')'
+      return '(' + atom(v,0) + ' ' + v.slice(1).map((a,i)=>{
+        if (!Array.isArray(a)) return atom(v,i+1)
+        return op === 'if' && !['then','else'].includes(a[0]) ? folded(a) : expression(a)
+      }).join(' ') + ')'
     }
-    const operands = args.filter(Array.isArray)
-    const immediate = args.filter(a => !Array.isArray(a))
-    return [...operands.map(expression),op,...immediate].join(' ')
+    const fields = v.filter(Array.isArray).map(expression)
+    for (let i=0;i<v.length;i++) if (!Array.isArray(v[i])) fields.push(atom(v,i))
+    return fields.join(' ')
   }
   // Check parsed segments before merging nearby strings. Fresh memory is
   // zeroed, so padding short gaps preserves all original byte addresses.
-  const data = forms.filter(v => v[0] === 'data').sort((a,b) => a[1][1]-b[1][1])
+  const data = forms.filter(v => v[0] === 'data').map(segment => {
+    const [,addr,...parts] = segment
+    const literal = addr?.[1]
+    const value = Number(literal)
+    if (addr?.[0] !== 'i32.const' || addr.length !== 2 || typeof literal !== 'string'
+        || !/^(?:[+-]?[0-9]+|0x[0-9a-fA-F]+)$/.test(literal)
+        || value < -0x80000000 || value > 0xffffffff
+        || parts.some(s => typeof s !== 'string' || !s.startsWith('"')))
+      throw Error('Unsupported data at ' + literal)
+    // A checked i32 literal addresses memory32 as an unsigned byte offset.
+    return {start:value >>> 0, addr, parts}
+  }).sort((a,b) => a.start-b.start)
   const grouped = forms.filter(v => v[0] !== 'data')
   let end = -100, length = 0
-  for (const [,addr,...parts] of data) {
-    const start = Number(addr[1])
+  for (const segment of data) {
+    const {start,addr,parts} = segment
     const raw = parts.map(s => s.slice(1,-1)).join('')
     const bytes = raw.replace(/\\[a-fA-F0-9]{2}/g,'_')
-    if (addr[0] !== 'i32.const' || !Number.isInteger(start) || bytes.includes('\\') || start < end)
-      throw Error('Unsupported or overlapping data at ' + start)
-    if (!bytes.length) continue // No padding into a reservation for an empty string.
+    if (bytes.includes('\\')) throw Error('Unsupported data at ' + start)
+    if (!bytes.length) {
+      // Empty ranges never collide or add padding. Instantiation still
+      // checks their offsets. Only the highest offset can extend the
+      // required memory beyond all writes, and data is sorted by offset.
+      if (segment === data.at(-1) && start > end) grouped.push(['data',addr,'""'])
+      continue
+    }
+    if (start < end) throw Error('Unsupported or overlapping data at ' + start)
     const next = start + Buffer.byteLength(bytes)
     for (const range of reserved) {
       if (start < range.end && next > range.start)
@@ -116,9 +162,8 @@ export function compact(source, parts = 1) {
     end = next
   }
   // Parentheses delimit list tokens.
-  const emit = v => (v[0] === 'func'
-    ? '(func ' + v.slice(1).map(expression).join(' ') + ')'
-    : folded(v)).replace(/"(?:\\.|[^"\\])*"| (?=\()|(?<=\)) /g,
+  const emit = v => (v[0] === 'func' ? expression(v) : folded(v))
+    .replace(/"(?:\\.|[^"\\])*"| (?=\()|(?<=\)) /g,
       token => token === ' ' ? '' : token)
   // Balance code size while preserving a common function table.
   let used=0
@@ -165,6 +210,43 @@ export function compact(source, parts = 1) {
     })
   })
   const results=units.map(unit=>unit.join('\n'))
+  if (lookup) {
+    const {unit, entry} = lookup
+    if (results[unit] !== entry) return
+    let byte = lookup.byte
+    for (const [i,line] of units[unit].entries()) {
+      const size = Buffer.byteLength(line)
+      if (byte >= size) {
+        byte -= size + 1 // newline between forms
+        continue
+      }
+      let form = grouped[i]
+      // Merged data and synthetic stubs have no unique source.
+      if (form[0] === 'data') return
+      if (owners.has(form) && owners.get(form) !== unit) {
+        if (!needed[unit].has(form)) return
+        const keep = d => d[0] !== 'test'
+        const copy = form.filter(keep)
+        copy.origins = form.flatMap((d,i)=>keep(d) ? [form.origins[i]] : [])
+        form = copy
+      }
+      emitted = []
+      if (emit(form) !== line) return
+      let index = 0, cursor = 0, start = 0
+      for (const match of line.matchAll(tokens)) {
+        const t = match[0]
+        if (t === '(' || t === ')') continue
+        const item = emitted[index++]
+        if (item?.text !== t) return
+        start += Buffer.byteLength(line.slice(cursor,match.index))
+        cursor = match.index
+        if (byte < start) return
+        if (byte < start + Buffer.byteLength(t)) return item.origin
+      }
+      return
+    }
+    return
+  }
   if(parts===1) return results[0]
   // Keep the entry function index space, including import-source aliases.
   // A real definition can compile to exactly the bytes of a stub.

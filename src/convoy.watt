@@ -8,47 +8,69 @@
   ;; must wait for the signed receipt in year five.
   (global $convoy_base i32 (i32.const 3584))
 
+  ;; Clear the live manifest's 128 bytes when opening a new charter.
   (func $convoy_init
     (memory.fill (global.get $convoy_base) (i32.const 0) (i32.const 128)))
 
+  ;; Number of departures in the live manifest, including any unpaid trip.
   (func $convoy_count (result i32) (i32.load (global.get $convoy_base)))
 
   ;; Last launch is zero before the first departure.
   (func $convoy_last (param $p i32) (result i32)
     (i32.load (i32.add (local.get $p) (i32.shl (i32.load (local.get $p)) (i32.const 2)))))
 
+  ;; Count of signed receipts already credited to this charter.
   (func $convoy_paid (result i32) (i32.load offset=24 (global.get $convoy_base)))
 
-  (func $convoy_window (export "convoy_window") (param $y i32) (result i32)
-    (test (args 1) (expect 2))
-    (test (args 2) (expect 2))
-    (test (args 3) (expect 10))
-    (test (args 994) (expect 994))
-    (test (args 995) (expect 1002))
-    (i32.add (local.get $y) (i32.and (i32.sub (i32.const 2) (local.get $y)) (i32.const 7))))
+  ;; @param year Local charter year to search from, including that year.
+  ;; @returns {i32} Next scheduled departure, possibly beyond year 999.
+  ;; The low three bits give the wait modulo eight even when 2 - year wraps.
+  (func $convoy_window (export "convoy_window") (param $year i32) (result i32)
+    (test $new_charter (args 0) (expect 2))
+    (test $one_year_left (args 1) (expect 2))
+    (test $open_now (args 2) (expect 2))
+    (test $just_missed (args 3) (expect 10))
+    (test $last_departure (args 994) (expect 994))
+    (test $after_last_departure (args 995) (expect 1002))
+    (test $last_charter_year (args 999) (expect 1002))
+    (i32.add (local.get $year) (i32.and (i32.sub (i32.const 2) (local.get $year)) (i32.const 7))))
 
-  ;; A paid count is the checkpoint for exactly-once settlement. Earlier
-  ;; launches must have settled because the window interval exceeds five.
-  (func $convoy_valid (export "convoy_valid") (param $p i32) (param $year i32) (result i32)
-    (local $i i32) (local $date i32) (local $last i32) (local $n i32)
-    (local.set $n (i32.load (local.get $p)))
-    (if (i32.gt_u (local.get $n) (i32.const 5)) (then (return (i32.const 0))))
+  ;; @param manifest Read-only candidate, 128 bytes at charter offset 384.
+  ;; @param year Candidate charter year, already checked to be in 0..999.
+  ;; @returns {i32} 1 for strictly increasing departures and matching receipts.
+  ;; Reject future years before subtracting. A wrapped age could otherwise
+  ;; make a future departure look old enough to have earned its payment.
+  (func $convoy_valid (export "convoy_valid") (param $manifest i32) (param $year i32) (result i32)
+    (local $cursor i32) (local $launch i32) (local $last i32) (local $count i32)
+    (local.set $count (i32.load (local.get $manifest)))
+    (if (i32.gt_u (local.get $count) (i32.const 5)) (then (return (i32.const 0))))
+    ;; Five year slots begin at byte 4. Unused slots must stay zero.
     (loop $slot
-      (local.set $date (i32.load offset=4 (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))))
-      (if (i32.lt_u (local.get $i) (local.get $n))
+      (local.set $launch
+        (i32.load offset=4 (i32.add (local.get $manifest) (i32.shl (local.get $cursor) (i32.const 2)))))
+      (if (i32.lt_u (local.get $cursor) (local.get $count))
         (then
-          (if (i32.or (i32.le_u (local.get $date) (local.get $last)) (i32.gt_u (local.get $date) (local.get $year))) (then (return (i32.const 0))))
-          (if (i32.or (i32.gt_u (local.get $date) (i32.const 994)) (i32.ne (call $convoy_window (local.get $date)) (local.get $date))) (then (return (i32.const 0))))
-          (local.set $last (local.get $date)))
-        (else (if (local.get $date) (then (return (i32.const 0))))))
-      (br_if $slot (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 5))))
-    (local.set $i (i32.const 28))
+          (if (i32.or (i32.le_u (local.get $launch) (local.get $last))
+                      (i32.gt_u (local.get $launch) (local.get $year)))
+            (then (return (i32.const 0))))
+          (if (i32.or (i32.gt_u (local.get $launch) (i32.const 994))
+                      (i32.ne (call $convoy_window (local.get $launch)) (local.get $launch)))
+            (then (return (i32.const 0))))
+          (local.set $last (local.get $launch)))
+        (else (if (local.get $launch) (then (return (i32.const 0))))))
+      (br_if $slot (i32.lt_u (local.tee $cursor (i32.add (local.get $cursor) (i32.const 1))) (i32.const 5))))
+    ;; Walk reserved byte offsets 28..127 in four-byte words.
+    (local.set $cursor (i32.const 28))
     (loop $reserved
-      (if (i32.load (i32.add (local.get $p) (local.get $i))) (then (return (i32.const 0))))
-      (br_if $reserved (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 128))))
-    (i32.eq (i32.load offset=24 (local.get $p))
-      (i32.sub (local.get $n) (i32.and (i32.ne (local.get $last) (i32.const 0))
-        (i32.lt_u (i32.sub (local.get $year) (local.get $last)) (i32.const 5))))))
+      (if (i32.load (i32.add (local.get $manifest) (local.get $cursor))) (then (return (i32.const 0))))
+      (br_if $reserved
+        (i32.lt_u (local.tee $cursor (i32.add (local.get $cursor) (i32.const 4))) (i32.const 128))))
+    ;; Departures are eight years apart. Only the last one can still be
+    ;; waiting for its receipt, which arrives five years after departure.
+    (i32.eq (i32.load offset=24 (local.get $manifest))
+      (i32.sub (local.get $count)
+        (i32.and (i32.ne (local.get $last) (i32.const 0))
+          (i32.lt_u (i32.sub (local.get $year) (local.get $last)) (i32.const 5))))))
 
   ;; Physical stock at source (0), in transit (1), and at destination (2).
   ;; Display the last confirmed balance instead of the remote inventory.
@@ -61,6 +83,7 @@
       (then (local.set $moving (i32.const 20))))
     (select (local.get $moving) (i32.add (i32.const 10) (i32.sub (local.get $sent) (local.get $moving))) (i32.eq (local.get $location) (i32.const 1))))
 
+  ;; Credit 4 CR once if the receipt year falls in (old, new] charter years.
   (func $convoy_time (param $old i32) (param $new i32)
     (local $receipt i32)
     (if (i32.eq (call $convoy_paid) (call $convoy_count)) (then return))
@@ -70,11 +93,15 @@
         (i32.store offset=24 (global.get $convoy_base) (call $convoy_count))
         (call $earn (i32.const 4)))))
 
+  ;; A free slot and settled receipts are required. Launching in year 994
+  ;; leaves exactly five years for the last payment.
   (func $convoy_open (result i32)
     (i32.and (i32.lt_u (call $convoy_count) (i32.const 5))
       (i32.and (i32.eq (call $convoy_count) (call $convoy_paid))
         (i32.and (i32.le_u (call $year) (i32.const 994)) (i32.eq (call $year) (call $convoy_window (call $year)))))))
 
+  ;; Action 181 opens the calendar. Action 180 records one departure for 1 CR
+  ;; only if a berth is open and the charter can pay.
   (func $convoy_act (export "convoy_act") (param $id i32)
     (if (i32.eq (local.get $id) (i32.const 181)) (then (call $frontier_open (i32.const 20)) return))
     (if (i32.or (i32.ne (local.get $id) (i32.const 180)) (i32.eqz (call $convoy_open))) (then return))

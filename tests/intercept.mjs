@@ -17,6 +17,26 @@ if(!process.env.INTERCEPT_WASM) {
 const moduleAt=file=>new WebAssembly.Module(readFileSync(file))
 const code=moduleAt(process.env.GAME_WASM || 'build/game.wasm')
 const patrol=new WebAssembly.Instance(moduleAt(process.env.INTERCEPT_WASM || 'build/intercept.wasm')).exports
+
+// The two flight saves pair Haven with police and Kestrel with the Navy.
+// Check both patrols at both ports using fixed inspection points in metres.
+// Deriving these from axis() would let the same direction error pass twice.
+function checkInspectionPoints(name,api) {
+  for(const [port,law,x,y,z,radius] of [
+    [1,1,4200,-40,-24,160],
+    [3,1,1400, 40,-24,160],
+    [1,2,3840,-40, 64,240],
+    [3,2,1760, 40, 64,240]
+  ]){
+    const label=`${name} port ${port} law ${law}`
+    assert.equal(api.contact(port,law,1799,x,y,z+radius),1,label+' on the boundary')
+    assert.equal(api.contact(port,law,1799,x,y,z+radius+1),0,label+' one metre outside')
+    assert.equal(api.contact(port,law,1800,x,y,z),0,label+' expired at the centre')
+  }
+}
+checkInspectionPoints('patrol',patrol)
+checkInspectionPoints('game',new WebAssembly.Instance(code).exports)
+
 function restore(bytes) {
   const g=new WebAssembly.Instance(code).exports
   new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)

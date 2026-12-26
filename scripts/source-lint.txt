@@ -53,8 +53,6 @@ src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_verte
 src/icepath.watt MISSING_DOC $ice_bored
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
 src/instruments.watt MISSING_DOC $guidance
-src/intercept.watt MISSING_DOC $sortie_contact $sortie_sq
-src/intercept.watt NO_INLINE_TEST $sortie_axis
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
 src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
 src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_draw $legacy_note $legacy_valid $tram_cells

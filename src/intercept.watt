@@ -20,10 +20,26 @@
       (f64.le (local.get $remaining) (select (f64.const 3800) (f64.const 3200)
         (i32.eq (local.get $law) (i32.const 2))))))
 
-  ;; Smooth departure from the receiving port to a fixed inspection point.
-  ;; Opposite approaches enter from different sides of the lane.
+  ;; @param port Destination of the pilot. A patrol from Kestrel (1) starts
+  ;; at X = 5600 m and moves to Y = -40 m. A patrol from Haven (3) starts
+  ;; at X = 0 m and moves to Y = +40 m.
+  ;; @param law Police (1) travel 1400 m along X and reach Z = -24 m in 900 ticks.
+  ;; The Navy (2) travels 1760 m along X and reaches Z = +64 m in 1020 ticks.
+  ;; @param age Simulation ticks since patrol launch at 60 Hz.
+  ;; @param axis Corridor coordinate, 0 for X, 1 for Y or 2 for Z.
+  ;; @returns {f64} Position in metres from the Haven origin for a valid patrol.
+  ;; Hold the inspection point after arrival. Contact checks handle expiry.
   (func $sortie_axis (export "axis") (param $port i32) (param $law i32)
     (param $age i32) (param $axis i32) (result f64)
+    (test $kestrel_police_x (args 1 1 900 0) (expect 4200))
+    (test $haven_police_x (args 3 1 900 0) (expect 1400))
+    (test $kestrel_navy_x (args 1 2 1020 0) (expect 3840))
+    (test $haven_navy_x (args 3 2 1020 0) (expect 1760))
+    (test $kestrel_halfway_y (args 1 1 450 1) (expect -20))
+    (test $haven_halfway_y (args 3 2 510 1) (expect 20))
+    ;; One quarter of the transit time covers 5/32 of the smooth path.
+    (test $police_quarter_z (args 1 1 225 2) (expect -3.75))
+    (test $navy_quarter_z (args 3 2 255 2) (expect 10))
     (local $t f64) (local $home i32) (local $navy i32)
     (local.set $home (i32.eq (local.get $port) (i32.const 3)))
     (local.set $navy (i32.eq (local.get $law) (i32.const 2)))
@@ -38,7 +54,17 @@
     (local.set $t (f64.mul (local.get $t) (select (f64.const 1760) (f64.const 1400) (local.get $navy))))
     (select (local.get $t) (f64.sub (f64.const 5600) (local.get $t)) (local.get $home)))
 
+  ;; Square one ship-to-patrol offset in metres for the distance test in m².
   (func $sortie_sq (param $d f64) (result f64) (f64.mul (local.get $d) (local.get $d)))
+
+  ;; @param port Active destination, 1 for Kestrel or 3 for Haven.
+  ;; @param law Police (1) have a 160 m radius and Navy (2) a 240 m radius.
+  ;; @param age Simulation ticks since launch. Contact expires at tick 1800 (30 s).
+  ;; @param x Ship position along the corridor in metres from Haven.
+  ;; @param y Ship's lateral position in metres.
+  ;; @param z Ship's vertical position in metres.
+  ;; @returns {i32} One inside or on the patrol sphere. Zero outside, after
+  ;; expiry or for an inactive port or patrol level.
   (func $sortie_contact (export "contact") (param $port i32) (param $law i32)
     (param $age i32) (param $x f64) (param $y f64) (param $z f64) (result i32)
     (test (args 3 1 900 1400 200 -24) (expect 1))

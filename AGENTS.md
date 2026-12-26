@@ -10,6 +10,11 @@ the overlap on Roll. Verify the input recipient and the fuel or bank
 change. For two tabs, check the exported approach and the saved receipt
 separately before replaying either. Both can end with the same balance.
 
+When a signal panel closes, compare the next press at the old coordinates
+with a new press elsewhere. Read the autopilot mode at the third press
+and compare the saved flight to one decision at the same tick. A single
+frame of bank or braking can cancel guidance for the entire approach.
+
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
 AI-assisted game development in WATT for the web. Keep code, comments, diagnostics

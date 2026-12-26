@@ -3988,3 +3988,65 @@ and Node 24.24.0 matched the reference state and event hashes at tick
 120,000 after reload at 30,000 and warp changes at 60,000 and 90,000.
 These later checks cover the layout and test changes. The full regression
 above belongs to `2f15e08`. Neither local package was deployed.
+
+### Repeated signal decisions
+
+Use Chrome 159 offline with `node tests/pulse-repeat-browser.mjs`. Start
+each pilot from the title, engage guidance and save at tick 1,801. Resume
+once, open the optional signal and choose Decide Later, Dismiss, Keep
+Private, Share or Return. Tap twice more at the same point and measure
+the actual press times. On `678ec30`, eight of nine sequences disengaged
+guidance. The ninth dismissed the receipt for a deliberate Share.
+
+An independent first delivery started with 180 ticks of thrust and 30
+of coasting before engaging guidance. At tick 1,797 the pilot opened
+the report. One Decide Later led to docking at tick 4,397. On v46 and
+`678ec30`, a second press at (406, 182) or (489, 182) on a 568 × 320 phone
+hit Roll or Brake. Without further steering the ship struck the station
+at tick 3,619 or 3,620. Power fell from 10,000 to 2,000. The hazard
+warning had appeared 600 ticks before impact.
+
+`b015f09` handles a repeated physical press on the replacement control
+within 16 CSS pixels and 350 ms of the previous press. Both thresholds
+are exclusive. A held second contact stays suppressed through release.
+On 320 × 568, 568 × 320, 390 × 844 and 844 × 390 all nine sequences
+kept the intended decision. The first run measured 18 intervals of
+146.9–212.6 ms. The paused saves matched a single decision at the same
+tick, byte for byte. Fresh instances reached Kestrel with five cells.
+A new press after a pause took control. An independent check confirmed
+that a separate immediate thrust input worked, as did a later roll
+or brake. Scan and the rules for disclosure are unchanged.
+
+The separate clean worktree at `b015f09` passed source lint against
+the current baseline. On Node 24.24.0 with WATT `c710564` and both
+verified recordings, `SUNWAKE_CACHE=0 npm test` finished all 126 commands
+in 9 min 13.130 s with exit 0. The output contained 1,987 PASS lines.
+All 43 Wasm files from `2f15e08` and the 149 saves from v46 and
+`f039be4` matched exactly. Recompile all six units in an empty WATTLE
+disk with the pinned C3 compiler. The units, linked game and 58 guest
+checks matched. For each predecessor, both readers restored all 149
+saves and rejected 596 damaged or truncated imports without changing
+the active career. The guest and native game SHA-256 was
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+
+The local v46 upgrade package was `07a42c414a3b8c88` with 1,633,872
+gzip bytes for the offline set and worker. The 17-file manifest
+(`sha256sum dist/* | sha256sum`) matched the independent package at
+`f076cebccbf20b0161b58be49052e1122637974728f9fa85baa2b87e88d54e66`.
+The local upgrade waited for both old tabs, retained the exact delivery
+and opened twice offline. The previous game survived a missing binary,
+a missing dependency and eight mixed-version HTTP 200 responses. Chrome
+159, Firefox 157 and Node 24.24.0 matched the reference state and event
+hashes at tick 120,000. These checks cover the local package only.
+
+The 15 Chrome runs on that package logged 86 PASS lines. They included
+the nine pulse sequences, both Mayday exit and service tests, four
+freight selections, two paid flights with stale tabs, the short-screen
+hazard and signal tests, rover and works repeats, chart and crane focus,
+emergency fuel, refused writes, two sets of tab recovery checks and the
+mixed-input helm. Separate hybrid keyboard controls exposed a remaining
+defect. On a touch device, Tab after Scan could move the canvas cursor
+without moving focus to a visible button. Enter could then share the
+report. In the freight confirmation, the large Cancel button could
+stay highlighted while the smaller journal selected Undock. A second
+test must verify the visible choice before activating it.

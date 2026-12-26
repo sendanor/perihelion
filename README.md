@@ -622,6 +622,11 @@ run `node tests/mayday.mjs --fixtures` followed by
 `node tests/save-helm-browser.mjs`. Tap the upper edges of Roll and Thrust
 with a live signal. Compare an ordinary save with a refused write.
 
+Run `node tests/pulse-repeat-browser.mjs` to exercise the signal controls
+on a guided first delivery. Repeat a press where the choice just vanished,
+check the flight against a single decision and resume the save through
+docking. A fresh press on the flight controls must still take over.
+
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server. Add `--timing` to

@@ -1,7 +1,8 @@
 // The only player-operated rover journey starts with a real landing and has
 // continuous terrain motion, physical sample pickup, return and boarding.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
+import {join} from 'node:path'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 import {reseal} from './save-envelope.mjs'
@@ -181,4 +182,36 @@ if(process.env.FIELD_ROVER_CONTROL){
     compare('rover moving')
   }
   console.log('PASS 10 exact old/new physical route saves and full 640x360 RGBA frames')
+}
+
+// Optional compatibility gate for the current frozen release's actual
+// generated saves. Unaffected careers must still unpack and repack
+// exactly; former grid records must fail closed without changing an
+// already valid career. Read all saved fixtures rather than cherry-pick.
+if(process.env.FIELD_ROVER_FIXTURES){
+  assert(process.env.FIELD_ROVER_CONTROL,'Provide the frozen matching control Wasm')
+  const beforeModule=new WebAssembly.Module(readFileSync(process.env.FIELD_ROVER_CONTROL))
+  const directory=process.env.FIELD_ROVER_FIXTURES
+  const files=readdirSync(directory).filter(name=>name.endsWith('.sav')).sort()
+  assert(files.length>0,'Expected actual frozen save fixtures')
+  let accepted=0,rejected=0
+  for(const name of files){
+    const bytes=new Uint8Array(readFileSync(join(directory,name)))
+    const before=new WebAssembly.Instance(beforeModule).exports
+    assert.equal(importSave(before,bytes),1,'Frozen control '+name)
+    assert.deepEqual(snapshot(before),bytes,'Frozen exact '+name)
+    const retired=reserveRecord(before).some(value=>value!==0)
+    if(retired){
+      const after=cold(claimed)
+      assert.equal(importSave(after,bytes),0,'Retired grid data '+name)
+      assert.deepEqual(snapshot(after),claimed,'Rejected data changed active career '+name)
+      rejected++
+    }else{
+      const after=fresh()
+      assert.equal(importSave(after,bytes),1,'Valid current career '+name)
+      assert.deepEqual(snapshot(after),bytes,'Current exact '+name)
+      accepted++
+    }
+  }
+  console.log('PASS frozen fixture compatibility: '+accepted+' exact unaffected, '+rejected+' retired-grid rejected')
 }

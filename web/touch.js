@@ -1062,7 +1062,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // Next Target, Plan Home and End Scan identify stationary reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
       if(scene===63 || scene===48 || scene===66)scanActions();
-      const orbitReport=scene===63 && (actions.has(1101) || actions.has(1110) || actions.has(1221));
+      const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
       const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || orbitReport;
       if(scene===49 || scene===51 || scene===63 || fullReport){
         // Keep the rover status and pad name, but omit changing speed.

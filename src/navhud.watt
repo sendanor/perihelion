@@ -406,6 +406,11 @@
   ;; @returns {i32} Explain the once-per-visit limit or a supply shortage.
   (func $crane_note (param $arm i32) (result i32)
     (if (i32.eqz (local.get $arm)) (then (return (i32.const 7147128))))
+    (if (i32.and (call $rig_get (i32.const 8)) (i32.and
+          (i32.eq (i32.load8_u (local.get $arm)) (global.get $crane_cost))
+          (i32.eq (i32.load offset=(offsetof $Crane $transfer_visit) (local.get $arm))
+                  (i32.load (call $nav_log (call $nav_target))))))
+      (then (return (i32.const 7143810))))
     (if (i32.eqz (i32.load offset=(offsetof $Crane $ore_and_tags) (local.get $arm)))
       (then (return (i32.const 7147128))))
     (if (i32.eq (i32.load offset=(offsetof $Crane $transfer_visit) (local.get $arm))
@@ -481,9 +486,27 @@
     (call $nav_line (local.get $y) (call $air_label (local.get $fault)) (global.get $orange))
     (call $number (i32.const 480) (local.get $y) (call $life_seconds) (global.get $white)))
 
+  (data (i32.const 7143660) "PATCH HULL?\00")
+  (data (i32.const 7143680) "PATCH + BURN\00")
+  (data (i32.const 7143700) "CANCEL\00")
+  (data (i32.const 7143720) "CREW PATCH / REFILL AIR\00")
+  (data (i32.const 7143750) "COST 2 ORE / BURN FOR HOME\00")
+  (data (i32.const 7143790) "ORE LEFT\00")
+  (data (i32.const 7143810) "PATCH AT HOME BURN\00")
+
   ;; @param s Active stage 1..6. Show countdown and commands up to the next decision.
   (func $nav_run (param $s i32)
     (local $left i32)
+    (if (i32.and (call $crane_patch) (i32.eq (global.get $warning) (i32.const 1235)))
+      (then
+        (call $nav_line (i32.const 100) (i32.const 7143720) (global.get $gold))
+        (call $nav_line (i32.const 122) (i32.const 7143750) (global.get $white))
+        (call $nav_read (i32.const 166) (i32.const 7041250) (call $ore))
+        (call $nav_read (i32.const 188) (i32.const 7143790) (i32.sub (call $ore) (global.get $pallet_ore)))
+        (call $nav_read (i32.const 210) (i32.const 7147512) (call $patch_price))
+        (call $nav_slot (i32.const 1) (i32.const 7143700) (i32.const 1237))
+        (call $nav_slot (i32.const 3) (i32.const 7143680) (i32.const 1236))
+        return))
     (call $nav_line (i32.const 100) (i32.add (i32.const 7146584) (i32.mul (i32.sub (local.get $s) (i32.const 1)) (i32.const 32))) (global.get $gold))
     (call $nav_read (i32.const 122) (i32.const 7147576) (call $nav_end))
     (local.set $left (select (call $nav_start) (call $nav_end) (i32.lt_u (local.get $s) (i32.const 4))))
@@ -502,7 +525,9 @@
     (if (i32.or (i32.eq (local.get $s) (i32.const 1)) (i32.eq (local.get $s) (i32.const 4)))
       (then (call $nav_btn (select (i32.const 7145752) (i32.const 7145784) (i32.eq (global.get $nav_speed) (i32.const 1))) (i32.const 1104))))
     (if (i32.eq (local.get $s) (i32.const 2))
-      (then (call $nav_btn (i32.const 7145816) (i32.const 1105))
+      (then
+        (if (call $crane_patch) (then (call $nav_slot (i32.const 1) (i32.const 7143660) (i32.const 1235))))
+        (call $nav_btn (i32.const 7145816) (i32.const 1105))
         (if (call $nav_skip_ok) (then (call $nav_btn (i32.const 7145848) (i32.const 1106))))))
     (if (call $nav_replot_ok (local.get $s)) (then
       (call $nav_btn (i32.const 7145880) (i32.const 1107))

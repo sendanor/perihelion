@@ -64,8 +64,10 @@ function reject(id,...pairs){
 }
 function fly(){
   const phase=stage()
-  act(1104)
-  for(let n=0;n<400&&stage()===phase;n++)ticks(1)
+  for(let n=0;n<1200&&stage()===phase;n++){
+    if(g.nav_speed.value===1)act(1104)
+    ticks(1)
+  }
   assert.notEqual(stage(),phase)
 }
 function transfer(target,approach){
@@ -157,6 +159,11 @@ for(const founder of [0,1]){
   for(const second of [false,true])for(const port of [1,2]){
     const tag=65536*port+256*(founder+1),other=3-port
     const untouched=record(other)
+    if(second&&port===1&&!old){
+      const start=save()
+      patchTrip(founder,ore)
+      cold(start)
+    }
     act(99,101,930,1100)
     if(port===2)act(1101)
     if(second)act(1102)
@@ -312,4 +319,72 @@ for(const founder of [0,1]){
   cold()
   assert.equal(g.ore(),ore-2)
   if(!old)reject(1,[0,65536+256*(founder+1)+5])
+}
+
+// Cause a real Coast violation. Fly back to a stocked dock in suits,
+// load one pallet and choose whether to spend it before going home.
+function patchTrip(founder,ore){
+  act(99,101,930,931)
+  ticks(3367)
+  act(1131,1136,1137)
+  ticks(1)
+  assert.equal(word(7103592),1)
+  act(936)
+  ticks(2980)
+  act(1181,930,1100)
+  if(founder)act(1101)
+  if(frame().includes(1113))act(1113)
+  const port=founder+1
+  transfer(port,'damage-'+founder)
+  assert.equal(g.life_fault(),4)
+  blocked(1235)
+  act(1114)
+  blocked(1235)
+  act(1115)
+  blocked(1235)
+  trade(1233,ore+2)
+  assert.match(transcript(),/PATCH AT HOME BURN/)
+  const stock=record(port),repairs=word(7103836)
+  act(1110,1103)
+  if(stage()===1)fly()
+  assert.equal(stage(),2)
+  fixture('patch-'+founder)
+  const choice=save(),fuel=word(100),spent=word(144),credits=g.funds()
+  blocked(1236)
+  act(1235)
+  assert.match(transcript(),/REFILL AIR COST 2 ORE/)
+  const cost=Number(transcript().match(/BURN FUEL (\d+)/)[1])
+  act(1237)
+  assert.deepEqual(save(),choice)
+  act(1235)
+  cold()
+  blocked(1236)
+  act(1105)
+  cold()
+  assert.equal(g.ore(),ore+2)
+  assert.equal(word(7103592),1)
+  assert.equal(g.life_fault(),4)
+  assert.ok(fuel-word(100)>cost)
+  cold(choice)
+  act(1235,1236)
+  assert.equal(stage(),4)
+  blocked(1236)
+  cold()
+  blocked(1232,1233,1235,1236)
+  assert.equal(word(100),fuel-cost)
+  assert.equal(word(144),spent+cost)
+  assert.equal(g.funds(),credits)
+  assert.equal(g.ore(),ore)
+  assert.equal(g.life_fault(),0)
+  assert.equal(word(7103836),repairs+1)
+  assert.equal(word(7103592),0)
+  assert.deepEqual(record(port),stock)
+  fly()
+  if(stage()===5){act(1108);fly()}
+  act(1109,1114,1115,1111)
+  cold()
+  assert.equal(word(7103836),repairs+1)
+  assert.equal(g.ore(),ore)
+  assert.deepEqual(record(port),stock)
+  console.log('PASS pallet patch and cold return',founder,ore,cost)
 }

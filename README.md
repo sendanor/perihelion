@@ -1298,3 +1298,5 @@ held for your passage stays separate.
 
 Run `node tests/charter.mjs --fixture` and `node tests/reach-browser.mjs`
 with the local server running for the offline profile transfer and flight.
+
+The [Gate D operator kit](tests/gate-d/README.md) prepares paired offline observations from the verified Sprint 2 captures. Keep rehearsal data separate from player results.

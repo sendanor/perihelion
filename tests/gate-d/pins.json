@@ -1,0 +1,18 @@
+{
+  "dist/game.4b3e50a3bb683db3.wasm": "4b3e50a3bb683db3b4436fce21e6451c7cccee331d7bedadff9d3b7e26a731e5",
+  "dist/host.079dfaf740208be9.js": "079dfaf740208be9247769e61c00bad4fb3be0d8a5e377cb991fdc4faa60af99",
+  "dist/index.html": "a4259c4660ccc5a760277595d9a4658aba12b7c0506a76dd5a184269808fe146",
+  "dist/license.txt": "57fffd1d2e22e33f21756fb070963157d4728dfbe2160c4b996fe5ac9cc140bb",
+  "dist/portraits.8a4341f8581a12aa.png": "8a4341f8581a12aa1151b131f88fd78724c4e6f1e9e5245d9776e8eb03f4f2e0",
+  "dist/robots.txt": "391e00b79b106549961b3916078248e9daf5e9b70bb926af08a8e3aed7b97ffb",
+  "dist/sitemap.xml": "28838526dd5b45c729aacafea37cc4eb5ade0fbf1f9ca635948bd7dbf8c72cc6",
+  "dist/sunwake-eclipse.png": "972a7699bc09db08cf1967785178a89d0c67619a11a03f5dc25cd9f1ef641f67",
+  "dist/sunwake-square.png": "69cc537baeaf1bb64f0c5e0df3aac35bcf7cdd07d6e85279b55cc89f58a3b995",
+  "dist/sw.js": "6ac11f1f1c8fd78f064426f1adc74c32c3031a04a37f2bf1c56d1478e8a4e8c3",
+  "dist/title.c6503b511bff6ee8.png": "c6503b511bff6ee881b376e94e475ae6b31e01f7e65f5e27dcb865718f76a0b2",
+  "dist/touch.167416fa173fb5d5.js": "167416fa173fb5d52f061cf068c012a467325a7646178bbc6a694389bc560313",
+  "dist/touch.7856f36067b79a07.css": "7856f36067b79a078d4b47026e2d6b9f7f9d5d294ee9c4545d3fa27b2d26c54c",
+  "cases/return-0-200.sav": "1c14c4d6c4b7e15de93973eda41b1c2201e6c8c3ad2c7c75de5a1eabd81995da",
+  "cases/return-1-200.sav": "dc1f5ca99df0415a6204906f2bbd16723303a2fe2fe6d81cd6924bf3ff1cbf39",
+  "cases/return-unfinished-200.sav": "9e7c2270d8824cab17578338a5639abf39f6459f2853dd066ce0eb8dc69d77b8"
+}

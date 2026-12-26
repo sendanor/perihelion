@@ -103,7 +103,7 @@ function launch() {
   if(word(44)===2){
     act(53)
     act(84)
-  }else act(60)
+  }else {act(60);act(84)}
   assert.ok(word(44)&1)
 }
 function thrust(bytes,mass,newtons) {

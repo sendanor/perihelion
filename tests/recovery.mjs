@@ -66,11 +66,13 @@ for(let i=1;i<=2;i++) {
   tick(120)
   assert.equal(word(2700),i)
   enter()
-  enter(1)
+  enter(1) // Select Kestrel.
+  enter(1) // Explicit undock.
   fly(2)
 }
 enter()
-enter()
+enter() // Select Echo.
+enter(1) // Explicit undock.
 fly(0)
 enter()
 enter()
@@ -94,7 +96,8 @@ assert.equal(word(2632),0)
 load()
 fly(2)
 enter()
-enter()
+enter() // Select Echo.
+enter(1) // Explicit undock.
 fly(0)
 enter()
 enter()

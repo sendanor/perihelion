@@ -232,6 +232,7 @@ for(const founder of [0,1]){
   // A direct Kestrel leg can divert to Haven via the map.
   g.key(1)
   act(60)
+  act(84)
   tick(500,4)
   const before=ship()
   act(20)

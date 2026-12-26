@@ -71,7 +71,8 @@ const pilot = origin => {
   refuse(550)
   refuse(551)
   enter()
-  enter()
+  enter() // Select Echo.
+  enter(1) // Explicit undock.
   fly(0)
   enter()
   enter()
@@ -90,7 +91,8 @@ const pilot = origin => {
   enter()
   tick(420)
   enter()
-  enter()
+  enter() // Select Meridian.
+  enter(1) // Explicit undock.
   fly(2)
   enter()
   enter()
@@ -200,6 +202,7 @@ function staleOffer(sampled,origin){
   assert.equal(word(44),0)
   key(1)
   choose(60)
+  choose(84)
   fly(2)
   assert.equal(g.funds(),money[0])
   key(1)

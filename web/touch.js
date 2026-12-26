@@ -152,7 +152,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
           return;
         }
       }
-      const freight=s===10 && (id===53 || id===84);
+      const freight=s===10 && [53,54,60,68,84].includes(id);
       // WATT owns the phase change. Accept, Undock and Transfer all use
       // 15, with the flight deck, Pause or Export replacing the old button.
       const cargo=s===1 && id===15 && word(40)<3 && !game.system_id()?word(40)+1:0;
@@ -164,7 +164,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const calendar=s===20 && id>=210 && id<=222;
       // Chrome can snap a tap in the gap to a button's edge. Compare
       // the next physical press with the actual lift, not that click.
-      const point=(cargo || panelExit) && source.lift || e;
+      const point=(cargo || panelExit || freight) && source.lift || e;
       lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || panelExit)
         ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,panelExit,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
@@ -172,7 +172,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     },cls);
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
     b.onpointerup=e=>{
-      if((s===1 && id===15 || b.closest('.panel-return')) && pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
+      if((s===1 && id===15 || s===10 && [53,54,60,68,84].includes(id) || b.closest('.panel-return')) && pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
     b.onpointercancel=()=>{pressed=undefined};
     b.onkeydown=e=>{

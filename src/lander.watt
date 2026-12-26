@@ -518,7 +518,7 @@
   (data (i32.const 7143300) "ORBIT HELD   /   END SORTIE RETURNS TO PORT\00")
   (data (i32.const 7331040) "SILENT RISKS FIRE. TAP RADIO TO ASK.\00")
   (data (i32.const 7331000) "SILENT  /  MANUAL\00")
-  (data (i32.const 7120000) "LANDER\00")
+  (data (i32.const 7120000) "LAND / DRIVE ROVER\00")
   (data (i32.const 7120100) "COAST  /  AUTO\00")
   (data (i32.const 7120200) "CAPE  /  AUTO\00")
   (data (i32.const 7120300) "MANUAL\00")

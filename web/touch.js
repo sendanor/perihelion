@@ -606,7 +606,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // The trailing B in a survey name is part of the name.
       const label=id===1206||id===1207?title:id===1067?caption(title).replace(/ m$/i,'\u00a0m'):id===1068?'Build':id===1182?caption(title).replace(/ T$/,''):id===1120?'Free flight':id===20?'Map':id===1190?'Contacts':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
+      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?[930,110+game.site()].includes(id):s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
       if(s===1 && id===15 && word(44)===0 && word(40)<2){

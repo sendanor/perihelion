@@ -155,7 +155,7 @@ alternates thrust and brake near port before requesting help.
 
 26 December 2026. After 200/200, retrieve Code Cookbook
 `perihelion-environmental-flight-limits`, revision
-`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 1, pending, live=false.
+`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 2, pending, live=false.
 Both documentation and instructions reviewed. Limit current P0 work to observation.
 Keep the existing flight rules for play and legacy saves. Approval of a
 calibration experiment does not authorize a lethal encounter, migration,
@@ -195,3 +195,39 @@ scripted access gates or player-only exceptions.
 - **E · Separate decisions.** Keep prices, permanent damage, loss, recovery,
   insurance and migration on hold. P1, P2 and P3 each require their own
   review. Existing device, novice and release gates still apply.
+
+### F01d learnability
+
+**Planned, unrun.** The Cookbook file `learnability.test.ts` contains only a
+comment describing manual checks and replays. It extends the existing P0
+first-use study. All A–E conditions, healthy Coast/Cape controls, warning,
+offline, device and performance requirements still apply.
+
+Before either flight in each pair, independent QA records separate approach
+and return predictions, the reason for each and the cue visible before
+commitment. Hold route geometry, departure time, load, initial resources,
+clearance and effective inputs fixed. Compare forecasts with independent
+flights and cold replays. A stale or capped forecast remains unknown.
+
+- **Ship pair.** In the same world and weather, change one approved ship
+  property. The displayed cause must explain the difference in both the
+  forecast and the actual outcome. If only a margin changes, specify its
+  expected direction and range in advance. A reversed or unrelated effect
+  fails. Leave unsupported equipment pending.
+- **Environment pair.** Keep the same ship, condition and equipment. Vary
+  one visible environmental factor. Both flights must reach the surface.
+  One must allow a return and the other must prevent the assessed departure.
+  The forecast must identify the limiting factor and an available action.
+  The separate weather and second-sortie results in the [v42 replay](p0-exit-oracle.md)
+  provide partial evidence only. They establish neither this pair nor a
+  delivered warning.
+
+After a familiar safe example, give each novice an unfamiliar, unnamed case
+using only the HUD and permitted observations. Before revealing the outcome,
+record verbatim whether they expect to land and return, why for each, and
+which visible cue would prompt which available action. Record uncertainty
+separately. Count success only for two correct predictions explained by
+relevant cues and an actionable response. Correct guesses alone fail.
+At least four of the same five novices must each pass this check, identify
+the danger, distinguish landing from return and execute an available escape
+unaided, without hints or reliance on sound or color.

@@ -2,7 +2,9 @@
 
 26 December 2026. Design decision: Code Cookbook
 `perihelion-environmental-flight-limits`, revision
-`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 1, pending, not live.
+`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 1 at replay time.
+The [current acceptance criteria](sprint-2-baseline.md#f01d-learnability)
+use editVersion 2 (pending, live=false).
 F01d remains partial. This study uses the actual fictional game and existing
 controller actions. No new damage, loss, gear, physics, save fields,
 control automation or production warning are implemented.

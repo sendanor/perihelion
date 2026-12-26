@@ -92,3 +92,17 @@ different questions. At tick 4682 the approaching LYRA 03 case gives
 4.8 s under Match, 10.0 s after release. Test each mode from the same
 snapshot before advancing. The original controller still hits the
 wall at tick 4968 if left alone. No automatic steering was added.
+
+## Wisp chart and Pell controls · d5e16b3
+
+Use the same compiler and sound input as above. The combined build
+`fcd87983e6eb8129` passed the two fixed and four free Wisp approaches.
+Set WISP_POLES to the preceding polar-only build to verify that an
+active free flight cannot be mistaken for a fixed arrival. Use the
+[detailed chart checks](wisp.md) for cancellation and surface frames.
+
+Keep the ten original Pell cases. The additional independent reference
+from e65da8a uses integer steps at 17 starting points under five commands.
+Run `node tests/pell-controls.mjs --prepare` once and then
+`node tests/pell-controls.mjs build/game.wasm` against each candidate.
+This build passed all 85 checks. Normal npm test prepares a fresh reference.

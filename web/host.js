@@ -372,6 +372,17 @@ function keyboardAxes() {
 }
 
 function bind() {
+  // Native chart controls may be replaced during rotation or mode changes.
+  // Remember only actual native focus, not the canvas's logical selection.
+  let chartFocus;
+  const chartControl = target => target.closest?.('#deck button,#deck summary');
+  document.addEventListener('focusin',event => {
+    const control=game.touchUI.value && chartOpen() && chartControl(event.target);
+    chartFocus=control ? {control,scene:game.scene.value} : undefined;
+  });
+  document.addEventListener('pointerdown',event => {
+    if(!chartControl(event.target))chartFocus=undefined;
+  },true);
   window.addEventListener('orientationchange', release);
   window.onkeydown = event => {
     if (deck?.paused()) return;
@@ -384,6 +395,22 @@ function bind() {
     // In the canvas, WATT still owns tool and menu navigation with Tab.
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
+    if(chartFocus && !chartOpen())chartFocus=undefined;
+    // Recover a retired native chart control before accepting a new
+    // activation. An explicit canvas interaction clears this recovery.
+    if(game.touchUI.value && chartOpen() && event.target===document.body && chartFocus &&
+      !chartFocus.control.isConnected && !event.ctrlKey && !event.altKey && !event.metaKey &&
+      ['Tab','Enter','Space'].includes(event.code)){
+      event.preventDefault();
+      if(event.repeat)return;
+      const controls=[...document.querySelectorAll('#deck button:enabled,#deck summary')]
+        .filter(control=>control.getClientRects().length);
+      const prior=chartFocus.control;
+      const same=chartFocus.scene===game.scene.value && controls.find(control=>control.tagName===prior.tagName &&
+        control.dataset.action===prior.dataset.action && control.textContent===prior.textContent);
+      (same || controls[event.shiftKey?controls.length-1:0])?.focus();
+      return;
+    }
     // On touch displays orbital and Mayday commands are native buttons. After a
     // panel replacement, the first activation only restores visible focus.
     // Never let a hidden canvas selection authorize a trade.

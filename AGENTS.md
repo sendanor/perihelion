@@ -43,7 +43,7 @@ absolute paths, agent conversations or machine credentials.
   Document actual compiler limits and reproducible suggestions for WATT.
   Keep a clean native build and test in WATTLE when supported.
 - Use the Sites skill for hosting. Keep the browser build static, local-first,
-  independent of Studio and WATTLE. **Publish every new playable version** to
+  independent of Studio and WATTLE. **Publish each ready, QA-approved playable version** to
   the existing public [Sunwake Quest Site](https://sunwake.quest/).
   Retain its [original Sites address](https://sunwake.jheusala.chatgpt.site/)
   for existing local saves. Never redirect away from a player's only copy.
@@ -51,6 +51,16 @@ absolute paths, agent conversations or machine credentials.
   source repository. Deploy only the static game in `dist/`. Confirm the
   deployment succeeded and verify the live game. Documentation-only commits
   and unpublished experiments do not constitute a new playable version.
+  Under R06, freeze the newest ready alpha instead of waiting for a later
+  feature branch. Require fresh full regressions with SUNWAKE_CACHE=0,
+  matching pinned compiler and artifact digests, independent review of
+  the combined candidate, and browser, save and offline upgrade checks.
+  Package against the last verified public dist. Check the actual archive,
+  preserve the audience and both origins, and sync only the dedicated Sites
+  source. Verify succeeded, anonymous launch and offline resume on both URLs.
+  Record the source revision, deployment, release notes and evidence. Keep
+  research and hardware gates separate. Never push the main Git remote
+  as part of this workflow.
   Use Chrome to inspect visuals and test real input, storage and offline behavior.
 - The creator wants optional radio exchanges between stations and ships.
   Normally request docking and inhabited landing clearance. Keep physical
@@ -1955,11 +1965,18 @@ Continue. Ordinary import resumes the simulation immediately.
 
 ### Sites v36 · 67b67560f1281b2a
 
-Use the verified v36 distribution as the next predecessor. Rotate the phone
+The v36 distribution was the predecessor for v37. Rotate the phone
 while the stick is hidden, then restore Controls. A ResizeObserver misses
 position changes at constant size. Test all four corners of the actual
 landing bracket against the toolbar, weather strip and stick. Run the
 heading sweep with a pitched approach as well as a level one.
+
+### Sites v37 · a79f2a254c74e79b
+
+Use the verified v37 distribution as the next predecessor. Keep the two
+default ascent cost checks separate from text parsing. A forecast can
+correctly warn of an insufficient reserve even after a successful landing.
+Run tests/beacons.mjs and tests/return-fuel.mjs after changing the report.
 
 ## Paired observations
 

@@ -21,7 +21,14 @@ the update to download, close all game tabs, then open it again.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v36](docs/verification.md#sites-v36).
+The [public game](https://sunwake.quest/) is on [v37](docs/verification.md#sites-v37).
+Check **Plan Passes** before committing to a second landing. Coast and Cape
+now show whether an immediate guided ascent has enough fuel. Manual lift
+remains available. On Wisp, choose **Free Pin** for a rover excursion.
+Listen for docking clearance, watch for the two-pulse collision warning
+and use the matching text cues when muted.
+
+[Version 36](docs/verification.md#sites-v36) improved phone visibility.
 On phones the heading scale fits the cockpit crop, and landing markers
 clear the weather strip and stick when you turn the device in View.
 You can call for help, fly using cockpit-relative controls and return to

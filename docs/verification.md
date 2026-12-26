@@ -3057,3 +3057,49 @@ error. Locate its 30 orange source pixels before measuring composited
 brackets. After hiding the task button at 13 left ticks the tape still
 occupies the label slot. At 19 ticks the name reappears. Both retain the
 ship identity and turn cue. Tests/lock.mjs also passed on this module.
+
+### Sites v37
+
+2026-12-26 UTC. Public alpha [Sunwake Quest](https://sunwake.quest/) and
+[original Sites address](https://sunwake.jheusala.chatgpt.site/). Existing
+public audience, domain and static hosting retained. Sites returned
+`succeeded` at 09:31:21 UTC for deployment
+`appgdep_6b2f895f6e8c8191a8e241035f0c31c6`.
+
+**Release notes.** Compare descent and immediate guided return fuel on
+Coast and Cape. Recheck on the ground as weather changes. Wisp supports
+free landings and 40 m rover trips from Free Pin. Direct polar shortcuts
+remain flight-only. Pell collision timing follows active Match acceleration.
+Docking clearance has a spoken line, and collision warnings use two pulses.
+The game retains text cues and works offline. The later direct polar drive
+and foundry test branch, and experimental environmental damage, are excluded.
+
+| Identity | Value |
+| --- | --- |
+| Game source | `15283d68fd32362d9c4dfcd739fe26689aa196c010a6591f3c3e271379bbc240` |
+| WATT | `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5` |
+| Release / predecessor | `a79f2a254c74e79b` / v36 `67b67560f1281b2a` |
+| Wasm, 416247 bytes | `76707fdb01cfe29b851aeff88828c5912064d6cb3a2379b7b498a00d36f1b588` |
+| 17 files, sha256sum dist/* piped to sha256sum | `7d3a939bac861559e8095cbdd949111d04f56498bb8bd551a14d8938053eb027` |
+| Dedicated Sites source, dist changes only | `b989b468b3ad523b57ace9a3d88c0dd030d6b427` |
+| Hosting archive SHA-256 | `f4b8ed8e08105974ed3a21004d42446af92e98c274ecbe24d8b5a4dc4a1d3044` |
+
+With the [frozen tools](coast-integration.md) and SOUND_INPUT set to
+assets/sound, **SUNWAKE_CACHE=0 npm test** passed in 12 min 32 s after
+an interrupted run. All 56 product and 143 save digests matched. The warm
+build had 36 hits. Independent QA verified both return outcomes at 463 m/s.
+Native and C3 matched on all six game units and relink. Both rejected a
+Coast mask at byte 480 with runtime assertions on or off.
+
+Run npm run release with the verified v36 dist as its argument. All 13
+active files stayed identical and four older dependencies were retained.
+The offline set plus worker was 1,626,939 gzip bytes. QA checked rollout
+and update with two tabs, failed responses, the final save and two offline
+opens. The archive contained the 17 checked files and hosting manifest.
+
+Chrome 159.0.8154.112 ran public.mjs and sharing.mjs on each live origin
+in disposable signed-out profiles. All 17 paths per origin, active Wasm,
+release marker, worker, pilot selection, first launch, offline reload and
+Continue passed. The hosting challenge script reported the expected loss of
+network during intentional offline operation. Static previews, crawler files
+and share metadata passed. No novice or Raspberry Pi acceptance is inferred.

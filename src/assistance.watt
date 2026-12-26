@@ -10,7 +10,8 @@
   (func $aid_offer (result i32)
     (local $free i32)
     (if (i32.le_s (call $aid_link) (i32.const 0)) (then (return (i32.const 0))))
-    (if (i32.eq (call $aid_ship) (i32.const 1)) (then (return (i32.const 1))))
+    (if (i32.eq (call $aid_ship) (i32.const 1)) (then
+      (return (i32.ge_s (call $tow_estimate) (i32.const 0)))))
     (if (i32.eq (call $aid_ship) (i32.const 3)) (then
       (return (i32.and (call $rig_get (i32.const 8))
         (i32.and (i32.eqz (i32.load offset=48 (global.get $aid))) (i32.gt_u (call $funds) (i32.const 0)))))))
@@ -25,8 +26,7 @@
 
   ;; @returns {f64} Metres to a rescue mooring 24 m off the agreed dock.
   (func $aid_home (result f64)
-    (call $sim_length (f64.sub (call $aid_origin) (f64.load (global.get $sim_x)))
-      (f64.sub (f64.const 24) (f64.load (global.get $sim_y))) (f64.load (global.get $sim_z))))
+    (call $tow_length (call $aid_origin) (f64.const 24) (f64.const 0)))
 
   ;; @returns {i32} Drive fuel available at the emergency berth in units.
   ;; A completed Jade tow authorizes one dry-tank connection at its own
@@ -50,16 +50,94 @@
     (call $aid_move (local.get $p) (local.get $end) (local.get $ratio))
     (f64.store (local.get $v) (f64.mul (f64.const 60) (f64.sub (f64.load (local.get $p)) (local.get $old)))))
 
+  ;; @param x Waypoint in world metres. The tug shares the player's
+  ;; station envelope, independent of flight targeting and clearance.
+  ;; @param y Lateral waypoint in metres.
+  ;; @param z Vertical waypoint in metres.
+  ;; @returns {i32} One if the entire leg is clear of both stations.
+  (func $tow_clear (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (local $port i32)
+    (call $impact_probe (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
+      (f64.sub (local.get $x) (f64.load (global.get $sim_x)))
+      (f64.sub (local.get $y) (f64.load (global.get $sim_y)))
+      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))) local.set $port drop
+    (i32.eqz (local.get $port)))
+
+  ;; @param x Target X in metres.
+  ;; @param y Target Y in metres.
+  ;; @param z Target Z in metres.
+  ;; @returns {f64} Current tow leg length in metres.
+  (func $tow_length (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (call $sim_length (f64.sub (local.get $x) (f64.load (global.get $sim_x)))
+      (f64.sub (local.get $y) (f64.load (global.get $sim_y)))
+      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))))
+
+  ;; @param m Leg length in metres.
+  ;; @returns {f64} Whole flight ticks for a leg at 4 m per tick.
+  (func $tow_ticks (param $m f64) (result f64)
+    (f64.ceil (f64.div (local.get $m) (f64.const 4))))
+
+  ;; @returns Next visible XYZ waypoint and remaining ticks beyond it.
+  ;; Recompute each tick so a restored tow needs no stored path. Prefer
+  ;; the straight segment, then turn 8 m in front of the dock. Behind the
+  ;; wheel, clear the hub and rings at radius 170 m or outside at 360 m.
+  ;; A shorter leg may open during the approach.
+  (func $tow_leg (result f64 f64 f64 f64)
+    (local $x f64) (local $y f64) (local $z f64) (local $front f64)
+    (local $r f64) (local $lane f64) (local $u f64) (local $v f64)
+    (local.set $x (call $aid_origin))
+    (if (call $tow_clear (local.get $x) (f64.const 24) (f64.const 0))
+      (then (return (local.get $x) (f64.const 24) (f64.const 0) (f64.const 0))))
+    (local.set $front (f64.add (local.get $x)
+      (select (f64.const -8) (f64.const 8) (i32.eq (call $aid_port) (i32.const 1)))))
+    (if (call $tow_clear (local.get $front) (f64.const 24) (f64.const 0))
+      (then (return (local.get $front) (f64.const 24) (f64.const 0) (f64.const 2))))
+    (local.set $x (f64.load (global.get $sim_x)))
+    (local.set $y (f64.load (global.get $sim_y)))
+    (local.set $z (f64.load (global.get $sim_z)))
+    (if (call $tow_clear (local.get $front) (local.get $y) (local.get $z))
+      (then (return (local.get $front) (local.get $y) (local.get $z)
+        (f64.add (f64.const 2) (call $tow_ticks (call $tow_length (local.get $x) (f64.const 24) (f64.const 0)))))))
+    (local.set $r (call $sim_length (f64.const 0) (local.get $y) (local.get $z)))
+    (local.set $lane (f64.const 170))
+    (loop $try
+      (if (f64.eq (local.get $r) (f64.const 0))
+        (then (local.set $u (local.get $lane)))
+        (else
+          (local.set $u (f64.mul (local.get $lane) (f64.div (local.get $y) (local.get $r))))
+          (local.set $v (f64.mul (local.get $lane) (f64.div (local.get $z) (local.get $r))))))
+      (if (call $tow_clear (local.get $x) (local.get $u) (local.get $v))
+        (then (return (local.get $x) (local.get $u) (local.get $v)
+          (f64.add (f64.const 2) (f64.add
+            (call $tow_ticks (f64.abs (f64.sub (local.get $front) (local.get $x))))
+            (call $tow_ticks (call $sim_length (f64.const 0) (f64.sub (local.get $u) (f64.const 24)) (local.get $v))))))))
+      (if (f64.eq (local.get $lane) (f64.const 170)) (then (local.set $lane (f64.const 360)) (br $try))))
+    ;; No clear departure from an embedded position in an older save.
+    (local.get $x) (local.get $y) (local.get $z) (f64.const -1))
+
+  ;; @returns {i32} Estimated ticks to the mooring including any bends,
+  ;; or -1 if the station blocks all proposed legs. A clear shortcut can
+  ;; reduce time en route. Reading this value cannot initiate a tow.
+  (func $tow_estimate (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $tail f64)
+    (call $tow_leg) local.set $tail local.set $z local.set $y local.set $x
+    (if (f64.lt (local.get $tail) (f64.const 0)) (then (return (i32.const -1))))
+    (i32.trunc_sat_f64_u (f64.add (local.get $tail)
+      (call $tow_ticks (call $tow_length (local.get $x) (local.get $y) (local.get $z))))))
+
   ;; Tow at 240 m/s, releasing at rest outside the capture radius. Never
   ;; consume a berth permit, grant a delivery or change the player's fuel.
   (func $aid_tow
-    (local $ratio f64)
-    (local.set $ratio (f64.div (f64.const 4) (f64.max (f64.const 4) (call $aid_home))))
-    (call $aid_pull (global.get $sim_x) (global.get $sim_vx) (call $aid_origin) (local.get $ratio))
-    (call $aid_pull (global.get $sim_y) (global.get $sim_vy) (f64.const 24) (local.get $ratio))
-    (call $aid_pull (global.get $sim_z) (global.get $sim_vz) (f64.const 0) (local.get $ratio))
+    (local $ratio f64) (local $x f64) (local $y f64) (local $z f64) (local $tail f64)
+    (call $tow_leg) local.set $tail local.set $z local.set $y local.set $x
+    (if (f64.lt (local.get $tail) (f64.const 0)) (then (call $aid_set (i32.const 7)) return))
+    (local.set $ratio (f64.div (f64.const 4) (f64.max (f64.const 4)
+      (call $tow_length (local.get $x) (local.get $y) (local.get $z)))))
+    (call $aid_pull (global.get $sim_x) (global.get $sim_vx) (local.get $x) (local.get $ratio))
+    (call $aid_pull (global.get $sim_y) (global.get $sim_vy) (local.get $y) (local.get $ratio))
+    (call $aid_pull (global.get $sim_z) (global.get $sim_vz) (local.get $z) (local.get $ratio))
     (call $aid_chase)
-    (if (f64.eq (local.get $ratio) (f64.const 1)) (then
+    (if (i32.and (f64.eq (local.get $tail) (f64.const 0)) (f64.eq (local.get $ratio) (f64.const 1))) (then
       (memory.fill (global.get $sim_vx) (i32.const 0) (i32.const 16))
       (f64.store (global.get $sim_vz) (f64.const 0))
       (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))

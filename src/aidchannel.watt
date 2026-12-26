@@ -40,7 +40,7 @@
   (data (i32.const 7335160) "RETURN TO FLIGHT OR CHANGE SHIP\00")
   (data (i32.const 7335210) "CANCEL SERVICE\00")
   (data (i32.const 7335240) "UNITS\00")
-  (data (i32.const 7335270) "TOW SEC\00")
+  (data (i32.const 7335270) "TOW SEC EST\00")
   (data (i32.const 7335300) "SELECT A SHIP. NO ORDER OR CHARGE.\00")
   (data (i32.const 7335350) "MAYDAY SENT. AWAITING REPLY.\00")
   (data (i32.const 7335400) "COPY, PILOT. FLYING TO YOUR POSITION.\00")
@@ -203,6 +203,8 @@
   (data (i32.const 7336920) "FUEL DEPOT EMPTY\00")
   (data (i32.const 7336950) "NO PATCH / NEED 1 FREE CR\00")
 
+  (data (i32.const 7337380) "TOW PATH BLOCKED\00")
+
   ;; @param kind Mist (2) or Finch (3) with a known service limit on a working link.
   ;; @returns {i32} First blocking reason. Prefer a local limit before
   ;; reporting donor stock. Only aid_offer can authorize a quantity.
@@ -220,6 +222,8 @@
     (if (i32.eqz (local.get $n)) (then
       (if (i32.le_s (call $aid_link) (i32.const 0)) (then
         (call $text (i32.const 55) (i32.const 187) (i32.const 7336350) (global.get $orange)) return))
+      (if (i32.eq (local.get $kind) (i32.const 1)) (then
+        (call $text (i32.const 55) (i32.const 187) (i32.const 7337380) (global.get $orange)) return))
       (if (i32.eq (local.get $kind) (i32.const 2)) (then
         (call $aid_read (i32.const 133) (i32.const 7335240) (i32.const 0))))
       (call $text (i32.const 55) (i32.const 187) (call $aid_refusal (local.get $kind)) (global.get $orange)) return))
@@ -227,7 +231,7 @@
       (then
         (call $text (i32.const 55) (i32.const 133)
           (select (i32.const 7334860) (i32.const 7334810) (i32.eq (call $aid_port) (i32.const 1))) (global.get $white))
-        (call $aid_read (i32.const 151) (i32.const 7335270) (i32.trunc_sat_f64_u (f64.ceil (f64.div (call $aid_home) (f64.const 240)))))
+        (call $aid_read (i32.const 151) (i32.const 7335270) (i32.div_u (i32.add (call $tow_estimate) (i32.const 59)) (i32.const 60)))
         (if (global.get $hose_quote) (then
           (call $aid_read (i32.const 170) (i32.const 7335740) (global.get $hose_quote))))
         (local.set $line (select (i32.const 7337430) (i32.const 7334910) (global.get $hose_quote))))

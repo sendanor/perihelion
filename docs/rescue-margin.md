@@ -31,3 +31,22 @@ All three sealed the hull once for one credit. Cancellation at 179 cost
 nothing. Mist replaced the single spent fuel unit without sealing the leak.
 The existing life and mayday suites passed. Chrome 159 checked both
 offline repairs and 16 phone layouts using touch emulation.
+
+## AT04a local candidate · ef1fb94b8ce2587e
+
+After Send, the Finch report keeps the repair margin visible during
+reply and approach. Sent speed and tank refer to the call time. Coast ETA
+and the cabin margin follow current motion and air. Acceleration can change
+the result even when both displayed estimates round to five seconds.
+This does not store a transmitted trajectory or historical air snapshot.
+The responder's dispatch policy is unchanged.
+
+Run tests/life.mjs --fixtures, then tests/distress-report.mjs --fixtures
+and tests/distress-report-browser.mjs against the corresponding build.
+Ten offline browser cases cover keyboard and touch. Independent QA
+compared six arrivals against v38. With 519, 520 or 521 person-ticks of
+solo air, coasting took 340 ticks and left 179, 180 or 181 ticks.
+Thrust for the first 60 ticks extended the wait to 343 ticks and left
+176, 177 or 178 ticks. All arrival saves matched v38. Send, wait and
+cancel cost nothing. Confirming service cost one credit once, including
+a repeated command and cold restoration one tick before completion.

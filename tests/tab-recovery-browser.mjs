@@ -68,7 +68,10 @@ async function trial({name,scene,change,pause,before,after},mode,width){
   const value=async page=>(await current(page))[scene===51?'core':'ore']
   async function action(page,id){
     if(phone)await page.locator('#deck button[data-action="'+id+'"]').tap()
-    else if(id===1&&(await current(page)).scene===0)await page.keyboard.press('Enter')
+    else if(id===1&&(await current(page)).scene===0){
+      await page.waitForFunction(()=>!!window.point(1))
+      await page.keyboard.press('Enter')
+    }
     else if(id===pause)await page.keyboard.press('Escape')
     else {
       await page.waitForFunction(id=>!!window.point(id),id)

@@ -466,8 +466,17 @@ Progress saves in this browser. Export from Pause before clearing storage or
 switching devices. If **Local save failed** appears, keep the tab open and
 choose **Pause → Export Save**. The download contains the current flight.
 The browser can still hold an older flight. The warning clears when a local
-write succeeds. A valid import replaces the active flight. On localhost or
-HTTPS, allow a full first load for offline caching. A host or embedded browser
+write succeeds. If the warning appears at the main menu, choose **Continue**
+before opening Pause to export. A valid import replaces the active flight.
+
+Play in one tab at a time. Two tabs at the same address share one local
+save. An idle title can pick up a newer flight before **Continue**.
+If you see **Save changed** in a running or paused game, export your flight
+before reloading. The other tab's checkpoint stays in the browser. Use
+**Continue** after reloading to pick up that checkpoint.
+
+On localhost or HTTPS, allow a full first load for offline caching.
+A host or embedded browser
 may restrict workers, storage, downloads or offline access. Look for **Offline
 ready** on the title screen. Original v2 saves continue as Mara. Exported v3
 saves include your pilot, steering, observations, passage and satellite state.
@@ -598,6 +607,10 @@ Generate the save warning controls with `node tests/haven-wings.mjs --fixtures`,
 Run `node tests/save-warning-browser.mjs` against the local server. It denies
 flight writes in isolated offline profiles, checks the previous slot and
 exported bytes, then restores writes and reloads the updated flight.
+Use the same fixtures with `node tests/tab-recovery-browser.mjs` to test two
+offline tabs at the same address. Check the idle title, an active site and
+Pause before and after the other tab saves a sample or a crane order.
+Repeat with `--missed` to withhold storage and focus notifications.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,

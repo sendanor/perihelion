@@ -34,7 +34,12 @@ async function visit([file,scene,action,menu],width,height){
   const until=s=>page.waitForFunction(s=>window.readScreen()===s,s)
   const resume=async()=>{
     if(touch)await button(1).tap()
-    else await page.keyboard.press('Enter')
+    else{
+      // The loader disappears just before the first animation frame
+      // draws Continue. Send the one key only once the pilot can see it.
+      await page.waitForFunction(()=>!!window.hit(1))
+      await page.keyboard.press('Enter')
+    }
     await until(scene)
   }
   const pause=async()=>{

@@ -3790,3 +3790,88 @@ on Pause.
   write, a rejected import, export, the final visibility change and cold
   recovery. A stale title in another tab could still overwrite progress
   on the older build. That is a separate successful-write conflict.
+
+## B06 stale tabs
+
+The local candidate `ec30d20` uses build `ffb992639e23c1fd` and Wasm
+`1a0fc70b5b5bd41a4e4002933f74d4612fcf67bb4eca49c425c010231490f1d7`.
+Use the two site fixtures from the preceding section. Run
+`node tests/tab-recovery-browser.mjs` with the local server and Chrome.
+The first tab loads the fixture once. Both tabs then use the same offline
+origin and the ordinary browser save slot.
+
+| First tab | Second tab checkpoints and closes | Expected first tab |
+| --- | --- | --- |
+| Title | Collect the crystal or order the crane | Continue with the new state |
+| Driving or at the crane | Same actions | Keep the current flight, refuse a stale write and allow file export |
+| Paused | Same actions | Resume the original session, export it and preserve the other tab's checkpoint |
+
+On `6da3904` all six phone cases lost progress after a real storage event.
+Opening Pause in the older tab changed one crystal back to zero or returned
+ore from 9 to 12 and removed the crane order. On `96fca08` all six passed
+on phones and six more passed at 1280×720. The exported active files loaded
+with their original values. Each offline reload opened the newer state.
+
+Independent checks also reproduced the loss in archived v46. Returning
+from the Observatory could write stale bytes even without Continue. On
+`96fca08`, the idle title picked up the newer checkpoint when the other
+tab saved before or during the visit. The save stayed intact, but the
+conflict alert appeared twice in the phone report and accessibility tree.
+At 320 CSS pixels it occupied 48 pixels in a 24-pixel row. The focused
+`--notice` run failed in all four cases. On `ec30d20`, each Pause page
+showed one complete row before and after the download. The deck excludes
+the current WATT notice by its actual text, including both error types.
+
+The host compares the exact local value observed by the tab with the value
+just before writing. A stopped clock can span several transactions, so a
+tick comparison is insufficient. Only an idle title with no failed write
+can adopt a changed checkpoint after WATT validates it. The game retains
+its existing save format and one slot per origin. These checks cover writes
+that finish in sequence. There is no lock spanning a simultaneous read
+and write in different processes.
+
+### Delayed notification and the first Continue press
+
+The two-tab check also accepts `--missed`. It counts real storage events
+while preventing the game from receiving storage and window focus events.
+On `ec30d20` both active and paused games protected the second tab's save,
+but both idle phone titles lost the first Continue tap. Unpack cleared
+the action table between the press and the next render. The same issue
+occurred with Enter in `tests/ui.mjs`.
+
+On `b131b0b`, a title already showing Continue rebuilds that menu on
+refresh before processing the input. If Continue is new, the previous
+New Flight press cannot activate it. A failed write at the title now
+says to continue before exporting. A 320×568 independent test returned
+to the title with 9 ore in memory and 7 saved by another tab. The export
+kept 9 and the offline restart loaded 7. A separate title showing 12 ore
+in memory loaded 9 with a single tap despite both notifications being
+withheld. Chrome 159 passed 12 cases with notifications and 12 with
+both withheld, including keyboard input on the desktop.
+
+The revised local build is `9c630d4069e36265` with Wasm
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+The six WATTLE units from the pinned C3 compiler matched the native
+units and linked to this Wasm. The final unit passed the same 58
+named checks in both runtimes. All 149 saved flights from `f039be4`
+round-tripped byte for byte in both directions. Truncation and a changed
+checksum produced 596 rejections without modifying the loaded flight.
+Both pilots still needed to launch the Haven freight explicitly. A cold
+mid-flight restore preserved the 4,109-tick journey and its single payment.
+
+For the local upgrade test, package the candidate with archived v46
+(`11000a7556c80f41`) as the previous distribution. The offline set and
+worker totalled 1,633,559 gzip bytes. A missing dependency and six wrong
+HTTP 200 responses failed installation. The complete worker waited for
+both tabs, kept the delivery and an unrelated cache, then allowed two
+offline starts. Chrome 159 and Node 24.24.0 matched the reference state
+and event hashes at tick 120,000. These are local compatibility checks.
+
+One desktop run stalled on the title after the loader disappeared. The
+test could send Enter before the first frame drew a Continue control.
+Both offline tests now wait for the real action before pressing Enter
+once. All 37 checks passed on repeat, including the 24 two-tab cases,
+nine failed-write and recovery cases, and four Haven launch checks. The
+three crane cases returned to the title with writes still refused before
+exporting. Neither the restored crane order nor the collected sample was
+lost. The two-tab change has no public deployment or full R06 result.

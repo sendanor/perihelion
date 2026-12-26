@@ -2213,3 +2213,11 @@ A different sky or destination label can hide an identical nearby field.
 Check both directions at known metre positions and reload an unmodified
 flight. Keep the system and passage in the fragment address, independent
 of controls and time. See [the three survey points](docs/verification.md#local-ring-landmarks--2026-12-26).
+
+### A local save shared by two tabs
+
+Compare the actual slot again at each write. Different paused purchases
+can have the same tick. Test a stale title, a paused session, a return
+from Observatory and an export after a failed write. Withhold notifications
+in the two-tab test as well. Loading new bytes can clear the action table
+on the first press. Keep Continue usable only if the pilot could see it.

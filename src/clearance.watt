@@ -240,19 +240,27 @@
   (func $pin_y (param $east i32) (result f64)
     (select (f64.const -1200) (f64.const 56) (local.get $east)))
 
+  ;; The maximum load along a completed ascent is transient forecast data.
+  ;; Never report a partially evaluated or failed ascent as a known peak.
+  (global $trial_return_peak (mut f64) (f64.const 0))
+
   ;; @param start First powered ascent tick in the local weather cycle.
   ;; @returns 1 stable orbit, 2 depleted reserve, 0 unknown or obstructed.
   ;; Consumes the caller's scratch FlightState. Caller restores it and wind.
   ;; No gameplay clock, berth transaction or authority changes in this trial.
   (func $return_trial (param $start i32) (result i32)
-    (local $i i32) (local $result i32)
+    (local $i i32) (local $result i32) (local $peak f64)
+    (global.set $trial_return_peak (f64.const 0))
+    (local.set $peak (f64.load (global.get $heat)))
     (if (i32.eqz (call $ascend)) (then (return (i32.const 2))))
     (loop $step
       (call $land_departure)
       (call $wx_apply (i32.rem_u (i32.add (local.get $start) (local.get $i)) (i32.const 144000)))
       (local.set $result (call $climb))
+      (local.set $peak (f64.max (local.get $peak) (f64.load (global.get $heat))))
       (if (call $land_hazard) (then (return (i32.const 0))))
-      (if (i32.eq (local.get $result) (i32.const 1)) (then (return (i32.const 1))))
+      (if (i32.eq (local.get $result) (i32.const 1))
+        (then (global.set $trial_return_peak (local.get $peak)) (return (i32.const 1))))
       (if (f64.le (f64.load (global.get $reserve)) (f64.const 0)) (then (return (i32.const 2))))
       (if (local.get $result) (then (return (i32.const 0))))
       (br_if $step (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4800))))
@@ -329,6 +337,7 @@
     (global.set $trial_cost (f64.sub (f64.load offset=96 (global.get $clear_backup)) (f64.load (global.get $reserve))))
     ;; Keep the descent cost and peak separate from the return forecast.
     (global.set $trial_up (i32.const 0))
+    (global.set $trial_return_peak (f64.const 0))
     (if (i32.and (local.get $check_up) (local.get $ok))
       (then (global.set $trial_up (call $return_trial
         (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1)))))))

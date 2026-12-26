@@ -77,7 +77,7 @@
     (call $text (i32.const 476) (i32.const 177) (i32.const 7337740) (global.get $ice))
     (call $text (i32.const 520) (i32.const 177) (i32.const 7337780) (global.get $ice))
     (call $number (i32.const 542) (i32.const 177) (i32.trunc_sat_f64_u (f64.ceil (global.get $trial_cost))) (global.get $white))
-    (call $pass_result (i32.const 190) (global.get $trial_up))
+    (call $pass_result (i32.const 190) (global.get $trial_up) (global.get $trial_return_peak))
     (call $text (i32.const 320) (i32.const 251) (i32.const 7159200) (global.get $white))
     (call $button (i32.const 320) (i32.const 277) (i32.const 145) (i32.const 7338460) (i32.const 1201) (i32.const 0)))
 

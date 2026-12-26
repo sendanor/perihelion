@@ -53,7 +53,17 @@ function liftLayout(){
     const row=runs.find(r=>r.text.startsWith(prefix))
     assert.ok(row,prefix)
     assert.ok(row.y+10<=203 || row.y>=225,'lift report overlaps survey slots')
-    for(const other of runs)if(other!==row && other.x>=305 && other.text!=='LAND OK /')
+    // The completed return peak now shares the return row. None of its
+    // fixed glyph runs may overlap the fuel text, one another or a button.
+    if(prefix==='AUTO LIFT /'){
+      const same=runs.filter(r=>r.y===row.y && r.x>=305).sort((a,b)=>a.x-b.x)
+      for(let i=0;i<same.length;i++){
+        const end=same[i].x+same[i].text.length*6
+        assert.ok(end<=(same[i+1]?.x??640),same[i].text+' overlaps or clips the return row')
+      }
+    }
+    for(const other of runs)if(other!==row && other.x>=305 && other.text!=='LAND OK /' &&
+      !(prefix==='AUTO LIFT /' && other.y===row.y && other.x>row.x))
       assert.ok(Math.abs(row.y-other.y)>=10,row.text+' overlaps '+other.text)
   }
 }
@@ -162,7 +172,7 @@ for(const from of [berth,orbit]){
     far()
     assert.deepEqual(snapshot(g),before)
     const lift=from===orbit?'NOT ENOUGH FUEL':'FUEL OK'
-    assert.ok(frame().includes('LAND OK / AUTO LIFT / '+lift+' ESTIMATE FOR LIFT AT TOUCHDOWN.'))
+    assert.match(frame(),new RegExp('LAND OK / AUTO LIFT / '+lift+'.*PEAK.*ESTIMATE FOR LIFT AT TOUCHDOWN\\.'))
     liftLayout()
     assert.ok(actionIds(g).includes(1202))
     act(1201)

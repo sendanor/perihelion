@@ -26,21 +26,38 @@
   (data (i32.const 7159520) "AUTO LIFT / FUEL OK\00")
   (data (i32.const 7159550) "AUTO LIFT / NOT ENOUGH FUEL\00")
   (data (i32.const 7159580) "AUTO LIFT / UNKNOWN\00")
+  (data (i32.const 7159600) "LIFT PEAK\00")
+  (data (i32.const 7159620) "PEAK HIGH\00")
+  (data (i32.const 7159640) "PEAK >2000\00")
+  (data (i32.const 7159660) "PEAK UNKNOWN\00")
 
   ;; @param y Map row in logical pixels.
   ;; @param result Guided return status from this exact successful approach.
-  (func $pass_result (param $y i32) (param $result i32)
+  ;; @param peak Maximum ascent heat, meaningful only for a completed trial.
+  (func $pass_result (param $y i32) (param $result i32) (param $peak f64)
     (call $text (i32.const 320) (local.get $y) (i32.const 7159500) (global.get $mint))
-    (call $return_text (i32.const 395) (local.get $y) (local.get $result)))
+    (call $return_text (i32.const 395) (local.get $y) (local.get $result) (local.get $peak)))
 
   ;; @param x,y Logical text position.
   ;; @param result Unknown includes incomplete trials and non-fuel hazards.
-  (func $return_text (param $x i32) (param $y i32) (param $result i32)
+  ;; @param peak Return forecast peak, not the current cockpit reading.
+  (func $return_text (param $x i32) (param $y i32) (param $result i32) (param $peak f64)
     (call $text (local.get $x) (local.get $y)
       (select (i32.const 7159520)
         (select (i32.const 7159550) (i32.const 7159580) (local.get $result))
         (i32.eq (local.get $result) (i32.const 1)))
-      (select (global.get $mint) (global.get $orange) (i32.eq (local.get $result) (i32.const 1)))))
+      (select (global.get $mint) (global.get $orange) (i32.eq (local.get $result) (i32.const 1))))
+    (if (i32.ne (local.get $result) (i32.const 1))
+      (then
+        (call $text (i32.add (local.get $x) (i32.const 166)) (local.get $y) (i32.const 7159660) (global.get $ice)) return))
+    ;; Only a complete ascent has a known peak. Mark the existing thermal
+    ;; thresholds, without changing the route, controls or heat owner.
+    (call $text (i32.add (local.get $x) (i32.const 125)) (local.get $y)
+      (select (i32.const 7159640) (select (i32.const 7159620) (i32.const 7159600)
+        (f64.ge (local.get $peak) (f64.const 1800))) (f64.gt (local.get $peak) (f64.const 2000)))
+      (select (global.get $orange) (global.get $ice) (f64.ge (local.get $peak) (f64.const 1800))))
+    (call $number (i32.add (local.get $x) (i32.const 195)) (local.get $y)
+      (i32.trunc_sat_f64_u (f64.ceil (local.get $peak))) (global.get $white)))
 
   ;; @param east Survey pin. Preserve the button slot on a failed forecast.
   (func $pass_row (param $east i32)
@@ -54,7 +71,8 @@
       (else
         (call $number (i32.const 493) (local.get $y) (call $nav_seconds (local.get $wait)) (global.get $mint))
         (call $pass_result (i32.add (local.get $y) (i32.const 13))
-          (select (global.get $cape_up) (global.get $coast_up) (local.get $east)))))
+          (select (global.get $cape_up) (global.get $coast_up) (local.get $east))
+          (select (global.get $cape_return_peak) (global.get $coast_return_peak) (local.get $east)))))
     (call $button (select (i32.const 175) (i32.const 16) (local.get $east)) (i32.const 321) (i32.const 151)
       (select (i32.const 7159250) (select (i32.const 7120200) (i32.const 7120100) (local.get $east))
         (i32.lt_s (local.get $wait) (i32.const 0)))

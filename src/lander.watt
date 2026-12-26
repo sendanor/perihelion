@@ -618,7 +618,7 @@
     (call $way_tabs)
     (call $wx_estimate (local.get $east) (global.get $sortie_budget))
     (if (global.get $wx_eta)
-      (then (call $pass_result (i32.const 128) (global.get $wx_up)))
+      (then (call $pass_result (i32.const 128) (global.get $wx_up) (global.get $wx_return_peak)))
       (else (call $text (i32.const 320) (i32.const 128) (i32.const 7123200) (global.get $white))))
     (if (i32.and (call $rig_get (i32.const 8)) (i32.ne (global.get $wx_eta) (i32.const 0)))
       (then (call $land_bottle (local.get $east))))
@@ -761,7 +761,7 @@
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $tower_band)))
     (if (i32.and (i32.eqz (call $wisp)) (i32.eq (local.get $s) (i32.const 3))) (then (call $tower_receipt)))
     (if (i32.eq (local.get $s) (i32.const 3))
-      (then (call $return_text (i32.const 108) (i32.const 315) (call $parked_return))))
+      (then (call $return_text (i32.const 108) (i32.const 315) (call $parked_return) (global.get $trial_return_peak))))
     ;; A stopped ship has no live countdown. Retain the full citation and rescue rows.
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $sortie_warning)))
     (call $button (i32.const 518) (i32.const 328) (i32.const 110) (i32.const 7121100) (i32.const 939) (i32.const 0))

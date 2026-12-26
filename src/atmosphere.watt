@@ -165,6 +165,7 @@
     (f64.store (global.get $reserve) (local.get $budget)))
 
   (global $wx_up (mut i32) (i32.const 0))
+  (global $wx_return_peak (mut f64) (f64.const 0))
   (global $wx_budget (mut f64) (f64.const 0))
   (global $sortie_budget f64 (f64.const 800))
 
@@ -183,6 +184,7 @@
         (global.set $wx_budget (local.get $budget))
         (global.set $wx_eta (call $route_trial (local.get $east) (call $wx_time) (i32.const 1)))
         (global.set $wx_up (global.get $trial_up))
+        (global.set $wx_return_peak (global.get $trial_return_peak))
         (global.set $wx_cost (global.get $trial_cost))
         (global.set $wx_peak (global.get $trial_peak))
         (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))

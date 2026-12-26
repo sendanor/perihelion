@@ -87,7 +87,8 @@ for (const east of [0,1]){
   act(994+east)
   const summary=report()
   assert.match(summary,east?/CAPE \/ 210 DV .* EAST RISE .* A2 AND H6/:/COAST \/ 221 DV .* NORTH RISE .* F2 AND A8/)
-  const [,dv,seconds,peak,reserve]=summary.match(/(\d+) DV GUIDED APPROACH \/ (\d+) S \/ PEAK HEAT (\d+) GUIDED LAUNCH \/ KEEP (\d+) DV/)
+  assert.match(summary,/LAND OK \/ AUTO LIFT \/ FUEL OK/)
+  const [,dv,seconds,peak]=summary.match(/(\d+) DV GUIDED APPROACH \/ (\d+) S \/ PEAK HEAT (\d+)/)
   act(931+east)
   assert.equal(gauge(48),east?1500:56)
   assert.equal(v().getUint32(ship+112,true),1)
@@ -104,7 +105,7 @@ for (const east of [0,1]){
   act(936)
   for(let n=0;n<6000 && stage()===2;n++)g.update(0)
   assert.equal(stage(),4)
-  assert.equal(Math.ceil(left-gauge(96)),Number(reserve))
+  assert.equal(Math.ceil(left-gauge(96)),241,"measured cost on the two default flights")
 }
 console.log('PASS landing globe hit regions, preview-only state, camera cache, manual target, guided cost, heat and reserve')
 

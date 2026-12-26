@@ -23,6 +23,7 @@ async function run(phone,muted,failed){
   await page.addInitScript(({fail,mock})=>{
     window.grants=0
     window.plays=0
+    window.finished=[]
     window.tones=0
     window.clip=null
     const tone=OscillatorNode.prototype.start
@@ -46,6 +47,11 @@ async function run(phone,muted,failed){
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.buffer.duration>1){
         plays++
+        const at=this.context.currentTime
+        const duration=this.buffer.duration
+        this.addEventListener('ended',()=>finished.push({
+          duration,elapsed:this.context.currentTime-at
+        }),{once:true})
         const pcm=this.buffer.getChannelData(0)
         window.clip=[this.buffer.duration,this.buffer.numberOfChannels,pcm.every(x=>x===0)]
         const digest=origins.get(this.buffer)
@@ -91,7 +97,14 @@ async function run(phone,muted,failed){
       await button(1124).filter({hasText:'Clear'}).waitFor()
       await page.setViewportSize({width:568,height:320})
     }
-    await page.waitForTimeout(speech?2700:600)
+    if(speech&&!muted&&!failed){
+      // A scheduled take can still be cut short by an unrelated redraw.
+      await page.waitForFunction(()=>finished.length===1)
+      const [{duration,elapsed}]=await page.evaluate(()=>finished)
+      assert.ok(elapsed>=duration-0.01,'Grant cut short')
+      if(process.env.SOUND_INPUT)assert.ok(Math.abs(duration-masters.clearance.frames/48000)<0.001)
+    }
+    await page.waitForTimeout(600)
     assert.deepEqual(await page.evaluate(()=>[grants,plays,document.querySelector('#clearance').innerText]),[1,Number(withClip&&!muted&&!failed),'Docking clearance granted.'])
     if(speech&&!muted&&!failed){
       const measured=await page.evaluate(()=>window.recording)

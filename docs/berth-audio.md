@@ -152,3 +152,20 @@ Both channels crossed the 5 ms RMS threshold of −43 dBFS at 55–125,
 160–245, 280–355 and 385–485 ms. A 10 ms window at −36 dBFS also
 identified four bursts. Keep this pair isolated for technical regression
 only. Do not ship it. The game mix has no listening approval.
+
+### Second listening decision · 2026-12-26
+
+Do not package these takes. Independent listening rejected both before
+integration. The dry speech did not convey the complete clearance and
+included extra speech near the end. The warning was one rising sound.
+At −43 dBFS the 10 ms RMS windows found only one active interval,
+120–620 ms. There was no second chirp. Keep the existing caption and
+instrument fallback. No new audio build was made.
+
+| Local take | Bytes | SHA-256 |
+| --- | ---: | --- |
+| music-3.6s-89aa9a2a0251.wav | 691244 | 25d7b8851ecfc3e3bc9b4de4d0db0ce3952ef158ae2aea817953f798cea71df8 |
+| music-1.2s-109024ac2101.wav | 230444 | 391800c17663cfb05d3ecdfb7868e9d5cc0e1836546a705be563ef608125e3ac |
+
+An experimental end-of-playback assertion is retained for a future
+approved recording. It is syntax-checked only.

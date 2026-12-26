@@ -28,6 +28,18 @@ async function run(width,height,north,touch){
     }),true)
     await b.tap()
   }
+  // The right edge of Board shares a strip with the left edge of Drive.
+  async function repeatEdge(from,to){
+    const r=await button(from).boundingBox()
+    const x=r.x+(from===971?r.width-9:9),y=r.y+r.height/2
+    await page.touchscreen.tap(x,y)
+    await button(to).waitFor()
+    await page.waitForTimeout(130)
+    assert.equal(await page.evaluate(([x,y])=>Number(document.elementFromPoint(x,y)?.closest('button')?.dataset.action),[x,y]),to)
+    await page.touchscreen.tap(x,y)
+    await page.waitForTimeout(240)
+    assert(await button(to).isVisible(),[from,to,width,height])
+  }
   async function resume(bytes,expected=bytes){
     if(bytes)await page.evaluate(bytes=>sessionStorage.setItem('start-once',bytes),bytes)
     assert((await page.reload()).fromServiceWorker())
@@ -64,7 +76,7 @@ async function run(width,height,north,touch){
     await resume(landing)
     const parked=await stage(3)
     await shot('drive-ready')
-    if(touch)await press(970)
+    if(touch)await repeatEdge(970,971)
     else {await key('Tab');await key('Enter')}
     await stage(7)
     await shot('wheel')
@@ -100,15 +112,8 @@ async function run(width,height,north,touch){
       return v.getUint32(p+148,true)===0 && v.getFloat32(p+132,true)<=5.2
     })
     await shot('wheel-return')
-    if(touch){
-      const r=await button(971).boundingBox()
-      await press(971)
-      if(height<width){
-        await page.waitForTimeout(210)
-        await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
-        await page.waitForTimeout(250)
-      }
-    }else await key('Enter')
+    if(touch)await repeatEdge(971,970)
+    else await key('Enter')
     const boarded=await stage(3)
     assert.deepEqual(boarded.subarray(0,180),parked.subarray(0,180))
     assert.deepEqual(boarded.subarray(184),parked.subarray(184))

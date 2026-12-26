@@ -72,8 +72,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
     b.onpointercancel=()=>{pressed=undefined};
     b.onkeydown=e=>{
-      if(e.code==='Space' && !e.repeat)space=revision();
+      if(e.code==='Space'){
+        if(s===63 || s===66)e.preventDefault();
+        if(!e.repeat)space=revision();
+      }
       if(e.code==='Enter' && e.repeat)e.preventDefault();
+    };
+    // On hybrid displays Chromium can omit the native Space click.
+    // Deliver it once on release only to the same focused live button.
+    if(s===63 || s===66)b.onkeyup=e=>{
+      if(e.code!=='Space')return;
+      e.preventDefault();
+      if(space && document.activeElement===b)b.click();
     };
     b.onblur=()=>{space=undefined};
     b.dataset.action=String(id);

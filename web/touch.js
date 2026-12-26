@@ -1048,8 +1048,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(!active){
       // The HD desktop has no DOM controls. Expose the WATT flight report
       // and its current actions without announcing every altitude change.
-      if(screen()===49){
-        const report=lines().filter(r=>r.y===56||r.y>=300).map(r=>r.t).join(' ');
+      const scene=screen();
+      const fullReport=scene===12 || scene===66;
+      if(scene===49 || fullReport){
+        const report=lines().filter(r=>fullReport||r.y===56||r.y>=300).map(r=>r.t).join(' ');
         if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
       }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');
       return;

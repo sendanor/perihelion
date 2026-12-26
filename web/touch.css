@@ -279,6 +279,17 @@ body:not(.phone) #credits {
 }
 #credits a {color:#90e6eb;text-underline-offset:3px}
 #credits div a {display:block}
+/* Settings ends at canvas row 291. Keep the desktop footer below it
+   at 640 × 360, including when clipboard fallback reveals the URL. */
+@media (max-width:900px), (max-height:500px) {
+  body:not(.phone) #credits {
+    font-size:12px;line-height:1.2;padding:3px 6px;max-width:94vw;gap:8px;
+  }
+}
+/* Keep a manual copy link clear of both Back and the title key hints. */
+body:not(.phone) #copy {
+  position:fixed;top:2vh;right:2vw;padding:6px 12px;border-radius:8px;background:#030a18ed
+}
 #copy {flex-basis:100%;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 #share,#fullscreen {
   min-height:44px;background:#102435;color:#fff;cursor:pointer;
@@ -1004,6 +1015,10 @@ dialog.panorama {
 .phone #shell[data-page="2"] .choices button {font-size:13px;padding:5px}
 @media (orientation:landscape) {
   .phone #shell[data-page="2"] .choices {grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Keep the same import receipt space before and after a rejected file. */
+  .phone #shell[data-page="4"]:has(.feedback:not(:empty)) {--band:40px}
+  .phone #shell[data-page="4"] .choices button {font-size:13px;padding:5px;min-height:44px}
+  .phone #shell[data-page="4"] .feedback:not(:empty) {font-size:12px;padding-block:2px}
 }
 @media (orientation:portrait) and (max-height:620px) {
   .phone #shell:is([data-page="2"],[data-page="4"]) #deck {padding:10px 12px}
@@ -1094,4 +1109,15 @@ dialog.panorama {
   .phone #shell[data-page="50"] #view {width:min(54%,134dvh)}
   .phone #shell[data-page="50"] .choices {grid-template-columns:repeat(3,minmax(0,1fr))}
   .phone #shell[data-page="50"] .choices button {font-size:11px;letter-spacing:0;padding:2px}
+}
+
+/* Keep the receiver's full tuning range and confirmation visible at once.
+   Reserve the same space for instructions and a failed lock. */
+.phone #shell[data-page="12"] .brief {
+  min-height:6lh; font-size:13px; line-height:1.45; margin-bottom:10px;
+}
+@media (orientation:landscape) {
+  .phone #shell[data-page="12"] .brief {min-height:10lh; font-size:12px; line-height:1.35}
+  .phone #shell[data-page="12"] .choices {grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+  .phone #shell[data-page="12"] .choices button {min-height:44px; padding:4px; font-size:12px}
 }

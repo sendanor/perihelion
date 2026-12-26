@@ -1963,3 +1963,8 @@ Use the [Gate D kit](tests/gate-d/README.md) only with its pinned captures. Free
 Test focus after a parked control replaces a held landing button. Use real
 Tab presses after rotation. Calling focus() on the destination hides a
 keyboard trap. Keep the desktop canvas cursor and in-flight Tab shortcuts.
+
+For a radio failure, check the last call and the current link separately.
+A returning relay does not revive an unanswered call. Test both audio states,
+visible text and the accessibility tree. Re-tune using the phone buttons as
+well as the keyboard. An available lock still requires confirmation.

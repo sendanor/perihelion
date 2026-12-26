@@ -69,7 +69,7 @@ src/ports.watt MISSING_DOC $port_hint $ports_draw
 src/quarry.watt MISSING_DOC $ore $quarry_access $quarry_act $quarry_allowed $quarry_disc $quarry_init $quarry_row $quarry_scan $quarry_stock $quarry_target $quarry_valid $site $use_ore
 src/quarry.watt NO_INLINE_TEST $ore $quarry_access $quarry_height $quarry_valid $site
 src/reach.watt MISSING_DOC $reach_draw $reach_title
-src/receiver.watt MISSING_DOC $center $instrument $locked $radio $scienceHUD $tune_accept $tune_adjust $tune_begin
+src/receiver.watt MISSING_DOC $center $instrument $locked $radio $scienceHUD $tune_accept $tune_begin
 src/refit.watt MISSING_DOC $refit_act $refit_arrive $refit_button $refit_draw $refit_inc $refit_mass $refit_model $refit_thrust $refit_valid $yard_pass
 src/refit.watt NO_INLINE_TEST $refit_mass $refit_thrust $refit_valid
 src/refuge.watt MISSING_DOC $refuge $refuge_lights

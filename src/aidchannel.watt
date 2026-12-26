@@ -53,7 +53,9 @@
 
   (data (i32.const 7336100) "NO INTERCEPT ON THIS VECTOR\00")
   (data (i32.const 7336200) "FUEL EMPTY. Y FOR MAYDAY.\00")
-  (data (i32.const 7336250) "CLOSE REPORT TO CALL AGAIN\00")
+  (data (i32.const 7336250) "NO ACTIVE CALL\00")
+  (data (i32.const 7336300) "CLOSE REPORT, THEN REOPEN MAYDAY\00")
+  (data (i32.const 7336350) "CONTACT LOST.\00")
   (data (i32.const 7337280) "AIR RESERVE SEC\00")
 
   ;; @returns {i32} Whole seconds until contact if coasting, including
@@ -172,7 +174,10 @@
     (call $text (i32.const 226) (i32.const 69) (select
       (select (i32.const 7334510) (i32.const 7334540) (i32.eq (local.get $link) (i32.const 1)))
       (select (i32.const 7334570) (i32.const 7334600) (local.get $link)) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $ice))
-    (call $text (i32.const 55) (i32.const 85) (call $aid_status) (global.get $white))
+    (call $text (i32.const 55) (i32.const 85)
+      ;; The cockpit needs a retry hint. Here the action row supplies it.
+      (select (i32.const 7336350) (call $aid_status) (i32.eq (local.get $s) (i32.const 6)))
+      (global.get $white))
     (call $aid_view (local.get $k) (local.get $d) (global.get $clock))
     (call $aid_read (i32.const 116) (i32.const 7334630) (local.get $d))
     (if (i32.le_u (i32.sub (local.get $s) (i32.const 3)) (i32.const 2))
@@ -194,8 +199,12 @@
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
     (call $aid_cabin)
     (call $text (i32.const 55) (i32.const 207)
-      (select (select (i32.const 7334730) (select (i32.const 7334770) (i32.const 7335160)
-        (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 4))) (global.get $aid_quote))
+      ;; A new relay window cannot reopen a closed call. Only the idle
+      ;; selector offers Next Ship, even after a successful delivery.
+      (select (select (i32.const 7334730)
+        (select (i32.const 7336300)
+          (select (i32.const 7334770) (i32.const 7335160) (local.get $s))
+          (i32.ge_u (local.get $s) (i32.const 5))) (global.get $aid_quote))
         (i32.const 7336050) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $gold))
     (call $aid_choices (local.get $s) (local.get $link)))
 )

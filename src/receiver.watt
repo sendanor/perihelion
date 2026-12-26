@@ -12,7 +12,8 @@
   (data (i32.const 42915) "FREQUENCY\00")
   (data (i32.const 42925) "MHZ\00")
   (data (i32.const 42929) "PEAK DETECTED\00")
-  (data (i32.const 42943) "MOVE THE ORANGE DIAL TO THE TALLEST PEAK. ENTER TO LOCK.\00")
+  (data (i32.const 42943) "ALIGN DIAL WITH PEAK.\00")
+  (data (i32.const 42965) "CHOOSE LOCK SIGNAL TO CONFIRM.\00")
   (data (i32.const 43000) "LOCK SIGNAL\00")
   (data (i32.const 43012) "< LOWER\00")
   (data (i32.const 43020) "HIGHER >\00")
@@ -37,7 +38,11 @@
     (global.set $tuneBack (global.get $scene))
     (global.set $dial (i32.const 4))
     (call $go (i32.const 12)))
+  ;; A failed lock belongs to the previous dial selection. Moving the
+  ;; dial clears that prompt without recording or accepting the signal.
+  ;; @param inc Signed dial step from a key or a Lower or Higher button.
   (func $tune_adjust (param $inc i32)
+    (global.set $warning (i32.const 0))
     (global.set $dial (call $clamp (i32.add (global.get $dial) (local.get $inc)) (i32.const 0) (i32.const 32))))
   (func $center (result i32)
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 1)) (then (return (i32.const 21))))
@@ -88,7 +93,9 @@
         (call $text (i32.const 204) (i32.const 202) (i32.const 42925) (; MHZ ;) (global.get $ice))
         (call $text (i32.const 400) (i32.const 202) (i32.const 42929) (; PEAK DETECTED ;) (global.get $ice))
         (call $number (i32.const 498) (i32.const 202) (i32.add (i32.const 1440) (call $center)) (global.get $cyan))))
-    (call $text (i32.const 68) (i32.const 239) (select (global.get $warning) (i32.const 42943) (; MOVE THE ORANGE DIAL TO THE TALLEST PEAK. ENTER TO LOCK. ;) (global.get $warning)) (global.get $gold))
+    (call $text (i32.const 68) (i32.const 239)
+      (select (global.get $warning)
+        (select (i32.const 42965) (i32.const 42943) (call $locked)) (global.get $warning)) (global.get $gold))
     (call $button (i32.const 214) (i32.const 266) (i32.const 212) (i32.const 43000) (; LOCK SIGNAL ;) (i32.const 75) (i32.const 0))
     (call $button (i32.const 68) (i32.const 266) (i32.const 130) (i32.const 43012) (; < LOWER ;) (i32.const 73) (i32.const 0))
     (call $button (i32.const 442) (i32.const 266) (i32.const 130) (i32.const 43020) (; HIGHER > ;) (i32.const 74) (i32.const 0))

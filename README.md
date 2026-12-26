@@ -1304,3 +1304,6 @@ The [Gate D operator kit](tests/gate-d/README.md) prepares paired offline observ
 For the [Gate C handoff](docs/sprint-2-baseline.md#gate-c-automated-evidence--26-december),
 serve the local candidate and run `node tests/pad-handoff-browser.mjs CAPTURES`.
 Use the round 191 comparison directory, including both 7 m returns.
+
+[Offline feedback checks](docs/feedback-check.md) cover receiver tuning,
+relay failures, import recovery and the keyboard handoff at touchdown.

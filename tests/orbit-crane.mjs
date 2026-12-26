@@ -166,7 +166,17 @@ for(const founder of [0,1]){
       const after=second?ore+2:ore-5
       const summary='SHIP ORE '+ore+' '+quote+' ORE AFTER '+after
       assert(transcript().includes(summary))
-      if(second)assert.match(transcript(),/BAY 2 ORE/)
+      if(second){
+        assert.match(transcript(),/BAY 2 ORE/)
+        blocked(1234)
+        const plotted=save()
+        if(port===1)act(1101)
+        act(1101)
+        assert.match(transcript(),/THORN/)
+        act(1234)
+        blocked(1234)
+        assert.deepEqual(save(),plotted)
+      }
       blocked()
       fixture('plan-'+(second?'take-':'build-')+founder+'-'+port)
       const plan=save()
@@ -276,7 +286,7 @@ for(const founder of [0,1]){
   assert.equal(ore,old?12:6)
   if(!old){
     // Both cranes are now empty. Check supply without a second build,
-    // a route change, and the absence of any offer at unstaffed Thorn.
+    // a route change and the separate EVA terms at unstaffed Thorn.
     const home=save()
     act(99,101,930,1100)
     const supply=/SHIP ORE 6 CRANE BUILT SEND 2 ORE ORE AFTER 4 BAY EMPTY/
@@ -291,7 +301,8 @@ for(const founder of [0,1]){
     assert.match(transcript(),supply)
     act(1101)
     assert.match(transcript(),/THORN/)
-    assert.doesNotMatch(transcript(),/SHIP ORE|CRANE|BAY EMPTY|ORE AFTER/)
+    assert.match(transcript(),/SHIP ORE 6 LOCKER 2 ORE STORE 1 ORE ORE AFTER 3 NO CREW/)
+    blocked(1234)
     cold(home)
   }
   // Two gantries, a surface pad and ship inventory must balance together.

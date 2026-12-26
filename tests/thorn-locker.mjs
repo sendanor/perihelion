@@ -132,6 +132,10 @@ for(const founder of [0,1]){
   assert.equal(g.ore(),12)
   cold()
   act(99,101,930,1100,1101,1101)
+  if(!old){
+    blocked(1234)
+    assert.match(textRuns(g).join(' '),/SHIP ORE 12 LOCKER 2 ORE STORE 1 ORE ORE AFTER 9 NO CREW/)
+  }
   const installed=(founder+1)*256+2
   // A real owner and enough ore still require a matching survey.
   reject(installed)
@@ -185,7 +189,34 @@ for(const founder of [0,1]){
   }
   home()
   assert.equal(g.ore(),old?12:9)
-  act(99,101,930,1100,1101,1101,1102)
+  act(99,101,930,1100)
+  if(old)act(1101,1101)
+  else{
+    if(frame().includes(1113)){
+      blocked(1234)
+      act(1113)
+    }
+    const before=save()
+    // Isolate the last fuel unit. Preserve the depot invariant.
+    const short=before.slice(),view=new DataView(short.buffer)
+    view.setUint32(100,9999,true)
+    view.setUint32(140,view.getUint32(140,true)+1,true)
+    resealFlight6(short)
+    cold(short)
+    blocked(1234)
+    act(1113)
+    assert(frame().includes(1234))
+    cold(before)
+    if(process.argv.includes('--fixtures'))writeFileSync('build/thorn-find-'+founder+'.sav',before)
+    act(1234)
+    blocked(1234)
+    assert.match(textRuns(g).join(' '),/SHIP ORE 9 LOCKER BUILT TAKE 1 ORE ORE AFTER 10 NO CREW/)
+    const picked=save()
+    cold(before)
+    act(1101,1101)
+    assert.deepEqual(save(),picked)
+  }
+  act(1102)
   if(frame().includes(1113))act(1113)
   transfer()
   const second=position()
@@ -207,6 +238,14 @@ for(const founder of [0,1]){
   home()
   assert.equal(state(),old?0:installed)
   assert.equal(g.ore(),old?12:10)
+  if(!old){
+    const home=save()
+    act(99,101,930,1100,1101,1101)
+    if(frame().includes(1113))act(1113)
+    blocked(1234)
+    assert.match(textRuns(g).join(' '),/SHIP ORE 10 LOCKER BUILT STORE 1 ORE ORE AFTER 9 NO CREW/)
+    cold(home)
+  }
   // Initialize a previously empty lander and pay for a real surface pad.
   // Both paid sites must remain funded after loading.
   act(99,101,930,931)

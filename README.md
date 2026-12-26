@@ -226,7 +226,10 @@ covers the selected automatic descent only. See the [combined trial](docs/crew-s
 In the local expedition build, choose Nacre or Vesper in Orbital Paths.
 Check **Ore After** or **Ore Short** before plotting. Dock with permission
 to [install a cargo crane](docs/orbit-crane.md) for three ore. Send a
-two-ore pallet and collect it on a later visit. **Keep a separate export
+two-ore pallet and collect it on a later visit. At home with a full
+tank, **Find Ore** selects a stocked bay or Thorn locker when the current
+target has no cargo. Compare the cost with Next Target before Plot.
+**Keep a separate export
 before installing.** Older versions reject saves with a crane.
 
 On Mayday, [compare Finch's patch time with your air](docs/rescue-margin.md)

@@ -231,8 +231,32 @@
     (i32.store offset=36 (global.get $nav) (local.get $code))
     (call $nav_stop (i32.const 7)))
 
+  ;; @returns {i32} First stocked destination, or zero when already
+  ;; looking at recoverable cargo. A frame alone is never freight.
+  ;; The shortcut occupies the shore power slot only with a full tank.
+  (func $nav_pickup (result i32)
+    (local $target i32) (local $pick i32)
+    (if (i32.or (call $nav_inbound) (i32.ne (call $nav_fuel) (i32.const 10000)))
+      (then (return (i32.const 0))))
+    (local.set $target (call $nav_target))
+    (if (i32.eq (call $thorn_held) (i32.const 3))
+      (then
+        (if (i32.eq (local.get $target) (i32.const 3)) (then (return (i32.const 0))))
+        (local.set $pick (i32.const 3))))
+    (if (i32.eq (i32.load8_u (call $crane_at (global.get $nav) (i32.const 2))) (i32.const 5))
+      (then
+        (if (i32.eq (local.get $target) (i32.const 2)) (then (return (i32.const 0))))
+        (local.set $pick (i32.const 2))))
+    (if (i32.eq (i32.load8_u (call $crane_at (global.get $nav) (i32.const 1))) (i32.const 5))
+      (then (return (select (i32.const 1) (i32.const 0) (i32.ne (local.get $target) (i32.const 1))))))
+    (local.get $pick))
+
   ;; @param id Planning action. Keep the track locked while away from home, including on replot.
   (func $nav_plan (param $id i32)
+    (if (i32.eq (local.get $id) (i32.const 1234))
+      (then
+        (if (i32.eqz (call $nav_pickup)) (then return))
+        (i32.store (global.get $nav) (call $nav_pickup))))
     (if (i32.eq (local.get $id) (i32.const 1103)) (then (call $nav_launch) return))
     (if (i32.eq (local.get $id) (i32.const 1102))
       (then (i32.store offset=4 (global.get $nav) (i32.eqz (call $nav_fast)))))

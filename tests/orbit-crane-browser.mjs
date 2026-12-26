@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {excursionOffset} from './save-envelope.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function visit(width,height,founder,port,back,{plan=false,touch=width<640}={}){
+async function visit(width,height,founder,port,back,{plan=false,touch=width<640,locker=false}={}){
   const name=(plan?(back?'plan-take-':'plan-build-'):(back?'back-':'start-'))+founder+'-'+port
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
   const errors=[]
@@ -14,7 +14,7 @@ async function visit(width,height,founder,port,back,{plan=false,touch=width<640}
   page.setDefaultTimeout(7500)
   const button=id=>page.locator('#deck [data-action="'+id+'"]')
   const save=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
-  const bytes=readFileSync('build/crane-'+name+'.sav','base64')
+  const bytes=readFileSync(locker?'build/thorn-find-0.sav':'build/crane-'+name+'.sav','base64')
   const initial=Buffer.from(bytes,'base64')
   const nav=excursionOffset(initial)+3956,arm=nav+100+12*port,ore=nav-3956-4096-580+24
   const free=initial.readUInt32LE(ore),tick=initial.readUInt32LE(0)
@@ -90,15 +90,37 @@ async function visit(width,height,founder,port,back,{plan=false,touch=width<640}
       assert.match(await read('Selected NEXT TARGET'),/Selected NEXT TARGET/)
       await key('Enter')
     }
+    async function find(target){
+      if(touch)await choose(1234)
+      else{
+        for(let i=0;i<3;i++)await key('Tab')
+        await read('Selected FIND ORE')
+        await key('Enter')
+      }
+      const result=await read(target)
+      assert.doesNotMatch(result,/FIND ORE/)
+      return result
+    }
+    if(locker){
+      await read('NACRE')
+      assert.match(await find('THORN'),/SHIP ORE 9 .*LOCKER BUILT .*TAKE 1 ORE .*ORE AFTER 10 .*NO CREW/)
+      await snap('locker')
+      assert.deepEqual(errors,[])
+      console.log('PASS offline locker retrieval route',width,height)
+      await page.close()
+      return
+    }
     const report=await read(back?'VESPER':'NACRE')
     assert.match(report,back?/SHIP ORE 4 .*CRANE BUILT .*TAKE 2 ORE .*ORE AFTER 6 .*BAY 2 ORE/:
       /SHIP ORE 12 .*CRANE 3 ORE .*SEND 2 ORE .*ORE AFTER 7/)
     await snap('quote')
     if(back){
       await next()
-      assert.doesNotMatch(await read('THORN'),/SHIP ORE|CRANE|BAY 2 ORE|ORE AFTER/)
+      assert.match(await read('THORN'),/SHIP ORE 4 .*LOCKER 2 ORE .*STORE 1 ORE .*ORE AFTER 1 .*NO CREW/)
+      await snap('empty-locker')
       await next()
       assert.match(await read('NACRE'),/SHIP ORE 4 .*CRANE BUILT .*SEND 2 ORE .*ORE AFTER 2 .*BAY EMPTY/)
+      assert.match(await find('VESPER'),/TAKE 2 ORE .*ORE AFTER 6 .*BAY 2 ORE/)
     }
     assert.deepEqual(errors,[])
     console.log('PASS offline outbound stock comparison',width,height,name)
@@ -141,6 +163,7 @@ async function visit(width,height,founder,port,back,{plan=false,touch=width<640}
 try{
   if(process.argv.includes('--plan')){
     for(const [w,h] of [[320,568],[568,320],[390,844],[844,390],[640,360]]){
+      if(process.argv.includes('--locker'))await visit(w,h,0,1,false,{plan:true,touch:w!==640,locker:true})
       await visit(w,h,0,1,false,{plan:true,touch:w!==640})
       await visit(w,h,0,2,true,{plan:true,touch:w!==640})
     }

@@ -16,6 +16,17 @@ and its ore. A second crane at the other platform has a separate receipt.
   offers pickup. With four ore aboard, collecting at Vesper would leave
   six, while supplying an empty Nacre bay would leave two. Next Target
   switches the estimate without spending or reserving cargo.
+- At home with a full tank, choose **Find Ore** to select a stocked
+  destination. If fuel is low the same slot offers shore service first.
+  Find Ore checks Nacre, Vesper and Thorn in order, without ranking flight
+  costs. It disappears when the current target already holds cargo or no
+  cargo is stored. Use Next Target to compare alternatives. Neither action
+  launches the ship or changes the route speed.
+- Compare a staffed platform with the uncrewed Thorn cache. Thorn's locker
+  costs two ore to install. It holds one more. Retrieving the unit requires
+  a successful tether entry, and the pilot must reel back to the ship.
+  Only the cargo is recoverable. Constructing a frame never creates a
+  pickup. The locker can be used again during the same EVA.
 - Burn and match. Request permission, then Dock. A missed intercept, a radio
   grant alone or forced docking cannot operate the crane. Plan Home remains
   available without purchasing anything.
@@ -69,6 +80,10 @@ GAME_WASM="$PRIOR_WASM" node tests/orbit-crane.mjs --control
 LEGACY_WASM="$PRIOR_WASM" node tests/orbit-crane.mjs --fixtures
 node tests/orbit-crane-browser.mjs --plan
 node tests/orbit-crane-browser.mjs
+node tests/thorn-locker.mjs --fixtures
+node tests/orbit-crane-browser.mjs --plan --locker
+# With camp-port.sav from camp.mjs --fixtures
+node tests/cross-sortie.mjs
 ```
 
 Serve the local build with the usual test environment for the browser commands.
@@ -101,3 +116,15 @@ Separate stock controls checked 3/4/5 ore before a build and 1/2 before
 sending to an empty bay. Chrome offline passed both planning states at
 320 × 568, 568 × 320, 390 × 844 and 844 × 390 in touch emulation and at
 640 × 360 by keyboard. Physical devices remain untested.
+
+
+### Supply search comparison
+
+Local build `d016630003425089`. From Vesper in the mixed career, Find
+Ore returned to the Nacre plan byte for byte. With eleven ore aboard
+the quote gave thirteen after a berth pickup or twelve after a Thorn
+pickup. The actual return careers tested both founders. An occupied
+locker brought nine up to ten. The two cranes brought two up to four,
+then six. A 9,999-unit tank retained the refuel command. A refilled
+10,000-unit tank enabled search. No new bytes are saved. The uncrewed
+destination is an asteroid locker. A deserted station remains open.

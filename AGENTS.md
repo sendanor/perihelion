@@ -2025,3 +2025,7 @@ test the caption with sound off. See docs/berth-audio.md.
 - Compare accessible selection changes with the same whitespace
   normalization on both sides. A difference in spacing alone can
   otherwise appear to confirm a Tab before the new frame is drawn.
+
+For supply search compare the whole selected plan against manual target
+cycling before Plot. Keep both stores occupied in the same career. Test
+the last fuel unit because Find Ore shares the shore service slot.

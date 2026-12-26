@@ -53,9 +53,9 @@ function checkSurface(){
   })
   assert(Math.hypot(...delta)<.005,'camera registration '+delta)
 }
-function reject(bytes){
+function reject(bytes,reason){
   const retained=snapshot(g)
-  assert.equal(importSave(g,bytes),0)
+  assert.equal(importSave(g,bytes),0,reason)
   assert.deepEqual(snapshot(g),retained)
 }
 for(const side of ['near','far','plus-x','minus-x','north','south']){
@@ -104,12 +104,18 @@ for(const side of ['near','far','plus-x','minus-x','north','south']){
   assert(depth()>36 && depth()<38)
   if(fixed){
     open(start)
-    // A drive retains the fixed pin. A tiny lateral change still passes
-    // the generic radius test and must fail the stricter pole contract.
-    const millimetre=new DataView(new ArrayBuffer(8))
-    millimetre.setFloat64(0,0.001,true)
-    for(const axis of [48,64])reject(editSurface(start,[[2304+axis,millimetre.getUint32(0,true)],
-      [2304+axis+4,millimetre.getUint32(4,true)]]))
+    // Both signs of a 1 mm lateral or 0.1 µm radial shift fit a free pin's
+    // radius tolerance. A fixed pin must stay exactly at (0, ±10000, 0) m.
+    const poleY=side==='north'?10000:-10000
+    assert.equal(pose[7],poleY)
+    const value=new DataView(new ArrayBuffer(8))
+    for(const [offset,centre,step] of [[48,0,0.001],[56,poleY,1e-7],[64,0,0.001]]){
+      for(const sign of [-1,1]){
+        value.setFloat64(0,centre+sign*step,true)
+        reject(editSurface(start,[[2304+offset,value.getUint32(0,true)],
+          [2304+offset+4,value.getUint32(4,true)]]),`${side} pin +${offset} shifted by ${sign*step} m`)
+      }
+    }
   }
   const edit=(offset,value)=>editSurface(start,[[2304+offset,value]])
   for(const axis of [132,136]){

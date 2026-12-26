@@ -51,3 +51,35 @@ Mute and forced decode rejection scheduled no clip. All four passed
 on cfe071db0a84842c. This checks packaging, decoding and scheduling
 without evaluating speech. Unset BERTH_WAV and repackage to return
 to the asset-free pilot (015648977532b7ba).
+
+## Sound asset retrieval and acceptance
+
+The Sound history lookup found the existing 2.4 s controller take
+(460844-byte WAV and 33219-byte continuation). A separate original
+1.2 s cockpit warning request returned a 230444-byte WAV reference and
+a 16713-byte continuation reference. The latter was directed as two
+short dry transducer chirps. Neither take has passed listening review.
+
+The local Codex session exposed neither the file downloader nor Library
+materialization. Sound's documented local helper received the resource
+links through a nonterminal pipe. Both controller operations ended with
+Node errors. Both warning transfers timed out (ETIMEDOUT). An independent
+name resolution check for the controller download host in the same Node
+environment reported EAI_AGAIN. The output directory contained no files.
+The service returned references only, without a verified workspace path.
+No recording, continuation, signed URL or runtime service is in this build.
+
+For a future review, recover the original pairs from Sound history.
+Keep original filenames and sizes privately. Listen for the precise
+caption, clean consonants, natural ending, warning timing and a comfortable
+level against the actual game. Keep the continuation outside the package.
+Use the same reviewed game WAV as BERTH_WAV for packaging and for
+`node tests/berth-audio-browser.mjs --speech`. The test now compares the
+SHA-256 of the bytes actually decoded for the scheduled source with that
+file. It rejects a first channel below 0.01 peak or 0.001 RMS, relative to
+full scale. These are coarse rejection thresholds, not a listening test.
+
+Chrome 159 offline rejected the existing silent decoder fixture as speech
+and a mismatched reference file by digest. The asset-free four cases
+passed including mute, caption, rotation and reload. Repackaging without
+BERTH_WAV restored all 13 files of 215ced4484aa9caf byte for byte.

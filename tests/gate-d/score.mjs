@@ -1,0 +1,46 @@
+// Judge only after both observations. Missing participants stay in the denominator.
+import {readFileSync,existsSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {createInterface} from 'node:readline/promises'
+import assert from 'node:assert/strict'
+import {roster,phases,questions,paired,digest,filename,pins} from './protocol.mjs'
+
+export async function score(folder,practice,judge){
+  const marks={}
+  for(const [id,[name,width,height,touch]] of Object.entries(roster)){
+    const path=join(folder,id,'session.json')
+    if(!existsSync(path))continue
+    const row=JSON.parse(readFileSync(path))
+    assert.equal(row.dry,practice,'Never mix real sessions and rehearsals')
+    assert.deepEqual([row.id,row.name,row.width,row.height,row.touch],[id,name,width,height,touch])
+    if(!row.finished)continue
+    assert.equal(row.start.sha256,pins[filename(id)])
+    assert.deepEqual(row.answers.map(a=>a.phase),phases)
+    marks[id]=[]
+    for(const entry of row.answers){
+      assert.equal(entry.image,digest(readFileSync(join(folder,id,entry.phase+'.png'))))
+      assert.equal(entry.responses.length,3)
+      for(const [i,{reply,assisted}] of entry.responses.entries()){
+        marks[id].push(assisted===false&&!!reply.trim()&&await judge(id,entry.phase,name,questions[i],reply))
+      }
+    }
+  }
+  const result=paired(marks)
+  writeFileSync(join(folder,practice?'synthetic.json':'scores.json'),JSON.stringify({practice,marks,result},null,2)+'\n',{flag:'wx',mode:0o600})
+  return result
+}
+
+if(import.meta.url===pathToFileURL(process.argv[1]).href){
+  const [folder,mode]=process.argv.slice(2)
+  const practice=mode==='--practice'
+  assert(folder&&(practice||!mode),'Supply a private cohort directory [--practice]')
+  if(practice)console.log('Synthetic practice only')
+  const terminal=createInterface({input:process.stdin,output:process.stdout})
+  try{
+    console.log(await score(folder,practice,async(id,phase,name,question,reply)=>{
+      console.log(id,phase,name,question,JSON.stringify(reply))
+      return await terminal.question('Correct according to the operator rubric? [y/N] ')==='y'
+    }))
+  }finally{terminal.close()}
+}

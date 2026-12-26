@@ -1955,3 +1955,7 @@ while the stick is hidden, then restore Controls. A ResizeObserver misses
 position changes at constant size. Test all four corners of the actual
 landing bracket against the toolbar, weather strip and stick. Run the
 heading sweep with a pitched approach as well as a level one.
+
+## Paired observations
+
+Use the [Gate D kit](tests/gate-d/README.md) only with its pinned captures. Freeze presentation at the first landed readout in the test harness. A paid pad can finish while a participant answers. Check the saved bytes again before the offline Continue and score the same five assignments together.

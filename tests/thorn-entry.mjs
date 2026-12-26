@@ -1,6 +1,6 @@
 // Start at the unmodified pre-match saves prepared by orbits.mjs --thorn.
 import {actionIds,continueSave,snapshot,importSave,textRuns} from './game-io.mjs'
-import {reseal,excursionOffset} from './save-envelope.mjs'
+import {reseal,resealFlight6,excursionOffset} from './save-envelope.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -39,8 +39,16 @@ function check(x,z,m){
 function reject(line,now){
   const before=save(),bad=before.slice()
   new DataView(bad.buffer).setUint32(excursionOffset(bad)+4056,line,true)
-  if(now!==undefined)new DataView(bad.buffer).setUint32(0,now,true)
-  reseal(bad)
+  if(now!==undefined){
+    const view=new DataView(bad.buffer)
+    view.setUint32(0,now-1,true)
+    resealFlight6(bad)
+    const control=new WebAssembly.Instance(code).exports
+    continueSave(control,bad)
+    assert.deepEqual(snapshot(control),bad)
+    view.setUint32(0,now,true)
+    resealFlight6(bad)
+  }else reseal(bad)
   assert.equal(importSave(g,bad),0)
   assert.deepEqual(save(),before)
 }
@@ -51,14 +59,16 @@ for(const route of [0,1]){
   act(1109,1220,1222)
   check(0,0,1)
   // At zero travel a fresh retract is immediate. No free tick or fuel.
-  const instant=word(0)
+  const stock=()=>[g.ore(),g.funds(),word(100),word(144),word(7103992),word(7103996)]
+  const inventory=stock()
+  const instant=word(0),aboard=save()
   act(1227)
   check(0,0,0)
   assert.equal(word(0),instant)
+  assert.deepEqual(stock(),inventory)
   act(1220,1222)
+  assert.deepEqual(save(),aboard)
   const start=word(0),anchor=pos()
-  const stock=()=>[g.ore(),g.funds(),word(100),word(144),word(7103992),word(7103996)]
-  const inventory=stock()
   for(const bad of [1,9<<17,(6<<17),(1<<17)|181,(1<<17)|120,(1<<17)|(481<<8)])reject(bad)
   act(1225)
   tick(299);check(0,299,4)

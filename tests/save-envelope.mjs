@@ -38,3 +38,15 @@ export function editSurface(bytes,fields){
   reseal(copy)
   return copy
 }
+
+// Test-only edits to a flight field shared by v2 through v6 need each
+// nested checksum. The caller handles any suffix around the v6 record.
+export function resealFlight6(bytes){
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  const base=180+36*view.getUint32(128,true)
+  if(bytes.length!==base+876+8192+4)throw new RangeError('Unexpected flight length')
+  for(const [version,length] of [[2,base],[3,base+232],[4,base+876],[6,bytes.length]]){
+    view.setUint32(28,version,true)
+    reseal(bytes.subarray(0,length))
+  }
+}

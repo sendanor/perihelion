@@ -68,3 +68,27 @@ Novice observations and Raspberry Pi presentation measurements remain open.
   delivery, plus desktop recovery. The crane keyboard consent check passed
   in four emulated phone layouts. The rescue keyboard check passed both
   leak and suit cases. These checks used the actual offline web package.
+
+## Local flight and sound check · 4d7bfab
+
+With the pinned 668e942 compiler and `SOUND_INPUT="$PWD/assets/sound"`,
+the combined build was `ffa71b7f582542a3` (13 files, 1626115 bytes
+gzip including the worker, 2822847 cached response bytes). Only the
+two approved clips entered the host. The uncut speech and its companion
+file are not build inputs.
+
+Use the Wisp and Pell fixture instructions, then run
+`node tests/landing.mjs --fixtures` and `node tests/collision.mjs --fixtures`.
+Against that package Chrome 159 passed coast-hud.mjs --browser (two
+desktop sizes and four touch orientations), pell-browser.mjs (four
+layouts and Match cancellation), berth-audio-browser.mjs --speech (4),
+sound-warning-browser.mjs --recordings (3) and wisp-browser.mjs (5).
+Touch sizes were emulated. The journal and polar flight regressions
+passed. For the pre-Pell control use the 58faab5 game with PELL_CONTROL.
+Release the Pell lock before importing into that reader.
+
+The continuous Match warning and the straight-line estimate answer
+different questions. At tick 4682 the approaching LYRA 03 case gives
+4.8 s under Match, 10.0 s after release. Test each mode from the same
+snapshot before advancing. The original controller still hits the
+wall at tick 4968 if left alone. No automatic steering was added.

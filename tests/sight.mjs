@@ -3,6 +3,7 @@
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {actionIds} from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
@@ -66,11 +67,23 @@ const map = () => {
 }
 const act = id => g.sight_act(id)
 const launch = port => {
+  const berth=read(44),before=save(),cash=g.funds(),tick=read(0)
+  const pose=()=>[64,72,148,80,88,156].map(p=>new DataView(g.memory.buffer).getFloat64(p,true))
+  const parked=pose()
+  assert.equal(berth,port===0?2:0)
   key(1)
-  if(port===0){
-    pick(53)
-    pick(84)
-  }else pick(60)
+  pick(port===0?53:60)
+  g.frame(1000)
+  assert.equal(g.scene.value,10)
+  assert.deepEqual(actionIds(g),[64,84])
+  assert.equal(read(44),berth)
+  assert.deepEqual(save(),before,'route preview changed the berth or career')
+  pick(84)
+  assert.equal(g.scene.value,1)
+  assert.equal(read(44),port===0?3:1)
+  assert.deepEqual(pose(),parked,'Undock moved the ship instantly')
+  assert.equal(read(0),tick)
+  assert.equal(g.funds(),cash,'departure paid freight before arrival')
   fly(port)
   g.sound()
 }

@@ -2,6 +2,7 @@
 // Keep the full v6 save including the ship and adjacent records.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {actionIds} from './game-io.mjs'
 import { excursionOffset, reseal } from './save-envelope.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -56,15 +57,30 @@ function refuse(id) {
   assert.deepEqual(save(),s,'reject '+id)
 }
 function launch() {
-  const toHaven = word(44) === 2
+  const berth=word(44),before=save(),cash=g.funds(),tick=word(0)
+  const pose=()=>[64,72,148,80,88,156].map(p=>new DataView(g.memory.buffer).getFloat64(p,true))
+  const parked=pose()
+  assert.ok(berth===0||berth===2)
   key(1)
   key(4)
+  g.frame(1000)
+  assert.equal(actionIds(g)[g.actionFocus.value],berth===2?53:60)
   key(1)
-  if (toHaven) {
-    key(4) // Move from Cancel to Undock.
-    key(1)
-  }
+  g.frame(1000)
+  // Both ordinary corridor directions now require a fresh deliberate Undock.
+  assert.equal(g.scene.value,10)
+  assert.deepEqual(actionIds(g),[64,84])
+  assert.equal(g.actionFocus.value,0)
+  assert.equal(word(44),berth)
+  assert.deepEqual(save(),before,'route preview changed the berth or career')
+  key(4)
+  key(1)
+  assert.equal(g.scene.value,1)
   assert.ok(word(44)&1)
+  assert.equal(word(44),berth===2?3:1)
+  assert.deepEqual(pose(),parked,'Undock moved the ship instantly')
+  assert.equal(word(0),tick)
+  assert.equal(g.funds(),cash,'departure paid freight before arrival')
   key(7)
 }
 function arrive(port) {

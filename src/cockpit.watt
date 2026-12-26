@@ -356,7 +356,7 @@
     (global.set $alarm_time (select (i32.shr_u (local.get $risk) (i32.const 2)) (i32.const -1) (local.get $risk)))
     (call $flight_header (local.get $risk))
     (call $berth_band)
-    (if (call $lock_allowed) (then (call $button (i32.const 500) (i32.const 272) (i32.const 128) (i32.const 7125520) (i32.const 1190) (i32.const 0))))
+    (if (call $lock_allowed) (then (call $button (i32.const 500) (i32.const 276) (i32.const 128) (i32.const 7125520) (i32.const 1190) (i32.const 0))))
     (call $button (i32.const 12) (i32.const 328) (i32.const 39) (i32.const 18759) (; < A ;) (i32.const 30) (i32.const 0))
     (call $button (i32.const 133) (i32.const 328) (i32.const 39) (i32.const 18772) (; D > ;) (i32.const 31) (i32.const 0))
     (if (i32.eq (call $life_fault) (i32.const 4))
@@ -447,8 +447,8 @@
       (then (local.set $time (f64.max (f64.const 0)
         (f64.div (f64.add (f64.mul (local.get $dx) (local.get $vx)) (f64.add (f64.mul (local.get $dy) (local.get $vy)) (f64.mul (local.get $dz) (local.get $vz))))
           (f64.mul (call $speed) (call $speed)))))))
-    (call $panel (i32.const 509) (i32.const 273) (i32.const 120) (i32.const 20))
-    (call $text (i32.const 518) (i32.const 280) (i32.const 19700) (; COAST MISS M ;) (global.get $ice))
-    (call $number (i32.const 597) (i32.const 280) (call $clamp (i32.trunc_sat_f64_s
+    (call $panel (i32.const 500) (i32.const 264) (i32.const 128) (i32.const 12))
+    (call $text (i32.const 510) (i32.const 266) (i32.const 19700) (; COAST MISS M ;) (global.get $ice))
+    (call $number (i32.const 589) (i32.const 266) (call $clamp (i32.trunc_sat_f64_s
       (call $sim_length (f64.sub (local.get $dx) (f64.mul (local.get $vx) (local.get $time))) (f64.sub (local.get $dy) (f64.mul (local.get $vy) (local.get $time))) (f64.sub (local.get $dz) (f64.mul (local.get $vz) (local.get $time))))) (i32.const 0) (i32.const 99999)) (global.get $cyan)))
 )

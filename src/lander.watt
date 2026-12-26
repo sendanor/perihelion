@@ -123,7 +123,8 @@
       (if (i32.eqz (call $works_valid (local.get $s))) (then (return (i32.const 0))))
       (if (i32.eqz (call $bug_valid (local.get $p) (local.get $s)
         (i32.and (i32.lt_u (i32.sub (local.get $stage) (i32.const 7)) (i32.const 2))
-          (i32.and (i32.eq (local.get $east) (local.get $i)) (i32.eqz (call $camp_slot (local.get $p)))))))
+          (i32.and (i32.eq (local.get $east) (local.get $i))
+            (i32.eqz (i32.or (call $way_wisp (local.get $p)) (call $camp_slot (local.get $p))))))))
         (then (return (i32.const 0))))
       (if (i32.eqz (call $trace_valid (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 1))) (local.get $s)))
         (then (return (i32.const 0))))
@@ -169,6 +170,12 @@
       (then (return (i32.and (i32.eqz (local.get $c)) (call $pilot_orbit (local.get $p))))))
     (if (i32.and (i32.eq (local.get $stage) (i32.const 2)) (i32.eq (i32.load offset=132 (local.get $p)) (i32.const 2)))
       (then (local.set $stage (i32.const 3))))
+    ;; Validate a Wisp drive independently of the two home workshops,
+    ;; then apply the same safe contact limits as its parked ship.
+    (if (i32.and (call $way_wisp (local.get $p)) (i32.eq (local.get $stage) (i32.const 7)))
+      (then
+        (if (i32.eqz (call $deck_valid (local.get $p) (i32.const 0) (i32.const 0))) (then (return (i32.const 0))))
+        (local.set $stage (i32.const 3))))
     (if (i32.ge_u (local.get $stage) (i32.const 6))
       (then
         (if (i32.or (i32.load offset=184 (local.get $p))
@@ -290,9 +297,13 @@
         (global.set $land_rate (call $pass_rate (global.get $land_rate) (call $pass_left))) return))
     (call $land_realtime)
     (local.set $s (call $landing))
-    ;; Wisp has no Kestrel chart, survey slots, workshops or rover.
+    ;; Wisp has no Kestrel chart, survey slots or workshops.
     ;; Retain manual and assisted flight, safe return, tug and pause.
     (if (call $wisp) (then
+      (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eq (local.get $id) (i32.const 970)))
+        (then
+          (if (i32.eq (i32.load offset=184 (global.get $position)) (global.get $wisp_free))
+            (then (call $bug_deploy))) return))
       (if (i32.eq (local.get $s) (i32.const 3))
         (then (if (i32.eqz (i32.or (i32.eq (local.get $id) (i32.const 939))
           (i32.or (i32.eq (local.get $id) (i32.const 936)) (i32.eq (local.get $id) (i32.const 998))))) (then return))))
@@ -517,6 +528,7 @@
   (data (i32.const 7120500) "AUTOPILOT  /  F\00")
   (data (i32.const 7120600) "SWITCH SITE\00")
   (data (i32.const 7120700) "ABORT TO ORBIT\00")
+  (data (i32.const 5374620) "LANDED / DRIVE OR LIFT OFF\00")
   (data (i32.const 7120800) "LIFT OFF\00")
   (data (i32.const 7120900) "SURVEY SITES\00")
   (data (i32.const 7121000) "SITE WORKS\00")
@@ -721,7 +733,16 @@
             (if (i32.load8_u offset=295 (global.get $foot_base))
               (then (call $button (i32.const 214) (i32.const 328) (i32.const 94) (i32.const 7135000) (i32.const 980) (i32.const 0)))))
           (else (if (call $wisp)
-            (then (local.set $label (i32.const 5374500)))
+            (then
+              (local.set $label (i32.const 5374500))
+              (if (i32.eq (i32.load offset=184 (global.get $position)) (global.get $wisp_free))
+                (then
+                  ;; The rover's Board position must never become Lift Off.
+                  (local.set $label (i32.const 5374620))
+                  (call $touch_label (i32.const 5374210))
+                  (call $text (i32.const 16) (i32.const 336) (i32.const 5374210) (global.get $mint))
+                  (call $hit (i32.const 12) (i32.const 328) (i32.const 178) (i32.const 22) (i32.const 1208))
+                  (call $button (i32.const 199) (i32.const 328) (i32.const 109) (i32.const 7132000) (i32.const 970) (i32.const 0)))))
             (else (local.set $label (call $anchor_control))))))
         (if (i32.eqz (call $way_active)) (then (local.set $label (call $seal_draw (local.get $label)))))
         (call $button (i32.const 315) (i32.const 328) (i32.const 94) (i32.const 7142700) (i32.const 998) (i32.const 0))

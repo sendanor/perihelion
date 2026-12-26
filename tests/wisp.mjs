@@ -58,7 +58,8 @@ function exempt(){
     g.tower_breach(),g.wing_zone()],[0,0,0,0,0,0])
   const state=snapshot(g)
   frame()
-  const forbidden=[1131,1205,970,938,980,1006]
+  const forbidden=[1131,1205,938,980,1006]
+  if(stage(g)!==3 || at(7102304+184)!==131075)forbidden.push(970)
   if(stage(g)===1)forbidden.push(935)
   if(stage(g)===4)forbidden.push(937)
   for(const id of forbidden){
@@ -319,7 +320,8 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   assert.equal(tick(g),contact)
   assert.ok(Math.hypot(...pin.map((v,i)=>v-flight(g)[i]))<0.02)
   assert.match(frame(),/WISP FREE PIN.*LANDED/)
-  assert.doesNotMatch(frame(),/SURVEY [AB]|CITATION|DRIVE ROVER/)
+  assert.doesNotMatch(frame(),/SURVEY [AB]|CITATION/)
+  assert.ok(actionIds(g).includes(970))
   assert.deepEqual(records(),home)
   reload(drop)
   if(wait){

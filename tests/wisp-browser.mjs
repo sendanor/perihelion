@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {excursionOffset} from './save-envelope.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const free=process.argv.includes('--map')
+const drive=process.argv.includes('--drive')
+const free=drive||process.argv.includes('--map')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(width,height,north,touch){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
@@ -27,11 +28,11 @@ async function run(width,height,north,touch){
     }),true)
     await b.tap()
   }
-  async function resume(bytes){
+  async function resume(bytes,expected=bytes){
     if(bytes)await page.evaluate(bytes=>sessionStorage.setItem('start-once',bytes),bytes)
     assert((await page.reload()).fromServiceWorker())
     await page.locator('#status').waitFor({state:'hidden'})
-    if(bytes)assert.ok(await persisted()===bytes,'exact bytes before Continue')
+    if(expected)assert.ok(await persisted()===expected,'exact bytes before Continue')
     if(touch)await press(1)
     else await key('Enter')
   }
@@ -58,6 +59,67 @@ async function run(width,height,north,touch){
   await page.locator('#status').waitFor({state:'hidden'})
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
+  if(drive){
+    const landing=readFileSync('build/wisp-'+(north?'near':'far')+'-flare.sav','base64')
+    await resume(landing)
+    const parked=await stage(3)
+    await shot('drive-ready')
+    if(touch)await press(970)
+    else {await key('Tab');await key('Enter')}
+    await stage(7)
+    await shot('wheel')
+    if(touch){
+      const input=await page.context().newCDPSession(page)
+      const r=await page.getByRole('button',{name:'Reverse',exact:true}).boundingBox()
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]})
+      await page.getByText(/GUIDE TO RETURN/i).first().waitFor()
+      await page.waitForTimeout(2100)
+      await input.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})
+      await page.setViewportSize({width:height,height:width})
+      await page.waitForTimeout(320)
+      assert.match(await page.locator('.landing-data').innerText(),/WISP/)
+      await press(939)
+      await button(1).waitFor()
+    }else{
+      await page.keyboard.down('s')
+      await page.waitForTimeout(2500)
+      await page.keyboard.up('s')
+      await key('Escape')
+    }
+    await page.waitForTimeout(350)
+    const stopped=await stage(7)
+    assert(stopped.readFloatLE(132)>8)
+    const paused=await persisted()
+    await resume(undefined,paused)
+    await shot('drive-restored')
+    if(touch)await press(972)
+    else await key('f')
+    await page.waitForFunction(()=>{
+      const bytes=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+      const v=new DataView(bytes.buffer),p=bytes.length-4100+2304
+      return v.getUint32(p+148,true)===0 && v.getFloat32(p+132,true)<=5.2
+    })
+    await shot('wheel-return')
+    if(touch){
+      const r=await button(971).boundingBox()
+      await press(971)
+      if(height<width){
+        await page.waitForTimeout(210)
+        await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+        await page.waitForTimeout(250)
+      }
+    }else await key('Enter')
+    const boarded=await stage(3)
+    assert.deepEqual(boarded.subarray(0,180),parked.subarray(0,180))
+    assert.deepEqual(boarded.subarray(184),parked.subarray(184))
+    if(touch)await press(936)
+    else {for(let n=0;n<3;n++)await key('Tab');await key('Enter')}
+    await stage(2)
+    assert.deepEqual(errors,[])
+    console.log('PASS offline Wisp drive',width,height,'ship m',stopped.readFloatLE(132),'guide, board, launch')
+    await page.close()
+    return
+  }
   await resume(readFileSync('build/wisp-orbit.sav','base64'))
   if(touch)await press(99)
   else await key('Enter')
@@ -153,9 +215,11 @@ async function run(width,height,north,touch){
   assert.deepEqual(reopened.subarray(184),parked.subarray(184))
   if(touch){
     assert.match(await page.locator('.notice').innerText(),free?/WISP.*FREE PIN.*LIFT OFF/i:north?/WISP.*NORTH ICE.*LIFT OFF/i:/WISP.*SOUTH ICE.*LIFT OFF/i)
-    for(const id of [970,938,1131,1205])assert.equal(await button(id).count(),0)
+    assert.equal(await button(970).count(),Number(free))
+    for(const id of [938,1131,1205])assert.equal(await button(id).count(),0)
     await press(936)
   }else{
+    if(free){await key('Tab');await key('Tab')}
     await key('Tab')
     await key('Enter')
   }

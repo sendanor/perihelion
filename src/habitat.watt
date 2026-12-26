@@ -79,10 +79,16 @@
   (func $lum_loss (param $plan i32) (result i32)
     (select (i32.const 50) (select (i32.const 60) (i32.const 100)
       (i32.eq (local.get $plan) (i32.const 3))) (i32.eq (local.get $plan) (i32.const 2))))
+  ;; @param plan 1 for worn filters, 2 for restored filters, 3 for local ice.
+  ;; @param days Completed days, including the day the tanker arrived.
+  ;; @param tank 1 after the single 300 kg delivery, 0 before it.
+  ;; @returns {i32} Water balance in kg from an initial 500 kg reserve.
   (func $lum_water (export "lum_water") (param $plan i32) (param $days i32) (param $tank i32) (result i32)
     (test (args 1 5 0) (expect 0))
     (test (args 2 10 0) (expect 0))
     (test (args 3 8 0) (expect 20))
+    (test $after_tanker_day (args 1 6 1) (expect 200))
+    (test $tanker_trial_complete (args 1 8 1) (expect 0))
     (i32.sub (i32.add (i32.const 500) (i32.mul (local.get $tank) (i32.const 300)))
       (i32.mul (local.get $days) (call $lum_loss (local.get $plan)))))
 

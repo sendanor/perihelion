@@ -1,6 +1,7 @@
 // Lumen Dock. Compare the three water plans and replay every compute mode.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { actionIds, textRuns } from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
@@ -37,6 +38,18 @@ const draw = () => {
   const before = bytes().slice()
   g.habitat_draw(1200)
   assert.deepEqual(bytes(), before)
+}
+function waterPanel(kg, action) {
+  const hd = g.hd.value
+  g.hd.value = 1
+  g.actionCount.value = g.runsDrawn.value = 0
+  draw()
+  g.hd.value = hd
+  const runs = textRuns(g)
+  const label = runs.indexOf('RESERVE KG')
+  assert.notEqual(label, -1)
+  assert.equal(runs[label + 1], String(kg), 'displayed water reserve in kg')
+  assert.deepEqual(actionIds(g), [action], 'available water action')
 }
 valid()
 draw()
@@ -80,10 +93,15 @@ for (const [path, plan] of [[1, 1], [1, 2], [2, 3]]) {
       if (day === 5 && plan === 1) {
         draw()
         reload()
+        if (mode === 0) waterPanel(0, 407)
         reject(406)
         act(407)
         reject(407)
-      } else act(406)
+      } else {
+        // The tanker command also runs day six. The last two days need no refill.
+        if (plan === 1 && mode === 0 && day >= 6) waterPanel(day === 6 ? 200 : 100, 406)
+        act(406)
+      }
     }
     assert.equal(word(20), plan === 1 ? 1 : 0)
     corrupt(20, 2)

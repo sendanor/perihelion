@@ -114,7 +114,17 @@ assert.equal(sector[28],5)
 for(const [id,pole,y] of [[299,'south',-10000],[625,'north',10000]]){
   reload(sector)
   orbitLog()
-  act(id)
+  if(id===625){
+    g.touchUI.value=1
+    frame()
+    const slot=actionIds(g).indexOf(id)
+    assert.ok(slot>=0)
+    const label=at(10640+4*slot)
+    assert.equal(new TextDecoder().decode(new Uint8Array(g.memory.buffer,label,31)),
+      'LAND NORTH ICE\nNO PERMIT NEEDED')
+    g.touch_action(23,id)
+    g.touchUI.value=0
+  }else act(id)
   assert.equal(stage(g),1)
   assert.equal(automatic(g),1)
   assert.deepEqual(Array.from(flight(g).slice(6,9)),[0,y,0])

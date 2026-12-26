@@ -388,10 +388,13 @@ unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)
 describes the ledger-only tests that now exercise all four former exceptions.
 
-Check each original module with `npm run lint:source`. Use a separate
-`SOURCE_WATT` CLI that supports `lint --style --source-only --strict`
-(default `../watt/target/debug/watt`). The pinned build compiler still
-handles release tests. The [baseline](scripts/source-lint.txt) permits
+Check the original modules with `npm run lint:source`. Set `SOURCE_WATT`
+(default `../watt/target/debug/watt`) to a native CLI supporting
+`lint --batch --style --source-only --strict --json --` (tested at
+`0b7de6f`). A two-file probe checks compatibility before the source batch.
+Each module must return a complete report, including clean modules.
+Keep `WATT` pinned for game builds and release tests.
+The [baseline](scripts/source-lint.txt) permits
 only existing function and rule pairs. After resolving findings run
 `npm run lint:source -- --prune` and review the deletions.
 `npm run test:source` checks the gate against the actual style checker.

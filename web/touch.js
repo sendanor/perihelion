@@ -882,7 +882,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const pell=game.system_id()===1;
     const heading=node('h2','',pell?'Pell contacts':'Ship contacts');
     heading.append(node('span','','Paused'));
-    const help=node('p','',pell?'Tap to track. Use Match for speed. + means moving away.':'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
+    const help=node('p','',pell?
+      (game.life_fault()===4?'Track only. + means moving away.':'Tap to track. Use Match for speed. + means moving away.'):
+      'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
     const list=node('div','lane-list'), footer=node('div','lane-tools');
     const current=game.lock_lane();
     for(const id of actions.keys()){
@@ -898,7 +900,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
-        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':game.life_fault()===4?'Track only':'Out of reach')),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || game.life_fault()===4?'Track only':'Out of reach')),
         node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }
@@ -1039,7 +1041,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       approach && [0,3].includes(permit)?'Aligned · Request berth on Radio':tip;
     const trackingHint=tracking && !game.aid_stage() && !extra?
       targetDirection[game.lock_turn.value]+'\n'+
-        (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':'Out of reach'):hint;
+        (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':
+          game.system_id()===1?(isolated?'Track only':'Use Match'):'Out of reach'):hint;
     // Replace only the generic steering prompt. Leave radio, emergency,
     // refusal and hazard messages in control of their existing strip.
     const turn=game.lock_turn.value;

@@ -1431,6 +1431,11 @@ by `node tests/ports-browser.mjs`. For HD screenshots of the first leg,
 run `node tests/vistas.mjs`. This compares desktop and landscape phone
 viewports and turns down motion and sound in the phone run.
 
+In the development build, each passage has its own nearby ring fragments.
+Look back on a return flight to recognise them from the other side. The
+distant stars change direction with the camera. Their distance makes a
+station-to-station flight too short for visible parallax.
+
 To compare the skies on the same journey, run `node tests/campaign.mjs --vistas`
 then `node tests/vistas.mjs --systems`. The latter imports the resulting
 saves into Chrome through Settings and Pause. It checks that Lyra's star

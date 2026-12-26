@@ -2205,3 +2205,11 @@ at the left edge of the undock button can reach Autopilot on a 320 px deck.
 Measure pointer starts and the delayed release separately. A click guard
 alone misses controls that start steering on pointer down. Inspect the same
 asteroid at a fixed tick from several positions before changing scenery.
+
+### Local flight landmarks · 2026-12-26
+
+Compare the reciprocal depth buffer at the same tick, eye and heading.
+A different sky or destination label can hide an identical nearby field.
+Check both directions at known metre positions and reload an unmodified
+flight. Keep the system and passage in the fragment address, independent
+of controls and time. See [the three survey points](docs/verification.md#local-ring-landmarks--2026-12-26).

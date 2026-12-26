@@ -3707,3 +3707,40 @@ Haven and Echo reached identical positions and headings at nine matched
 times. All 20,724 sampled foreground depths in the selected areas agreed,
 despite the different sky. This is separate from movement within the home
 corridor and remains outside this frozen build's fix.
+
+### Local ring landmarks · 2026-12-26
+
+`823f424` passed the home freight checks. It still drew the same
+256 fragments in each of three local coordinate frames. The sky used the
+passage, but the near field used only the system and an index from 0 to 255.
+`bc42aba` reserves separate index ranges for the other two passages. There
+is no clock, camera or target in that address. The home field, approach
+clearance, motion, mission and save data are unchanged.
+
+Run `node tests/models.mjs` with a game Wasm path to compare versions.
+The old build failed on a shared rock in sectors 0 and 1. In the new build
+a ray through each surveyed centre hit a near face only in the expected
+sector. At 1,740, 930 and 600 m, the occupied scanline spans were as follows.
+
+| Passage | Centre in local metres (X, Y, Z) | Looking along +X (px) | Looking along −X (px) |
+| --- | --- | --- | --- |
+| Haven to Kestrel | 2187.68, 341.92, 23.61 | 6 / 12 / 20 | 6 / 11 / 17 |
+| Echo to Kestrel | 2194.45, −276.34, 61.92 | 5 / 9 / 14 | 3 / 9 / 15 |
+| Lyra to Meridian | 3473.72, 128.63, 4.31 | 8 / 15 / 24 | 8 / 15 / 24 |
+
+After 600 steps the same view reproduced the same front depth and edges.
+A separate classic and HD comparison covered 140 poses, seven positions
+and both directions. All 84 home, Pell and Wisp colour and depth pairs
+matched the control. In the two changed passages 40 pairs changed while
+looking into the belt, and all 16 looking away remained identical.
+
+Independent checks used 36 original flight saves. At matched points the
+two comparisons of nearby geometry went from 20,724 and 26,123 identical
+depth samples to zero. The nine home images were unchanged. The central
+40 px radius matched at 44 approach samples from 1,640 m through capture.
+`node tests/campaign.mjs --vistas` retained all four campaign outcomes.
+Chrome 159 loaded the resulting checkpoints with
+`node tests/vistas.mjs --systems` at 1280×720 and 844×390. The four
+offline freight touch tests passed. These checks cover fixed landmarks
+within passages. Global coordinates across passages, selectable fragments
+and dynamics of individual rocks remain separate questions.

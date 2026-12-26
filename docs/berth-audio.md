@@ -119,3 +119,26 @@ three impact cases passed without masters. The control measured 1,266,720
 gzip bytes and 1,589,204 cached response bytes. Both a missing file and
 a substituted file stopped packaging without changing any of the 13
 output files. Paired playback, load delta and listening review remain open.
+
+### Recovered masters, 2026-12-26
+
+Paired local build `f17611b1c8367374` contains both exact Sound originals.
+The checks above verified both SHA-256 digests and both channels per WAV.
+Chrome 159 scheduled the tower recording once on each live grant in the
+desktop and phone cases. Mute and rejected decoding retained the accessible
+caption. Reopening the granted save did not repeat the announcement.
+Three offline collision checks covered the scheduled warning, mute and
+failed decoding with the original instrument fallback. The cached host
+hash matched the local package. These tests inspect decoded PCM and
+scheduling, not the sound at the speakers.
+
+| Measurement | Control | Paired | Increase |
+| --- | ---: | ---: | ---: |
+| Gzip bytes, offline set plus worker | 1266720 | 1616984 | 350264 |
+| Installed response body bytes | 1589204 | 2510924 | 921720 |
+
+The same prebuilt game module was used throughout. Repackaging after
+adding the Chorus and Thorn tests preserved all 13 files byte for byte.
+The warning has four energy bursts near 80, 195, 310 and 430 ms. Confirm
+by ear whether these sound like two chirps and whether the tower words
+match the caption before adopting either recording. No listening approval.

@@ -69,7 +69,7 @@ async function trial(width,height,fromPause,key,x,y,pilot){
         sessionStorage.setItem('staged','yes')
       }
       window.presses=[]
-      for(const type of ['pointerdown','click'])document.addEventListener(type,e=>{
+      for(const type of ['pointerdown','pointerup','pointercancel','click'])document.addEventListener(type,e=>{
         window.presses.push([type,e.target.closest('button')?.dataset.action,e.timeStamp])
       },true)
     },seed)
@@ -131,24 +131,23 @@ async function trial(width,height,fromPause,key,x,y,pilot){
       assert.equal(await point(),String(next))
       const input=await page.context().newCDPSession(page)
       await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]})
-      if(width===844)await page.waitForTimeout(450)
-      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      const hold=width===844 || width===390
+      const cancel=width===390
+      if(hold)await page.waitForTimeout(450)
+      await input.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]})
       await input.detach()
-      if(width!==844){
-        await page.waitForTimeout(120)
-        await page.touchscreen.tap(x,y)
-      }
+      await page.waitForTimeout(120)
+      await page.touchscreen.tap(x,y)
       const events=await page.evaluate(()=>window.presses)
       const start=events.find(e=>e[0]==='click')
       assert.equal(start[1],String(first))
-      const hits=events.filter(e=>e[0]==='pointerdown').slice(1)
-      assert.equal(hits.length,width===844?1:2)
-      let priorTime=start[2]
-      for(const [,id,time] of hits){
-        assert.ok(time>=priorTime && time-priorTime<350,'repeat outside burst interval')
-        assert.equal(id,String(next),'tap selected a different action')
-        priorTime=time
-      }
+      const [repeat,lift,third]=events.slice(events.indexOf(start)+1).filter(e=>e[0]!=='click')
+      assert.deepEqual(repeat.slice(0,2),['pointerdown',String(next)])
+      assert.equal(lift[0],cancel?'pointercancel':'pointerup')
+      if(hold)assert.ok(lift[2]-repeat[2]>=350)
+      for(const gap of [repeat[2]-start[2],third[2]-lift[2]])
+        assert.ok(gap>=0 && gap<350,'repeat outside burst interval')
+      assert.deepEqual(third.slice(0,2),['pointerdown',String(next)])
       assert.equal(await point(),String(next))
       assert.equal(await slot(),prior)
       await page.waitForTimeout(420)

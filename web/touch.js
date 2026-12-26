@@ -90,9 +90,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     e.preventDefault();
     e.stopPropagation();
   },true);
-  shell.addEventListener('pointercancel',e=>{
-    if(transitionTap===e.pointerId)transitionTap=undefined;
-  },true);
+  // A suppressed press can outlast the burst interval. Measure the next
+  // restart tap from lift-off so a long second contact cannot pick a pilot.
+  function finishTransition(e){
+    if(transitionTap!==e.pointerId)return;
+    if(lastRelease?.restart)lastRelease.at=e.timeStamp;
+    if(e.type==='pointercancel')transitionTap=undefined;
+  }
+  shell.addEventListener('pointerup',finishTransition,true);
+  shell.addEventListener('pointercancel',finishTransition,true);
   shell.addEventListener('click',e=>{
     if(!e.detail || transitionTap===undefined || (e.pointerId!=null && e.pointerId!==transitionTap))return;
     transitionTap=undefined;

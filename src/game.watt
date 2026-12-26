@@ -412,6 +412,12 @@
           (i32.lt_u (i32.sub (local.get $x) (i32.load offset=10000 (local.get $at))) (i32.load offset=10008 (local.get $at)))
           (i32.lt_u (i32.sub (local.get $y) (i32.load offset=10004 (local.get $at))) (i32.load offset=10012 (local.get $at))))
         (then
+          ;; Accept can be followed by another press before Undock has
+          ;; its own hit table. Never launch from that retired rectangle.
+          (if (i32.and (i32.eq (global.get $scene) (i32.const 1))
+              (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 1))
+                (i32.ne (global.get $site_drawn) (global.get $site_epoch))))
+            (then (if (i32.eq (i32.load offset=10016 (local.get $at)) (i32.const 15)) (then return))))
           (if (i32.ne (global.get $scene) (i32.const 1)) (then (global.set $item (local.get $i))))
           (if (local.get $state) (then (call $act (i32.load offset=10016 (local.get $at)))))
           (return)))

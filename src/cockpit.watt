@@ -281,7 +281,8 @@
       (then (call $button (i32.const 468) (i32.const 51) (i32.const 160) (select (select (i32.const 17721) (; SIGNAL / E ;) (i32.const 17732) (; REPEATING PULSE / E ;) (global.get $deferred))
         (i32.const 17752) (; OBSERVATION LOG / E ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1))) (i32.const 21) (i32.and (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 1)) (i32.eqz (global.get $deferred)))))))
 
-  ;; Offer the next initial delivery action. The 180-tick furnace restart has no manual shortcut.
+  ;; Accept and Undock share a context key but occupy disjoint rectangles.
+  ;; Keep the 180-tick furnace restart independent of further presses.
   (func $stationView
     (call $berth)
     (call $panel (i32.const 24) (i32.const 80) (i32.const 331) (i32.const 179))
@@ -293,13 +294,13 @@
         (call $text (i32.const 42) (i32.const 157) (i32.const 17861) (; KESTREL MILL FELL SILENT LAST SHIFT. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 172) (i32.const 17898) (; THEY NEED FIVE CATALYST CELLS TO RESTART. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 193) (i32.const 17940) (; CARGO   5 CELLS   /   5600 M   /   +12 CR ;) (global.get $gold))
-        (call $button (i32.const 42) (i32.const 220) (i32.const 294) (i32.const 17978) (; ACCEPT DELIVERY    ENTER ;) (i32.const 15) (i32.const 1))))
+        (call $button (i32.const 42) (i32.const 220) (i32.const 174) (i32.const 17978) (; ACCEPT DELIVERY    ENTER ;) (i32.const 15) (i32.const 1))))
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 1))
       (then
         (call $text (i32.const 42) (i32.const 157) (i32.const 18003) (; FIVE CATALYST CELLS SECURED. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 172) (i32.const 18032) (; FOLLOW THE RINGS TO KESTREL MILL. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 193) (i32.const 18066) (; AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU. ;) (global.get $gold))
-        (call $button (i32.const 42) (i32.const 220) (i32.const 294) (i32.const 18110) (; UNDOCK    ENTER ;) (i32.const 15) (i32.const 1))))
+        (call $button (i32.const 224) (i32.const 220) (i32.const 112) (i32.const 18110) (; UNDOCK    ENTER ;) (i32.const 15) (i32.const 1))))
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 2))
       (then
         (call $text (i32.const 42) (i32.const 157) (i32.const 18126) (; DOCKING CLAMPS ENGAGED. ;) (global.get $mint))

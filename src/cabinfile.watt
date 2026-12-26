@@ -2,6 +2,14 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; Only a nonzero deficit adds this 12-byte suffix after the inner campaign.
+  ;; One person-tick is one crew member's share of air for 1/60 s.
+  ;; The v8 checksum covers the file up to the start of its own word.
+  (record $AirSuffix (size 12)
+    (field $missing_person_ticks i32 offset=0)
+    (field $inner_version i32 offset=4)
+    (field $checksum i32 offset=8))
+
   ;; @param end First byte after the nested campaign, before the v8 suffix.
   ;; @param version Version inside the v8 envelope.
   ;; @returns {i32} A parked corridor ship can carry air debt only during
@@ -39,9 +47,10 @@
     (local.set $n (call $aid_pack))
     (if (i32.eqz (global.get $life_debt)) (then (return (local.get $n))))
     (local.set $p (i32.add (global.get $file) (local.get $n)))
-    (i32.store (local.get $p) (global.get $life_debt))
-    (i32.store offset=4 (local.get $p) (i32.load offset=28 (global.get $file)))
+    (i32.store offset=(offsetof $AirSuffix $missing_person_ticks) (local.get $p) (global.get $life_debt))
+    (i32.store offset=(offsetof $AirSuffix $inner_version) (local.get $p) (i32.load offset=28 (global.get $file)))
     (i32.store offset=28 (global.get $file) (i32.const 8))
-    (i32.store offset=8 (local.get $p) (call $file_sum (i32.add (local.get $n) (i32.const 8))))
-    (i32.add (local.get $n) (i32.const 12)))
+    (i32.store offset=(offsetof $AirSuffix $checksum) (local.get $p)
+      (call $file_sum (i32.add (local.get $n) (offsetof $AirSuffix $checksum))))
+    (i32.add (local.get $n) (sizeof $AirSuffix)))
 )

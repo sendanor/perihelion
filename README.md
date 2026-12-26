@@ -376,11 +376,13 @@ saves include your pilot, steering, observations, passage and satellite state.
 Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
 WATT 0.1.0 at revision
 `4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
-For the current develop branch use the [tested compiler revision](https://github.com/sendanor/watt/commit/6604aca0a95471ed8d342965ac5f3762f34c8ef626627b32ec0bdf677106e607).
-It handles named calls and globals in the large coverage builds.
-With a sibling WATT checkout, run
-`cargo build --locked --manifest-path ../watt/Cargo.toml` if needed. The build looks for
-`WATT` in the environment, then `../watt/target/debug/watt`, then `watt` on PATH.
+For develop, use the verified local WATT revision
+`668e942ac6a21633f80cc575d33b7300733d88064dc06616b86cbf7267b29d70`
+with named memory offsets. See the [local toolset hashes and comparison](docs/coast-integration.md).
+Set `WATT` to the verified native executable before running the build or tests.
+Use `SOURCE_WATT` for the batch source checker. Without an explicit selection
+the scripts may pick up a different binary from the adjacent checkout or PATH.
+The local pin does not change the compiler repository or the public game.
 
 ```sh
 npm test
@@ -575,9 +577,10 @@ To repeat the build inside WATTLE, run the following from the project root
 after `npm test`. Use a fresh disk name per worker.
 
 ```sh
-export WATT="${WATT:-$PWD/../watt/target/debug/watt}"
+: "${WATT:?Set WATT to the verified executable}"
 disk="$PWD/build/flight-disk"
-../watt/scripts/workspace.sh --dir "$disk"
+: "${WATT_FROZEN:?Set WATT_FROZEN to the verified toolset root}"
+"$WATT" disk create --dir "$disk" "$WATT_FROZEN/compiler.wasm" "$WATT_FROZEN"/toolset/*.wasm
 "$WATT" disk put "$disk" flight.watt src/flight.watt
 "$WATT" disk put "$disk" controller.watt src/controller.watt
 "$WATT" disk put "$disk" samples.watt src/samples.watt

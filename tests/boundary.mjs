@@ -66,6 +66,11 @@ valid()
 draw()
 assert.equal(g.seam_law(0),100)
 assert.equal(g.seam_law(1),120)
+// At home neither hypothesis changes the reference pull or light deflection.
+for (const extraMass of [0,1]) {
+  for (const lens of [0,1])
+    assert.equal(g.seam_predict(0,extraMass,lens),100,'home prediction must stay at the reference value')
+}
 assert.equal(g.seam_seed(27),fresh().seam_seed(27))
 assert.notEqual(g.seam_seed(27),g.seam_seed(28))
 for (const r of [5,10])
@@ -147,7 +152,7 @@ for (const route of [1,2]) {
   assert.equal(g.funds(),5-cost)
   assert.deepEqual(observe(1),[120,100,120,100])
   assert.equal(g.seam_predict(1,0,1),observe(1)[3])
-  assert.notEqual(g.seam_predict(1,1,1),observe(1)[3])
+  assert.equal(g.seam_predict(1,1,1),observe(1)[2],'extra mass bends light in proportion to the measured pull')
   draw()
   reload()
   sample(2800,3)

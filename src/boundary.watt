@@ -8,13 +8,28 @@
     (test (args 27) (expect 120))
     (test (args 28) (expect 125))
     (i32.add (i32.const 105) (i32.mul (i32.const 5) (i32.rem_u (local.get $seed) (i32.const 6)))))
-  (func $seam_law (export "seam_law") (param $profile i32) (result i32)
-    (select (call $seam_seed (i32.const 27)) (i32.const 100) (local.get $profile)))
-  ;; Extra mass bends light in step with orbital pull. A selective
-  ;; coupling acts only on matter. Both fit the first far reading.
-  (func $seam_predict (export "seam_predict") (param $profile i32) (param $mass i32) (param $lens i32) (result i32)
-    (select (i32.const 100) (call $seam_law (local.get $profile))
-      (i32.and (local.get $lens) (i32.eqz (local.get $mass)))))
+
+  ;; @param far 0 for home, 1 for the far shore with seed 27.
+  ;; @returns {i32} Orbital pull in hundredths of the home value.
+  (func $seam_law (export "seam_law") (param $far i32) (result i32)
+    (test $home (args 0) (expect 100))
+    (test $far_shore (args 1) (expect 120))
+    (select (call $seam_seed (i32.const 27)) (i32.const 100) (local.get $far)))
+
+  ;; @param far 0 for home, 1 for the far shore.
+  ;; @param extra_mass 0 for selective coupling to matter, 1 for extra mass.
+  ;; @param lens 0 for orbital pull, 1 for light deflection.
+  ;; @returns {i32} Prediction in hundredths of the home reading. Both models
+  ;; predict stronger pull on the far shore. Only extra mass bends light more.
+  (func $seam_predict (export "seam_predict") (param $far i32) (param $extra_mass i32) (param $lens i32) (result i32)
+    (test $home_mass_lens (args 0 1 1) (expect 100))
+    (test $far_mass_lens (args 1 1 1) (expect 120))
+    (test $far_selective_lens (args 1 0 1) (expect 100))
+    (test $far_selective_pull (args 1 0 0) (expect 120))
+    (test $far_mass_pull (args 1 1 0) (expect 120))
+    (select (i32.const 100) (call $seam_law (local.get $far))
+      (i32.and (local.get $lens) (i32.eqz (local.get $extra_mass)))))
+
   ;; Surface field at half mismatch for one hour, rounded UP in kWh.
   (func $seam_load (export "seam_load") (param $r i32) (result i32)
     (test (args 5) (expect 16))

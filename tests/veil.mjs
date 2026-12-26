@@ -1,6 +1,7 @@
 // Exercise both ferry directions from the first contract via real UI actions.
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
+import {veilMarginRuns} from '../web/touch.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
@@ -62,6 +63,10 @@ base()
 const legacy = save()
 select(108)
 const chart = save()
+if(process.argv.includes('--margin-fixture')){
+  writeFileSync('build/veil-margin.sav',chart)
+  process.exit(0)
+}
 assert.equal(chart[28],5)
 assert.equal(chart.length,legacy.length+4100)
 assert.equal(load(legacy),1)
@@ -124,6 +129,99 @@ if(process.argv.includes('--wisp')){
   writeFileSync('build/wisp-orbit.sav',save())
   process.exit(0)
 }
+// Round 089: the actual chart must attach the correct margin to each
+// route. A parcel costs twelve gate fuel units; a larger ferry tank adds ten.
+// A refusal must not advance any time, receive money or mutate the save.
+const reserve = (gate,direct,detour)=>{
+  const before=save()
+  const words=labels()
+  const fuel=words.indexOf('GATE FUEL')
+  assert.equal(words[fuel+1],String(gate))
+  const v=new DataView(g.memory.buffer)
+  const runs=Array.from({length:g.runsDrawn.value},(_,i)=>{
+    const p=5308416+128*i
+    return {x:v.getUint32(p,true),y:v.getUint32(p+4,true),t:words[i]}
+  })
+  const expected=(x,m)=>[{x,y:210,t:m<0?'RESERVE -':'RESERVE +'},
+    {x:x+55,y:210,t:String(Math.abs(m))}]
+  const source=[...expected(306,direct),...expected(466,detour)]
+  assert.deepEqual(runs.filter(r=>r.y===210 && r.x>=306),source)
+  const phone=veilMarginRuns(runs).filter(r=>r.y===210 || r.y===217).filter(r=>r.x>=306)
+  assert.deepEqual(phone,[{...source[0],t:'DIRECT '+source[0].t},source[1],
+    {...source[2],y:217,t:'DETOUR '+source[2].t},{...source[3],y:217}])
+  g.touchUI.value=1
+  assert.deepEqual(labels().filter(t=>t.startsWith('RESERVE ')),[source[0].t,source[2].t])
+  g.touchUI.value=0
+  assert.deepEqual(save(),before,'reading route margins spends nothing')
+}
+const blocked = id=>{
+  const prior=save(),year=g.year(),funds=g.funds(),air=g.life_seconds()
+  select(id)
+  assert.equal(g.scene.value,23)
+  assert.equal(word(4108),0)
+  assert.ok(labels().includes('UNSAFE RESERVE. SCAN OR CHANGE THE LOAD.'))
+  step(241)
+  assert.equal(g.scene.value,23)
+  assert.equal(g.year(),year)
+  assert.equal(g.funds(),funds)
+  assert.equal(g.life_seconds(),air)
+  assert.deepEqual(save(),prior,'unsafe route must not reserve passage or change campaign')
+}
+reserve(100,-10,5)
+blocked(288)
+select(287)
+reserve(100,-22,-7)
+blocked(289)
+reload()
+base()
+select(108)
+reserve(100,-22,-7)
+blocked(289)
+select(287)
+reserve(100,-10,5)
+select(287)
+select(286)
+reserve(110,-12,3)
+blocked(288)
+select(285)
+reserve(105,4,-2)
+blocked(289)
+select(282) // Choosing a new destination clears route options.
+reserve(100,-10,5)
+select(287)
+select(286)
+reserve(110,-12,3)
+const prepared=save()
+reload()
+base()
+select(108)
+assert.deepEqual(save(),prepared)
+reserve(110,-12,3)
+const excursionFunds=g.funds(),excursionAir=g.life_seconds()
+passage(289,3,2)
+assert.equal(g.life_seconds(),excursionAir,'the ferry does not spend the ship bottle')
+assert.equal(word(4116),1)
+assert.equal(word(4120),1)
+fly(2)
+enter()
+assert.equal(g.scene.value,23)
+assert.ok(labels().includes('DELIVER LOG AND PARCEL   /   5 CR'))
+home()
+assert.equal(g.funds(),excursionFunds+5)
+assert.equal(g.year(),3)
+assert.equal(word(4124),1)
+assert.equal(word(4116),0)
+assert.equal(word(4120),0)
+reserve(100,-10,5)
+console.log('PASS visible gate fuel 100/110/105, reserve 5/-7/+3, five denied clicks, cold restore, actual parcel ferry and exactly 5 CR')
+// Continue the independent campaign from its original, untouched chart.
+g=fresh()
+assert.equal(load(chart),1)
+g.boot(1)
+enter()
+base()
+select(108)
+assert.deepEqual(save(),chart)
 select(288)
 assert.equal(g.scene.value,23)
 assert.equal(word(4108),0)

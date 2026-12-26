@@ -24,7 +24,14 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v41](docs/verification.md#sites-v41).
+The [public game](https://sunwake.quest/) is on [v42](docs/verification.md#sites-v42).
+[Volume and Ambient Motion](docs/browser-preferences.md) now follow your
+settings across restarts in the same browser at the same address.
+After a dry tow, open **Mayday** to review fuel, accept it if you want
+it and tap **Choose target** once for the local port before moving.
+In Icefall, look for the underline on **Advance** to find an open path.
+Rotating the screen keeps your place in an expanded research report.
+
 Check **Plan Passes** for Coast or Cape, or **Free Pin** on either world,
 to see if you have enough fuel for a guided return at touchdown. Recheck
 after waiting or flying by hand. Manual lift remains available.

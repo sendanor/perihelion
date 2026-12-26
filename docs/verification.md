@@ -3382,3 +3382,62 @@ Both profiles retained all eight expected responses and their own exact
 The anonymous cargo control reached Kestrel on tick 4433, completed
 delivery at 4657 and resumed offline at 4696 with ship / station /
 consumed equal to 0 / 0 / 5. Gate D and Gate E remain open.
+
+## Sites v42
+
+[Sunwake Quest](https://sunwake.quest/) and the [original Sites address](https://sunwake.jheusala.chatgpt.site/) remain public. The station fuel prompt is text. The existing docking clearance and warning recordings are unchanged.
+
+| Release | Evidence |
+| --- | --- |
+| Game source | `61c4cc977c2fadca266988ff168731bae2c6a9800f74917f641fb336bb68641c` |
+| Build | `712a912c40e930dc` |
+| Wasm SHA-256 | `9ed151ae97e90ccc459f2897cf9b0ab2f726a0418494c1151cfcc78100f6a9d7` |
+| 17 files, sha256sum dist/* piped to sha256sum | `2b0f26d099768c6a68eaa89e1693d358fa71006bca7b8f4813eb0d570d17e86c` |
+| Dedicated Sites source | `dd619baa76f416e85c7798de19192436a03e1955` |
+| Hosting archive SHA-256 | `00fa8de1b81cd25f0839cc176aab3d03b75989eb5ff0a50c84eeeb662fe9a3eb` |
+| Deployment, 2026-12-26 12:52 UTC | `appgdep_6b2fb8a037348191a623e117ab7a8d75` succeeded |
+
+With WATT ca6a285 and the approved sound inputs, `SUNWAKE_CACHE=0 npm test`
+exited 0 in 10 min 21.692 s. Native and C3 agreed on all six parts and the
+relink. Verified 56 products. All 149 save digests matched v41. Independent
+QA checked both readers. Source lint passed against the existing baseline.
+The 13 active files plus four v41 dependencies matched an independent
+package. The offline set and worker totaled 1,629,028 bytes with gzip.
+
+After generating the landing, Mayday and Icefall fixtures, serve the
+v41-backed release locally. Run the browser tests for preferences, chart
+focus, report rotation, emergency berth, Icefall and repeated rover taps.
+Chrome 159 passed these paths offline. With a dry tow and explicit refill,
+the first target cycle picked the local station at 24 m. The second still
+allowed the distant station. No course, thrust or clearance was granted
+by accepting fuel. A closed receipt leaves no transaction ID. An earlier
+tow and an identical stationary position, tank and depot can reproduce
+the same ordering. A partial ration does not promise enough fuel to dock.
+
+The original rover test could take 355.1 ms between two clicks under
+load. Board was correctly allowed beyond the 350 ms guard. The separate
+test correction in `610cc98` records real event timestamps and ledger
+snapshots inside the page. Across four viewports, all 12 rapid intervals
+(136.9–223.6 ms) retained the rover, transferred once and allowed a later
+deliberate Board. Independent QA observed 166.6–189.1 ms for its bursts.
+
+The two-tab update retained the last save through two offline launches.
+Failed installs included 404, 503 and stale HTTP 200 responses for the old
+touch script and stylesheet. Both public origins passed the 17-file check.
+
+Two independent v41 browser profiles upgraded on the public origins.
+On sunwake.quest the last old tab closed at 61.311 s and the v41 cache
+was gone at 62.348 s. On the original Sites address the corresponding
+observations were 60.951 and 62.020 s. Each had all eight new cache
+entries and its own byte-identical final save. Cold offline Continue
+restored five cells in both profiles. Allow installation time before
+closing the old tabs. These timings describe the test profiles only.
+
+Chrome 159 passed public.mjs and sharing.mjs on both origins, including
+the crawler metadata and both preview images. While deliberately offline,
+the hosting provider's challenge script logged a disconnected request on
+each origin. The game launched and resumed. Independent signed-out QA
+on sunwake.quest observed five cells aboard at tick 39, a signal at 1830,
+Kestrel at 4430 and five consumed at 4653. Offline Continue at 4703
+preserved (0,0,5). Gate D novice responses and Gate E physical Pi 4
+measurements remain open.

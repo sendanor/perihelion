@@ -76,6 +76,14 @@ body.phone {
 .phone #shell[data-mode=berth] .choices,.phone #shell[data-mode=photo] .choices {grid-template-columns:1fr 1fr}
 .phone #shell[data-mode=berth] .primary,.phone #shell[data-mode=photo] .primary {grid-column:1/-1}
 .phone #shell[data-mode=berth] .brief {line-height:1.6}
+/* New pilots need the Flight Guide before departure, not below the fold
+   behind Map and Pause. Leave the briefing and secondary tools scrollable. */
+.phone #shell[data-mode=berth] .choices.first-contract {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:5px
+}
+.phone #shell[data-mode=berth] .choices.first-contract button {
+  min-height:44px;font-size:12px;padding:4px 3px;overflow-wrap:anywhere
+}
 /* Keep departure and destination controls visible even on a short screen.
    Only the report scrolls. A new target can never jump under a held thumb. */
 .phone #shell #deck:has(:is([data-action="1120"],[data-action="1122"])) {

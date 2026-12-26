@@ -737,7 +737,11 @@ Compare equal cargo runs. With service included, check old and new totals of 220
 
 **Expedition planning** · [Roadmap](../PLAN.md#round-by-round-checklist)
 
-Show a five-unit reserve margin before departure. A detour changes it to −7. Test removing the detour and adding ten fuel within capacity.
+Show a five-unit reserve margin before departure. Loading the optional parcel on the detour changes it to −7. Test removing the parcel and adding ten fuel within capacity.
+
+The playable Veil chart starts with 100 gate fuel; unsounded direct is −10, detour +5. Parcel changes these to −22/−7. Removing it restores +5, adding the larger tank with the parcel yields +3 on the detour, and sounding with the larger tank gives gate fuel 105, direct +4, detour −2. `node tests/veil.mjs` verifies the actual two route labels and numbers, five denied passage attempts without a changed save, cold restore, a repaired three-year Wisp round trip and exactly 5 CR on the parcel return. The ferry reserves its own gate fuel and includes a berth; it is not the local ship's flight tank or a bottle endurance forecast. The local approach is separately flown and refuelled. Both phone reserve rows now name their route, since the compact report separates them from the departure buttons. The labels present only the existing measured WATT glyphs. `node tests/veil.mjs --margin-fixture` creates the companion input for `node tests/veil-margin-browser.mjs`.
+
+The gate checks establish the implemented ferry constraints but not general LS01/LS02 expedition readiness, a consumable budget for subsequent sorties or a return-leg life-support forecast. Those remain open.
 
 `perihelion-expedition-preparation`
 
@@ -762,6 +766,17 @@ Compare annual steps, event jumps and reload at year 20. Verify identical state 
 **Causal world generation** · [Roadmap](../PLAN.md#round-by-round-checklist)
 
 Visit two regions in opposite orders after a year-2 shipment. At year 4 verify 80 local, 20 moving and 10 remote. News at 5 moves nothing. Arrival at 6 leaves 80 and 30.
+
+The [convoy cold-save check](../tests/convoy.mjs) flies the same home-port
+legs in both view orders, using the actual campaign pack/unpack path. The
+year-6 arrival raises physical stock at Auriga to 30. The report still
+shows 10, dated year 0, and no payment is made.
+The year-7 signed receipt reports 30, dated year 6, and credits exactly
+4 CR, including a branch which skips to year 57 without seeing the
+arrival. Both branches retain the same 128-byte route record. Invalid
+premature or missing receipts and nonzero reserved bytes with valid
+checksums leave the current campaign unchanged. Auriga remains report-only;
+this is not evidence of independently generated, visitable remote regions.
 
 `perihelion-causal-world-generation` `perihelion-world-generation`
 

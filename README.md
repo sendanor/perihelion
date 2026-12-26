@@ -443,7 +443,7 @@ Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
 WATT 0.1.0 at revision
 `4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
 This checkout uses WATT revision
-`ca6a28562f907a7fc75b1e01400003fa6aa1b27071b431bb2e1e6a8a2af8eecd`
+`c710564fdb2ca4af1f598f79a3cc5d83f8eaa2e1132dafed2114f3ee3c9c9753`
 for the [Coast save assertion](docs/coast-integration.md#coast-save-assertion).
 Set `WATT` to the verified native executable before running the build or tests.
 Use `SOURCE_WATT` for the batch source checker. Without an explicit selection
@@ -494,7 +494,7 @@ units and packages the game. Both unit and linked tests execute on every
 was faster but gave no new execution evidence. The summary on stderr counts
 hits and fresh commands for these steps only.
 
-On the verified ca6a285 executable, the ordinary unit check can run
+On the verified c710564 executable, the ordinary unit check can run
 `watt test build/suite-5.wasm --target build/game-5.wasm` instead of compiling
 `build/game-5.watt` a third time. Each newly emitted suite needs a WATT report
 matching both Wasm digests and the ordered test exports. Reuse requires the

@@ -56,7 +56,7 @@ function attempt(cache,stage,expect='miss',error) {
 // Trace real child invocations. Identical PASS lines alone cannot prove a run.
 function checkUnitTests(good,cases) {
   const pinned=createHash('sha256').update(read(cli)).digest('hex')===
-    '695f8a5695244ff059234100d07f1e0918f72064ec41c89a5e8400f40c65bbdd'
+    '107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81'
   const binary=['test',suite,'--target',unit], direct=['test',source]
   const run=child.spawnSync
   const sink=process.stdout.write, errors=process.stderr.write

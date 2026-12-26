@@ -14,6 +14,20 @@ function setText(el, value) {
   if(el.textContent!==value) el.textContent=value;
 }
 
+// The desktop aligns each reserve under its route button. In the compact
+// report the buttons are separate; cite each actual WATT row by route.
+export function veilMarginRuns(runs) {
+  return runs.map(r=>{
+    if(r.y!==210)return r;
+    if(r.t.startsWith('RESERVE ')){
+      if(r.x===306)return {...r,t:'DIRECT '+r.t};
+      if(r.x===466)return {...r,y:217,t:'DETOUR '+r.t};
+    }
+    if(r.x===521)return {...r,y:217};
+    return r;
+  });
+}
+
 export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
@@ -356,6 +370,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===17 || s===23)runs=runs.filter(r=>r.x>=305 || r.y<36 || r.y>=304)
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The survey title can also label the shortcut below the chart.
+    if(s===23 && actions.has(288) && actions.has(289))runs=veilMarginRuns(runs);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
       .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:(r.y===185 && r.x>=466 || r.y===177 && actions.has(1204))?{...r,y:34}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
@@ -467,6 +482,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
+    // The first freight contract has no free-flight row yet. Keep its
+    // Guide alongside Map and Pause before the player leaves the berth.
+    if(s===1 && word(40)<4 && !game.system_id())controls.classList.add('first-contract');
     if(s===0){
       const brand=node('h1','brand','SUNWAKE ');
       brand.append(node('em','','QUEST'));

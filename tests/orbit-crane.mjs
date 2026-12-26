@@ -60,7 +60,7 @@ function fly(){
   for(let n=0;n<400&&stage()===phase;n++)ticks(1)
   assert.notEqual(stage(),phase)
 }
-function transfer(target){
+function transfer(target,approach){
   const prediction=vector(5),sun=g.nav_light()
   act(1103)
   fly()
@@ -71,6 +71,7 @@ function transfer(target){
   assert.deepEqual(vector(target),prediction)
   blocked()
   if(target){
+    fixture(approach)
     const before=save()
     // Synthetic out-of-range approach at capture. An offset injection
     // must not give access to a berth, alter inventory or spend fuel.
@@ -103,6 +104,7 @@ function changed(before,after){
   for(let y=42;y<304;y++)for(let x=0;x<316;x++){
     if(before[y*640+x]!==after[y*640+x]){
       assert(x>158&&y<270,'unrelated change in left half or under instruments')
+      assert.equal(after[y*640+x]>>>24,255,"transparent module face")
       count++
     }
   }
@@ -143,7 +145,7 @@ for(const founder of [0,1]){
     if(second)act(1102)
     if(frame().includes(1113))act(1113)
     if(second&&!old)assert.match(transcript(),/BAY 2 ORE/)
-    const tick=transfer(port)
+    const tick=transfer(port,(second?'back-':'start-')+founder+'-'+port)
     const initial=save()
     act(1116,1117)
     blocked()

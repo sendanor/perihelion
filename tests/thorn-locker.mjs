@@ -102,6 +102,7 @@ function changed(before,after){
   for(let y=42;y<304;y++)for(let x=0;x<316;x++){
     if(before[y*640+x]!==after[y*640+x]){
       assert(x>158,'unrelated change in left half of visor')
+      assert.equal(after[y*640+x]>>>24,255,"transparent locker face")
       count++
     }
   }

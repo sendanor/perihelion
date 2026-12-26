@@ -4,6 +4,8 @@
 (module
   (data (i32.const 7334000) "MAYDAY\00")
   (data (i32.const 7334030) "SOS Y\00")
+  (data (i32.const 7334060) "ALONGSIDE. NO SERVICE AVAILABLE.\00")
+  (data (i32.const 7334100) "END CALL > MAYDAY > CHOOSE ANOTHER SHIP\00")
   (data (i32.const 7334180) "RETURN TO FLIGHT\00")
   (data (i32.const 7334210) "NEXT SHIP\00")
   (data (i32.const 7334240) "SEND MAYDAY\00")
@@ -185,11 +187,14 @@
   ;; Draw the paused rescue channel. Only commands and fixed ticks change the call.
   (func $aid_draw
     (local $s i32) (local $k i32) (local $link i32) (local $d i32) (local $eta i32)
+    (local $unavailable i32)
     (local.set $s (call $aid_stage))
     (local.set $k (call $aid_ship))
     (local.set $link (call $aid_link))
     (local.set $d (i32.trunc_sat_f64_u (f64.ceil (call $aid_distance))))
     (global.set $aid_quote (select (call $aid_offer) (i32.const 0) (i32.eq (local.get $s) (i32.const 3))))
+    ;; Once alongside, waiting cannot create a missing offer.
+    (local.set $unavailable (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eqz (global.get $aid_quote))))
     (call $berth_backdrop)
     (call $panel (i32.const 31) (i32.const 16) (i32.const 578) (i32.const 314))
     (call $type (i32.const 55) (i32.const 35) (i32.const 7334000) (i32.const 2) (i32.const 12) (global.get $white))
@@ -200,7 +205,9 @@
       (select (i32.const 7334570) (i32.const 7334600) (local.get $link)) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $ice))
     (call $text (i32.const 55) (i32.const 85)
       ;; The cockpit needs a retry hint. Here the action row supplies it.
-      (select (i32.const 7336350) (call $aid_status) (i32.eq (local.get $s) (i32.const 6)))
+      (select (i32.const 7334060)
+        (select (i32.const 7336350) (call $aid_status) (i32.eq (local.get $s) (i32.const 6)))
+        (local.get $unavailable))
       (global.get $white))
     (call $aid_view (local.get $k) (local.get $d) (global.get $clock))
     (call $aid_read (i32.const 116) (i32.const 7334630) (local.get $d))
@@ -236,7 +243,9 @@
       ;; selector offers Next Ship, even after a successful delivery.
       (select (select (i32.const 7334730)
         (select (i32.const 7336300)
-          (select (i32.const 7334770) (i32.const 7335160) (local.get $s))
+          (select (i32.const 7334100)
+            (select (i32.const 7334770) (i32.const 7335160) (local.get $s))
+            (local.get $unavailable))
           (i32.ge_u (local.get $s) (i32.const 5))) (global.get $aid_quote))
         (i32.const 7336050) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $gold))
     (call $aid_choices (local.get $s) (local.get $link)))

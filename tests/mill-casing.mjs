@@ -1,7 +1,7 @@
 // Reach both sides of the heat exchanger from a real first delivery.
 // The ship reaches the inboard Y face before the front of the casing.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -28,6 +28,24 @@ for(const sign of [-1,1]){
   tick(12)
   tick(450,4)
   const before=snapshot(g)
+  if(process.argv.includes('--fixtures'))writeFileSync('build/impact-mill-'+(sign>0?'right':'left')+'.sav',before)
+  // A soft rebound need not damage the hull. Observe actual contact
+  // and lateral reversal, not just the damage bit or the final position.
+  for(const wait of [119,120]){
+    const brake=fresh()
+    continueSave(brake,before)
+    const b=new DataView(brake.memory.buffer)
+    let maximum=0,reversed=false
+    for(let i=0;i<800;i++){
+      brake.update(i<wait?0:8)
+      maximum=Math.max(maximum,sign*b.getFloat64(72,true))
+      if(sign*b.getFloat64(88,true)<0)reversed=true
+    }
+    assert.equal(reversed,wait===120)
+    if(wait===119)assert.ok(maximum>305.49&&maximum<305.50)
+    else assert.equal(maximum,306)
+    assert.equal(b.getUint32(7103592,true),0)
+  }
   const cold=fresh()
   continueSave(cold,before)
   const remaining=(306-sign*real(72))/(sign*real(88))

@@ -21,7 +21,7 @@ try{
   await visible()
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
-  for(const name of ['kestrel','haven','idle','traffic']){
+  for(const name of process.argv.includes('--mill')?['mill-right','mill-left']:['kestrel','haven','idle','traffic']){
     for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
       await page.setViewportSize({width,height})
       await page.reload()

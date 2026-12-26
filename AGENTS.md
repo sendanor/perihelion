@@ -2152,3 +2152,15 @@ Compare the same tick with and without the call before testing the overlay.
 All three ships appeared at 200 m and 100 m and above the pilot alongside.
 Chrome covered keyboard and four phone orientations. At 320 px the optional
 pulse control can overlap the top edge of the ship. Keep the controls usable.
+
+### Kestrel side approaches
+
+After the first delivery launch freely, thrust for 120 ticks, yaw for
+89 ticks, coast for 12 and thrust for 450. Run tests/mill-casing.mjs
+with --fixtures and tests/collision-browser.mjs with --mill against the
+same build. Both sides hit the expanded case at |Y| = 306 m after 312
+coasting ticks. Expect a second warning on rebound. The wheel is only
+71 ticks away. Compare horizontal and vertical paths at radius 334 m:
+both skim the wheel, but only the horizontal path strikes the case.
+A radial escape at 360 m can lead a tug into that housing. Check every
+leg at the Mill's wider 530 m detour, including the return to the port.

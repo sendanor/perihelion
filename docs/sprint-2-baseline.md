@@ -155,8 +155,41 @@ alternates thrust and brake near port before requesting help.
 
 26 December 2026. After 200/200, retrieve Code Cookbook
 `perihelion-environmental-flight-limits`, revision
-`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 0, pending, live=false.
-Read both documentation and instructions. Local P0 experiments are authorized.
+`ccf71d5f-93cd-426e-ad3a-35afa7817d50`, editVersion 1, pending, live=false.
+Both documentation and instructions reviewed. Limit current P0 work to observation.
 Keep the existing flight rules for play and legacy saves. Approval of a
 calibration experiment does not authorize a lethal encounter, migration,
 later environmental profiles or deployment.
+
+
+### F01d acceptance order
+
+Use deterministic rules for every captain. Replay the same craft state, route,
+weather, timing and effective commands under player and independent control.
+Expect matching consequences. Vary protection, load or reserves individually
+and check that the pilot can learn why an unconventional route works for one
+ship and fails for another. Preserve uncertainty and manual choice. No
+scripted access gates or player-only exceptions.
+
+- **A · Return peak.** [Combined evidence](verification.md#combined-candidate-eac5320)
+  covers the read-only guided lift estimate. A completed forecast describes
+  that route only. Keep entry survival, contact, independent ascent and
+  immediate escape distinct.
+- **B · Warning study only.** Compare bounded private snapshots with actual
+  immediate and delayed flights, including weather, fuel, takeover, timeout
+  and offline restore. Discard stale estimates after input or context changes.
+  A capped or missing result is unknown. Check unchanged live clocks, heat,
+  controls, ledger and save bytes. Count live ticks from the first actionable
+  cue to the last successful exit command, then test the next tick. The
+  reviewed +20 min example leaves 47 ticks (851 to 898), and one abrupt
+  takeover leaves 162. Neither meets 180. Include assessment and display
+  latency. Warn before commitment or withhold the hazard if the window fails.
+- **C · Review before migration.** Trace the registered hull through switching,
+  leakage, thrust limits, dock repair and restore. Keep one condition owner
+  per craft and distinguish sortie heat from cabin and ship resources.
+- **D · Separate approval.** Review carrier and deployed craft identities,
+  compatibility, independent clocks and authority. Require atomic transfers,
+  conservation and cold restore without duplicated cargo or free repairs.
+- **E · Separate decisions.** Keep prices, permanent damage, loss, recovery,
+  insurance and migration on hold. P1, P2 and P3 each require their own
+  review. Existing device, novice and release gates still apply.

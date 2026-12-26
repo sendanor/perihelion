@@ -36,6 +36,34 @@
     (local.get $mill)
     (f64.ge (local.get $mill) (f64.const 0)))
 
+  ;; A legacy save may start inside a newly solid case. A negative
+  ;; distance here encodes the far end of the connected overlap as a
+  ;; fraction of this sweep. Each retry extends the cleared prefix by
+  ;; at least one complete slab, with no epsilon or movement of the ship.
+  ;; A face touching the starting point is still solid on inward travel.
+  (func $case_clip (param $cleared f64)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64)
+      (param $aft f64) (param $fore f64) (param $width f64) (param $top f64) (param $bottom f64)
+      (param $best f64) (param $axis i32) (result f64 i32)
+    (local $entry f64) (local $face i32) (local $exit f64)
+    (if (f64.lt (local.get $best) (f64.const 0)) (then (return (local.get $best) (i32.const 0))))
+    (call $hull_clip (local.get $x) (local.get $y) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (local.get $aft) (local.get $fore) (local.get $width) (local.get $top) (local.get $bottom)
+      (local.get $best) (local.get $axis)) local.set $face local.set $entry
+    (if (i32.or (f64.gt (local.get $entry) (local.get $cleared))
+          (i32.and (f64.eq (local.get $entry) (f64.const 0)) (f64.eq (local.get $cleared) (f64.const 0))))
+      (then (return (local.get $entry) (local.get $face))))
+    (local.set $exit (f64.neg (f64.max
+      (call $hull_entry (local.get $x) (f64.neg (local.get $dx)) (local.get $aft) (local.get $fore))
+      (f64.max
+        (call $hull_entry (local.get $y) (f64.neg (local.get $dy)) (f64.neg (local.get $width)) (local.get $width))
+        (call $hull_entry (local.get $z) (f64.neg (local.get $dz)) (local.get $top) (local.get $bottom))))))
+    (if (f64.gt (local.get $exit) (local.get $cleared))
+      (then (return (f64.neg (local.get $exit)) (i32.const 0))))
+    (local.get $best) (local.get $axis))
+
   ;; Sweep the fixed exchanger casings shown by model_station at Kestrel.
   ;; Coordinates in metres relative to the port. Mirror Y only, shifting
   ;; each slab centre to zero for hull_clip. Expand by the same 4 m as
@@ -43,38 +71,44 @@
   ;; Thin fins, detail panels and glints are not part of this envelope.
   (func $mill_casing (param $x f64) (param $y f64) (param $z f64)
       (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
-    (local $t f64) (local $axis i32)
+    (local $t f64) (local $axis i32) (local $cleared f64)
     (if (f64.lt (f64.max (local.get $y) (f64.add (local.get $y) (local.get $dy))) (f64.const 306))
       (then (return (f64.const 2) (i32.const 0))))
-    (local.set $t (f64.const 2))
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 59) (f64.const 246) (f64.const 70.5) (f64.const -103) (f64.const 103)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 49) (f64.const 228) (f64.const 54.5) (f64.const -98) (f64.const 98)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 378)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 44) (f64.const 131) (f64.const 71) (f64.const -45) (f64.const 45)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 377)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 37) (f64.const 57) (f64.const 62) (f64.const -31) (f64.const 31)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 377.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 35) (f64.const 48) (f64.const 55.5) (f64.const -23) (f64.const 18)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 373.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 93) (f64.const 195) (f64.const 22.5) (f64.const -248) (f64.const 211)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 464.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 111) (f64.const 178) (f64.const 21.5) (f64.const -184) (f64.const 162)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (loop $scan
+      (local.set $axis (i32.const 0))
+      (local.set $t (f64.const 2))
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 59) (f64.const 246) (f64.const 70.5) (f64.const -103) (f64.const 103)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 49) (f64.const 228) (f64.const 54.5) (f64.const -98) (f64.const 98)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 378)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 44) (f64.const 131) (f64.const 71) (f64.const -45) (f64.const 45)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 377)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 37) (f64.const 57) (f64.const 62) (f64.const -31) (f64.const 31)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 377.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 35) (f64.const 48) (f64.const 55.5) (f64.const -23) (f64.const 18)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 373.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 93) (f64.const 195) (f64.const 22.5) (f64.const -248) (f64.const 211)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 464.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 111) (f64.const 178) (f64.const 21.5) (f64.const -184) (f64.const 162)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (if (f64.lt (local.get $t) (f64.const 0)) (then
+        (local.set $cleared (f64.neg (local.get $t)))
+        (br_if $scan (f64.lt (local.get $cleared) (f64.const 1)))
+        (return (f64.const 2) (i32.const 0)))))
     (local.get $t) (local.get $axis))
 
   ;; Haven solar collectors. Mirror the panel bank around the lane.
@@ -84,37 +118,43 @@
   ;; long inboard spar, fine busbars and decorative hardware.
   (func $haven_bank (param $x f64) (param $y f64) (param $z f64)
       (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
-    (local $t f64) (local $axis i32) (local $row f64)
+    (local $t f64) (local $axis i32) (local $cleared f64) (local $row f64)
     (if (f64.lt (f64.max (local.get $y) (f64.add (local.get $y) (local.get $dy))) (f64.const 328))
       (then (return (f64.const 2) (i32.const 0))))
-    (local.set $t (f64.const 2))
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 460.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 145) (f64.const 162) (f64.const 110.5) (f64.const -126) (f64.const 126)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 462)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 134) (f64.const 154) (f64.const 112) (f64.const -16) (f64.const 16)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 341)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 134) (f64.const 202) (f64.const 13) (f64.const -42) (f64.const 42)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 349.5)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 131) (f64.const 205) (f64.const 8.5) (f64.const -29) (f64.const 29)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 576)) (local.get $z)
-      (local.get $dx) (local.get $dy) (local.get $dz)
-      (f64.const 131) (f64.const 169) (f64.const 8) (f64.const -88) (f64.const 88)
-      (local.get $t) (local.get $axis)) local.set $axis local.set $t
-    (local.set $row (f64.const 356))
-    (loop $edges
-      (call $hull_clip (local.get $x) (f64.sub (local.get $y) (local.get $row)) (local.get $z)
+    (loop $scan
+      (local.set $axis (i32.const 0))
+      (local.set $t (f64.const 2))
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 460.5)) (local.get $z)
         (local.get $dx) (local.get $dy) (local.get $dz)
-        (f64.const 143) (f64.const 165) (f64.const 6) (f64.const -126) (f64.const 126)
+        (f64.const 145) (f64.const 162) (f64.const 110.5) (f64.const -126) (f64.const 126)
         (local.get $t) (local.get $axis)) local.set $axis local.set $t
-      (br_if $edges (f64.le (local.tee $row (f64.add (local.get $row) (f64.const 54))) (f64.const 518))))
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 462)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 134) (f64.const 154) (f64.const 112) (f64.const -16) (f64.const 16)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 341)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 134) (f64.const 202) (f64.const 13) (f64.const -42) (f64.const 42)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 349.5)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 131) (f64.const 205) (f64.const 8.5) (f64.const -29) (f64.const 29)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (f64.const 576)) (local.get $z)
+        (local.get $dx) (local.get $dy) (local.get $dz)
+        (f64.const 131) (f64.const 169) (f64.const 8) (f64.const -88) (f64.const 88)
+        (local.get $t) (local.get $axis)) local.set $axis local.set $t
+      (local.set $row (f64.const 356))
+      (loop $edges
+        (call $case_clip (local.get $cleared) (local.get $x) (f64.sub (local.get $y) (local.get $row)) (local.get $z)
+          (local.get $dx) (local.get $dy) (local.get $dz)
+          (f64.const 143) (f64.const 165) (f64.const 6) (f64.const -126) (f64.const 126)
+          (local.get $t) (local.get $axis)) local.set $axis local.set $t
+        (br_if $edges (f64.le (local.tee $row (f64.add (local.get $row) (f64.const 54))) (f64.const 518))))
+      (if (f64.lt (local.get $t) (f64.const 0)) (then
+        (local.set $cleared (f64.neg (local.get $t)))
+        (br_if $scan (f64.lt (local.get $cleared) (f64.const 1)))
+        (return (f64.const 2) (i32.const 0)))))
     (local.get $t) (local.get $axis))
 
   ;; Return segment fraction, station and normal code. Zero means the

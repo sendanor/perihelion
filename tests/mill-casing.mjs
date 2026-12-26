@@ -105,3 +105,22 @@ for(const sign of [-1,1]){
     assert.ok(v.getFloat64(offsets[axis+3],true)*path[axis+3]<0,key)
   }
 }
+
+// A legacy pilot starts inside the tall housing. Motion through its own
+// skin is free, but the next housing is separated by 47 metres of space.
+// The v44 control can also generate the real tilted approach to this gap.
+for(const sign of [-1,1]){
+  const seed=fresh()
+  continueSave(seed,readFileSync('build/mayday.sav'))
+  const raw=new DataView(seed.memory.buffer)
+  const path=[5720,sign*380,120,0,sign*19.9,0]
+  ;[64,72,148,80,88,156].forEach((p,i)=>raw.setFloat64(p,path[i],true))
+  const bytes=snapshot(seed)
+  const ship=fresh()
+  continueSave(ship,bytes)
+  assert.equal(ship.impact_port(),1,'separate wall after free exit')
+  assert.equal(ship.impact_tenths(),32)
+  assert.deepEqual(snapshot(ship),bytes)
+  for(let n=0;n<190;n++)ship.update(0)
+  assert.equal(new DataView(ship.memory.buffer).getFloat64(72,true),sign*443)
+}

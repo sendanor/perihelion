@@ -223,6 +223,16 @@ At the home port, use Preview Cape or Preview Coast to see the
 [air left at touchdown](docs/air-departure.md) with a leaky hull. The estimate
 covers the selected automatic descent only. See the [combined trial](docs/crew-sortie.md).
 
+In the local expedition build, dock with permission at Nacre or Vesper
+to [install a cargo crane](docs/orbit-crane.md) for three ore. Send a
+two-ore pallet and collect it on a later visit. **Keep a separate export
+before installing.** Older versions reject saves with a crane.
+
+On Mayday, [compare Finch's patch time with your air](docs/rescue-margin.md)
+before calling. A call alone costs nothing. At a free pin or surveyed pad,
+[compare contact weather](docs/pin-weather.md) with Delay or T. The ten-minute
+steps apply only when you launch from port.
+
 A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
 climb, transfer and tether motion. Watch the seconds remaining. **Cabin
 Empty / Suit Air** means the crew is on suits. You can still return home.

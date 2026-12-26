@@ -2009,3 +2009,14 @@ test the caption with sound off. See docs/berth-audio.md.
 - A readable status on screen may be missing from the desktop accessibility
   tree. Check the actual canvas description after Tab, correction and Back.
   Keep a moving winch's changing distance out of the report.
+
+### Expedition compatibility
+
+- Match the rollback control to the first feature the reader lacks.
+  The pre-crane build already accepts Thorn lockers. Use the pre-locker
+  build for that negative control. Keep the old export unchanged, check
+  the new reader, and reject each new station record against an active
+  old career. See tests/crane-compat.mjs.
+- Compare accessible selection changes with the same whitespace
+  normalization on both sides. A difference in spacing alone can
+  otherwise appear to confirm a Tab before the new frame is drawn.

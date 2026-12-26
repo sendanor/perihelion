@@ -75,3 +75,42 @@ correction was missing. With the first combined build the forecast was
 visible but the canvas description was empty. Both now follow the selected
 action. The two remote returns resumed about 11.84 and 12.04 metres from
 the ship and required deliberate boarding.
+
+## Second route from the same homecoming
+
+On local build `bb85ef178a02bd43`, the additional extraction makes 24 ore
+available over the career. Five are in the two surface workshops, three
+in Thorn including the stored unit, and 16 aboard. Match at Nacre, request
+clearance and dock. Install the crane and send one pallet. The ship holds
+11, Nacre holds five including the structure. Cold reload each transaction.
+The cargo checks include both workshops and the sealed Thorn locker.
+
+After the return to Kestrel, launch and coast for 3358, 3359 or 3360 ticks.
+Call Finch, approve the patch immediately alongside, and try to approve it
+twice. The forecasts differ by a single simulation step. All three leave
+three credits until the final service step and two thereafter. From the last branch, request
+docking, return to the pad selector and launch to B with a ten-minute
+delay. Touchdown at tick 22145 must match the predicted weather and wind.
+
+Run the fixture sequence in the test script through
+`node tests/cross-sortie.mjs --fixtures`. On a local offline-capable
+origin, run the keyboard checks separately.
+
+```sh
+node tests/life.mjs --fixtures
+node tests/paused-report-browser.mjs --service
+node tests/paused-report-browser.mjs --crane-report
+node tests/orbit-crane.mjs --fixtures
+node tests/crane-compat.mjs "$BEFORE_CRANES_BUILD"
+```
+
+The previous directory needs the d50c60b game and its camp-port, deck-A,
+cross-locker and cross-rover saves. Four old exports round-tripped exactly.
+Both founders at both stations gave 16 rejected imports into those four
+old sessions without replacing the active save. No new version number
+signals the new crane fields. Retain the original export separately.
+
+Native and WATTLE outputs matched for six units and the linked 415088-byte
+game. The guest passed 440 adjacent tests and both routes. Chrome 159
+offline exercised both station transfers, dispatch and service, keyboard
+selection, and the delayed flight to B. These are local automated results.

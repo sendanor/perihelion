@@ -1,0 +1,51 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Isolate the v8 suffix. Only the inner campaign codec is a stand-in.
+(module
+  (import-source "lifesupport.watt" "blower_off" (func $blower_off (param i32) (result i32)))
+  (memory 84 84)
+  (global $file i32 (i32.const 5440000))
+  (global $life_debt (mut i32) (i32.const 17))
+  ;; A 412-byte test payload with version 3 and the flight flag set.
+  (data (i32.const 5440028) "\03")
+  (data (i32.const 5440044) "\01")
+  (func $aid_pack (result i32) (i32.const 412))
+  (func $aid_unpack (param $n i32) (param $camps i32) (result i32)
+    (i32.and (i32.eq (local.get $n) (i32.const 412))
+             (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 3))))
+
+  (func $pack_air (export "pack_air") (param $missing i32) (result i32)
+    (test $full_bottle (args 0) (expect 412))
+    (test $one_person_tick (args 1) (expect 424))
+    (global.set $life_debt (local.get $missing))
+    (call $cabin_pack))
+
+  ;; Read fixed wire positions independently of both record users.
+  (func (export "air_word") (param $byte i32) (result i32)
+    (test $outer_version (args 28) (expect 8))
+    (test $deficit (args 412) (expect 1))
+    (test $inner_version (args 416) (expect 3))
+    (test $checksum (args 420) (expect 349470190))
+    (drop (call $pack_air (i32.const 1)))
+    (i32.load offset=5440000 (local.get $byte)))
+
+  ;; Stage the wire words directly. Return the promoted deficit or -1 on
+  ;; rejection. A leaked inner version or changed live debt is a test error.
+  (func (export "read_air") (param $missing i32) (param $length i32) (result i32)
+    (test $first_tick (args 1 424) (expect 1))
+    (test $last_breath (args 10800 424) (expect 10800))
+    (test $beyond_capacity (args 10801 424) (expect -1))
+    (test $empty_suffix (args 0 424) (expect -1))
+    (test $one_byte_short (args 1 423) (expect -1))
+    (local $ok i32)
+    (i32.store offset=28 (global.get $file) (i32.const 8))
+    (i32.store offset=412 (global.get $file) (local.get $missing))
+    (i32.store offset=416 (global.get $file) (i32.const 3))
+    (i32.store offset=420 (global.get $file) (call $file_sum (i32.const 420)))
+    (local.set $ok (call $cabin_unpack (local.get $length) (i32.const 0)))
+    (if (i32.ne (i32.load offset=28 (global.get $file)) (i32.const 8)) (then unreachable))
+    (if (local.get $ok) (then (return (global.get $life_debt))))
+    (if (i32.ne (global.get $life_debt) (i32.const 17)) (then unreachable))
+    (i32.const -1))
+)

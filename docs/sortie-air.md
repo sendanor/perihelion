@@ -61,3 +61,29 @@ crews both reached Thorn at tick 97979, crossed the rim and stopped inside
 at 98579, then reeled home at 99179 with the same empty cabin. A separate
 boundary case varied only the remaining air and checks the final moving
 tick after a cold restart. A pre-fix build lost the warning at intercept.
+
+## Focused WATT checks
+
+Set `WATT` to the [pinned native CLI](../README.md). Run
+`node tests/edges.mjs air` after a change to the v8 suffix or
+`node tests/edges.mjs thorn` for the winch. Both work from a clean checkout.
+Omit the argument to run all edge cases, including the library coverage checks.
+
+[The runner](../tests/edges.mjs) builds a small test module from a WATT
+fixture and private game functions. To reuse the pattern, list each needed
+function once with `definitions`. It checks the source revision and slices
+the original UTF-8 bytes at the spans returned by `watt query`. Include
+a small module whole when it owns a required record. Only the test module
+exports the probes.
+
+[The air fixture](../tests/air-probes.watt) substitutes a 412-byte payload
+for the inner campaign. It tests the actual encoder, decoder and checksum.
+The three v8 words start at bytes 412, 416 and 420. For one missing
+person-tick, FNV-1a over bytes [0, 420) is 349470190. Keep the independent
+wire positions fixed when editing the record. Check real nested saves
+with the linked game and the flight tests above.
+
+In one local run with Node 24.24.0 and WATT 668e942, including the checksum
+word in its own input failed the air probe in 1.68 s. The same edit took
+11.67 s to rebuild and 0.40 s to fail in `node tests/life.mjs`. The time
+saving applies when a source change would require a rebuild.

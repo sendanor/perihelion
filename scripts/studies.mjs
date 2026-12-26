@@ -42,21 +42,40 @@ export function score(rows, intervention) {
   return {totals,baselineBelowTarget:misses,requiresSimplificationAndRetest:declines}
 }
 
+// Perfetto ts values can exceed the exact JSON number range. Keep decimal
+// strings as integers. Accept legacy milliseconds only if they round-trip
+// at nanosecond resolution and adjacent nanoseconds remain distinguishable.
+function presentationTimes(ms,ns){
+  assert.ok((ms===undefined)!==(ns===undefined),'Supply exactly one timestamp series')
+  const stamps=ms??ns
+  assert.ok(Array.isArray(stamps)&&stamps.length>=2)
+  return Array.from(stamps,t=>{
+    if(ns!==undefined){
+      assert.ok(typeof t==='string'&&/^(0|[1-9][0-9]*)$/.test(t),'Use decimal nanosecond strings')
+      return BigInt(t)
+    }
+    const n=Math.round(t*1e6)
+    assert.ok(Number.isSafeInteger(n)&&n>=0&&n/1e6===t&&(n-1)/1e6!==t&&(n+1)/1e6!==t,
+      'Use presentedNs for imprecise millisecond timestamps')
+    return BigInt(n)
+  })
+}
+
 export function trace(runs){
   assert.equal(runs.length,3)
-  return runs.map(({presentedMs,peakWasmBytes,peakBrowserBytes,warmupMs})=>{
+  return runs.map(({presentedMs,presentedNs,peakWasmBytes,peakBrowserBytes,warmupMs})=>{
     assert.ok(Number.isFinite(warmupMs) && warmupMs>=10000)
     assert.ok(Number.isSafeInteger(peakWasmBytes) && peakWasmBytes>0)
     assert.ok(Number.isSafeInteger(peakBrowserBytes) && peakBrowserBytes>0)
-    assert.ok(presentedMs.length>=2 && presentedMs.every(Number.isFinite))
-    const times=presentedMs.slice(1).map((t,i)=>t-presentedMs[i])
-    assert.ok(times.every(x=>Number.isFinite(x) && x>0))
-    assert.ok(presentedMs.at(-1)-presentedMs[0]>=120000,'Incomplete run')
-    assert.ok(presentedMs.at(-2)-presentedMs[0]<120000,'Extra presentations after measurement window')
-    times.sort((a,b)=>a-b)
-    const p95=times[Math.ceil(times.length*.95)-1]
-    return {intervals:times.length,p95,peakWasmBytes,peakBrowserBytes,
-      withinTarget:p95<=33.3 && peakWasmBytes<=32*1024*1024}
+    const stamps=presentationTimes(presentedMs,presentedNs)
+    const times=stamps.slice(1).map((t,i)=>t-stamps[i])
+    assert.ok(times.every(x=>x>0n),'Expected increasing presentation timestamps')
+    assert.ok(stamps.at(-1)-stamps[0]>=120000000000n,'Incomplete run')
+    assert.ok(stamps.at(-2)-stamps[0]<120000000000n,'Extra presentations after measurement window')
+    times.sort((a,b)=>a<b?-1:a>b?1:0)
+    const p95Ns=times[Math.ceil(times.length*95/100)-1]
+    return {intervals:times.length,p95:Number(p95Ns)/1e6,p95Ns:String(p95Ns),peakWasmBytes,peakBrowserBytes,
+      withinTarget:p95Ns<=33300000n && peakWasmBytes<=32*1024*1024}
   })
 }
 

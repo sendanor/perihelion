@@ -26,8 +26,12 @@ cannot establish this result. Measure peak allocated Wasm bytes including
 warmup and record peak browser process memory separately.
 
 Store a JSON array containing three objects. Each has `warmupMs`,
-`presentedMs` (an ordered array of absolute millisecond timestamps from
-the measured interval), `peakWasmBytes` and `peakBrowserBytes`.
+`presentedNs` (an ordered array of raw Perfetto ts values as decimal
+strings), `peakWasmBytes` and `peakBrowserBytes`. Preserve acquisition order.
+Use the same clock throughout. Legacy `presentedMs` numeric arrays are
+accepted instead when each timestamp round-trips with nanosecond precision.
+The scorer compares `p95Ns` directly with 33300000 before converting the
+display field `p95` to milliseconds.
 Start with the first presentation after reset. End with the first
 presentation at least 120,000 ms later. Include that entire interval
 even if a stall crosses the boundary. The scorer rejects later samples

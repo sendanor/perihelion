@@ -42,6 +42,17 @@
   (func (export "sound") (result i32) (global.get $cue) (global.set $cue (i32.const 0)))
   ;; @returns {i32} Mixer level from settings, independent of pending cues.
   (func (export "volume") (result i32) (global.get $volumeLevel))
+  ;; @returns {i32} Local display preferences: mixer level in bits 0–1, ambient motion in bit 2.
+  ;; Not part of the flight archive. Only explicit settings are restored by the host.
+  (func (export "display_preferences") (result i32)
+    (test (args) (expect 6))
+    (i32.or (global.get $volumeLevel) (i32.shl (global.get $motion) (i32.const 2))))
+  ;; @param packed Local preference bits 0–2 only; invalid values leave both settings unchanged.
+  (func (export "restore_preferences") (param $packed i32)
+    (if (i32.le_u (local.get $packed) (i32.const 7))
+      (then
+        (global.set $volumeLevel (i32.and (local.get $packed) (i32.const 3)))
+        (global.set $motion (i32.shr_u (local.get $packed) (i32.const 2))))))
   ;; @param ok Zero keeps the save failure warning visible until the next successful write.
   (func (export "storage") (param $ok i32) (global.set $storageError (i32.eqz (local.get $ok))))
   ;; @param valid Nonzero only after unpack succeeds. Otherwise initialize the chosen observatory.

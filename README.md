@@ -414,6 +414,9 @@ The independent freight route stays open after the story.
 
 **Observatory** lets you drag the moon through totality or use the arrows.
 Settings include a plain delivery without the signal, volume and ambient motion.
+Volume and Ambient Motion choices stay in the current browser across offline
+reopens. They are separate from career saves and are not shared across addresses
+or devices. If storage is unavailable, the choices apply to the current session.
 Progress saves in this browser. Export from pause before clearing storage or
 switching devices. A valid import replaces the active flight. On localhost or
 HTTPS, allow a full first load for offline caching. A host or embedded browser

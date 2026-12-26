@@ -1,6 +1,6 @@
 // Take one membrane manual from Kestrel. Compare Haven's original
 // inspection, a trained team without supplies and a working patch bench.
-import {reseal} from './save-envelope.mjs'
+import {editSurface} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 
@@ -9,6 +9,7 @@ const fresh = () => new WebAssembly.Instance(module).exports
 let g=fresh()
 const word=p=>new DataView(g.memory.buffer).getUint32(p,true)
 const stock=()=>Array.from({length:4},(_,i)=>word(7103900+i*4))
+const workshop=3900 // Byte offset in the v6 surface extension.
 const save=()=>new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
 function load(bytes){
   new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
@@ -24,10 +25,7 @@ function resume(bytes=save()){
   assert.deepEqual(save(),bytes)
 }
 function invalid(offset,value){
-  const before=save(), bytes=before.slice()
-  const data=new DataView(bytes.buffer)
-  data.setUint32(bytes.length-4100+3900+offset,value,true)
-  reseal(bytes)
+  const before=save(), bytes=editSurface(before,[[workshop+offset,value]])
   assert.equal(load(bytes),0,'invalid workshop+'+offset+' = '+value)
   assert.deepEqual(save(),before)
 }
@@ -180,4 +178,25 @@ assert.deepEqual(stock(),[3,2,2,4])
 act(1059)
 assert.equal(g.scene.value,22)
 resume()
+
+// Keep the bench empty and jobs (+8) equal to patches made (+12).
+// Changing only production would also break the stock balance.
+const depleted=made=>editSurface(empty,[[workshop+8,made],[workshop+12,made]])
+resume(depleted(94))
+yard()
+bench()
+act(1054)
+assert.equal(g.ore(),25)
+assert.deepEqual(stock(),[3,2,94,96])
+resume()
+
+const limit=depleted(96)
+resume(limit)
+yard()
+bench()
+assert.ok(!offered().includes(1054),'no more pairs after 96 patches')
+g.touch_action(g.scene.value,1054)
+assert.deepEqual(save(),limit,'a stale order must not spend ore')
+assert.equal(load(depleted(98)),0,'reject 98 patches even when all were used')
+assert.deepEqual(save(),limit)
 console.log('PASS Kite teaching, local and paid service, exhausted supplies. Return ticks', {restricted,rook,serviced})

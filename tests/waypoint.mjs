@@ -257,6 +257,70 @@ for(const sign of [-1,1]){
 }
 console.log('PASS free pin return across the measured fuel boundary and cold touchdown')
 
+// A free pin on the far hemisphere stays parked while the maritime front
+// passes over it. Measure the cost by actually flying each ample-reserve
+// ascent, rather than asking the forecast for its own expected answer.
+// Here snow makes the departure slightly cheaper, not more expensive.
+const snowWait=72000,clearWait=90000
+function flownReturnCost(wait){
+  load(firstCamp)
+  const reserve=flight(g)[12]
+  advance(wait)
+  assert.equal(stage(g),3)
+  act(936)
+  advance(3100)
+  assert.equal(stage(g),4)
+  return reserve-flight(g)[12]
+}
+const clearCost=flownReturnCost(0),snowCost=flownReturnCost(snowWait)
+assert.ok(clearCost-snowCost>0.1,'free pin weather must distinguish both outcomes')
+const narrowReserve=(clearCost+snowCost)/2
+const waitingPin=firstCamp.slice()
+new DataView(waitingPin.buffer).setFloat64(excursionOffset(waitingPin)+2304+96,narrowReserve,true)
+reseal(waitingPin)
+load(waitingPin)
+const contact=flight(g).slice(0,6),weatherStart=g.wx_time()
+function parkedForecast(wait,kind,enough){
+  assert.equal(stage(g),3)
+  assert.equal(g.wx_time(),(weatherStart+wait)%144000)
+  assert.equal(g.wx_kind(),kind)
+  assert.deepEqual(flight(g).slice(0,6),contact)
+  assert.equal(flight(g)[12],narrowReserve)
+  const prior=snapshot(g)
+  const report=frame()
+  assert.match(report,/WILDERNESS/)
+  assert.equal(report.match(/AUTO LIFT \/ (?:FUEL OK|NOT ENOUGH FUEL|UNKNOWN)/g)?.length,1)
+  assert.match(report,enough?/AUTO LIFT \/ FUEL OK/:/AUTO LIFT \/ NOT ENOUGH FUEL/)
+  assert(actionIds(g).includes(998),'manual departure must remain available')
+  assert(actionIds(g).includes(936),'guided departure must remain available')
+  assert.deepEqual(snapshot(g),prior,'forecast changed the parked save')
+  return prior
+}
+const clearPin=parkedForecast(0,0,false)
+assert.equal(g.wx_ground(),0)
+advance(snowWait)
+const snowPin=parkedForecast(snowWait,2,true)
+assert.ok(g.wx_ground()>10,'expected a real front at the pin')
+advance(clearWait-snowWait)
+parkedForecast(clearWait,0,false)
+assert.equal(g.wx_ground(),0)
+// Independently reload the two observations, then compare with actual
+// departures; restore must not reuse a quote from the other weather phase.
+for(const [bytes,wait,kind,enough] of [[clearPin,0,0,false],[snowPin,snowWait,2,true]]){
+  load(bytes)
+  parkedForecast(wait,kind,enough)
+  act(998)
+  assert.equal(stage(g),2)
+  assert.equal(flight(g)[12],narrowReserve)
+  load(bytes)
+  act(936)
+  advance(3100)
+  assert.equal(stage(g),enough?4:5)
+  if(!enough)assert.equal(flight(g)[12],0)
+}
+console.log('PASS parked free pin weather, unchanged reserve, clear/snow/clear and restored guided outcomes',
+  clearCost,snowCost,narrowReserve)
+
 // Home surveys are the actual contacts, distinct from the map's original
 // guesses. Only the two XYZ triples and the covering checksum may change.
 const markers=()=>new Float64Array(g.memory.buffer,7102304+208,6).slice()

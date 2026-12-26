@@ -13,6 +13,19 @@ async function expedition(mobile){
   const wait=ms=>page.waitForTimeout(ms)
   const snap=id=>page.screenshot({path:'build/ice-'+(mobile?'phone-':'')+id+'.png'})
   const control=id=>page.locator('#deck [data-action="'+id+'"]')
+  const advanceReady=async open=>{
+    if(mobile){
+      assert.equal(await control(1092).evaluate(b=>b.classList.contains('primary')),open)
+      if(await control(1096).count())
+        assert.equal(await control(1096).evaluate(b=>b.classList.contains('primary')),false)
+    }else{
+      const data=await page.locator('#view canvas').evaluate(c=>{
+        const scale=c.width/640
+        return [...c.getContext('2d').getImageData(94*scale,334*scale,1,1).data]
+      })
+      assert.equal(data.join(',')==='255,139,57,255',open,'desktop Advance plate reflects open passage')
+    }
+  }
   const use=async(id,key,x,y)=>{
     if(mobile)await control(id).tap()
     else if(key)await page.keyboard.press(key)
@@ -83,12 +96,17 @@ async function expedition(mobile){
     await snap('gate')
     await use(971,'Enter')
     await state(168,25)
+    await advanceReady(true)
     await snap('entrance')
     await walk(1092,1092,1092)
     await state(168,28)
     await snap('shaft')
     await walk(1095)
+    await advanceReady(!mobile)
     if(mobile){
+      const advice=page.locator('#deck .feedback[data-kind=Info]')
+      assert.match(await advice.innerText(),/WALL AHEAD.*TURN OR DRILL FOR 1 ORE/s)
+      await snap('wall-ahead')
       const position=()=>control(1093).boundingBox()
       const origin=await position()
       await walk(1093)
@@ -113,8 +131,74 @@ async function expedition(mobile){
       await state(168,28)
       assert.match(await page.locator('#deck').innerText(),/ICE WALL/)
       await rotate('size')
-      await walk(1096)
+      // Preserve the paid command's slot in both deck modes and all
+      // supported phone dimensions, rather than shifting another action.
+      const cutLayouts=new Map()
+      const slots=async after=>{
+        for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
+          await page.setViewportSize({width:w,height:h})
+          await wait(180)
+          for(const scenic of [false,true]){
+            const toggle=page.getByRole('button',{name:scenic?'View':'Controls',exact:true})
+            if(await toggle.count())await toggle.tap()
+            await wait(180)
+            const key=w+'x'+h+'/'+scenic
+            assert.equal(await page.locator('#shell').evaluate(el=>el.classList.contains('scenic')),scenic)
+            const pause=await control(1100).boundingBox()
+            if(!after)cutLayouts.set(key,{pause,drill:await control(1096).boundingBox()})
+            else {
+              assert.deepEqual(pause,cutLayouts.get(key).pause,'Pause remains in its slot '+key)
+              const {x,y,width,height}=cutLayouts.get(key).drill
+              const occupant=await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('button'),[x+width/2,y+height/2])
+              assert.equal(occupant,false,'a completed Drill leaves no replacement at its old position '+key)
+            }
+          }
+        }
+        await page.getByRole('button',{name:'Controls',exact:true}).tap()
+        await wait(180)
+      }
+      await slots(false)
+      // A paid Drill disappears on success; a repeated physical tap at
+      // the same location must not become an unrelated command.
+      const drilling=await control(1096).boundingBox()
+      const pauseBefore=await control(1100).boundingBox()
+      const tapPoint={id:1,x:drilling.x+drilling.width/2,y:drilling.y+drilling.height/2}
+      const drillingInput=await page.context().newCDPSession(page)
+      const tapDrill=async(end='touchEnd')=>{
+        await drillingInput.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[tapPoint]})
+        await drillingInput.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]})
+      }
+      const save=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+      const uncut=await save()
+      await tapDrill('touchCancel')
+      await wait(340)
+      assert.equal(await save(),uncut,'canceling a paid action must not change the save')
+      await state(256+474,0)
+      await tapDrill()
+      await control(1096).waitFor({state:'detached'})
+      const pauseAfter=await control(1100).boundingBox()
+      const currentPage=()=>page.locator('#shell').getAttribute('data-page')
+      await tapDrill()
+      await wait(350)
+      assert.equal(await currentPage(),'62','repeating a Drill tap cannot enter Pause')
+      assert.deepEqual(pauseAfter,pauseBefore,'Pause must not move into the old Drill slot')
       await state(256+474,8)
+      await advanceReady(true)
+      const cut=await save()
+      // A longer press released or canceled on the former Drill slot
+      // also must not transfer to movement or an unrelated action.
+      for(const end of ['touchEnd','touchCancel']){
+        await drillingInput.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[tapPoint]})
+        await wait(340)
+        await drillingInput.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]})
+        await wait(340)
+        assert.equal(await currentPage(),'62')
+        assert.equal(await save(),cut,'old Drill slot cannot mutate the expedition')
+      }
+      await drillingInput.detach()
+      await slots(true)
+      assert.equal(await save(),cut,'rotating after the cut must preserve the expedition')
+      await snap('wall-open')
       await walk(1093)
       assert.match(await notice.innerText(),/WALL BEHIND/)
       assert.match(await page.locator('#deck').innerText(),/AHEAD BORE/)

@@ -77,6 +77,9 @@ function showCredits() {
   if (credits.hidden === visible) credits.hidden = !visible;
 }
 const slot = 'sunwake.flight';
+// Accessibility settings belong to this browser, not to an exported career.
+const preferencesSlot = 'sunwake.preferences.v1';
+let lastPreferences;
 const tick = 1000 / 60;
 let game, staging, pixels, audio, previous, elapsed = 0;
 
@@ -149,6 +152,22 @@ function restore(bytes) {
   if (!bytes.length || bytes.length > staging.length) return 0;
   staging.set(bytes);
   return game.unpack(bytes.length);
+}
+
+function restorePreferences() {
+  try {
+    const stored = localStorage.getItem(preferencesSlot);
+    if (stored !== null && stored.length === 1 && /^[0-7]$/.test(stored)) game.restore_preferences(Number(stored));
+  } catch { /* The settings still work for this session without storage. */ }
+  lastPreferences = game.display_preferences();
+}
+
+function rememberPreferences() {
+  const current = game.display_preferences();
+  if (current === lastPreferences) return;
+  lastPreferences = current;
+  try { localStorage.setItem(preferencesSlot, String(current)); }
+  catch { /* No retry on every tick; another explicit setting can try again. */ }
 }
 
 function persist() {
@@ -295,6 +314,8 @@ function transmit(clip, volume) {
 }
 
 function outputs() {
+  // Only settings controls change these bits; leave the flight hot path alone.
+  if (game.scene.value === 4) rememberPreferences();
   const volume = game.volume();
   const inactive = game.scene.value !== 1 || document.hidden;
   if (inactive || !volume) silence(warning);
@@ -351,6 +372,17 @@ function keyboardAxes() {
 }
 
 function bind() {
+  // Native chart controls may be replaced during rotation or mode changes.
+  // Remember only actual native focus, not the canvas's logical selection.
+  let chartFocus;
+  const chartControl = target => target.closest?.('#deck button,#deck summary');
+  document.addEventListener('focusin',event => {
+    const control=game.touchUI.value && chartOpen() && chartControl(event.target);
+    chartFocus=control ? {control,scene:game.scene.value} : undefined;
+  });
+  document.addEventListener('pointerdown',event => {
+    if(!chartControl(event.target))chartFocus=undefined;
+  },true);
   window.addEventListener('orientationchange', release);
   window.onkeydown = event => {
     if (deck?.paused()) return;
@@ -363,6 +395,22 @@ function bind() {
     // In the canvas, WATT still owns tool and menu navigation with Tab.
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.target.closest?.('button, a, summary') && ['Tab','Enter','Space'].includes(event.code)) return;
+    if(chartFocus && !chartOpen())chartFocus=undefined;
+    // Recover a retired native chart control before accepting a new
+    // activation. An explicit canvas interaction clears this recovery.
+    if(game.touchUI.value && chartOpen() && event.target===document.body && chartFocus &&
+      !chartFocus.control.isConnected && !event.ctrlKey && !event.altKey && !event.metaKey &&
+      ['Tab','Enter','Space'].includes(event.code)){
+      event.preventDefault();
+      if(event.repeat)return;
+      const controls=[...document.querySelectorAll('#deck button:enabled,#deck summary')]
+        .filter(control=>control.getClientRects().length);
+      const prior=chartFocus.control;
+      const same=chartFocus.scene===game.scene.value && controls.find(control=>control.tagName===prior.tagName &&
+        control.dataset.action===prior.dataset.action && control.textContent===prior.textContent);
+      (same || controls[event.shiftKey?controls.length-1:0])?.focus();
+      return;
+    }
     // On touch displays orbital and Mayday commands are native buttons. After a
     // panel replacement, the first activation only restores visible focus.
     // Never let a hidden canvas selection authorize a trade.
@@ -493,6 +541,7 @@ async function start() {
       valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
+  restorePreferences();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }

@@ -308,11 +308,14 @@
 
   ;; Show local course advice only when the patrol channel and urgent notice slot are clear.
   (func $pilot_note (param $tracking i32)
-    (if (call $aid_stage) (then
-      (call $text (i32.const 158) (i32.const 280)
-        (select (i32.const 7335800) (select (i32.const 7335900) (select (i32.const 7335850)
-          (call $aid_status) (i32.eq (call $aid_stage) (i32.const 2))) (i32.eq (call $aid_stage) (i32.const 3)))
-          (call $aid_towing)) (global.get $gold)) return))
+    (local $stage i32) (local $label i32)
+    (if (local.tee $stage (call $aid_stage)) (then
+      (local.set $label (select (i32.const 7335800) (call $aid_status) (call $aid_towing)))
+      (if (i32.le_u (i32.sub (local.get $stage) (i32.const 2)) (i32.const 1)) (then
+        (local.set $label (i32.add
+          (select (i32.const 7333630) (i32.const 7333714) (i32.eq (local.get $stage) (i32.const 2)))
+          (i32.mul (i32.sub (call $aid_ship) (i32.const 1)) (i32.const 28))))))
+      (call $text (i32.const 158) (i32.const 280) (local.get $label) (global.get $gold)) return))
     (if (i32.and (call $aid_lane) (i32.eqz (i32.load (global.get $sim_fuel)))) (then
       (call $text (i32.const 158) (i32.const 280) (i32.const 7336200) (global.get $gold)) return))
     (if (call $course_switchable) (then (call $course_note (local.get $tracking)) return))

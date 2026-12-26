@@ -37,6 +37,7 @@ async function run(kind,mobile){
     for(const size of mobile?[viewport,{width:568,height:320},{width:390,height:844},{width:844,height:390}]:[viewport]){
       await page.setViewportSize(size)
       before.push(await sample())
+      if(mobile)await page.getByText(["","JADE","MIST","FINCH"][kind]+" ALONGSIDE / MAYDAY",{exact:true}).waitFor({state:"visible"})
       await page.screenshot({path:'build/service-'+kind+'-'+size.width+'.png'})
     }
     if(mobile){

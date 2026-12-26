@@ -2,7 +2,7 @@
 // drawing. Compare station depth and pixels without the cockpit overlays.
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {actionIds,continueSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const start=readFileSync('build/mayday.sav')
 function restore(bytes){
@@ -40,6 +40,17 @@ for(const kind of [1,2,3]){
   act(g,1139)
   while(g.aid_ship()!==kind)act(g,1141)
   act(g,1142)
+  const name=['','JADE','MIST','FINCH'][kind]
+  function identify(expected){
+    const bytes=snapshot(g)
+    for(const pilot of [g,restore(bytes)]){
+      pilot.hd.value=1
+      pilot.frame(15)
+      const labels=textRuns(pilot).filter(t=>/INBOUND|ALONGSIDE/.test(t))
+      assert.deepEqual(labels,expected?[expected]:[])
+      assert.deepEqual(snapshot(pilot),bytes)
+    }
+  }
   const dir=kind===3?1:-1
   function compare(direction,hd=0){
     const bytes=snapshot(g),other=restore(bytes)
@@ -60,9 +71,11 @@ for(const kind of [1,2,3]){
     return {count,solid,top,bottom}
   }
   tick(g,59)
+  identify(null)
   assert.equal(compare(dir).count,0,'no response before acknowledgement')
   tick(g,261)
   assert.equal(g.aid_stage(),2)
+  identify("REPLY / "+name+" INBOUND")
   const far=compare(dir)
   assert.ok(far.solid>25,'inbound hull should write depth '+JSON.stringify({kind,far}))
   assert.equal(compare(-dir).count,0,'no projection behind camera')
@@ -74,6 +87,7 @@ for(const kind of [1,2,3]){
   if(process.argv.includes('--fixtures'))writeFileSync('build/sight-'+kind+'.sav',snapshot(g))
   tick(g,10)
   assert.equal(g.aid_stage(),3)
+  identify(name+" ALONGSIDE / MAYDAY Y")
   const above=compare(0)
   assert.ok(above.solid>1000,'look up to see the responder alongside')
   silhouettes.add(above.solid)
@@ -86,6 +100,7 @@ for(const kind of [1,2,3]){
   act(g,1139)
   act(g,1143)
   assert.equal(g.aid_stage(),0)
+  identify(null)
   console.log('PASS responder',kind,far.solid,near.solid,above.solid)
 }
 assert.equal(silhouettes.size,3)

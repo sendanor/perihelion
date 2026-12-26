@@ -51,8 +51,13 @@
   (data (i32.const 7335650) "OFFER EXPIRED. NO CHARGE.\00")
   (data (i32.const 7335700) "RESUME TO WAIT. Y REOPENS MAYDAY.\00")
   (data (i32.const 7335800) "TOW IN PROGRESS / Y TO CANCEL\00")
-  (data (i32.const 7335850) "REPLY RECEIVED / RESCUER INBOUND\00")
-  (data (i32.const 7335900) "ALONGSIDE / MAYDAY Y FOR OPTIONS\00")
+  ;; Two banks of three 28-byte labels, indexed by responder minus one.
+  (data (i32.const 7333630) "REPLY / JADE INBOUND\00")
+  (data (i32.const 7333658) "REPLY / MIST INBOUND\00")
+  (data (i32.const 7333686) "REPLY / FINCH INBOUND\00")
+  (data (i32.const 7333714) "JADE ALONGSIDE / MAYDAY Y\00")
+  (data (i32.const 7333742) "MIST ALONGSIDE / MAYDAY Y\00")
+  (data (i32.const 7333770) "FINCH ALONGSIDE / MAYDAY Y\00")
   (data (i32.const 7336050) "PAUSE > RESCUE TUG FOR RECOVERY\00")
 
   (data (i32.const 7336100) "NO INTERCEPT ON THIS VECTOR\00")

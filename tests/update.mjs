@@ -16,7 +16,11 @@ const paths={'index.html':'index.html','sw.js':'sw.js',...inventory('dist')}
 // three-file v24 fixture separate. Equal bytes are valid during repair.
 const different=[], matching=new Map()
 if(previous||legacy){
-  for(const name of ['game.wasm','host.js','index.html']){
+  const resources=['game.wasm','host.js','index.html']
+  // Use only the old worker's active deck. Older compatibility files may
+  // coexist with it. The pre-v26 control has no standalone touch assets.
+  if(previous)resources.push('touch.js','touch.css')
+  for(const name of resources){
     const bytes=readFileSync((previous||legacy)+'/'+(old[name]||name))
     if(bytes.equals(readFileSync('dist/'+paths[name])) && name!=='index.html')matching.set(name,bytes)
     else different.push('previous-'+name)

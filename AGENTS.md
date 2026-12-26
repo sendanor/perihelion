@@ -2266,3 +2266,10 @@ Two centers can be far apart while a 10 px drift still launches a ship.
 Watch for a download event as well as a changed screen. At Kestrel the
 second tap can export a save without leaving the berth. Verify the
 processing save and let the furnace finish after an offline restart.
+
+### First frame
+
+The WATT title action table is empty until the first frame. To test
+readiness, stall the first drawing callback, observe the loading text
+and send the first menu key as soon as the text disappears. A later
+screenshot of an ordinary startup cannot establish when input was ready.

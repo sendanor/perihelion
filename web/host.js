@@ -576,6 +576,9 @@ function draw(now) {
       showSaveNotice();
       showCredits();
       if (!deck?.hidden()) present();
+      // The first frame supplies the title actions and the touch buttons.
+      // Removing the loading notice earlier can lose the first menu key.
+      if (!status.hidden) status.hidden = true;
     }
   }
   requestAnimationFrame(draw);
@@ -611,7 +614,6 @@ async function start() {
   }
   if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
   bind();
-  status.hidden = true;
   requestAnimationFrame(draw);
 }
 

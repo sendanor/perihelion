@@ -609,6 +609,11 @@ for an existing module, `--prune` checks that file individually. The list
 is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
 
+Run `node tests/startup-browser.mjs` on the local server. On a normal
+and delayed first frame, check that the title can take input when the
+loading notice disappears. Check the first key on HD and Classic and
+the first touch in both orientations after an offline restart.
+
 Run `node tests/initial-berth.mjs` for both pilots at Haven. On the local
 server, run `node tests/initial-berth-browser.mjs` for mouse and touch
 repeats and `node tests/cargo-repeat-browser.mjs` for the edges of

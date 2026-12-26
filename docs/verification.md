@@ -4338,3 +4338,22 @@ limits of less than 16 CSS pixels and less than 350 ms. All eight
 cases passed. After pausing on purpose, a new document read the same
 saved bytes offline. The mill consumed all five cells once. The path
 does not edit a saved state, force a tick or start guidance on loading.
+
+### Title readiness
+
+Chrome 159, offline reload, `node tests/startup-browser.mjs`.
+The title should accept a menu choice as soon as the loading notice
+disappears. Both with a regular draw and with only the first draw held,
+`af58149` removed the notice with zero WATT actions at 1280 × 720
+(HD and Classic) and zero visible touch actions at 320 × 568 and
+568 × 320. In the delayed desktop case, the first Down key disappeared.
+Two more Down keys and Enter opened Observatory rather than Settings.
+The touch test waited for a button, so only the readiness check failed
+there. This test does not identify the cause of an earlier timeout.
+
+Keep the notice until WATT has drawn the first frame and the touch
+controls have been built. All four cases now pass in both timing
+conditions. The title advertised four WATT actions and, on phones,
+six DOM buttons. Settings opened in every case and no flight was
+written. The separate preferences test retained Audio Off and Motion
+Off and passed the denied-storage comparison.

@@ -1,13 +1,23 @@
 // Start with tests/landing.mjs --fixtures. Keep the two readers separate.
 import assert from 'node:assert/strict'
 import {readFileSync as file,writeFileSync} from 'node:fs'
-import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
+import {excursionOffset,reseal} from './save-envelope.mjs'
 
 const load=path=>new WebAssembly.Module(file(path))
 const game=load(process.env.GAME_WASM||'build/game.wasm')
 const control=process.env.RETURN_CONTROL && load(process.env.RETURN_CONTROL)
 const berth=file('build/land-berth.sav')
+function withReserve(bytes,dv){
+  const copy=bytes.slice()
+  assert.equal(copy[28],6)
+  // FlightState +96 is delta-v in m/s. The next f64 is thermal load.
+  const state=new DataView(copy.buffer,excursionOffset(copy)+2304,120)
+  state.setFloat64(96,dv,true)
+  reseal(copy)
+  return copy
+}
 function route(code,east,check){
   let g
   const checkpoints=[]
@@ -38,6 +48,7 @@ function route(code,east,check){
     if(process.argv.includes('--fixtures') && code===game)
       writeFileSync('build/return-'+label+'-'+east+'.sav',bytes)
     if(check)restore(bytes)
+    return bytes
   }
   function plan(){
     restore(berth)
@@ -112,7 +123,7 @@ function route(code,east,check){
   act(931+east)
   assert.equal(g.pass_left(),34800)
   until(3)
-  save('pad')
+  const pad=save('pad')
   const parked=frame()
   if(check){
     assert.match(parked,/AUTO LIFT \/ NOT ENOUGH FUEL/)
@@ -127,7 +138,20 @@ function route(code,east,check){
   until(5)
   assert.equal(tick(g),east?47791:46891)
   assert.equal(flight(g)[12],0)
-  save('tug')
+  const tug=save('tug')
+  if(check){
+    // Both endpoints are legal. Reject the other phase's invalid reserve
+    // without replacing the open career or losing the pending rescue.
+    const full=withReserve(pad,800)
+    for(const [live,incoming,expected] of [[full,tug,800],[tug,full,0]]){
+      restore(live)
+      assert.equal(flight(g)[12],expected)
+      for(const dv of [-1e-6,800+1e-6]){
+        assert.equal(importSave(g,withReserve(incoming,dv)),0,`accepted ${dv} m/s over ${expected} m/s`)
+        assert.deepEqual(snapshot(g),live)
+      }
+    }
+  }
   act(937)
   assert.equal(stage(g),0)
   checkpoints.push(snapshot(g))

@@ -8,13 +8,17 @@ export async function orbitalModule(name,external){
   if(!external){
     const sibling='../watt/target/debug/watt'
     const cli=process.env.WATT || (existsSync(sibling)?sibling:'watt')
-    const run=(...args)=>execFileSync(cli,args,{stdio:'inherit',
-      env:{...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}})
+    const env={...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}
     mkdirSync('build',{recursive:true})
     const src='src/'+name+'.watt'
-    run('lint','--style','--strict',src)
-    run('test',src,'--coverage')
-    run('build',src,'-o',output)
+    // Only transfer imports another source. Unknown dependencies bypass reuse.
+    const {unitRunner}=await import('../scripts/unit-cache.mjs')
+    const libraries=name==='transfer'?['ephemeris.watt']:[]
+    const cache=unitRunner(cli,env,process.argv.slice(2),libraries)
+    cache.run('lint',src,['lint','--style','--strict',src])
+    execFileSync(cli,['test',src,'--coverage'],{stdio:'inherit',env})
+    cache.run('build',src,['build',src,'-o',output],{output})
+    if(cache.stats.hits)console.error('Sunwake WATT cache',name,cache.stats.hits,'of 2 lint/build hits')
   }
   const module=await WebAssembly.compile(readFileSync(output))
   return ()=>new WebAssembly.Instance(module).exports

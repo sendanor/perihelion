@@ -1,7 +1,8 @@
 // Exercise the real CLI on tiny source, suite and target files in a private root.
 // Supply a second native WATT executable to check replacement at the same path.
 import assert from 'node:assert/strict'
-import {copyFileSync, mkdirSync, mkdtempSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
+import {spawnSync} from 'node:child_process'
+import {closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
@@ -48,6 +49,46 @@ function attempt(cache,stage,expect='miss',error) {
   assert.deepEqual(cache.stats,{hits:hits+Number(expect==='hit'),misses:misses+Number(expect==='miss')},stage)
   if (error) assert.match(text,error)
   else assert.equal(text,['inline','linked'].includes(stage)?'PASS test_next@departure (1)\n':'')
+}
+
+// The standalone reader must follow src/ even when build/ contains an old copy.
+// The zero case passes with either dependency. JS observes the changed result.
+function checkStandalone() {
+  mkdirSync('src')
+  write('src/transfer.watt',header+`;; @coverage lines >= 100%
+(module
+  (import-source "ephemeris.watt" "year" (func $year (result i32)))
+  ;; @param count Number of complete periods.
+  ;; @returns {i32} Elapsed years.
+  (func $elapsed (export "elapsed") (param $count i32) (result i32)
+    (test $start (args 0) (expect 0))
+    (i32.mul (local.get $count) (call $year))))`)
+  const helper=pathToFileURL(join(original,'tests/orbital-module.mjs'))
+  const script=`import {orbitalModule} from "${helper}"
+    console.log("years", (await orbitalModule("transfer"))().elapsed(1))`
+  function run(year,hit,enabled='1') {
+    const fd=openSync('standalone.log','w')
+    let result
+    try {
+      result=spawnSync(process.execPath,['--input-type=module','-e',script],{
+        env:{...process.env,WATT:cli,SUNWAKE_CACHE:enabled},stdio:['ignore',fd,fd]})
+    } finally { closeSync(fd) }
+    const log=read('standalone.log','utf8')
+    assert.equal(result.status,0,log)
+    const expected=['PASS coverage 1/1 lines, missing []','PASS test_elapsed@start (1)']
+    if(hit)expected.push('Sunwake WATT cache transfer 2 of 2 lint/build hits')
+    expected.push('years '+year)
+    assert.deepEqual(log.trimEnd().split(/\r?\n/),expected)
+  }
+  write('src/ephemeris.watt',leaf(2))
+  copyFileSync('src/ephemeris.watt','build/ephemeris.watt')
+  run(2,false)
+  rmSync('build/transfer.wasm')
+  run(2,true)
+  write('src/ephemeris.watt',leaf(3))
+  run(3,false)
+  run(3,false,'0')
+  console.log('PASS standalone lint and build, live coverage, dependency change and bypass')
 }
 
 try {
@@ -141,6 +182,7 @@ try {
     attempt(runCopy(),'build')
   }
   attempt(cache,'build')
+  checkStandalone()
   if(other) {
     assert.ok(!read(other).equals(read(cli)),'Use two distinct compiler binaries')
     copyFileSync(other,cli)

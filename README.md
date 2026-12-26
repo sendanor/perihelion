@@ -455,8 +455,15 @@ result per compact unit and step in `.cache/sunwake/`. The build always assemble
 the current sources, links the units and packages the game. It can reuse
 compiled game and ledger units, emitted suites, silent strict lint successes
 and passing WATT test output. The cache summary on stderr counts reused and
-fresh commands for these steps only. JS, fixture generation, browser checks
-and `lint:source` run independently of this cache.
+fresh commands for these steps only.
+
+The standalone tests using `tests/orbital-module.mjs` also reuse silent
+strict style checks and compiled Wasm. They run `watt test --coverage` and
+the JS checks every time. For example, run `node tests/ephemeris.mjs` twice.
+The second run reports two hits and still checks all 45 coverage lines.
+Transfer reads its ephemeris dependency from `src/`. An external Wasm input
+skips local compilation as before. Fixture generation, browser checks and
+`lint:source` run independently of this cache.
 
 Keys include the executable bytes, build tools, compact source, copied library
 set, command arguments, WATT settings and platform. Each test also depends

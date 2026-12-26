@@ -1,19 +1,18 @@
-// Local to one worktree. Only the compact WATT commands in build.mjs
-// participate. Never infer success from a file left in build/.
+// Local to one worktree. Never infer success from a file left in build/.
 import {spawnSync} from 'node:child_process'
 import {createHash, randomUUID} from 'node:crypto'
-import {accessSync, constants, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
-import {basename} from 'node:path'
+import {accessSync, constants, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {basename, dirname, join} from 'node:path'
 import {gameImports} from './modules.mjs'
 
 const root = '.cache/sunwake'
 const digest = data => createHash('sha256').update(data).digest('hex')
-const libraries = gameImports.map(name => name + '.watt')
+const gameLibraries = gameImports.map(name => name + '.watt')
 
-// Include the entire copied library set, including transitive dependencies.
+// Check every source against the caller's full set of sibling libraries.
 // If a future source refers outside that set or uses unfamiliar spelling,
 // leave dependency resolution and any diagnostics to the compiler.
-function covered(data) {
+function covered(data,libraries) {
   for (const match of data.toString('utf8').matchAll(/import-source(?=[\s();"]|$)(?:\s*"([^"]*)")?/g)) {
     if (!libraries.includes(match[1])) return false
   }
@@ -64,9 +63,8 @@ function passed(suite,stdout) {
   return names.length>0 && stdout.equals(Buffer.from(names.map(({name})=>'PASS '+name+' (1)\n').join('')))
 }
 
-export function unitRunner(cli,env,flags) {
+export function unitRunner(cli,env,flags,libraries=gameLibraries) {
   const base = identity(cli,env,flags)
-  const imports = libraries.map(name=>'build/'+name)
   const stats = {hits:0,misses:0}
   const stamp = () => {
     const s = statSync(cli,{bigint:true})
@@ -75,13 +73,16 @@ export function unitRunner(cli,env,flags) {
   const initial = base && stamp()
   function run(stage,file,args,{output,inputs=[],onFailure}={}) {
     const path = root+'/'+basename(file)+'.'+stage
+    // import-source resolves beside the entry, including standalone tests in src/.
+    const imports = libraries.map(name=>join(dirname(file),name))
     const key = () => {
       if (!base) return
       if (stamp()!==initial) throw Error('WATT changed during build')
       const files = []
       for (const name of [file,...imports,...inputs]) {
+        if (!lstatSync(name,{throwIfNoEntry:false})?.isFile()) return
         const data = readFileSync(name)
-        if (name.endsWith('.watt') && !covered(data)) return
+        if (name.endsWith('.watt') && !covered(data,libraries)) return
         files.push([name,digest(data)])
       }
       return digest(JSON.stringify([base,stage,args,files]))

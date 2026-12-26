@@ -3630,3 +3630,26 @@ An anonymous Chrome 159 flight transferred five cells at tick 4519 and
 started production at 4699. The tick 4741 checkpoint was identical after
 restarting Chrome offline. Both origins passed public.mjs and sharing.mjs.
 The hosting challenge script could not fetch offline. The game resumed.
+
+## Mayday forecast candidate d6cd26f
+
+The candidate from `d6cd26f4a538be3cd9d57a7fb355fa2bc16784ba1c12621e1509793e97038991`
+has build ID `8f4a27318e898f82` and Wasm SHA-256
+`b35ec53edcda6f24d0fc7a2f8055bdb5fb4b49d8fb67f73920dc56fb4b63f357`.
+The v46 upgrade package has 15 files. The digest of the ordered
+`sha256sum dist/*` output is
+`e19c718b2833a142e755fbf109cd7db8a4edf25864f11dc7f68e2932ce73463b`.
+Active gzip size including the worker is 1,631,781 bytes.
+
+One uncached npm test completed 125 commands in 10 min 11.650 s, exit 0.
+Independent checks covered 56 products, six matching C3 parts and the
+linked game, 149 unchanged saves in both readers, rejected invalid imports
+and a two-tab local rollout with interrupted updates and offline recovery.
+
+The coast distance preview matched 42 independent encounters. In 28
+separate tow releases the report predicted 12 hits and 16 clear trajectories.
+Offline Chrome checked the visible and accessible text on four phone
+layouts and desktop, including conditional warnings of 0.1 and 0.2 s.
+The existing link-loss hint can still recommend recovery during a short
+signal gap after a responder has started flying. This is separate from
+the conditional warning. These are local results, not live verification.

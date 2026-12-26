@@ -269,6 +269,19 @@ body.phone {
   .phone .task {z-index:2}
 }
 
+/* With a save alert, 320px leaves 296px for flight. Keep a clear 52px
+   lane above the stick and two 44px axes with their 7px gap below it. */
+@media (orientation:landscape) and (max-height:340px) {
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) {
+    grid-template-rows:46px minmax(0,1fr) 48px 50px
+  }
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .switches {padding-block:2px}
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .helm {
+    height:calc(100% - 52px);padding-block:3px 2px
+  }
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .pad {max-height:100%}
+}
+
 @media (max-width:365px) {
   .phone .readings {padding:0 6px}
   .phone .readings div {font-size:9px}

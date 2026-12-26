@@ -21,7 +21,7 @@
   ;; Return the earliest entry fraction and its actual station, independent
   ;; of the selected target. A zero station means the whole segment is clear.
   ;; The 4 m ship envelope fits all three hulls through the 30 m bore.
-  (func $impact_probe (param $ox f64) (param $oy f64) (param $oz f64)
+  (func $hub_probe (param $ox f64) (param $oy f64) (param $oz f64)
       (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
     (local $mill f64) (local $home f64)
     (local.set $mill (call $station_sweep (f64.sub (local.get $ox) (f64.const 5600))
@@ -35,6 +35,72 @@
       (then (return (local.get $home) (i32.const 3))))
     (local.get $mill)
     (f64.ge (local.get $mill) (f64.const 0)))
+
+  ;; Sweep the fixed exchanger casings shown by model_station at Kestrel.
+  ;; Coordinates in metres relative to the port. Mirror Y only, shifting
+  ;; each slab centre to zero for hull_clip. Expand by the same 4 m as
+  ;; the bore. A negative entry permits departure from a legacy overlap.
+  ;; Thin fins, detail panels and glints are not part of this envelope.
+  (func $mill_casing (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
+    (local $t f64) (local $axis i32)
+    (if (f64.lt (f64.max (local.get $y) (f64.add (local.get $y) (local.get $dy))) (f64.const 306))
+      (then (return (f64.const 2) (i32.const 0))))
+    (local.set $t (f64.const 2))
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 59) (f64.const 246) (f64.const 70.5) (f64.const -103) (f64.const 103)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 376.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 49) (f64.const 228) (f64.const 54.5) (f64.const -98) (f64.const 98)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 378)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 44) (f64.const 131) (f64.const 71) (f64.const -45) (f64.const 45)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 377)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 37) (f64.const 57) (f64.const 62) (f64.const -31) (f64.const 31)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 377.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 35) (f64.const 48) (f64.const 55.5) (f64.const -23) (f64.const 18)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 373.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 93) (f64.const 195) (f64.const 22.5) (f64.const -248) (f64.const 211)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (call $hull_clip (local.get $x) (f64.sub (local.get $y) (f64.const 464.5)) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)
+      (f64.const 111) (f64.const 178) (f64.const 21.5) (f64.const -184) (f64.const 162)
+      (local.get $t) (local.get $axis)) local.set $axis local.set $t
+    (local.get $t) (local.get $axis))
+
+  ;; Return segment fraction, station and normal code. Zero means the
+  ;; revolved profile. Negative axes distinguish fixed planar faces from
+  ;; moving ships so alerts still name the station and carry is zero.
+  (func $impact_probe (param $ox f64) (param $oy f64) (param $oz f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32 i32)
+    (local $t f64) (local $port i32) (local $axis i32) (local $mirrored i32) (local $hit f64) (local $face i32)
+    (call $hub_probe (local.get $ox) (local.get $oy) (local.get $oz)
+      (local.get $dx) (local.get $dy) (local.get $dz)) local.set $port local.set $t
+    (if (i32.and (f64.ge (f64.max (local.get $ox) (f64.add (local.get $ox) (local.get $dx))) (f64.const 5635))
+          (i32.eq (call $impact_style (i32.const 1)) (i32.const 1)))
+      (then
+        (loop $side
+          (call $mill_casing (f64.sub (local.get $ox) (f64.const 5600)) (local.get $oy) (local.get $oz)
+            (local.get $dx) (local.get $dy) (local.get $dz)) local.set $face local.set $hit
+          (if (i32.and (i32.and (f64.ge (local.get $hit) (f64.const 0)) (f64.le (local.get $hit) (f64.const 1)))
+                (i32.or (i32.eqz (local.get $port)) (f64.lt (local.get $hit) (local.get $t))))
+            (then
+              (local.set $t (local.get $hit))
+              (local.set $port (i32.const 1))
+              (local.set $axis (i32.sub (i32.const 0) (local.get $face)))))
+          (local.set $oy (f64.neg (local.get $oy)))
+          (local.set $dy (f64.neg (local.get $dy)))
+          (br_if $side (local.tee $mirrored (i32.eqz (local.get $mirrored)))))))
+    (local.get $t) (local.get $port) (local.get $axis))
 
   ;; @param p Ship-relative player centre on one axis, metres.
   ;; @param d Relative displacement during the sweep, metres.
@@ -152,14 +218,14 @@
     (local.get $t) (local.get $axis))
 
   ;; First physical entry among both stations and the six rendered lanes.
-  ;; Results are fraction, port or passage ID, and normal axis for traffic.
+  ;; Results are fraction, port or passage ID, and signed axis (positive for traffic).
   ;; Simultaneous hits prefer solid station geometry, then lower lane ID.
   (func $impact_first (param $ox f64) (param $oy f64) (param $oz f64)
       (param $dx f64) (param $dy f64) (param $dz f64) (param $tick i32) (param $ticks i32)
       (result f64 i32 i32)
     (local $t f64) (local $object i32) (local $axis i32)
     (local $lane i32) (local $id i32) (local $candidate f64) (local $normal i32)
-    (call $impact_probe (local.get $ox) (local.get $oy) (local.get $oz) (local.get $dx) (local.get $dy) (local.get $dz)) local.set $object local.set $t
+    (call $impact_probe (local.get $ox) (local.get $oy) (local.get $oz) (local.get $dx) (local.get $dy) (local.get $dz)) local.set $axis local.set $object local.set $t
     (loop $contacts
       (local.set $id (call $passage_id (local.get $lane) (local.get $tick)))
       (call $hull_pass (local.get $ox) (local.get $oy) (local.get $oz) (local.get $id) (local.get $tick) (local.get $ticks)
@@ -258,9 +324,9 @@
         local.set $axis local.set $object local.set $fraction
       (if (local.get $object) (then
         (local.set $n (i32.add (local.get $n) (f64.gt (local.get $fraction) (f64.const 0))))
-        (return (i32.add (select (i32.const 2) (local.get $object) (local.get $axis))
+        (return (i32.add (select (i32.const 2) (local.get $object) (i32.gt_s (local.get $axis) (i32.const 0)))
           (i32.shl (i32.div_u (i32.add (local.get $n) (i32.const 5)) (i32.const 6)) (i32.const 2)))
-          (select (local.get $object) (i32.const 0) (local.get $axis))
+          (select (local.get $object) (i32.const 0) (i32.gt_s (local.get $axis) (i32.const 0)))
           (local.get $nx) (local.get $ny) (local.get $nz))))
       (local.set $x (local.get $ax))
       (local.set $y (local.get $ay))
@@ -289,9 +355,9 @@
     (if (i32.eqz (local.get $axis)) (then
       (if (call $impact_braking (local.get $object) (local.get $t))
         (then (return (i32.const 0) (i32.const 0))))))
-    (i32.add (select (i32.const 2) (local.get $object) (local.get $axis))
+    (i32.add (select (i32.const 2) (local.get $object) (i32.gt_s (local.get $axis) (i32.const 0)))
       (i32.shl (call $impact_boundary (local.get $t) (i32.const 100)) (i32.const 2)))
-    (select (local.get $object) (i32.const 0) (local.get $axis)))
+    (select (local.get $object) (i32.const 0) (i32.gt_s (local.get $axis) (i32.const 0))))
 
   ;; Packed alarm for the cockpit and time compression controls.
   (func $impact_prediction (result i32)
@@ -491,7 +557,9 @@
   ;; Resolve in the moving frame before adding its X velocity back.
   (func $hull_bounce (param $id i32) (param $axis i32) (param $t f64) (result f64)
     (local $speed f64) (local $normal i32) (local $dot f64)
-    (local.set $speed (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3)))
+    (if (i32.lt_s (local.get $axis) (i32.const 0))
+      (then (local.set $axis (i32.sub (i32.const 0) (local.get $axis))))
+      (else (local.set $speed (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3)))))
     (f64.store (global.get $sim_vx) (f64.sub (f64.load (global.get $sim_vx)) (local.get $speed)))
     (local.set $normal (select (global.get $sim_vx)
       (select (global.get $sim_vy) (global.get $sim_vz) (i32.eq (local.get $axis) (i32.const 2)))

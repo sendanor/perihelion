@@ -60,7 +60,7 @@
     (call $impact_probe (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
       (f64.sub (local.get $x) (f64.load (global.get $sim_x)))
       (f64.sub (local.get $y) (f64.load (global.get $sim_y)))
-      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))) local.set $port drop
+      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))) drop local.set $port drop
     (i32.eqz (local.get $port)))
 
   ;; @param x Target X in metres.

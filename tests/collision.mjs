@@ -279,7 +279,24 @@ assert.equal(word(7103592),0)
 for(const sector of [0,1,2]){
   cold(free)
   put(2600,sector)
+  // Same radial skim, but only the horizontal path meets the Mill's
+  // exchanger face at x=5600+39 minus the four-metre clearance.
   setMotion(5350,334,0,250,0,0)
+  if(sector!==2){
+    checkPrediction(1,12)
+    tick(69)
+    almost(real(64),5635)
+    almost(real(80),-62.5)
+    assert.equal(word(7103592),1)
+  }else{
+    checkPrediction(0,0)
+    tick(150)
+    almost(real(80),250)
+    assert.equal(word(7103592),0)
+  }
+  cold(free)
+  put(2600,sector)
+  setMotion(5350,0,334,250,0,0)
   checkPrediction(0,0)
   tick(150)
   assert.equal(word(7103592),0)

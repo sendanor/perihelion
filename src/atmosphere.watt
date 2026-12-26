@@ -61,6 +61,7 @@
   ;; @returns {i32} Storm strength below the active vehicle.
   (func $wx_intensity (export "wx_intensity") (result i32)
     (test $clear (args) (expect 0))
+    (if (call $wisp) (then (return (i32.const 0))))
     (if (call $wx_roving)
       (then (return (call $wx_surface (f64.promote_f32 (call $bug_map_x)) (f64.promote_f32 (call $bug_map_y))))))
     (call $wx_under (global.get $position) (call $wx_time)))

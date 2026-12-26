@@ -19,7 +19,8 @@
 
   ;; @returns {i32} A manual inspection on a remote workshop deck.
   (func $deck_drive (result i32)
-    (i32.and (i32.eq (call $landing) (i32.const 7)) (call $camp_active (global.get $foot_base))))
+    (i32.and (i32.eq (call $landing) (i32.const 7))
+      (i32.or (call $wisp) (call $camp_active (global.get $foot_base)))))
 
   ;; @returns {f32} Squared separation from the stationary ship, in square metres.
   (func $deck_distance2 (param $x f32) (param $y f32) (result f32)
@@ -30,7 +31,12 @@
   ;; Without a selected home cell keep the original 7.7 m limit.
   (func $deck_valid (param $p i32) (param $site i32) (param $camps i32) (result i32)
     (local $d f32) (local $s f32)
-    (if (i32.eqz (call $deck_ready (local.get $p) (local.get $site))) (then (return (i32.const 0))))
+    ;; Wisp has neither a home workshop nor a cave. Its sole goal is
+    ;; the parked ship, even before the rover moves off the ramp.
+    (if (call $way_wisp (local.get $p))
+      (then (if (i32.or (i32.load8_u offset=168 (local.get $p)) (i32.eqz (i32.load offset=152 (local.get $p))))
+        (then (return (i32.const 0)))))
+      (else (if (i32.eqz (call $deck_ready (local.get $p) (local.get $site))) (then (return (i32.const 0))))))
     (if (i32.gt_u (i32.load offset=148 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.load offset=156 (local.get $p)) (then (return (i32.const 0))))
     (if (i32.load offset=152 (local.get $p))
@@ -233,11 +239,13 @@
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
   ;; Face the crystal, select the current objective and open the driving view.
   (func $bug_deploy
-    (if (call $camp_active (global.get $foot_base))
+    (if (i32.or (call $wisp) (call $camp_active (global.get $foot_base)))
       (then
         (memory.fill (global.get $bug) (i32.const 0) (i32.const 32))
         (f32.store (global.get $bug) (f32.const 5))
         (i32.store offset=8 (global.get $bug) (i32.const 180))
+        (if (call $wisp)
+          (then (i32.store offset=20 (global.get $bug) (call $bug_cell (f32.const 0) (f32.const 0)))))
         (call $land_stage_set (i32.const 7)) (call $go (i32.const 51)) return))
     (f32.store (global.get $bug) (f32.min (f32.const 18) (f32.add (call $bug_home_x) (f32.const 5))))
     (f32.store offset=4 (global.get $bug) (call $bug_home_y))
@@ -389,6 +397,8 @@
     (if (f32.le (local.get $r) (f32.const 59.29)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.load offset=152 (local.get $p))) (then (return (i32.const 5461440))))
     (if (i32.eqz (f32.le (local.get $r) (f32.const 1600))) (then (return (i32.const 5461740))))
+    ;; Open Wisp ice has no Kestrel coast or construction obstructions.
+    (if (call $way_wisp (local.get $p)) (then (return (i32.const 0))))
     (local.set $stop (call $deck_site_limit (local.get $p) (local.get $camps) (local.get $camps)
       (i32.add (local.get $p) (i32.const 232)) (i32.eq (local.get $site) (local.get $camps)) (local.get $x) (local.get $y)))
     (if (local.get $stop) (then (return (local.get $stop))))
@@ -582,7 +592,7 @@
   ;; @param keys Held driving controls for one live tick, after scene checks.
   (func $bug_drive (param $keys i32)
     (local $t i32) (local $speed f32) (local $goal f32)
-    (call $works_tick)
+    (if (call $wisp) (then (call $wx_add (i32.const 1))) (else (call $works_tick)))
     (local.set $t (i32.add (i32.load offset=28 (global.get $bug)) (i32.const 1)))
     (i32.store offset=28 (global.get $bug) (local.get $t))
     (if (i32.eqz (i32.rem_u (local.get $t) (i32.const 120))) (then (global.set $io (i32.const 1))))

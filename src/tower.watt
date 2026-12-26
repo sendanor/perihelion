@@ -12,15 +12,16 @@
   (global $tower_log i32 (i32.const 7104024))
   (global $tower_warn (mut i32) (i32.const 0))
 
-  ;; @returns {i32} Intended authority, Coast 1, Cape 2 or Planetary 3.
+  ;; @returns {i32} Intended authority, Wisp 0, Coast 1, Cape 2 or Planetary 3.
   (func $tower_target (export "tower_target") (result i32)
     (test $initial_coast (args) (expect 1))
     (call $target_district (global.get $position)))
 
   ;; @param p A live or staged planet-centred position, three f64 metres.
-  ;; @returns {i32} Home is inhabited. The back face and remote land answer to planetary control.
-  (func $tower_zone (param $p i32) (result i32)
-    (call $surface_district (i32.const 1) (f64.load (local.get $p))
+  ;; @param inhabited 1 on Kestrel's home world, 0 on Wisp.
+  ;; @returns {i32} Local or planetary authority. Uninhabited ice is exempt.
+  (func $tower_zone (param $p i32) (param $inhabited i32) (result i32)
+    (call $surface_district (local.get $inhabited) (f64.load (local.get $p))
       (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p))))
 
   ;; @returns {i32} District directly below in the same polar projection as the field map.
@@ -31,6 +32,7 @@
   ;; @param p Planet-centred position in metres, either live or staged.
   ;; @returns {i32} Surface authority vertically below the ship.
   (func $under_ship (param $p i32) (result i32)
+    (if (call $way_wisp (local.get $p)) (then (return (i32.const 0))))
     (call $surface_under (f64.load (local.get $p)) (f64.load offset=8 (local.get $p))
       (f64.load offset=16 (local.get $p))))
 
@@ -114,6 +116,7 @@
   ;; A successful new flight plan requests the chosen pad. Re-engaging
   ;; guidance to the same field preserves a current request and its timer.
   (func $tower_plan
+    (if (call $wisp) (then (call $tower_close) return))
     (if (i32.or (i32.ne (call $tower_permit) (call $tower_target))
         (i32.ne (i32.and (i32.load (global.get $tower_log)) (i32.const -8))
           (call $tower_address (call $tower_target) (call $petrel))))
@@ -131,7 +134,7 @@
   (func $tower_arrive (param $prior i32)
     (local $place i32)
     (local.set $place (call $surface_breach (local.get $prior) (call $landing)
-      (call $tower_zone (global.get $position)) (call $tower_grant) (i32.const 0)))
+      (call $tower_zone (global.get $position) (i32.eqz (call $wisp))) (call $tower_grant) (i32.const 0)))
     (call $wing_contact (local.get $place))
     (call $tower_close)
     (i32.store offset=16 (global.get $tower_log) (local.get $place))

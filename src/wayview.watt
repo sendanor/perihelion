@@ -100,7 +100,7 @@
     (call $way_coord (i32.const 479) (f64.load offset=8 (global.get $way_pin)))
     (call $way_coord (i32.const 548) (f64.load offset=16 (global.get $way_pin)))
     (call $text (i32.const 320) (i32.const 133) (i32.const 7338550) (global.get $ice))
-    (call $text (i32.const 390) (i32.const 133) (call $tower_name (call $tower_zone (global.get $way_pin))) (global.get $white))
+    (call $text (i32.const 390) (i32.const 133) (call $tower_name (call $tower_zone (global.get $way_pin) (i32.const 1))) (global.get $white))
     (if (global.get $way_eta)
       (then (call $way_report))
       (else (call $text (i32.const 320) (i32.const 155)

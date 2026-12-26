@@ -2185,3 +2185,12 @@ offline test, measure click timestamps at the flight deck, verify that the
 job actually finishes and check the single charge. A quiet later tap must
 still open the intended view. Keep the saved work age separate from total
 flight time since transmission when validating a restored receipt.
+
+### Restoring a tow near new geometry
+
+A valid active tow can start between ribs that were decorative when the
+pilot saved. Loading only the original offer misses that case. Use the
+previous Wasm as V45_WASM for tests/tow-station.mjs and resume each tick
+on both sides. Check speed and clearance before the first normal step.
+In v46 Jade can back away if neither radial exit is clear. Leave deliberate
+cancel available and verify its unchanged velocity separately.

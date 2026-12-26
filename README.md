@@ -24,7 +24,12 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v45](docs/verification.md#sites-v45).
+The [public game](https://sunwake.quest/) is on [v46](docs/verification.md#sites-v46).
+Watch for the rescue ship after a reply. Jade can tow around the station
+rim and wings. The estimated time may shorten as a direct path opens.
+Canceling a tow keeps your velocity. Check your path before letting go.
+Haven’s solar panels and Kestrel’s heat exchangers now trigger approach
+warnings and physical contact.
 When Mist or Finch cannot help, check the Mayday report for the reason.
 After accepting a service on a phone, a quick second tap in the same spot
 no longer opens the log or photo view.

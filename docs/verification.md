@@ -3587,3 +3587,46 @@ started production at tick 4651. Continue restored the completed delivery
 [0,0,5] offline from tick 4690. Chrome 159 passed public.mjs and sharing.mjs
 on both addresses. The hosting challenge script failed offline without
 preventing game startup.
+
+## Sites v46
+
+| Release | Evidence |
+| --- | --- |
+| Frozen game source | `25a907dac2b0c2b8d507a71ae40b0245296a6352299433f5932c52c6ec29723c` |
+| Build | `11000a7556c80f41` |
+| Wasm SHA-256 | `78f89fdfff0ab5045eaca5d01a46f16e6d43e57ff05fec44debb3762f9bc66b8` |
+| 15 files, sha256sum dist/* piped to sha256sum | `988ba5d57dae53b2585cf06a98a1cea356dd33876f7e58d69e967d5d207d0a55` |
+| Dedicated Sites source | `f9c61c7258f0e9fc498fbbeafa09b0bfbf2281a4` |
+| Hosting archive SHA-256 | `b4fe6f1a2ceaf2f938c0a3ece693a6006b6c28a9a1a47beb08ba4e74fd90676a` |
+| Deployment, 2026-12-26 15:53 UTC | `appgdep_6b2fe30af8388191bf91170b86f78035` succeeded |
+
+One uninterrupted `SUNWAKE_CACHE=0 npm test` took 9 min 13.702 s, exit 0.
+The pinned c710564 CLI and C3 agreed on all six parts and the linked module.
+Independent QA verified 56 products, the 15-file rollout with v45 assets
+and 149 identical saves in both readers. Gzip total for active assets and
+the worker was 1,631,635 bytes. Source lint passed its existing baseline.
+
+The first candidate passed the ordinary suite but abandoned some accepted
+v45 tows between solar ribs. Jade now backs out before turning when needed.
+With V45_WASM set to the previous game, tests/tow-station.mjs resumed all
+4,047 ticks from 24 routes. QA retested the 80 failures and another 66
+inclined cases. All reached the berth without a new impact. In 31 separate
+cancel checks the pilot retained position, velocity and balances. Releasing
+tow into an obstacle can still cause an immediate collision.
+
+Chrome offline covered both sides of each station with --wings and --mill
+in tests/collision-browser.mjs at four phone sizes in Controls and View.
+Approaching rescue ships now draw after acknowledgement and hide behind
+station geometry. This visibility change does not add responder collision
+physics. Fine station trim and moving traffic under tow remain open.
+
+Independent Chrome profiles on sunwake.quest and the original Sites address
+activated v46 after 62.567 s and 62.536 s. Each live origin served all 15
+expected files and retained one complete eight-request cache. Saves from ticks
+4739 and 4866 survived cold offline relaunch byte for byte. Continue restored
+[0,0,5] on both. These times describe the two observed upgrades only.
+
+An anonymous Chrome 159 flight transferred five cells at tick 4519 and
+started production at 4699. The tick 4741 checkpoint was identical after
+restarting Chrome offline. Both origins passed public.mjs and sharing.mjs.
+The hosting challenge script could not fetch offline. The game resumed.

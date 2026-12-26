@@ -2,6 +2,52 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; @param x Lamp position along the cutter keel.
+  ;; @param y Starboard offset in mesh units.
+  ;; @param z Vertical offset in mesh units.
+  ;; @param size Radio lens radius in mesh units.
+  ;; @param color Emitter BGR.
+  (func $aid_glint (param $x f32) (param $y f32) (param $z f32) (param $size f32) (param $color i32)
+    (call $model_glint (local.get $x) (local.get $y) (local.get $z)
+      (f32.mul (local.get $size) (global.get $cutter_mesh_scale)) (local.get $color)))
+
+  ;; @param k Exact power of two applied to the camera basis only. Keep
+  ;; perspective and the shared world depth in metres for the whole mesh.
+  (func $aid_basis (param $k f64)
+    (local $p i32)
+    (local.set $p (i32.const 20000))
+    (loop $axis
+      (f64.store (local.get $p) (f64.mul (local.get $k) (f64.load (local.get $p))))
+      (br_if $axis (i32.lt_u (local.tee $p (i32.add (local.get $p) (i32.const 8))) (i32.const 20072)))))
+
+  ;; The saved rendezvous point is the service end of the rig. The cutter
+  ;; rides 20 m above it in lane coordinates. Draw only the acknowledged
+  ;; inbound, alongside and working stages, never an unconfirmed dispatch.
+  ;; One mesh unit is 1/8 m in flight. Restore the lens before the next pass.
+  (func $aid_traffic
+    (local $oy f64) (local $oz f64) (local $x f64) (local $y f64) (local $z f64)
+    (local $sign f32)
+    (if (i32.gt_u (i32.sub (call $aid_stage) (i32.const 2)) (i32.const 2)) (then return))
+    (local.set $oy (f64.load (i32.const 20080)))
+    (local.set $oz (f64.load (i32.const 20088)))
+    (local.set $x (f64.sub (f64.load offset=16 (global.get $aid)) (f64.load (i32.const 20072))))
+    (local.set $y (f64.sub (f64.load offset=24 (global.get $aid)) (local.get $oy)))
+    (local.set $z (f64.sub (f64.sub (f64.load offset=32 (global.get $aid)) (local.get $oz)) (f64.const 20)))
+    (if (f64.lt (call $sim_length (local.get $x) (local.get $y) (local.get $z)) (f64.const 8)) (then return))
+    (local.set $sign (global.get $model_sign))
+    (global.set $model_sign (select (f32.const 1) (f32.const -1) (f64.eq (call $aid_origin) (f64.const 0))))
+    (global.set $model_x (f32.demote_f64 (f64.mul (local.get $x) (f64.const 8))))
+    (f64.store (i32.const 20080) (f64.mul (local.get $y) (f64.const -8)))
+    (f64.store (i32.const 20088) (f64.mul (local.get $z) (f64.const -8)))
+    (global.set $cutter_mesh_scale (f32.const 0.125))
+    (call $aid_basis (f64.const 0.125))
+    (call $aid_mesh (call $aid_ship))
+    (call $aid_basis (f64.const 8))
+    (global.set $cutter_mesh_scale (f32.const 1))
+    (global.set $model_sign (local.get $sign))
+    (f64.store (i32.const 20080) (local.get $oy))
+    (f64.store (i32.const 20088) (local.get $oz)))
+
   ;; Mirror the same service cradle on each side of the rescue keel.
   ;; The shared camera eye puts the origin at the centre of each pod.
   ;; @param kind One for a tow fork, two for a cryostat, three for a manipulator.
@@ -16,7 +62,11 @@
     (call $shell (f32.const -29) (f32.const 9) (f32.const -26) (f32.const 9) (i32.const 0x51382a))
     (call $shell (f32.const -26) (f32.const 9) (f32.const -19) (f32.const 8) (local.get $paint))
     (call $model_box (f32.const -35) (f32.const -2) (f32.const -11) (f32.const 11) (f32.const 4) (f32.const 2) (i32.const 0x423629))
-    (call $model_glint (f32.const -30) (f32.const 0) (f32.const -11) (f32.const 4) (i32.const 0xffc155))
+    ;; Illuminated service bands remain readable on the shaded underside.
+    (call $shell (f32.const -26) (f32.const 9.4) (f32.const -24.5) (f32.const 9.2)
+      (i32.or (local.get $paint) (i32.const 0xff000000)))
+    (call $aid_glint (f32.const -25) (f32.const 0) (f32.const 10) (f32.const 2) (local.get $paint))
+    (call $aid_glint (f32.const -30) (f32.const 0) (f32.const -11) (f32.const 4) (i32.const 0xffc155))
     (if (i32.eq (local.get $kind) (i32.const 2))
       (then
         (call $shell (f32.const -19) (f32.const 8) (f32.const -13) (f32.const 14) (i32.const 0xeadfce))
@@ -42,7 +92,7 @@
             (call $model_box (f32.const 8) (f32.const -4) (f32.const -8) (f32.const 3) (f32.const 8) (f32.const 1) (i32.const 0x372f27))
             (call $model_box (f32.const 14) (f32.const -4) (f32.const -8) (f32.const 3) (f32.const 8) (f32.const 1) (i32.const 0x372f27))
             (call $model_box (f32.const 45) (f32.const -6) (f32.const -7) (f32.const 3) (f32.const 12) (f32.const 14) (local.get $paint))
-            (call $model_glint (f32.const 48) (f32.const 0) (f32.const -4) (f32.const 6) (i32.const 0x36beff)))
+            (call $aid_glint (f32.const 48) (f32.const 0) (f32.const -4) (f32.const 6) (i32.const 0x36beff)))
           (else
             (call $model_box (f32.const -10) (f32.const -3) (f32.const -20) (f32.const 11) (f32.const 6) (f32.const 20) (local.get $paint))
             (call $model_box (f32.const -12) (f32.const -4) (f32.const -23) (f32.const 15) (f32.const 8) (f32.const 7) (i32.const 0xd0dce2))
@@ -50,7 +100,7 @@
             (call $model_box (f32.const 19) (f32.const -3) (f32.const -23) (f32.const 14) (f32.const 6) (f32.const 6) (local.get $paint))
             (call $model_box (f32.const 30) (f32.const -4) (f32.const -24) (f32.const 7) (f32.const 8) (f32.const 10) (i32.const 0x45392a))
             (call $model_box (f32.const 37) (f32.const -2) (f32.const -21) (f32.const 10) (f32.const 4) (f32.const 4) (i32.const 0xc5bbad))
-            (call $model_glint (f32.const 47) (f32.const 0) (f32.const -19) (f32.const 9) (i32.const 0xffee75)))))))
+            (call $aid_glint (f32.const 47) (f32.const 0) (f32.const -19) (f32.const 9) (i32.const 0xffee75)))))))
 
   ;; A short rescue cutter carries a panoramic pressure blister, gimballed
   ;; outriggers and a dorsal beacon. Local +X is forward and +Z is down.
@@ -83,10 +133,17 @@
     (call $shell (f32.const 31) (f32.const 9) (f32.const 33) (f32.const 7) (i32.const 0x423027))
     (call $shell (f32.const 33) (f32.const 7) (f32.const 34) (f32.const 6) (i32.const 0xc8dbe2))
     (call $shell (f32.const 34) (f32.const 6) (f32.const 35) (f32.const 0) (i32.const 0x55463a))
-    (call $model_glint (f32.const 28) (f32.const -5) (f32.const -11) (f32.const 6) (i32.const 0xffb73b))
+    ;; Suspended coupler, two guides and a lit transverse alignment mark.
+    (call $model_box (f32.const -21) (f32.const -5) (f32.const 9) (f32.const 36) (f32.const 10) (f32.const 5) (i32.const 0xa59575))
+    (call $model_box (f32.const -19) (f32.const -3) (f32.const 14) (f32.const 30) (f32.const 6) (f32.const 1) (i32.const 0x362a21))
+    (call $foil (f32.const -9) (f32.const -7) (f32.const -6) (f32.const 16)
+      (f32.const -7) (f32.const -9) (f32.const 6) (f32.const 16) (local.get $paint))
+    (call $aid_glint (f32.const -8) (f32.const 0) (f32.const 16.5) (f32.const 2) (i32.const 0xffefb4))
+    (call $aid_glint (f32.const 17) (f32.const 0) (f32.const 14.5) (f32.const 2) (i32.const 0x9fe5ff))
+    (call $aid_glint (f32.const 28) (f32.const -5) (f32.const -11) (f32.const 6) (i32.const 0xffb73b))
     (call $model_box (f32.const -27) (f32.const -4) (f32.const -14) (f32.const 27) (f32.const 8) (f32.const 5) (i32.const 0x594135))
     (call $model_box (f32.const -12) (f32.const -3) (f32.const -16) (f32.const 7) (f32.const 6) (f32.const 2) (local.get $paint))
-    (call $model_glint (f32.const -9) (f32.const 0) (f32.const -16) (f32.const 7) (i32.const 0x197bfe))
+    (call $aid_glint (f32.const -9) (f32.const 0) (f32.const -16) (f32.const 7) (i32.const 0x197bfe))
     (call $model_box (f32.const 12) (f32.const -5) (f32.const -15) (f32.const 5) (f32.const 10) (f32.const 2) (i32.const 0x46382c))
     (call $model_box (f32.const 14) (f32.const -4) (f32.const -16) (f32.const 1) (f32.const 8) (f32.const 1) (local.get $paint)))
 

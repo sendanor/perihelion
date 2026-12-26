@@ -901,6 +901,7 @@
       (call $model_passing (local.get $i))
       (br_if $lanes (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 6))))
     (call $dispatch_model)
+    (call $aid_traffic)
     (call $model_relief))
 
   ;; Screen-space bevels. A drop in reciprocal depth away from a visible

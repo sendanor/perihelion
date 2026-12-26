@@ -11,6 +11,9 @@
 
   ;; Work along the keel (+X forward, +Z down). Build each flank in
   ;; starboard coordinates and reflect the port half at the centreline.
+  ;; One for the yard and radio. Undo flight mesh scaling when evaluating
+  ;; unit normals, since highlights depend on direction rather than size.
+  (global $cutter_mesh_scale (mut f32) (f32.const 1))
   (global $slip_side (mut f32) (f32.const 1))
   (global $slip_paint (mut i32) (i32.const 0))
   (func $abeam (param $y f32) (result f32)
@@ -40,11 +43,11 @@
     (if (i32.lt_s (local.get $rgb) (i32.const 0)) (then (return (local.get $rgb))))
     (local.set $y (f32.mul (local.get $r) (f32.add (global.get $model_u) (global.get $model_next_u))))
     (local.set $z (f32.mul (local.get $r) (f32.add (global.get $model_v) (global.get $model_next_v))))
-    (local.set $v (f32.neg (call $model_dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z))))
+    (local.set $v (f32.div (f32.neg (call $model_dot (i32.const 20000) (local.get $x) (local.get $y) (local.get $z))) (global.get $cutter_mesh_scale)))
     (local.set $sun (f32.sub (f32.mul (local.get $x) (f32.const 0.36))
       (f32.add (f32.mul (local.get $y) (f32.const 0.48)) (f32.mul (local.get $z) (f32.const 0.8)))))
     (local.set $h (f32.sub (f32.mul (f32.const 2) (f32.mul (local.get $v) (local.get $sun)))
-      (call $model_dot (i32.const 20000) (f32.const -0.36) (f32.const 0.48) (f32.const 0.8))))
+      (f32.div (call $model_dot (i32.const 20000) (f32.const -0.36) (f32.const 0.48) (f32.const 0.8)) (global.get $cutter_mesh_scale))))
     (local.set $rgb (call $model_shade (local.get $rgb) (i32.trunc_f32_s
       (f32.max (f32.const 56) (f32.add (f32.const 118) (f32.mul (f32.const 137) (local.get $sun)))))))
     (local.set $rgb (call $haze_mix (local.get $rgb) (i32.const 0xfbb065)

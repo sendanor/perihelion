@@ -2,6 +2,8 @@
 // of stock must agree with the physical route, even in reverse order.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { actionIds, continueSave, importSave, snapshot, textRuns } from './game-io.mjs'
+import { reseal } from './save-envelope.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const fresh = () => {
@@ -106,3 +108,203 @@ last.advance(5)
 assert.equal(last.funds(),initial+3)
 stock(last,[80,0,30])
 console.log('PASS convoy windows, market conservation, dated reports, repeat dispatch and settlement')
+
+// Round 092 also needs a real campaign envelope, not only a copied
+// manifest. Auriga is report-only in this model; Kestrel and Haven are
+// the two actual home berths from which the same route can be inspected.
+const campaign=()=>new WebAssembly.Instance(module).exports
+const liveWord=(g,p)=>new DataView(g.memory.buffer).getUint32(p,true)
+const manifestAt=bytes=>{
+  assert.equal(bytes[28],4,'this route uses the original v4 charter envelope')
+  return bytes.length-640-4+384
+}
+const savedManifest=g=>{
+  const bytes=snapshot(g),at=manifestAt(bytes)
+  return bytes.slice(at,at+128)
+}
+function command(g,...ids){
+  for(const id of ids){
+    g.frame(0)
+    assert(actionIds(g).includes(id),'unavailable UI action '+id+' on scene '+g.scene.value)
+    g.touch_action(g.scene.value,id)
+  }
+}
+function key(g,k){g.frame(0);g.key(k)}
+function ticks(g,n){while(n-->0)g.update(0)}
+function reach(g,port){
+  key(g,7)
+  for(let n=0;n<7500&&liveWord(g,44)!==port;n++)g.update(0)
+  assert.equal(liveWord(g,44),port)
+}
+function route(g){
+  assert.equal(g.scene.value,1,'must open the route from the actual berth menu')
+  command(g,99,103)
+  assert.equal(g.scene.value,19)
+}
+function cold(g){
+  const before=snapshot(g),next=campaign()
+  continueSave(next,before,'actual pack/unpack must accept the causal route')
+  assert.deepEqual(snapshot(next),before)
+  route(next)
+  assert.deepEqual(snapshot(next),before,'opening the saved report cannot change history')
+  return next
+}
+function wait(g,...choices){
+  command(g,181)
+  for(const id of choices)command(g,id,216)
+  command(g,217)
+}
+function visit(g,port,job){
+  command(g,100,100)
+  key(g,1)
+  command(g,job)
+  reach(g,port)
+  // Opening the journal is not another shipment.
+  key(g,1)
+  ticks(g,180)
+  command(g,52)
+  route(g)
+}
+function observe(g,year){
+  assert.equal(g.year(),year)
+  assert.equal(g.scene.value,19)
+  // Independently enumerate the single authorized launch and the two
+  // distinct physical/knowledge boundaries. Never derive the expected
+  // quantities or dates from the manifest being checked.
+  const launches=[2],sent=20
+  const arrived=launches.filter(t=>year>=t+4).length
+  const credited=launches.filter(t=>year>=t+5).length
+  const expected=[100-sent,sent-20*arrived,10+20*arrived]
+  const before=snapshot(g)
+  assert.deepEqual([2,1,0].map(g.convoy_stock).reverse(),expected)
+  assert.deepEqual([0,1,2].map(g.convoy_stock),expected)
+  assert.equal(expected.reduce((a,b)=>a+b),110)
+  assert.deepEqual(savedManifest(g),ledger(g))
+  assert.equal(valid(g),1)
+  const manifest=new DataView(savedManifest(g).buffer)
+  assert.equal(manifest.getUint32(0,true),1)
+  assert.equal(manifest.getUint32(4,true),2)
+  assert.equal(manifest.getUint32(24,true),credited)
+
+  // Use the advertised report rather than reading a second authoritative
+  // stock value with the same helper. The date describes arrival, not receipt.
+  g.hd.value=1
+  g.frame(0)
+  const lines=textRuns(g)
+  const read=label=>{
+    const i=lines.indexOf(label)
+    assert(i>=0,'missing report label '+label)
+    return Number(lines[i+1])
+  }
+  assert.equal(read('KESTREL  /  CARGO'),expected[0])
+  assert.equal(read('AURIGA  /  REPORTED'),10+20*credited)
+  assert.equal(read('REPORT YEAR'),credited?6:0)
+  assert.equal(read('DEPARTURES'),1)
+  const status=year<5?'NOTICE IN FLIGHT. HOLD SEALED.':
+    year===5?'NOTICE DUE. CARGO STILL EN ROUTE.':
+    year===6?'ARRIVAL DUE. AWAITING PROOF.':
+    'SIGNED  +4 CR   /   AURIGA CONFIRMS DELIVERY.'
+  assert(lines.includes(status),'wrong causal report at '+year)
+  if(!credited){
+    assert.equal(read('SENT'),2)
+    assert.equal(read('ETA'),6)
+    assert.equal(read('RECEIPT'),7)
+  }
+  assert(!actionIds(g).includes(180),'no second dispatch on this year')
+  g.hd.value=0
+  assert.deepEqual(snapshot(g),before,'queries and drawing may not advance the route or reveal extra goods')
+  return {stock:expected,reported:10+20*credited,reportYear:credited?6:0,status,
+    manifest:[...savedManifest(g)]}
+}
+function rejectReceipt(g,offset,value,reason){
+  const before=snapshot(g),scene=g.scene.value,funds=g.funds()
+  const wrong=before.slice()
+  new DataView(wrong.buffer).setUint32(manifestAt(wrong)+offset,value,true)
+  reseal(wrong)
+  assert.equal(importSave(g,wrong),0,reason)
+  assert.equal(g.scene.value,scene)
+  assert.equal(g.funds(),funds)
+  assert.deepEqual(snapshot(g),before,'invalid import must not replace the live campaign')
+  // An unchanged control through the same actual envelope is valid.
+  const restored=campaign()
+  assert.equal(importSave(restored,before),1)
+  assert.deepEqual(snapshot(restored),before)
+  observe(g,g.year())
+}
+let pilot=campaign()
+pilot.boot(0)
+for(const k of [1,1,1,1])key(pilot,k)
+reach(pilot,2)
+key(pilot,1)
+ticks(pilot,180)
+route(pilot)
+const startingFunds=pilot.funds()
+wait(pilot,211)
+command(pilot,180)
+assert.equal(pilot.funds(),startingFunds-1)
+const launched=observe(pilot,2)
+pilot=cold(pilot)
+assert.deepEqual(observe(pilot,2),launched)
+rejectReceipt(pilot,24,1,'a launch cannot already have a receipt')
+rejectReceipt(pilot,124,1,'even the far end of the reserved manifest must remain zero')
+const departureSave=snapshot(pilot)
+
+function openDeparture(){
+  const p=campaign()
+  continueSave(p,departureSave)
+  assert.deepEqual(snapshot(p),departureSave)
+  route(p)
+  assert.deepEqual(observe(p,2),launched)
+  return p
+}
+// Both branches fly the same actual home legs. A reads Kestrel first
+// at year 4; B advances while docked at Haven and reads Haven first.
+// Neither is a visit to Auriga. The route knowledge is shared, but the
+// physical stock is still in transit and the distant report is old.
+let a=openDeparture(),b=openDeparture()
+wait(a,210,210)
+const kestrel=observe(a,4)
+a=cold(a)
+visit(a,0,53)
+assert.deepEqual(observe(a,4),kestrel)
+visit(a,2,60)
+assert.deepEqual(observe(a,4),kestrel)
+visit(b,0,53)
+wait(b,211)
+const haven=observe(b,4)
+assert.deepEqual(haven,kestrel)
+b=cold(b)
+visit(b,2,60)
+assert.deepEqual(observe(b,4),haven)
+assert.equal(a.funds(),b.funds(),'same actual port legs must retain the same balance')
+const beforeReceiptFunds=a.funds()
+
+// Notice, physical arrival, and receipt are separate even after a cold
+// restore at every decision. The direct branch jumps past them unseen.
+wait(a,210)
+const notice=observe(a,5)
+assert.equal(a.funds(),beforeReceiptFunds)
+a=cold(a)
+assert.deepEqual(observe(a,5),notice)
+wait(a,210)
+const arrival=observe(a,6)
+assert.equal(a.funds(),beforeReceiptFunds)
+a=cold(a)
+assert.deepEqual(observe(a,6),arrival)
+rejectReceipt(a,24,1,'physical arrival is not the signed payment')
+wait(a,210)
+const receipt=observe(a,7)
+assert.equal(a.funds(),beforeReceiptFunds+4)
+a=cold(a)
+assert.deepEqual(observe(a,7),receipt)
+assert.equal(a.funds(),beforeReceiptFunds+4)
+rejectReceipt(a,24,0,'a due receipt cannot disappear from the saved history')
+wait(a,213)
+assert.equal(a.funds(),beforeReceiptFunds+4)
+
+wait(b,213,211,210)
+assert.equal(b.funds(),beforeReceiptFunds+4,'absent pilot receives the same one payment')
+b=cold(b)
+assert.deepEqual(observe(b,57),observe(a,57))
+assert.equal(a.funds(),b.funds())
+console.log('PASS actual pack/unpack convoy chronology, opposite home-port view order, physical arrival versus report, and one payment after a 50-year absence')

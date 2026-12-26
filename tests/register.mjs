@@ -1,6 +1,6 @@
 // Two owners. Trade the original Kite at Haven, fly the second ship,
 // then recover the first with the same equipment, damage and service due.
-import {snapshot, importSave, continueSave, actionIds} from './game-io.mjs'
+import {snapshot, importSave, continueSave, actionIds, textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -405,6 +405,38 @@ function recover(sold,restart) {
   return save()
 }
 
+// The same career has different fit and escort dates on Petrel, and
+// different arrival and trade dates on Peregrine. Each printed journal
+// label has one value. Unrecorded events must leave their rows blank.
+function checkJournals(bytes) {
+  reload(bytes)
+  inspect()
+  g.hd.value=1
+  function journal(hull) {
+    offered()
+    const runs=textRuns(g)
+    assert.ok(runs.some(text=>text.endsWith(hull)),hull+' selected')
+    const rows={}
+    for (const [i,label] of runs.entries()) {
+      if (!['REPAIRS','TITLE CHANGES','LAST PORT','YEAR','BUILT IN YEAR',
+            'FIT YEAR','ESCORT YEAR','TRADE YEAR','REPAIR YEAR'].includes(label)) continue
+      assert.ok(!Object.hasOwn(rows,label),hull+' duplicate '+label)
+      rows[label]=runs[i+1]
+    }
+    return rows
+  }
+  assert.deepEqual(journal('PETREL'),{
+    'REPAIRS':'0','TITLE CHANGES':'0','LAST PORT':'HAVEN','YEAR':'4',
+    'BUILT IN YEAR':'2','FIT YEAR':'2','ESCORT YEAR':'4'
+  })
+  act(1046)
+  assert.deepEqual(journal('PEREGRINE'),{
+    'REPAIRS':'1','TITLE CHANGES':'2','LAST PORT':'HAVEN','YEAR':'2',
+    'FIT YEAR':'2','ESCORT YEAR':'2','TRADE YEAR':'4','REPAIR YEAR':'4'
+  })
+  assert.deepEqual(save(),bytes,'reading both journals must preserve the recovered save')
+}
+
 // Both distant arrivals share terminal 2 with Kestrel. Check that the
 // ship journal carries the arrival name back across the gate and reload.
 function checkDestination(id,name) {
@@ -414,11 +446,7 @@ function checkDestination(id,name) {
   act(1046)
   g.hd.value=1
   offered()
-  const labels=Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const data=new Uint8Array(g.memory.buffer,5308416+128*i,128)
-    return new TextDecoder().decode(data.slice(16,16+data[14]))
-  })
-  assert.ok(labels.includes(name),'ship log should identify '+name+' after returning')
+  assert.ok(textRuns(g).includes(name),'ship log should identify '+name+' after returning')
 }
 function remoteLogs(bytes) {
   reload(bytes)
@@ -483,5 +511,6 @@ for(const origin of [0,1]){
     fixture('recovered')
     remoteLogs(uninterrupted)
   }
+  checkJournals(uninterrupted)
 }
 console.log('PASS both pilots, journal dates, construction, swap, sale, repurchase, maintenance and shared job limits')

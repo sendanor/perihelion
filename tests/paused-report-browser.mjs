@@ -61,6 +61,33 @@ async function run(name,tower){
       assert.equal(g.life_fault(),4)
       assert.equal(g.scene.value,held===2?63:49)
     }
+    if(name==='air-port-3'){
+      await wait(/FRONTIER/)
+      await page.mouse.click(180,275)
+      await wait(/SURVEY SITES/)
+      await page.mouse.click(465,161)
+      await wait(/OPEN SITE FIRST/)
+      await page.mouse.click(235,334)
+      const coast=/COAST LEAK .*AIR 60 S .*AT PAD 4 S/
+      const cape=/CAPE LEAK .*AIR 60 S .*SUITS BY PAD - TRY COAST/
+      await wait(coast)
+      assert.match(await description(),coast)
+      await page.keyboard.press('Tab')
+      await page.waitForFunction(()=>document.querySelector('#view canvas').getAttribute('aria-description')?.includes('Selected PREVIEW CAPE'))
+      await page.keyboard.press('Enter')
+      await wait(cape)
+      assert.match(await description(),cape)
+      assert.doesNotMatch(await description(),coast)
+      await page.mouse.click(364,58)
+      await wait(coast)
+      assert.doesNotMatch(await description(),cape)
+      await page.mouse.click(556,332)
+      await wait(/OPEN SITE FIRST/)
+      await page.waitForFunction(()=>!document.querySelector('#view canvas').hasAttribute('aria-description'))
+      assert.deepEqual(errors,[])
+      console.log('PASS offline chart, preview choice and cabin forecast cleared on Back')
+      return
+    }
     if(name==='cross-locker'){
       await wait(/STORED/)
       const loaded=await description()
@@ -199,7 +226,9 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
-  if(process.argv.includes('--cross')){
+  if(process.argv.includes('--air-chart')){
+    await run('air-port-3',false)
+  }else if(process.argv.includes('--cross')){
     for(const name of ['cross-locker','cross-rover'])await run(name,false)
   }else if(process.argv.includes('--rim')){
     for(const x of [1,3])await run('thorn-stop-'+x,false)

@@ -96,8 +96,13 @@
       (br_if $predict (i32.lt_u (local.get $t) (local.get $limit))))
     (i32.const 0))
 
+  (data (i32.const 7335570) "BERTH FUEL / OPEN MAYDAY Y\00")
+
   ;; @returns {i32} Display row for the current channel stage.
   (func $aid_status (result i32)
+    ;; Keep the receipt inside Mayday. Only the cockpit needs a shortcut.
+    (if (i32.eq (global.get $scene) (i32.const 1)) (then
+      (if (call $berth_fuel) (then (return (i32.const 7335570))))))
     (i32.add (i32.const 7335300) (i32.mul (call $aid_stage) (i32.const 50))))
 
   (data (i32.const 7335740) "BERTH FUEL UNITS\00")

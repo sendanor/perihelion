@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {createInterface} from 'node:readline/promises'
 import assert from 'node:assert/strict'
-import {roster,phases,questions,paired,digest,filename,pins} from './protocol.mjs'
+import {roster,phases,questions,paired,digest,expected,requiredActions} from './protocol.mjs'
 
 export async function score(folder,practice,judge){
   const marks={}
@@ -15,12 +15,18 @@ export async function score(folder,practice,judge){
     assert.equal(row.dry,practice,'Never mix real sessions and rehearsals')
     assert.deepEqual([row.id,row.name,row.width,row.height,row.touch],[id,name,width,height,touch])
     if(!row.finished)continue
-    assert.equal(row.start.sha256,pins[filename(id)])
+    const start=expected(id,false),landed=expected(id,true)
+    assert.deepEqual(row.start,start)
     assert.deepEqual(row.answers.map(a=>a.phase),phases)
     marks[id]=[]
     for(const entry of row.answers){
+      assert.deepEqual(entry.before,entry.phase==='parked'?start:landed,'Wrong pre-Continue evidence')
+      assert.deepEqual(entry.checkpoint,landed,'Wrong landing evidence')
+      assert(Array.isArray(entry.actions)&&requiredActions.every(n=>entry.actions.includes(n)),'Missing landing action')
       assert.equal(entry.image,digest(readFileSync(join(folder,id,entry.phase+'.png'))))
       assert.equal(entry.responses.length,3)
+    }
+    for(const entry of row.answers){
       for(const [i,{reply,assisted}] of entry.responses.entries()){
         marks[id].push(assisted===false&&!!reply.trim()&&await judge(id,entry.phase,name,questions[i],reply))
       }

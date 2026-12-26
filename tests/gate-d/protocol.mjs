@@ -33,19 +33,32 @@ export const questions=[
 export const phases=['parked','reopened']
 export const filename=id=>'cases/return-'+roster[id][0]+'-200.sav'
 
+// Lock the observation key before collection. Recheck it when judging.
+export function expected(id,parked){
+  const [name]=roster[id],slot=Number(name!=='0')
+  return {
+    tick:(parked?[22158,22145]:[21351,21339])[slot],
+    paid:1+slot,built:name==='unfinished'?0:1+slot,site:'AB'[slot],
+    sha256:parked?arrival[name]:pins[filename(id)]
+  }
+}
+
+export const requiredActions=[938,936,998]
+
 // The two saved outposts follow the v6 excursion and any optional wrappers.
 export function inspect(id,bytes,parked){
   const [name]=roster[id],slot=Number(name!=='0')
-  assert.equal(digest(bytes),parked?arrival[name]:pins[filename(id)],'Wrong checkpoint')
+  const reference=expected(id,parked)
+  assert.equal(digest(bytes),reference.sha256,'Wrong checkpoint')
   const flight=excursionOffset(bytes)+2304
   const tick=bytes.readUInt32LE(flight+124)
   assert.equal(bytes[28],9)
   assert.equal(bytes.readUInt32LE(flight+120),parked?3:1)
-  assert.equal(tick,(parked?[22158,22145]:[21351,21339])[slot])
   const base=bytes.length-1032+slot*512
   const [total,paid,built]=bytes.subarray(base+293,base+296)
-  assert.deepEqual([total,paid,built],[1+slot,1+slot,name==='unfinished'?0:1+slot])
-  return {tick,paid,built,site:'AB'[slot],sha256:digest(bytes)}
+  assert.equal(total,paid)
+  assert.deepEqual({tick,paid,built,site:'AB'[slot],sha256:digest(bytes)},reference)
+  return reference
 }
 
 export function paired(marks){

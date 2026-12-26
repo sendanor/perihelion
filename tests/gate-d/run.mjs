@@ -6,7 +6,7 @@ import {extname,join} from 'node:path'
 import {createRequire} from 'node:module'
 import {createInterface} from 'node:readline/promises'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {verified,pins,questions,roster,phases,filename,inspect,digest} from './protocol.mjs'
+import {verified,pins,questions,roster,phases,filename,inspect,digest,requiredActions} from './protocol.mjs'
 
 const [id,folder,mode]=process.argv.slice(2)
 if(process.argv.length>5)throw Error('Unexpected argument')
@@ -141,7 +141,7 @@ try{
     assert.equal(requests,onlineCount)
     const image=await page.screenshot({path:join(dir,phase+'.png')})
     const actions=await page.evaluate(()=>window.actions)
-    for(const n of [938,936,998]){
+    for(const n of requiredActions){
       assert(actions.includes(n))
       if(touch)assert(await button(n).isEnabled())
     }

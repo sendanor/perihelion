@@ -20,7 +20,7 @@ import {score} from './score.mjs'
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {digest,phases,pins} from './protocol.mjs'
+import {digest,phases,expected} from './protocol.mjs'
 const tmp=mkdtempSync(join(tmpdir(),'gate-d-synthetic-'))
 try{
   const path=join(tmp,'P1')
@@ -28,18 +28,34 @@ try{
   const [name,width,height,touch]=roster.P1
   const answers=phases.map(phase=>{
     writeFileSync(join(path,phase+'.png'),'mock')
-    return {phase,image:digest('mock'),responses:[
+    return {phase,before:expected('P1',phase==='reopened'),checkpoint:expected('P1',true),
+      actions:[938,936,998],image:digest('mock'),responses:[
       {reply:phase==='parked'?'synthetic':'',assisted:false},
       {reply:'prompted',assisted:true},{reply:'  ',assisted:false}]}
   })
-  writeFileSync(join(path,'session.json'),JSON.stringify({
-    id:'P1',dry:true,name,width,height,touch,start:{sha256:pins[filename('P1')]},finished:true,answers
-  }))
+  const original={
+    id:'P1',dry:true,name,width,height,touch,start:expected('P1',false),finished:true,answers
+  }
+  const store=row=>writeFileSync(join(path,'session.json'),JSON.stringify(row))
+  for(const phase of [0,1]){
+    for(const change of [
+      a=>a.before=expected('P1',phase===0),
+      a=>a.checkpoint=original.start,
+      ...['site','paid','built','tick','sha256'].map(key=>a=>a.checkpoint[key]=null),
+      ...[936,938,998].map(id=>a=>a.actions=a.actions.filter(n=>n!==id))
+    ]){
+      const altered=structuredClone(original)
+      change(altered.answers[phase])
+      store(altered)
+      await assert.rejects(score(tmp,true,()=>assert.fail('Reached grading')),/Wrong pre-Continue|Wrong landing|Missing landing action/)
+    }
+  }
+  store(original)
   await assert.rejects(score(tmp,false),/Never mix/)
   await score(tmp,true,async()=>true)
   const {marks,result}=JSON.parse(readFileSync(join(tmp,'synthetic.json')))
   assert.deepEqual(marks.P1,[true,false,false,false,false,false])
   assert.equal(result.complete,0)
   assert.equal(result.assigned,5)
-  console.log('PASS isolated operator scoring, assisted, missing and blank controls')
+  console.log('PASS 20 inconsistent records rejected, isolated operator scoring, assisted, missing and blank controls')
 }finally{rmSync(tmp,{recursive:true,force:true})}

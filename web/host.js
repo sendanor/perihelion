@@ -225,7 +225,7 @@ function unlock() {
   if (!window.AudioContext) return;
   try {
     audio ??= new AudioContext();
-    prepareClearance();
+    prepareInstruments();
     if (audio.state === 'suspended') audio.resume().catch(() => {});
   } catch { /* Audio is optional. */ }
 }
@@ -259,36 +259,50 @@ function play(cue, volume) {
 // Only a live WATT tick may announce a new grant. No speech on Continue,
 // redrawing a panel, resuming audio or completing an asynchronous decode.
 const clearance = document.getElementById('clearance');
-const transmission = '__BERTH_AUDIO__';
-let decoding = false, prepared, voice;
-function prepareClearance() {
-  if (!audio || decoding || !transmission) return;
-  decoding = true;
-  try {
-    const bytes = Uint8Array.from(atob(transmission), c => c.charCodeAt(0));
-    audio.decodeAudioData(bytes.buffer).then(buffer => { prepared = buffer; }).catch(() => {});
-  } catch { /* The permit and caption remain available. */ }
+const tower = {bytes:'__BERTH_AUDIO__'};
+const warning = {bytes:'__COLLISION_AUDIO__'};
+function prepareInstruments() {
+  if (!audio) return;
+  for (const clip of [tower, warning]) {
+    if (!clip.bytes) continue;
+    const encoded = clip.bytes;
+    clip.bytes = '';
+    try {
+      const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      audio.decodeAudioData(bytes.buffer).then(buffer => { clip.buffer = buffer; }).catch(() => {});
+    } catch { /* The caption and original instruments still work. */ }
+  }
 }
-function stopClearance() {
-  if (voice) { try { voice.stop(); } catch { /* Context closed. */ } }
-  voice = undefined;
-  if (clearance.textContent) clearance.textContent = '';
+function silence(clip) {
+  if (!clip.source) return;
+  try { clip.source.stop(); } catch { /* Context closed. */ }
+  clip.source = undefined;
 }
-function grantClearance() {
-  clearance.textContent = 'Docking clearance granted.';
-  if (!game.volume() || audio?.state !== 'running' || !prepared?.duration) return;
+function transmit(clip, volume) {
+  if (!volume || document.hidden || audio?.state !== 'running' || !clip.buffer?.duration) return false;
+  silence(clip);
   try {
     const gain = audio.createGain();
-    gain.gain.value = game.volume() / 4;
-    voice = audio.createBufferSource();
-    voice.buffer = prepared;
-    voice.connect(gain).connect(audio.destination);
-    voice.start();
-  } catch { voice = undefined; }
+    gain.gain.value = volume / 4;
+    const source = audio.createBufferSource();
+    source.buffer = clip.buffer;
+    source.connect(gain).connect(audio.destination);
+    source.onended = () => { if (clip.source === source) clip.source = undefined; };
+    source.start();
+    clip.source = source;
+    return true;
+  } catch { return false; }
 }
 
 function outputs() {
-  if (clearance.textContent && (game.scene.value !== 1 || game.berth_status() !== 2 || document.hidden)) stopClearance();
+  const volume = game.volume();
+  const inactive = game.scene.value !== 1 || document.hidden;
+  if (inactive || !volume) silence(warning);
+  if (clearance.textContent && (inactive || game.berth_status() !== 2)) {
+    silence(tower);
+    clearance.textContent = '';
+  }
+  if (!volume) silence(tower);
   switch (game.request()) {
     case 1: persist(); break;
     case 2: download(); break;
@@ -296,8 +310,15 @@ function outputs() {
     case 3: picker.value = ''; picker.click(); break;
   }
   const cue = game.sound();
-  if (cue === 9) grantClearance();
-  play(cue, game.volume());
+  if (cue === 9) {
+    clearance.textContent = 'Docking clearance granted.';
+    if (!inactive && !warning.source) transmit(tower, volume);
+  }
+  if (cue === 8) {
+    silence(tower);
+    if (!inactive && transmit(warning, volume)) return;
+  }
+  play(cue, volume);
 }
 
 const bindings = {

@@ -51,3 +51,121 @@ Mute and forced decode rejection scheduled no clip. All four passed
 on cfe071db0a84842c. This checks packaging, decoding and scheduling
 without evaluating speech. Unset BERTH_WAV and repackage to return
 to the asset-free pilot (015648977532b7ba).
+
+## Sound asset retrieval and acceptance
+
+The Sound history lookup found the existing 2.4 s controller take
+(460844-byte WAV and 33219-byte continuation). A separate original
+1.2 s cockpit warning request returned a 230444-byte WAV reference and
+a 16713-byte continuation reference. The latter was directed as two
+short dry transducer chirps. Neither take has passed listening review.
+
+The local Codex session exposed neither the file downloader nor Library
+materialization. Sound's documented local helper received the resource
+links through a nonterminal pipe. Both controller operations ended with
+Node errors. Both warning transfers timed out (ETIMEDOUT). An independent
+name resolution check for the controller download host in the same Node
+environment reported EAI_AGAIN. The output directory contained no files.
+The service returned references only, without a verified workspace path.
+No recording, continuation, signed URL or runtime service is in this build.
+
+For a future review, recover the original pairs from Sound history.
+Keep original filenames and sizes privately. Listen for the precise
+caption, clean consonants, natural ending, warning timing and a comfortable
+level against the actual game. Keep the continuation outside the package.
+Use the same reviewed game WAV as BERTH_WAV for packaging and for
+`node tests/berth-audio-browser.mjs --speech`. The test now compares the
+SHA-256 of the bytes actually decoded for the scheduled source with that
+file. It rejects a first channel below 0.01 peak or 0.001 RMS, relative to
+full scale. These are coarse rejection thresholds, not a listening test.
+
+Chrome 159 offline rejected the existing silent decoder fixture as speech
+and a mismatched reference file by digest. The asset-free four cases
+passed including mute, caption, rotation and reload. Repackaging without
+BERTH_WAV restored all 13 files of 215ced4484aa9caf byte for byte.
+
+## Paired Sound review · local branch
+
+The pair is optional. Supply the two unmodified WAV files named in
+`scripts/sound-input.mjs` together in a private directory. Keep credentials,
+download links and Library identifiers outside the repository. The paired
+build checks exact length, SHA-256, frame count and stereo PCM16 at 48 kHz
+before writing the site. Missing or substituted masters abort that build.
+The host carries both recordings under the existing service worker digest.
+No network call supplies audio during flight.
+
+Use the same game.wasm and fixtures for the control and the paired build.
+Run the control without SOUND_INPUT or BERTH_WAV and omit the browser flags.
+Serve dist with the usual test server and use fresh profiles per case.
+
+```sh
+export SOUND_INPUT="$PWD/build/sound-input"
+node scripts/package.mjs
+node tests/assets.mjs
+node tests/sound-input.mjs --recordings
+node tests/berth-audio-browser.mjs --speech
+node tests/sound-warning-browser.mjs --recordings
+```
+
+Compare gzip bytes from assets and installed response bytes from the
+warning test. Confirm the scheduled buffer digests after offline reload.
+Listen for “Docking clearance granted” once at the live grant and two
+short chirps at an impact warning. Check the mix with the original
+instruments. A collision takes priority over tower speech. Late decoding
+never replays an earlier event. The text remains available when muted.
+
+Control only, e8cba04834e46f56, Chrome 159. Four clearance cases and
+three impact cases passed without masters. The control measured 1,266,720
+gzip bytes and 1,589,204 cached response bytes. Both a missing file and
+a substituted file stopped packaging without changing any of the 13
+output files. Paired playback, load delta and listening review remain open.
+
+### Recovered masters, 2026-12-26
+
+Paired local build `f17611b1c8367374` contains both exact Sound originals.
+The checks above verified both SHA-256 digests and both channels per WAV.
+Chrome 159 scheduled the tower recording once on each live grant in the
+desktop and phone cases. Mute and rejected decoding retained the accessible
+caption. Reopening the granted save did not repeat the announcement.
+Three offline collision checks covered the scheduled warning, mute and
+failed decoding with the original instrument fallback. The cached host
+hash matched the local package. These tests inspect decoded PCM and
+scheduling, not the sound at the speakers.
+
+| Measurement | Control | Paired | Increase |
+| --- | ---: | ---: | ---: |
+| Gzip bytes, offline set plus worker | 1266720 | 1616984 | 350264 |
+| Installed response body bytes | 1589204 | 2510924 | 921720 |
+
+The same prebuilt game module was used throughout. Repackaging after
+adding the Chorus and Thorn tests preserved all 13 files byte for byte.
+The warning has four energy bursts near 80, 195, 310 and 430 ms. Confirm
+by ear whether these sound like two chirps and whether the tower words
+match the caption before adopting either recording. No listening approval.
+
+### Listening decision for f17611b1c8367374
+
+Rejected for gameplay after independent listening to both WAVs. Only
+“Docking” was clearly understood. The remainder failed the unaided
+“clearance granted” check. The warning sounded like four rapid clicks.
+Both channels crossed the 5 ms RMS threshold of −43 dBFS at 55–125,
+160–245, 280–355 and 385–485 ms. A 10 ms window at −36 dBFS also
+identified four bursts. Keep this pair isolated for technical regression
+only. Do not ship it. The game mix has no listening approval.
+
+### Second listening decision · 2026-12-26
+
+Do not package these takes. Independent listening rejected both before
+integration. The dry speech did not convey the complete clearance and
+included extra speech near the end. The warning was one rising sound.
+At −43 dBFS the 10 ms RMS windows found only one active interval,
+120–620 ms. There was no second chirp. Keep the existing caption and
+instrument fallback. No new audio build was made.
+
+| Local take | Bytes | SHA-256 |
+| --- | ---: | --- |
+| music-3.6s-89aa9a2a0251.wav | 691244 | 25d7b8851ecfc3e3bc9b4de4d0db0ce3952ef158ae2aea817953f798cea71df8 |
+| music-1.2s-109024ac2101.wav | 230444 | 391800c17663cfb05d3ecdfb7868e9d5cc0e1836546a705be563ef608125e3ac |
+
+An experimental end-of-playback assertion is retained for a future
+approved recording. It is syntax-checked only.

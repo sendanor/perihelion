@@ -72,10 +72,21 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       pressed=space=undefined;
       if(!source || (addressed && source.address!==game.berth_epoch.value))return;
       const prior=lastRelease;
-      if(e.detail && prior?.next===id && e.timeStamp-prior.at<350 &&
-         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16)return;
-      lastRelease=e.detail && replacement.has(id)
-        ? {next:replacement.get(id),at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const rover=s===51 && id===971;
+      const unload=rover && b.textContent==='UNLOAD';
+      if(e.detail && prior && e.timeStamp-prior.at<350 &&
+         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16){
+        if(prior.next===id)return;
+        // The rover keeps one action ID when WATT relabels Unload to
+        // Board. A burst at the old label must not board the ship.
+        // The label only guards repeats; WATT authorizes the operation.
+        if(prior.unload && rover && b.textContent==='BOARD'){
+          prior.at=e.timeStamp;
+          return;
+        }
+      }
+      lastRelease=e.detail && (replacement.has(id) || unload)
+        ? {next:replacement.get(id),unload,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);

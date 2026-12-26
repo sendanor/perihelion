@@ -24,7 +24,10 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v44](docs/verification.md#sites-v44).
+The [public game](https://sunwake.quest/) is on [v45](docs/verification.md#sites-v45).
+When Mist or Finch cannot help, check the Mayday report for the reason.
+After accepting a service on a phone, a quick second tap in the same spot
+no longer opens the log or photo view.
 At the first freight berth on a phone, open **Flight Guide** beside Map
 and Pause. On the compact Veil chart, compare **Direct** and **Detour**
 reserves before choosing a route.

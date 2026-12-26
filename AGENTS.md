@@ -2176,3 +2176,12 @@ exit delayed the warning by 85 ticks and caused a hard hit at 443 m.
 Haven controls use tests/haven-wings.mjs --fixtures followed by
 tests/collision-browser.mjs --wings. A turn of 84 ticks clears the end,
 85–88 hit the rail, and 89 reaches the wheel first.
+
+### Service consent on a changing flight deck
+
+A tap that accepts a three-second job can close the report and expose Log or
+Photo before a second tap arrives. Both actions pause the clock. In the
+offline test, measure click timestamps at the flight deck, verify that the
+job actually finishes and check the single charge. A quiet later tap must
+still open the intended view. Keep the saved work age separate from total
+flight time since transmission when validating a restored receipt.

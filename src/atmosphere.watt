@@ -44,6 +44,10 @@
   ;; @returns {f64} Signed polar distance of a surface camera, in metres.
   ;; Both built-in sites and their trails lie on the positive hemisphere.
   (func $wx_polar (param $x f64) (param $y f64) (result f64)
+    ;; A survey drive may cross the equator or run on the rear hemisphere.
+    (if (call $deck_drive)
+      (then (call $rock_world (global.get $position) (call $bug_x) (call $bug_y))
+        f64.promote_f32 return))
     (f64.sqrt (f64.sub (f64.sub (f64.const 100000000)
       (f64.mul (local.get $x) (local.get $x))) (f64.mul (local.get $y) (local.get $y)))))
 

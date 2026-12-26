@@ -48,7 +48,9 @@
   (func $life_cause (export "life_cause") (result i32)
     (test $umbilical (args) (expect 0))
     (select (i32.or (call $blower_off (i32.load (global.get $sim_power)))
-      (i32.shl (call $rig_get (i32.const 8)) (i32.const 1))) (i32.const 0) (call $flying)))
+      (i32.shl (call $rig_get (i32.const 8)) (i32.const 1))) (i32.const 0)
+      (i32.or (i32.or (call $flying) (i32.ne (call $landing) (i32.const 0)))
+        (i32.or (i32.ge_u (call $nav_stage) (i32.const 4)) (call $nav_inbound)))))
 
   ;; @returns {i32} Zero for normal air, outage 1, leak 2, both 3.
   ;; At empty reserve, suits isolate the crew and inhibit drive use.
@@ -71,4 +73,36 @@
       (if (i32.eq (global.get $life_debt) (i32.const 10800)) (then
         (call $course_release)
         (i32.store (global.get $sim_mode) (i32.const 0)))))))
+
+  ;; Settle exactly one completed flight tick, including the contact tick.
+  ;; The lander's independent return drive remains available in a sealed suit.
+  (func $sortie_air
+    (global.set $life_debt (call $air_draw (global.get $life_debt)
+      (call $life_crew) (call $life_cause))))
+
+  (data (i32.const 7332840) "LEAK / AIR SEC\00")
+  (data (i32.const 7332860) "POWER LOW / AIR SEC\00")
+  (data (i32.const 7332880) "SUIT AIR / RETURN TO PORT\00")
+  (data (i32.const 7332910) "LOW POWER + LEAK / SEC\00")
+
+  ;; @param fault Nonzero live cabin status.
+  ;; @returns {i32} Warning text address for the matching failure or suit.
+  (func $air_label (param $fault i32) (result i32)
+      (select (i32.const 7332880)
+        (select (i32.const 7332910)
+          (select (i32.const 7332840) (i32.const 7332860) (i32.eq (local.get $fault) (i32.const 2)))
+          (i32.eq (local.get $fault) (i32.const 3)))
+        (i32.eq (local.get $fault) (i32.const 4))))
+
+  ;; The lower rescue and tower reports retain their original rows.
+  ;; Flight data for the phone and desktop share the top alert line.
+  (func $sortie_warning
+    (local $fault i32)
+    (if (i32.eqz (local.tee $fault (call $life_fault))) (then return))
+    (if (i32.eqz (global.get $touchUI))
+      (then (call $panel (i32.const 360) (i32.const 49) (i32.const 204) (i32.const 21))))
+    (call $text (i32.const 368) (i32.const 56)
+      (call $air_label (local.get $fault)) (global.get $orange))
+    (if (i32.ne (local.get $fault) (i32.const 4))
+      (then (call $number (i32.const 514) (i32.const 56) (call $life_seconds) (global.get $white)))))
 )

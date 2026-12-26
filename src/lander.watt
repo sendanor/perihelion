@@ -19,7 +19,7 @@
   (func $land_focus
     (local $slot i32)
     (global.set $foot_base (select (i32.const 7103072) (i32.const 7102560) (call $cape)))
-    (if (i32.or (i32.eq (call $landing) (i32.const 3)) (i32.eq (call $landing) (i32.const 6)))
+    (if (i32.or (i32.eq (call $landing) (i32.const 3)) (i32.le_u (i32.sub (call $landing) (i32.const 6)) (i32.const 1)))
       (then (if (local.tee $slot (call $camp_slot (global.get $position)))
         (then (global.set $foot_base (call $camp_at (global.get $camps) (local.get $slot))))))))
   ;; @returns {f64} Straight-line distance to the flight target in metres.
@@ -121,7 +121,8 @@
       (if (i32.eqz (call $land_terrain (local.get $s) (local.get $i) (i32.const 0))) (then (return (i32.const 0))))
       (if (i32.eqz (call $works_valid (local.get $s))) (then (return (i32.const 0))))
       (if (i32.eqz (call $bug_valid (local.get $p) (local.get $s)
-        (i32.and (i32.lt_u (i32.sub (local.get $stage) (i32.const 7)) (i32.const 2)) (i32.eq (local.get $east) (local.get $i)))))
+        (i32.and (i32.lt_u (i32.sub (local.get $stage) (i32.const 7)) (i32.const 2))
+          (i32.and (i32.eq (local.get $east) (local.get $i)) (i32.eqz (call $camp_slot (local.get $p)))))))
         (then (return (i32.const 0))))
       (if (i32.eqz (call $trace_valid (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 1))) (local.get $s)))
         (then (return (i32.const 0))))
@@ -171,10 +172,13 @@
         (if (i32.or (i32.load offset=184 (local.get $p))
               (i32.eqz (call $anchor_near (local.get $p) (i32.add (local.get $p) (i32.const 48)))))
           (then
-            (if (i32.or (i32.ne (local.get $stage) (i32.const 6)) (i32.eqz (local.get $camps_in)))
+            (if (i32.or (i32.gt_u (local.get $stage) (i32.const 7)) (i32.eqz (local.get $camps_in)))
               (then (return (i32.const 0))))
             (local.set $i (call $camp_slot (local.get $p)))
             (if (i32.eqz (local.get $i)) (then (return (i32.const 0))))
+            (if (i32.eq (local.get $stage) (i32.const 7))
+              (then (if (i32.eqz (call $deck_valid (local.get $p) (call $camp_at (local.get $camps_in) (local.get $i))))
+                (then (return (i32.const 0))))))
             (if (i32.eqz (i32.load offset=372 (call $camp_at (local.get $camps_in) (local.get $i))))
               (then (return (i32.const 0))))))))
     (if (i32.or (i32.eq (local.get $stage) (i32.const 3)) (i32.ge_u (local.get $stage) (i32.const 6)))
@@ -261,6 +265,7 @@
   (func $land_can_speed (result i32)
     (if (i32.or (i32.ne (global.get $scene) (i32.const 49)) (i32.ne (call $landing) (i32.const 1)))
       (then (return (i32.const 0))))
+    (if (call $life_fault) (then (return (i32.const 0))))
     (if (i32.or (call $wing_zone) (i32.and (i32.ne (global.get $warning) (i32.const 0))
         (i32.ne (global.get $warning) (global.get $land_refused)))) (then (return (i32.const 0))))
     (if (i32.and (f64.lt (call $length (global.get $position)) (f64.const 11200))
@@ -304,7 +309,10 @@
             (call $go (i32.const 53)))) return))
     (if (i32.ge_u (local.get $s) (i32.const 7)) (then (call $bug_do (local.get $id)) return))
     (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eq (local.get $id) (i32.const 970)))
-      (then (if (call $land_local) (then (call $bug_deploy))) return))
+      (then (call $land_focus)
+        (if (i32.or (call $land_local)
+            (i32.and (call $camp_active (global.get $foot_base)) (call $deck_ready (global.get $position) (global.get $foot_base))))
+          (then (call $bug_deploy))) return))
     (if (i32.eq (global.get $scene) (i32.const 17))
       (then (if (i32.and (i32.eq (local.get $id) (i32.const 930)) (call $at_home_port))
         (then (global.set $beacon_choice (i32.const 0)) (call $go (i32.const 48)))) return))
@@ -371,6 +379,8 @@
           (then (call $trace_observe (call $base_index) (call $trace_spectrum (global.get $foot_base)))))
         (i32.store offset=184 (global.get $position) (i32.const 0))
         (call $grid_clear)
+        ;; End Sortie and tug recovery both reconnect the berth umbilical.
+        (global.set $life_debt (i32.const 0))
         (call $wx_add (i32.load (global.get $land_clock)))
         (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
         (call $go (i32.const 17))))
@@ -399,7 +409,7 @@
   ;; @param keys Current pilot controls. Steering preempts every extra tick.
   ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.
   (func $land_update (param $keys i32)
-    (local $left i32) (local $wait i32) (local $mode i32)
+    (local $left i32) (local $wait i32) (local $mode i32) (local $before i32)
     (if (i32.ne (global.get $land_rate) (i32.const 1))
       (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
         (then (call $land_realtime)))))
@@ -407,7 +417,10 @@
     (loop $batch
       (local.set $wait (call $tower_wait))
       (local.set $mode (call $land_control_mode))
+      (local.set $before (i32.load (global.get $land_clock)))
       (call $land_step (local.get $keys))
+      (if (i32.ne (local.get $before) (i32.load (global.get $land_clock)))
+        (then (call $sortie_air)))
       ;; A stick or keyboard takeover changes the command under a held finger.
       (if (i32.ne (local.get $mode) (call $land_control_mode)) (then (call $site_changed)))
       (if (i32.eq (global.get $land_rate) (i32.const 1)) (then return))
@@ -678,5 +691,7 @@
       (else (call $text (i32.const 108) (i32.const 304) (local.get $label) (global.get $cyan))))
     (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $tower_band)))
     (if (i32.eq (local.get $s) (i32.const 3)) (then (call $tower_receipt)))
+    ;; A stopped ship has no live countdown. Retain the full citation and rescue rows.
+    (if (i32.le_u (local.get $s) (i32.const 2)) (then (call $sortie_warning)))
     (call $button (i32.const 518) (i32.const 328) (i32.const 110) (i32.const 7121100) (i32.const 939) (i32.const 0))
     (if (i32.eq (local.get $s) (i32.const 1)) (then (call $land_time_button)))))

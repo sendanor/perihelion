@@ -2,6 +2,61 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  ;; @returns {i32} Elapsed ticks since the last possible rail command.
+  ;; The 3 m/s advance moves three units per tick, side trims span 60 units.
+  (func $thorn_progress (param $m i32) (param $x i32) (param $z i32) (result i32)
+    (if (i32.eq (local.get $m) (i32.const 4)) (then (return (local.get $z))))
+    (if (i32.eq (local.get $m) (i32.const 5)) (then (return (i32.div_u (local.get $z) (i32.const 3)))))
+    (i32.rem_u (select (i32.sub (i32.const 180) (local.get $x)) (local.get $x)
+      (i32.eq (local.get $m) (i32.const 2))) (i32.const 60)))
+
+  ;; @returns {i32} A staged pilot position must fit the guide rails,
+  ;; the elapsed time since Match, the remaining reel distance and the
+  ;; aperture. No scene globals or live ship data participate in import.
+  (func $thorn_valid (param $line i32) (param $now i32) (param $stamp i32) (result i32)
+    (local $x i32) (local $z i32) (local $m i32) (local $distance i32)
+    (local.set $x (call $thorn_x (local.get $line)))
+    (local.set $z (call $thorn_z (local.get $line)))
+    (local.set $m (call $thorn_mode (local.get $line)))
+    (if (i32.or (i32.gt_u (local.get $x) (i32.const 180)) (i32.gt_u (local.get $z) (i32.const 480)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (i32.sub (local.get $m) (i32.const 1)) (i32.const 7))
+        (i32.and (i32.gt_u (local.get $z) (i32.const 300)) (i32.eqz (call $thorn_aligned (local.get $x)))))
+      (then (return (i32.const 0))))
+    (local.set $distance (i32.add (local.get $x) (local.get $z)))
+    (if (i32.gt_u (local.get $distance) (i32.sub (i32.const 0xfffb6b20) (local.get $now)))
+      (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (local.get $distance)
+        (i32.mul (i32.const 2) (i32.div_u (call $clamp (local.get $z) (i32.const 0) (i32.const 300)) (i32.const 3))))
+        (i32.sub (local.get $now) (local.get $stamp))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $m) (i32.const 6)) (then (return (i32.ne (local.get $distance) (i32.const 0)))))
+    ;; Every accepted running mode must still be valid at its next stop.
+    (if (i32.gt_u (local.get $now) (i32.sub (i32.const 0xfffb6b20) (i32.const 720))) (then (return (i32.const 0))))
+    (if (i32.and (i32.ge_u (local.get $m) (i32.const 2)) (i32.le_u (local.get $m) (i32.const 5)))
+      (then
+        (if (i32.gt_u (local.get $now) (i32.add
+            (i32.sub (i32.const 0xfffb6b20) (i32.const 1200))
+            (call $thorn_progress (local.get $m) (local.get $x) (local.get $z))))
+          (then (return (i32.const 0))))))
+    (if (i32.and (i32.le_u (local.get $m) (i32.const 3)) (i32.ne (local.get $z) (i32.const 0)))
+      (then (if (i32.and (i32.ne (local.get $z) (i32.const 300)) (i32.ne (local.get $z) (i32.const 480)))
+        (then (return (i32.const 0))))))
+    (if (i32.eq (local.get $m) (i32.const 2))
+      (then (return (i32.and (i32.gt_u (local.get $x) (i32.const 0)) (i32.le_u (local.get $z) (i32.const 300))))))
+    (if (i32.eq (local.get $m) (i32.const 3))
+      (then (return (i32.and (i32.lt_u (local.get $x) (i32.const 180)) (i32.le_u (local.get $z) (i32.const 300))))))
+    (if (i32.rem_u (local.get $x) (i32.const 60)) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $m) (i32.const 4))
+      (then (return (i32.and (i32.lt_u (local.get $z) (i32.const 480))
+        (i32.or (i32.lt_u (local.get $z) (i32.const 300)) (call $thorn_aligned (local.get $x)))))))
+    (if (i32.eq (local.get $m) (i32.const 5))
+      (then (return (i32.and (i32.lt_u (local.get $z) (i32.const 300)) (i32.eqz (i32.rem_u (local.get $z) (i32.const 3)))))))
+    (if (i32.eq (local.get $m) (i32.const 7))
+      (then (return (i32.and (i32.eq (local.get $z) (i32.const 300)) (i32.eqz (call $thorn_aligned (local.get $x)))))))
+    (i32.or (i32.eq (local.get $z) (i32.const 300))
+      (i32.and (i32.eq (local.get $m) (i32.const 1))
+        (i32.or (i32.eqz (local.get $z)) (i32.eq (local.get $z) (i32.const 480))))))
+
   ;; v6 owns 44 bytes at +3956 and one word at +4056. Read only candidate
   ;; addresses until unpack has validated both extension and flight.
   (func $nav_stamp_valid (param $track i32) (param $stamp i32) (param $fast i32) (result i32)
@@ -71,7 +126,11 @@
     (local.set $reserve (call $nav_fare (local.get $track) (i32.const 0) (local.get $a)))
     (if (i32.and (local.get $back) (i32.lt_u (local.get $s) (i32.const 4)))
       (then (if (i32.eqz (call $nav_prior_valid (local.get $p) (local.get $a))) (then (return (i32.const 0)))))
-      (else (if (i32.load offset=100 (local.get $p)) (then (return (i32.const 0))))))
+      (else (if (i32.load offset=100 (local.get $p)) (then
+        (if (i32.or (local.get $back) (i32.or (i32.ne (local.get $track) (i32.const 3))
+            (i32.ne (local.get $s) (i32.const 7)))) (then (return (i32.const 0))))
+        (if (i32.eqz (call $thorn_valid (i32.load offset=100 (local.get $p))
+              (i32.load (global.get $file)) (i32.load offset=32 (local.get $p)))) (then (return (i32.const 0))))))))
     (if (i32.eqz (local.get $s))
       (then (return (i32.and (i32.eqz (local.get $before)) (i32.or (i32.eqz (local.get $back)) (i32.ge_u (local.get $tank) (local.get $reserve)))))))
     (if (i32.gt_u (local.get $before) (i32.const 10000)) (then (return (i32.const 0))))

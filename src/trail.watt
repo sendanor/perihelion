@@ -8,6 +8,35 @@
   ;; +16 mode (manual, waypoint, crew), +20 selected cell, +24 next cell,
   ;; +28 elapsed ticks. Site byte 362 is the mineral (in situ, aboard, field analysis, lab).
   (global $bug i32 (i32.const 7102436))
+  ;; @param p Live or staged touchdown in world metres.
+  ;; @param site Matching camp. Only completed decks with a touchdown
+  ;; within 20 cm of the centre have room for the inspection circuit.
+  (func $deck_ready (param $p i32) (param $site i32) (result i32)
+    (if (i32.eqz (i32.load offset=372 (local.get $site))) (then (return (i32.const 0))))
+    (i32.and (i32.ne (i32.load8_u offset=295 (local.get $site)) (i32.const 0))
+      (f64.le (call $anchor_dist2 (local.get $p) (i32.add (local.get $site) (i32.const 376))) (f64.const 0.04))))
+
+  ;; @returns {i32} A manual inspection on a remote workshop deck.
+  (func $deck_drive (result i32)
+    (i32.and (i32.eq (call $landing) (i32.const 7)) (call $camp_active (global.get $foot_base))))
+
+  ;; @returns {f32} Squared separation from the stationary ship, in square metres.
+  (func $deck_distance2 (param $x f32) (param $y f32) (result f32)
+    (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+
+  ;; Validate the staged 32-byte rover record without accessing the live craft.
+  ;; The 4.8 m ship hull and 7.7 m outer boundary leave a clear annulus.
+  (func $deck_valid (param $p i32) (param $site i32) (result i32)
+    (local $d f32) (local $s f32)
+    (if (i32.eqz (call $deck_ready (local.get $p) (local.get $site))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 148)) (i32.add (local.get $p) (i32.const 160))))
+      (then (return (i32.const 0))))
+    (if (i32.ge_u (i32.load offset=140 (local.get $p)) (i32.const 360)) (then (return (i32.const 0))))
+    (local.set $d (call $deck_distance2 (f32.load offset=132 (local.get $p)) (f32.load offset=136 (local.get $p))))
+    (local.set $s (f32.load offset=144 (local.get $p)))
+    (i32.and (f32.le (f32.abs (local.get $s)) (f32.const 3))
+      (i32.and (f32.ge (local.get $d) (f32.const 23.03999)) (f32.le (local.get $d) (f32.const 59.29)))))
+
   ;; Read the rover's east offset from the landing beacon in metres.
   (func $bug_x (result f32) (f32.load (global.get $bug)))
   ;; Read the rover's north offset from the landing beacon in metres.
@@ -29,6 +58,9 @@
   (func $bug_action (result $RoverAction)
     (if (i32.or (call $bug_mode) (f32.ne (f32.load offset=12 (global.get $bug)) (f32.const 0)))
       (then (return (wrap $RoverAction (global.get $rover_stop)))))
+    (if (call $deck_drive)
+      (then (return (wrap $RoverAction (select (global.get $rover_board) (global.get $rover_stop)
+        (f32.le (call $bug_home) (f32.const 5.6)))))))
     (if (i32.and (call $ice_mouth) (f32.gt (call $bug_home) (f32.const 7)))
       (then (return (wrap $RoverAction (global.get $rover_enter)))))
     (if (i32.and (i32.eqz (call $bug_core)) (f32.le (call $bug_range) (f32.const 7)))
@@ -43,9 +75,9 @@
   ;; Read the active site's crystal state. Values 0–3 mean untouched, aboard, field analysis and lab analysis.
   (func $bug_core (result i32) (i32.load8_u offset=362 (global.get $foot_base)))
   ;; Convert the ship's touchdown position to metres east of the active beacon.
-  (func $bug_home_x (result f32) (f32.demote_f64 (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target)))))
+  (func $bug_home_x (result f32) (if (call $deck_drive) (then (return (f32.const 0)))) (f32.demote_f64 (f64.sub (f64.load (global.get $position)) (f64.load (global.get $target)))))
   ;; Convert the ship's touchdown position to metres north of the active beacon.
-  (func $bug_home_y (result f32) (f32.demote_f64 (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target)))))
+  (func $bug_home_y (result f32) (if (call $deck_drive) (then (return (f32.const 0)))) (f32.demote_f64 (f64.sub (f64.load offset=8 (global.get $position)) (f64.load offset=8 (global.get $target)))))
   ;; Return the crystal's north offset in metres. Both regions place it 168 m east of the beacon.
   (func $bug_lode (result f32) (select (f32.const -40) (f32.const 32) (call $cape)))
   ;; Return the east component of the rover's forward unit vector for motion and the camera.
@@ -188,6 +220,12 @@
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
   ;; Face the crystal, select the current objective and open the driving view.
   (func $bug_deploy
+    (if (call $camp_active (global.get $foot_base))
+      (then
+        (memory.fill (global.get $bug) (i32.const 0) (i32.const 32))
+        (f32.store (global.get $bug) (f32.const 5))
+        (i32.store offset=8 (global.get $bug) (i32.const 180))
+        (call $land_stage_set (i32.const 7)) (call $go (i32.const 51)) return))
     (f32.store (global.get $bug) (f32.min (f32.const 18) (f32.add (call $bug_home_x) (f32.const 5))))
     (f32.store offset=4 (global.get $bug) (call $bug_home_y))
     (i32.store offset=8 (global.get $bug) (call $bug_bearing (f32.const 168) (call $bug_lode)))
@@ -303,6 +341,9 @@
     (local.set $hit (call $bug_segment (call $bug_x) (call $bug_y) (local.get $x) (local.get $y)))
     (if (local.get $hit)
       (then (return (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $hit) (i32.const 1))))))
+    (if (call $deck_drive)
+      (then (return (select (i32.const 5461440) (i32.const 0)
+        (f32.gt (call $deck_distance2 (local.get $x) (local.get $y)) (f32.const 59.29))))))
     (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
       (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
       (then (return (i32.const 7132660))))
@@ -414,6 +455,8 @@
       (i32.and (local.get $keys) (i32.const 2))))
     (local.set $goal (select (f32.const 12) (f32.const 0) (i32.and (local.get $keys) (i32.const 20))))
     (if (i32.and (local.get $keys) (i32.const 40)) (then (local.set $goal (f32.const -6))))
+    (if (call $deck_drive)
+      (then (local.set $goal (f32.min (f32.const 3) (f32.max (f32.const -3) (local.get $goal))))))
     (local.set $speed (f32.load offset=12 (global.get $bug)))
     (local.set $speed (f32.min (f32.add (local.get $speed) (f32.const 0.20))
       (f32.max (f32.sub (local.get $speed) (f32.const 0.35)) (local.get $goal))))
@@ -468,6 +511,7 @@
         return))
     (if (i32.ne (global.get $scene) (i32.const 51)) (then return))
     (if (i32.eq (local.get $id) (i32.const 939)) (then (call $pause) return))
+    (if (i32.and (call $deck_drive) (i32.ne (local.get $id) (i32.const 971))) (then return))
     (if (i32.eq (local.get $id) (i32.const 974))
       (then (call $bug_brake) (call $land_stage_set (i32.const 8)) (call $go (i32.const 52)) return))
     (if (i32.eq (local.get $id) (i32.const 972)) (then (call $bug_order (i32.const 1) (call $bug_objective)) return))

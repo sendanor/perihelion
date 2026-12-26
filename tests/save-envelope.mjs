@@ -23,3 +23,18 @@ export function excursionOffset(bytes){
   if(version!==6||end<9252||end>9612||(end-9252)%36)throw new RangeError('Expected v6 campaign')
   return end-4100
 }
+
+// Edit a surface test record beneath the optional air suffix. Both checksums
+// must pass before deliberately invalid tower or pursuit data is rejected.
+export function editSurface(bytes,fields){
+  const copy=bytes.slice()
+  const inner=copy[28]===8?copy.subarray(0,-12):copy
+  const p=excursionOffset(copy)
+  if(inner!==copy)inner[28]=copy[copy.length-8]
+  if(inner[28]!==6)throw Error('Expected only an optional air suffix')
+  const view=new DataView(copy.buffer,copy.byteOffset,copy.byteLength)
+  for(const [offset,value] of fields)view.setUint32(p+offset,value,true)
+  if(inner!==copy){reseal(inner);copy[28]=8}
+  reseal(copy)
+  return copy
+}

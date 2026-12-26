@@ -1,0 +1,81 @@
+// Run pad-rover.mjs --fixtures before serving dist. Only the first opening
+// stages a save. Continue after driving uses ordinary offline persistence.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
+import {excursionOffset} from './save-envelope.mjs'
+
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+try{
+  for(const [letter,width,height] of [['A',320,568],['B',390,844]]){
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    const input=await page.context().newCDPSession(page)
+    const button=id=>page.locator('#deck [data-action="'+id+'"]')
+    const save=async()=>Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    const first=readFileSync('build/deck-'+letter+'.sav')
+    const flight=excursionOffset(first)+2304
+    page.setDefaultTimeout(16000)
+    async function resume(expected){
+      assert((await page.reload()).fromServiceWorker())
+      await button(1).waitFor()
+      assert.deepEqual(await save(),expected)
+      await button(1).tap()
+    }
+    const check=async(id,w,h,name)=>{
+      await button(id).waitFor()
+      await page.waitForTimeout(300)
+      const r=await button(id).boundingBox()
+      assert(r.height>=44&&r.width>=44&&r.x>=0&&r.y>=0&&r.x+r.width<=w&&r.y+r.height<=h)
+      const visible=await button(id).evaluate(el=>{
+        const {x,y,width,height}=el.getBoundingClientRect()
+        return document.elementFromPoint(x+width/2,y+height/2)===el
+      })
+      assert(visible)
+      await page.screenshot({path:'build/deck-'+letter+'-'+name+'-'+w+'.png'})
+    }
+    async function hold(label,until){
+      const r=await page.getByRole('button',{name:label,exact:true}).boundingBox()
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]})
+      await page.getByText(until).first().waitFor()
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    }
+    await page.goto(url)
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.evaluate(b=>localStorage.setItem('sunwake.flight',b),first.toString('base64'))
+    await page.context().setOffline(true)
+    await resume(first)
+    await check(970,width,height,'parked')
+    assert(await button(1208).isDisabled())
+    await button(970).tap()
+    await check(971,width,height,'wheel')
+    assert.match(await page.locator('.landing-data').innerText(),new RegExp('PAD '+letter))
+    await hold('Reverse',/PAD EDGE/i)
+    await page.setViewportSize({width:height,height:width})
+    await check(971,height,width,'edge')
+    await button(971).tap()
+    await page.waitForTimeout(300)
+    await button(939).tap()
+    await button(1).waitFor()
+    await page.waitForTimeout(300)
+    const parked=await save()
+    assert.equal(parked.readUInt32LE(flight+120),7)
+    assert(parked.readFloatLE(flight+132)>7.4)
+    await resume(parked)
+    await check(971,height,width,'restored')
+    await hold('Drive',/LANDER STOP/i)
+    await button(971).tap()
+    await check(970,height,width,'returned')
+    assert.equal(await button(1208).innerText(),'AT SITE '+letter)
+    const returned=await save()
+    assert.equal(returned.readUInt32LE(flight+120),3)
+    assert.deepEqual(returned.subarray(flight,flight+120),first.subarray(flight,flight+120))
+    assert.deepEqual(returned.subarray(-1032,-8),first.subarray(-1032,-8))
+    assert.deepEqual(errors,[])
+    console.log('PASS offline touch',letter,width,height,'rotation, resume and board')
+    await page.close()
+  }
+}finally{await browser.close()}

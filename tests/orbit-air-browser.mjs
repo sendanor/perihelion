@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try{
-  for(const kind of ["air","suit"]){
+  for(const kind of ["air","suit","tether"]){
     const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
     page.setDefaultTimeout(15000)
     const button=id=>page.locator('#deck [data-action="'+id+'"]')
@@ -26,7 +26,7 @@ try{
       await page.waitForTimeout(300)
       await page.screenshot({path:'build/orbit-'+kind+'-'+width+'.png'})
       const status=await note.innerText()
-      assert.match(status,kind==='suit'?/SUIT AIR/:/LEAK \/ AIR SEC/)
+      assert.match(status,kind==="tether"?/CABIN EMPTY .*SUIT AIR/:kind==='suit'?/SUIT AIR/:/LEAK \/ AIR SEC/)
       const metrics=await note.evaluate(n=>{
         const row=[...n.children].find(r=>/SUIT AIR|LEAK/.test(r.innerText))
         const b=row.getBoundingClientRect(),c=n.getBoundingClientRect()

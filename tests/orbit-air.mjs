@@ -39,13 +39,14 @@ function leg(){
   act(1105)
   assert.equal(stage(),4)
 }
-function finish(){
+function finish(inspect){
   for(let n=0;n<2000&&stage()!==6;n++){
     if(stage()===5)act(1108)
     if(g.nav_speed.value===1)act(1104)
     tick(1)
   }
   assert.equal(stage(),6)
+  if(inspect)inspect()
   act(1109)
   assert.equal(stage(),7)
   cold()
@@ -114,4 +115,64 @@ for(const people of [1,3]){
   assert.equal(debt(),0)
   assert.equal(word(7103592),1)
   console.log('PASS transfer, departure warning, suit boundary, match, replot and home for',people)
+}
+
+// An orbital transfer can exhaust the cabin before reaching Thorn.
+// The pressure suit remains available, without an invented suit timer.
+function cabinEmpty(){
+  g.hd.value=1
+  g.frame(0)
+  assert.equal(debt(),10800)
+  assert.equal(g.life_fault(),4)
+  assert.match(textRuns(g).join(' '),/CABIN EMPTY \/ SUIT AIR/)
+}
+for(const people of [1,3]){
+  cold(Uint8Array.from(readFileSync('build/air-climb-'+people+'.sav')))
+  tick(2880)
+  act(1181,930,1100,1101,1101)
+  leg()
+  finish(cabinEmpty)
+  cabinEmpty()
+  const matched=save()
+  assert.equal(word(0),97979)
+  act(1220)
+  cabinEmpty()
+  act(1222)
+  for(const [id,n] of [[1224,60],[1224,60],[1225,480],[1227,600]]){
+    act(id)
+    tick(n-1)
+    cold()
+    cabinEmpty()
+    tick(1)
+    cold()
+    cabinEmpty()
+    if(id===1225){
+      assert.deepEqual(actionIds(g),[1227,1112])
+      if(process.argv.includes('--fixtures'))writeFileSync('build/orbit-tether-'+people+'.sav',save())
+    }
+  }
+  assert.equal(word(0),99179)
+  assert.ok(actionIds(g).includes(1110))
+  // Boundary control only. Keep the actual leak but vary remaining air.
+  new DataView(matched.buffer).setUint32(matched.length-12,10800-60*people,true)
+  reseal(matched)
+  cold(matched)
+  act(1220,1222,1224)
+  tick(59)
+  cold()
+  assert.equal(debt(),10800-people)
+  g.hd.value=1
+  g.frame(0)
+  assert.match(textRuns(g).join(' '),/LEAK \/ AIR SEC/)
+  tick(1)
+  cabinEmpty()
+  const stopped=save()
+  tick(60)
+  assert.deepEqual(save(),stopped)
+  act(1227)
+  tick(60)
+  cold()
+  cabinEmpty()
+  assert.ok(actionIds(g).includes(1110))
+  console.log('PASS Thorn cabin at intercept, scan, tether, last breath and reel for',people)
 }

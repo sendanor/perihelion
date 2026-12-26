@@ -47,3 +47,17 @@ fast update went to 22212 instead of 21957. Both crews now pause on the
 first exposure and preserve their air state through pause, cold resume,
 match and the return plan. The solo flight encounters the shadow before
 isolation. Chrome 159 checked both warnings in four offline phone layouts.
+
+## Thorn with a breached cabin
+
+The matched ship and pilot share ship time. Motion on the tether advances
+the clock and settles cabin air once per step. A stopped line, scan or
+paused report does neither. The pilot can still reel back on suit air.
+The number shown for a leak is cabin reserve only. There is no separate
+suit countdown. The status survives intercept, match, scan and retraction.
+
+Run the orbit-air checks above. After a real breach the solo and three-person
+crews both reached Thorn at tick 97979, crossed the rim and stopped inside
+at 98579, then reeled home at 99179 with the same empty cabin. A separate
+boundary case varied only the remaining air and checks the final moving
+tick after a cold restart. A pre-fix build lost the warning at intercept.

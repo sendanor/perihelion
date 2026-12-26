@@ -70,14 +70,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
   const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
-  // Freight can reveal Undock. Undocking or leaving Mayday can put a
-  // live control under the finger. Stop a repeat at the press, even if
-  // its click arrives after the 350 ms window.
+  // An undock or a report exit can put a live control under the finger.
+  // Stop a repeat at the press, even if its click arrives after 350 ms.
   let transitionTap;
   shell.addEventListener('pointerdown',e=>{
     if(transitionTap===e.pointerId)transitionTap=undefined;
-    if(!active || !(lastRelease?.freight || lastRelease?.radioExit) || !nearbyPress(e,lastRelease))return;
-    if(!flying() && !(lastRelease.freight && screen()===10))return;
+    if(!active || !nearbyPress(e,lastRelease))return;
+    // Freight reveals Undock. Share replaces its own upper edge with
+    // Return. Neither second choice should inherit a burst of taps.
+    const replaced=lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
     e.preventDefault();
@@ -130,9 +132,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       }
       const freight=s===10 && (id===53 || id===84);
       // Next Ship (1141) stays in the report and may be pressed again.
-      const radioExit=s===66 && [1140,1142,1143,1144,1145].includes(id);
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || radioExit)
-        ? {next:replacement.get(id),unload,freight,radioExit,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const flightExit=s===66 && [1140,1142,1143,1144,1145].includes(id) ||
+        s===7 && [1,23,25].includes(id);
+      const shared=s===7 && id===24;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared)
+        ? {next:replacement.get(id),unload,freight,flightExit,shared,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -159,7 +163,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   function shortcut(id,label,cls='') {
     return button(label,e=>{
       // Shortcuts can receive a compatibility click without a new press.
-      if(lastRelease?.radioExit && flying() && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
+      if(lastRelease?.flightExit && flying() && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
         lastRelease.at=e.timeStamp;
         return;
       }

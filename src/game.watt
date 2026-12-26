@@ -160,6 +160,14 @@
     (if (i32.eq (local.get $id) (i32.const 1139)) (then
       (if (call $aid_lane) (then (global.set $aid_pick (i32.const 1)) (call $go (i32.const 66)))) return))
     (if (i32.eq (global.get $scene) (i32.const 65)) (then (call $tower_act (local.get $id)) return))
+    ;; The Wisp ice chart has no Kestrel beacons, surveys or radio.
+    ;; Ignore stale shortcuts, including the home departure timer.
+    (if (i32.and (i32.eq (global.get $scene) (i32.const 48)) (call $wisp))
+      (then
+        (if (i32.or (i32.lt_u (i32.sub (local.get $id) (i32.const 1200)) (i32.const 3))
+              (i32.eq (local.get $id) (i32.const 1204)))
+          (then (call $way_action (local.get $id))))
+        return))
     ;; The survey receipt reserves the former button space without a command.
     (if (i32.eq (local.get $id) (i32.const 1208)) (then return))
     (if (i32.eq (local.get $id) (i32.const 1205))

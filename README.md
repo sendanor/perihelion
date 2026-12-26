@@ -750,8 +750,9 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 ## Wisp polar flight
 
 In this local preview, take the ferry to Wisp and dock. Open the orbital
-log and select **Land South Ice** or **Land North Ice**. Neither route
-needs a permit. Take over with **Manual** or the flight controls. Use
+log and select **Land South Ice** or **Land North Ice**. To fly elsewhere,
+choose **Free Pin**, rotate the globe, mark a point and select **Auto
+Land** or **Manual**. No Wisp landing needs a permit. Take over with **Manual** or the flight controls. Use
 **Lift Off** and **End Sortie** to return to the log, then take the
 ferry home. [Wisp flight checks](docs/wisp.md) cover the landing,
 rescue and older saves. Keep a preflight export for older readers.

@@ -121,7 +121,8 @@
         (call $sample_unit (f32.mul (f32.sub (local.get $fog) (f32.const 242)) (f32.const 0.019)))))))
     (local.set $c (call $glass_mix (i32.const 0xff1a0b04) (local.get $c)
       (i32.trunc_sat_f32_u (f32.add (f32.const 24) (f32.mul (f32.const 232) (local.get $light))))))
-    (local.set $c (call $beacon_weather (local.get $c) (local.get $x) (local.get $y) (local.get $z) (local.get $light)))
+    (if (i32.eqz (call $wisp)) (then
+      (local.set $c (call $beacon_weather (local.get $c) (local.get $x) (local.get $y) (local.get $z) (local.get $light)))))
     (local.set $fog (f32.div (f32.const 500) (f32.add (f32.const 500) (f32.mul (local.get $d) (local.get $d)))))
     (call $glass_mix (local.get $c)
       (select (i32.const 0xffffdf9b) (i32.const 0xffe57422) (f32.gt (local.get $light) (f32.const 0.8)))

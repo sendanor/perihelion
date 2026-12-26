@@ -243,9 +243,23 @@
         (f32.mul (local.get $z) (f32.const 0.012))))
       (local.set $q (call $sample_unit (f32.mul (f32.const 14)
         (f32.abs (f32.sub (local.get $n) (f32.const 0.5))))))
+      ;; Polar XZ loses a whole direction along the equator. Fade the
+      ;; close facets to XY near either Z face or YZ near either X face.
+      ;; The fixed polar flights keep their exact previous texture.
+      (local.set $u (f32.mul (local.get $x) (f32.const 0.86)))
+      (local.set $v (f32.mul (local.get $z) (f32.const 1.26)))
+      (if (i32.eq (i32.load offset=184 (global.get $position)) (global.get $wisp_pin))
+        (then (local.set $n (call $planet_noise (local.get $u) (local.get $v))))
+        (else
+          (local.set $n (call $soil_noise (local.get $u) (local.get $v)
+            (f32.mul (local.get $y) (f32.const 1.26)) (call $polar_weight (local.get $z))))
+          (local.set $weight (call $polar_weight (local.get $x)))
+          (if (f32.gt (local.get $weight) (f32.const 0)) (then
+            (local.set $n (call $planet_mix (local.get $n)
+              (call $planet_noise (f32.mul (local.get $y) (f32.const 0.86)) (local.get $v))
+              (local.get $weight)))))))
       (local.set $l (f32.add (f32.mul (local.get $q) (f32.const 92))
-        (f32.mul (f32.const 51) (call $planet_noise (f32.mul (local.get $x) (f32.const 0.86))
-          (f32.mul (local.get $z) (f32.const 1.26))))))
+        (f32.mul (f32.const 51) (local.get $n))))
       (local.set $l (call $planet_mix (local.get $l) (f32.const 97) (local.get $haze)))
       (return (call $planet_rgb (f32.add (f32.const 45) (local.get $l))
         (f32.add (f32.const 88) (local.get $l)) (f32.add (f32.const 109) (local.get $l))))))

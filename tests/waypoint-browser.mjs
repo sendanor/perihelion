@@ -505,6 +505,7 @@ async function check(mobile,transfer,shortReturn=false){
         const f=excursionOffset(bytes)+2304
         const range=Math.hypot(...[0,8,16].map(k=>bytes.readDoubleLE(f+k)-bytes.readDoubleLE(f+48+k)))
         assert(range<(slot===undefined?1:0.1))
+        if(camps)assert.equal(bytes.readUInt32LE(f+124),[22158,22145][slot],'Pad contact tick')
         if(slot!==undefined){
           const original=Buffer.from(berth,'base64')
           assert.deepEqual(surfaceRecords(bytes),surfaceRecords(original))

@@ -473,10 +473,10 @@ function bind() {
       (same || controls[event.shiftKey?controls.length-1:0])?.focus();
       return;
     }
-    // On touch displays orbital and Mayday commands are native buttons. After a
-    // panel replacement, the first activation only restores visible focus.
-    // Never let a hidden canvas selection authorize a trade.
-    if (game.touchUI.value && [63,66].includes(game.scene.value) &&
+    // On touch displays the first key after a panel change selects a
+    // visible button. The canvas cursor cannot authorize sharing,
+    // undocking or a service while the native controls have no focus.
+    if (game.touchUI.value && ([63,66].includes(game.scene.value) || deck?.decision()) &&
         !event.ctrlKey && !event.altKey && !event.metaKey) {
       const step = {ArrowUp:-1, ArrowLeft:-1, KeyW:-1, KeyA:-1,
         ArrowDown:1, ArrowRight:1, KeyS:1, KeyD:1}[event.code];
@@ -517,7 +517,9 @@ function bind() {
     if (!steerable()) release();
     outputs();
   };
-  window.onkeyup = event => held.delete(event.code);
+  // Returning false here cancels the native Space click on a button
+  // whose keydown correctly bypassed the flight controls.
+  window.onkeyup = event => { held.delete(event.code); };
   window.onblur = release;
   canvas.oncontextmenu = event => event.preventDefault();
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {

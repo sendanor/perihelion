@@ -144,7 +144,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     b.onpointercancel=()=>{pressed=undefined};
     b.onkeydown=e=>{
       if(e.code==='Space'){
-        if(s===63 || s===66)e.preventDefault();
+        // A held key can repeat on the button that just received focus.
+        // Only a new press on that button may arm a native release.
+        if(e.repeat || s===63 || s===66)e.preventDefault();
         if(!e.repeat)space=revision();
       }
       if(e.code==='Enter' && e.repeat)e.preventDefault();
@@ -527,6 +529,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
+  const decision=()=>screen()===7 || (screen()===10 && actions.has(84));
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
@@ -584,6 +587,21 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
       }
       controls.append(b);
+    }
+    if(decision()){
+      controls.classList.add('decision');
+      const buttons=[...controls.children];
+      const select=target=>{
+        const index=buttons.indexOf(target);
+        if(index<0)return;
+        for(const b of buttons)b.classList.toggle('primary',b===target);
+        // The two-button freight sheet also shows the journal canvas.
+        // Mirror focus with WATT's next-choice key, never Confirm.
+        if(s===10 && screen()===s && game.actionCount.value===2 &&
+            index!==game.actionFocus.value)game.key(12);
+      };
+      select(buttons[0]);
+      controls.addEventListener('focusin',e=>select(e.target.closest('button')));
     }
     if(s===62){
       // Both orientations crop the sides of the scene. Preserve the actual
@@ -1310,7 +1328,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     drawnAt=now;
     return true;
   }
-  return {render,release,steer,due,
+  return {render,release,steer,due,decision,
     flightTools:()=>active && (mode==='flight' || mode==='landing')?tools:null,
     steeringHeld,
     paused:()=>!!panorama?.open,

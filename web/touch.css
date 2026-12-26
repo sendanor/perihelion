@@ -1166,7 +1166,8 @@ dialog.panorama {
   .phone #shell[data-page="12"] .choices button {min-height:44px; padding:4px; font-size:12px}
 }
 
-/* Keep the keyboard choice visible inside the clipped orbital panel. */
+/* Keep the keyboard outline inside the clipped edge of the deck. */
+.phone #deck .decision button:focus-visible,
 .phone #shell:is([data-page="63"],[data-page="66"]) #deck button:focus-visible,
 .phone #shell:is([data-page="17"],[data-page="23"],[data-page="48"]) #deck :is(button,summary):focus-visible {
   outline:3px solid #fff;

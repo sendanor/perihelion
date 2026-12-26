@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
+import {excursionOffset} from './save-envelope.mjs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 import {watchFrame,frameText} from './hd-frame.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
@@ -47,6 +48,57 @@ async function run(name,tower){
     await wait(/CONTINUE/)
     assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),bytes)
     await page.keyboard.press('Enter')
+    async function checkCargo(held){
+      await page.keyboard.press('Escape')
+      await wait(/RESUME/)
+      const after=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+      const before=Buffer.from(bytes,'base64')
+      assert.deepEqual(after.subarray(-1032,-8),before.subarray(-1032,-8))
+      assert.equal(after[excursionOffset(after)+4064],held)
+      const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('build/game.wasm'))).exports
+      continueSave(g,after)
+      assert.equal(g.ore(),7-held)
+      assert.equal(g.life_fault(),4)
+      assert.equal(g.scene.value,held===2?63:49)
+    }
+    if(name==='cross-locker'){
+      await wait(/STORED/)
+      const loaded=await description()
+      assert.match(loaded,/CABIN EMPTY .*SUIT AIR/)
+      assert.match(loaded,/THORN LOCKER .*STORED .*1 ORE .*ORE 4/)
+      assert.doesNotMatch(loaded,/CLOCK|SHIFT/)
+      // Use the exposed choice rather than a fixed menu ordinal.
+      for(let i=0;i<3 && !(await description()).includes('Selected TAKE 1 ORE');i++){
+        const old=await description()
+        await page.keyboard.press('Tab')
+        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')!==old,old,{timeout:3000})
+      }
+      assert.match(await description(),/Selected TAKE 1 ORE/)
+      await page.keyboard.press('Enter')
+      await wait(/EMPTY .*HOLDS/)
+      const empty=await description()
+      assert.match(empty,/THORN LOCKER .*EMPTY .*HOLDS .*ORE 5/)
+      assert.doesNotMatch(empty,/STORED|TAKE 1 ORE/)
+      assert.deepEqual(errors,[])
+      await checkCargo(2)
+      console.log('PASS offline locker retrieval with empty cabin and two outposts')
+      return
+    }
+    if(name==='cross-rover'){
+      await wait(/GUIDE TO SHIP/)
+      assert.match(await description(),/PAD B/)
+      await page.mouse.click(201,337)
+      await wait(/BOARD/)
+      assert.match(await description(),/PAD B .*BOARD/)
+      await page.mouse.click(64,337)
+      await wait(/DRIVE ROVER/)
+      assert.match(await description(),/PAD B/)
+      assert.doesNotMatch(await description(),/GUIDE TO SHIP/)
+      assert.deepEqual(errors,[])
+      await checkCargo(3)
+      console.log('PASS offline survey return to B with Thorn payload retained')
+      return
+    }
     if(name.startsWith('thorn-stop-')){
       const right=name.endsWith('-1')
       const correction=right?/SHIFT RIGHT CM 100/:/SHIFT LEFT CM 100/
@@ -147,7 +199,9 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
-  if(process.argv.includes('--rim')){
+  if(process.argv.includes('--cross')){
+    for(const name of ['cross-locker','cross-rover'])await run(name,false)
+  }else if(process.argv.includes('--rim')){
     for(const x of [1,3])await run('thorn-stop-'+x,false)
   }else{
     if(process.argv.includes('--excursions')){

@@ -177,6 +177,25 @@ for(const height of [1200,2000]){
   assert.deepEqual(windStep(height,[6,-3,1],[9,-11,6]),windStep(height,[6,-3,1],[0,0,0]))
 }
 
+// F01d baseline. At 600 m the layer fraction is 1/2. With no wind,
+// 200 m/s adds exactly 4 heat units after cooling. Test the actual
+// reserve debit on this tick, independently of the displayed gauge.
+for(const [height,heat,limit] of [
+  [600,1999.99,8], [600,2000,8], [600,2000.01,4], [1200,1996.01,8]
+]){
+  const start=flight()
+  start.data.set([0,0,10000+height,200,0,0])
+  start.data[13]=(heat-(height===600?4:0))/0.999
+  const restored=flight(start.bytes)
+  for(const {g,data} of [start,restored]){
+    assert.equal(g.tick(8,0,0),0)
+    assert.ok(Math.abs(data[13]-heat)<1e-10)
+    assert.equal(data[12],500-limit/60)
+  }
+  assert.deepEqual(restored.bytes,start.bytes)
+}
+console.log('PASS post-heating thrust boundary, layer edge and restored flight state')
+
 // A soft landing in crosswind can have high airspeed. A hard landing
 // with a matching tailwind can have near-zero airspeed.
 for(const [vx,wind,expected] of [[0,20,1],[4,4,2]]){

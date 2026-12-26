@@ -119,7 +119,8 @@ arrow keys and **Enter**, or tap a ship through the canopy. A drag steers.
   ship with the same call sign must be selected separately.
 
 **Pell arrival.** During the ferry approach to Pell, open **Contacts**
-to track a passing ship or match its speed. Check the impact warning.
+to track a passing ship or match its speed. Manual **Match** does not avoid walls. If the Veil
+Gate impact warning appears, brake or turn immediately.
 Automatic Follow is unavailable in the survey field. Use **Contacts →
 Release Lock** before guiding the ship to its fixed destination. Home
 and Pell share call signs but a lock belongs to one corridor.

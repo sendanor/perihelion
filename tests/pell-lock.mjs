@@ -1,4 +1,5 @@
 // Fly the first contract and take the direct ferry to Pell.
+import {continueSave,textRuns} from './game-io.mjs'
 import {excursionOffset,reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -132,3 +133,53 @@ step(241)
 assert.equal(g.system_id(),0)
 assert.equal(g.lock_id(),0)
 console.log('PASS six Pell passages, scoped saves, expiry, manual release and ferry home')
+
+
+// Manual Match closes velocity errors without steering around the Veil Gate.
+// Branch from the identical warning save, then check release and cold intent.
+const scalar=p=>new DataView(g.memory.buffer).getFloat64(p,true)
+for(const action of [1193,1195,1196]){
+  g=fresh()
+  continueSave(g,initial)
+  key(26)
+  select(action)
+  const id=g.lock_id()
+  assert.equal(g.lock_lane(),action-1191)
+  key(8)
+  for(let i=0;i<130;i++){
+    g.update(0)
+    assert.equal(g.impact_tenths(),i===129?100:0)
+  }
+  const warning=save()
+  for(const brake of [false,true]){
+    g=fresh()
+    continueSave(g,warning)
+    g.hd.value=1
+    g.frame(0)
+    assert.equal(g.lock_id(),id)
+    assert.equal(word(48),1)
+    assert.ok(Math.abs(scalar(80)+13)<1e-8)
+    assert.equal(g.impact_tenths(),100)
+    assert.match(textRuns(g).join(' '),/IMPACT VEIL GATE AFT .*BRAKE OR TURN/)
+    for(let i=130;i<=415;i++){
+      g.update(brake?8:0)
+      assert.equal(g.lock_id(),id)
+      assert.equal(g.life_fault(),!brake&&i===415?2:0)
+      assert.equal(word(48),!brake&&i<415?1:0)
+    }
+    assert.equal(g.impact_tenths(),0)
+    if(brake){
+      assert.ok(scalar(64)>-29)
+      assert.equal(scalar(80),0)
+    }else{
+      assert.equal(scalar(64),-144)
+      assert.ok(Math.abs(scalar(80)-10.4)<1e-8)
+    }
+    reload()
+    step(60)
+    assert.equal(word(48),0)
+    assert.equal(g.lock_id(),id)
+    assert.ok(Math.abs(scalar(80)-(brake?0:10.4))<1e-8)
+  }
+}
+console.log('PASS three Pell Match warnings, cold braking and ignored impacts')

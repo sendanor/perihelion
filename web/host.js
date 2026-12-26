@@ -78,6 +78,9 @@ function showCredits() {
   if (credits.hidden === visible) credits.hidden = !visible;
 }
 const slot = 'sunwake.flight';
+// Exact bytes observed by this tab. The tick alone cannot distinguish
+// two different purchases made while the simulation is stopped.
+let checkpoint = null;
 // Accessibility settings belong to this browser, not to an exported career.
 const preferencesSlot = 'sunwake.preferences.v1';
 let lastPreferences;
@@ -172,6 +175,27 @@ function restore(bytes) {
   return game.unpack(bytes.length);
 }
 
+function restoreLocal(raw) {
+  if (!raw || raw.length > Math.ceil(staging.length / 3) * 4) return 0;
+  try { return restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0))); }
+  catch { return 0; }
+}
+
+// Only an idle title may take a newer checkpoint automatically. A paused
+// game or a failed local write may hold the player's only current copy.
+function adoptAtTitle(raw) {
+  if (game.scene.value || game.storageError.value || raw === checkpoint || !restoreLocal(raw)) return false;
+  checkpoint = raw;
+  game.boot(1);
+  return true;
+}
+
+function refreshTitle() {
+  if (game.scene.value || game.storageError.value) return;
+  try { adoptAtTitle(localStorage.getItem(slot)); }
+  catch { /* Storage access can be disabled. Keep the loaded flight. */ }
+}
+
 function restorePreferences() {
   try {
     const stored = localStorage.getItem(preferencesSlot);
@@ -191,7 +215,18 @@ function rememberPreferences() {
 function persist() {
   const data = staging.subarray(0, game.pack());
   try {
-    localStorage.setItem(slot, btoa(String.fromCharCode(...data)));
+    const next = btoa(String.fromCharCode(...data));
+    const current = localStorage.getItem(slot);
+    // Read again at the write, even if a background tab never received
+    // the storage event. Never silently replace a divergent flight.
+    if (current !== checkpoint && current !== next) {
+      // Back from the Observatory can request an unchanged title save.
+      if (next === checkpoint && adoptAtTitle(current)) return;
+      game.storage(2);
+      return;
+    }
+    localStorage.setItem(slot, next);
+    checkpoint = next;
   } catch {
     game.storage(0);
     return;
@@ -390,6 +425,15 @@ function keyboardAxes() {
 }
 
 function bind() {
+  window.addEventListener('storage', e => {
+    if (e.key === slot || e.key === null) refreshTitle();
+  });
+  // A suspended document may resume before a queued storage event.
+  window.addEventListener('pageshow', refreshTitle);
+  window.addEventListener('focus', refreshTitle);
+  document.addEventListener('pointerdown', refreshTitle, true);
+  document.addEventListener('keydown', refreshTitle, true);
+  document.addEventListener('click', refreshTitle, true);
   // Native chart controls may be replaced during rotation or mode changes.
   // Remember only actual native focus, not the canvas's logical selection.
   let chartFocus;
@@ -555,9 +599,8 @@ async function start() {
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {
-    const raw = localStorage.getItem(slot);
-    if (raw && raw.length <= Math.ceil(staging.length / 3) * 4)
-      valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
+    checkpoint = localStorage.getItem(slot);
+    valid = restoreLocal(checkpoint);
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
   restorePreferences();

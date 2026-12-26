@@ -224,6 +224,22 @@ for (const touch of [0,1]) {
   assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
   action(1,1)
   assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
+
+  // Another tab can change the stored flight at the same tick. The pilot
+  // still owns the live bytes and must be able to export before reloading.
+  checkpoint(2)
+  screen(2)
+  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED IN ANOTHER TAB.*EXPORT YOUR COPY/)
+  assert.equal(notice(0),'SAVE CHANGED. CONTINUE TO EXPORT.')
+  for(const s of [1,51,63])assert.equal(notice(s),'SAVE CHANGED. PAUSE TO EXPORT.')
+  action(8,2)
+  assert.equal(pilot.request(),2)
+  assert.equal(pilot.storageError.value,2)
+  action(1,1)
+  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED.*PAUSE TO EXPORT/)
+  checkpoint(1)
+  screen(2)
+  assert.equal(notice(2),'')
 }
 console.log('PASS saved flight, warning, help, cancelled restart, export and both import outcomes')
 

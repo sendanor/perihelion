@@ -101,6 +101,7 @@ for(const site of [1,2]){
   // Carry the actual ground warrant into an unarmed home transit.
   g.key(1)
   act(53)
+  act(84)
   g.key(7)
   for(let n=0;n<4500 && !g.dispatch_level();n++)g.update(0)
   assert.equal(g.dispatch_level(),1)
@@ -143,6 +144,7 @@ for(const site of [1,2]){
   resume()
   g.key(1)
   act(53)
+  act(84)
   g.key(7)
   for(let n=0;n<7500 && word(44)!==0;n++){
     g.update(0)

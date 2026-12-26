@@ -354,10 +354,26 @@
   (data (i32.const 42702) "LYRA  /  OUTBOUND PASSAGE\00")
   (data (i32.const 42728) "WORLD YEARS\00")
   (data (i32.const 42740) "SHIP SECONDS\00")
+  (data (i32.const 49200) "FREIGHT TO HAVEN\00")
+  (data (i32.const 49240) "DOCKED AT KESTREL MILL.\00")
+  (data (i32.const 49280) "5600 M TO HAVEN. EARN 3 CR ON ARRIVAL.\00")
+  (data (i32.const 49320) "TURN TO 180 DEG OR USE AUTOPILOT.\00")
+  (data (i32.const 49360) "UNDOCK TO HAVEN\00")
   (global $sheet (mut i32) (i32.const 0))
 
   ;; Restore the appropriate chapter at the current berth. The trigger editor owns its own choices.
   (func $journal
+    ;; Selection is a transient, cancel-first sheet. No route, freight,
+    ;; clock or ship state changes until the explicit undock action.
+    (if (i32.eq (global.get $sheet) (i32.const 2))
+      (then
+        (call $pilotPage (i32.const 49200))
+        (call $copy (i32.const 49240) (i32.const 49280) (i32.const 49320))
+        (call $option (i32.const 41198) (i32.const 64))
+        ;; Both the second and third rows can hold the freight offer.
+        ;; A double click in either old row must leave the pilot docked.
+        (call $button (i32.const 270) (i32.const 265) (i32.const 344)
+          (i32.const 49360) (i32.const 84) (i32.const 0)) return))
     (if (i32.eq (global.get $sheet) (i32.const 1))
       (then
         (call $page (i32.const 2) (i32.const 40906) (; VELL / ECHO RESEARCHER ;) (i32.const 40929) (; LARK / VERSION 1 ;))
@@ -447,8 +463,18 @@
     (if (i32.eq (local.get $id) (i32.const 77)) (then (call $instrument) return))
     (if (i32.eq (local.get $id) (i32.const 79)) (then (call $go (global.get $tuneBack)) return))
     (if (i32.or (call $flying) (i32.ne (i32.load (global.get $sim_phase)) (i32.const 4))) (then return))
+    ;; The route preview belongs to this journal only. Undock is a separate
+    ;; action and receives a fresh hit table even when the scene stays open.
+    (if (i32.or (i32.eq (local.get $id) (i32.const 53)) (i32.eq (local.get $id) (i32.const 84)))
+      (then
+        (if (i32.or (i32.ne (global.get $scene) (i32.const 10))
+              (i32.or (call $system_id) (i32.ne (i32.load (global.get $sim_port)) (i32.const 2)))) (then return))
+        (if (i32.eq (local.get $id) (i32.const 53))
+          (then (global.set $sheet (i32.const 2)) (call $go (i32.const 10)))
+          (else (if (i32.eq (global.get $sheet) (i32.const 2))
+            (then (global.set $sheet (i32.const 0)) (call $voy_fly (i32.const 0))))))
+        return))
     (global.set $io (i32.const 1))
-    (if (i32.eq (local.get $id) (i32.const 53)) (then (call $voy_fly (i32.const 0)) return))
     (if (i32.eq (local.get $id) (i32.const 54)) (then (call $voy_fly (i32.const 1)) return))
     (if (i32.eq (local.get $id) (i32.const 56)) (then (i32.store (global.get $voy_proof) (i32.const 2)) (call $stamp (global.get $log_reply))))
     (if (i32.eq (local.get $id) (i32.const 57)) (then (i32.store (global.get $voy_proof) (i32.const 3)) (call $stamp (global.get $log_vell))))

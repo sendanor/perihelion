@@ -63,9 +63,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   const sitePage=s=>s===50 || s===60 || s===62;
-  // Return, rover and work-review transitions can replace a control under a thumb.
+  // Freight, return, rover and work-review transitions can replace a control under a thumb.
   // Ignore a second tap on the replaced control, never a keyboard action.
-  const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
+  const replacement=new Map([[53,84],[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
   let lastRelease;
   const nearbyRepeat=(e,prior)=>e.detail && prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
@@ -94,7 +94,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         if(prior.next===id){
           // Keep Building returns to the editor, with Add occupying the
           // old slot. A rapid burst must not place an unintended module.
-          if(s===50 && id===950)prior.at=e.timeStamp;
+          if((s===50 && id===950) || (s===10 && id===84))prior.at=e.timeStamp;
           return;
         }
         // The rover keeps one action ID when WATT relabels Unload to

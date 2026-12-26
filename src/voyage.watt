@@ -199,13 +199,17 @@
     (i32.store (global.get $voy_launch) (i32.load (i32.const 0)))
     (call $voy_fly (i32.const 1)))
 
+  ;; @param sector Flight lane selected at the berth. Freight departs from
+  ;; Kestrel with its docked heading. Other passages keep their lane alignment.
   (func $voy_fly (param $sector i32)
+    (local $freight i32)
     (call $shore)
-    (if (i32.and (i32.eqz (local.get $sector)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
+    (local.set $freight (i32.and (i32.eqz (local.get $sector)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2))))
+    (if (local.get $freight)
       (then (i32.store (global.get $voy_flight) (i32.const 1)) (i32.store (global.get $log_depart) (i32.load (i32.const 0)))))
     (i32.store (global.get $voy_sector) (local.get $sector))
     (global.set $cached (i32.const 0)) (global.set $warp (i32.const 1))
-    (call $command (i32.const 1)) (call $go (i32.const 1)) (global.set $cue (i32.const 4)) (global.set $io (i32.const 1)))
+    (call $sim_action_with_heading (local.get $freight)) (call $go (i32.const 1)) (global.set $cue (i32.const 4)) (global.set $io (i32.const 1)))
 
   ;; Both passages reserve a single berth. The fare includes return.
   ;; Advance world years only when that trip commits, even across a reload.

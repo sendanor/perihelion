@@ -95,7 +95,7 @@ src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_sto
 src/traces.watt MISSING_DOC $trace_observe
 src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id
-src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_fly $voy_reset $voy_tick
+src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_reset $voy_tick
 src/voyage.watt NO_INLINE_TEST $resume $snapshot
 src/watch.watt MISSING_DOC $watch_act $watch_age $watch_cancel $watch_claim $watch_date $watch_draw $watch_length $watch_mail $watch_note $watch_owner $watch_read $watch_team $watch_tick $watch_time $watch_valid $watch_wait
 src/watch.watt NO_INLINE_TEST $watch_valid

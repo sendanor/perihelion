@@ -221,8 +221,13 @@
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 2))
       (then (call $sim_event (i32.const 3)))))
 
+  ;; Legacy context retains departure-axis alignment for existing routes.
+  (func $sim_action (call $sim_action_with_heading (i32.const 0)))
+
   ;; Accept, launch, dock, transfer, then allow repeat trips without new cargo.
-  (func $sim_action
+  ;; @param preserve One for an explicitly selected pilot-controlled departure
+  ;; which keeps the actual docked heading until a subsequent steering tick.
+  (func $sim_action_with_heading (param $preserve i32)
     (local $phase i32) (local $port i32)
     (local.set $phase (i32.load (global.get $sim_phase)))
     (local.set $port (i32.load (global.get $sim_port)))
@@ -247,7 +252,8 @@
         (i32.store (global.get $sim_phase) (i32.const 2))
         (call $sim_event (i32.const 2))))
     (call $steer_clear)
-    (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))
+    (if (i32.eqz (local.get $preserve))
+      (then (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))))
     (i32.store (global.get $sim_port) (i32.add (local.get $port) (i32.const 1))))
 
   ;; One edge-triggered pilot command. The observation path cannot alter stock.

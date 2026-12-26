@@ -196,6 +196,7 @@ for(const founder of [0,1]){
   // Genuine freight contract. Returning to Kestrel unloads it without pay.
   g.key(1)
   act(53)
+  act(84)
   assert.equal(word(2664),1)
   tick(120,4)
   cycle(1)
@@ -212,6 +213,7 @@ for(const founder of [0,1]){
   resume()
   g.key(1)
   act(53)
+  act(84)
   g.key(7)
   tick(300)
   cycle(1)

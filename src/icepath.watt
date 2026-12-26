@@ -7,6 +7,12 @@
   (record $Coast (size 512)
     (field $bores i64 offset=472))
 
+  ;; The v6 save reserves bytes 480..511. Keep the mask in the preceding eight bytes.
+  (assert
+    (i32.and
+      (i32.eq (sizeof $Coast) (i32.const 512))
+      (i32.eq (offsetof $Coast $bores) (i32.const 472))))
+
   ;; Return a one-bit mask for tiles 0..63 and zero otherwise. i64.shl
   ;; uses only six bits of the shift count, so tile 83 would alias 19.
   (func $ice_bit (param $cell i32) (result i64)

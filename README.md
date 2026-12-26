@@ -394,9 +394,9 @@ saves include your pilot, steering, observations, passage and satellite state.
 Use Node 22+ and the native WATT CLI. The public campaign was reproduced with
 WATT 0.1.0 at revision
 `4fc5124a4a65cf61aa442a327a5b776710314864a0a9c3a0ed641eb210ae98bc`.
-For develop, use the verified local WATT revision
-`668e942ac6a21633f80cc575d33b7300733d88064dc06616b86cbf7267b29d70`
-with named memory offsets. See the [local toolset hashes and comparison](docs/coast-integration.md).
+This checkout uses WATT revision
+`ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5`
+for the [Coast save assertion](docs/coast-integration.md#coast-save-assertion).
 Set `WATT` to the verified native executable before running the build or tests.
 Use `SOURCE_WATT` for the batch source checker. Without an explicit selection
 the scripts may pick up a different binary from the adjacent checkout or PATH.

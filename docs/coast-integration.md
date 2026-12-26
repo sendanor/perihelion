@@ -1,11 +1,43 @@
 ## Local Coast and expedition integration
 
+### Coast save assertion
+
+Use WATT `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5`.
+The v6 save stores the bore mask at bytes 472–479 of a 512-byte site.
+Moving the i64 to byte 480 still satisfies alignment and size checks, but
+would write into reserved space. The module-level `assert` in
+[`icepath.watt`](../src/icepath.watt) checks both constants at compile time.
+
+| Frozen input | Digest |
+| --- | --- |
+| bootstrap/compiler.watt Git object | `6ef5cf5cc75008a0fc886564172aedbc4f115873f2aa8836361820c266427c56` |
+| Native executable SHA-256 | `014b5239bf44b153207e9016e8db0982b02168899ace2c41f037949333811cb0` |
+| C3 compiler.wasm SHA-256 | `a6378acfffe084eb09a1f33fa93cd50c610169525a7788858c7ce0d39d97e8c8` |
+| Six-file toolset/SHA256SUMS SHA-256 | `3b35f3b4fde029c0045e1d05fe1edb2ee78b2a57e8b2c26ac4f30624e41cdb71` |
+
+Build with `SOUND_INPUT="$PWD/assets/sound" npm run build`. Run
+`node tests/icepath.mjs` and `node tests/icewalk.mjs --fixtures`.
+In a disposable copy of the build directory, add `(runtime-assertions off)`
+immediately after `(module` in `game-4.watt`. Run
+`"$WATT" build game-4.watt -o probe.wasm` and compare with `game-4.wasm`.
+Change only the field declaration to `offset=480` and repeat. Expect exit 2,
+`ASSERT_FALSE` and an unchanged probe. Repeat from the original with
+`(runtime-assertions on)`. Removing the assertion lets the wrong slot compile.
+
+On game base `6dd2b70`, the 668e942 build and both ee15a16 builds (before
+and after the assertion) matched across six Wasm objects, the link map,
+the linked game and all 13 packaged files. The game SHA-256 was
+`1e57bb30b69dcb1c4ac7bcfae24428cd0f9663ff471bb4390f0a1deec207765e`.
+Both readers preserved 63 existing saves and exchanged 26 new saves exactly.
+
+### Original 668e942 comparison
+
 The integration source is `4c4e0761d0ee60016d888aeed6a0c297e22f1e7cae937a9e266b1e58430d824f`.
 The two compiler-facing files scripts/compact.mjs and tests/compact.mjs
 retain the exact 12effc3 blobs. The gameplay source differs from 2cee21b
 only in icepath.watt and strata.watt. Both use the tested Coast layout.
 
-Use the frozen WATT revision
+This comparison used the frozen WATT revision
 `668e942ac6a21633f80cc575d33b7300733d88064dc06616b86cbf7267b29d70`.
 The pin is local. No compiler, disk, absolute path or credentials are
 included in the game. Use WATT for the matching native executable.
@@ -71,7 +103,7 @@ Novice observations and Raspberry Pi presentation measurements remain open.
 
 ## Local flight and sound check · 4d7bfab
 
-With the pinned 668e942 compiler and `SOUND_INPUT="$PWD/assets/sound"`,
+With the then-pinned 668e942 compiler and `SOUND_INPUT="$PWD/assets/sound"`,
 the combined build was `ffa71b7f582542a3` (13 files, 1626115 bytes
 gzip including the worker, 2822847 cached response bytes). Only the
 two approved clips entered the host. The uncut speech and its companion

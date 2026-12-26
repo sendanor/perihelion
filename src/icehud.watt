@@ -58,12 +58,29 @@
   (func $ice_label (param $start i32) (param $i i32) (result i32)
     (i32.add (local.get $start) (i32.mul (local.get $i) (i32.const 60))))
 
+  ;; Icefall keys invoke commands directly, not the generic menu cursor.
+  ;; Highlight only a usable forward passage. Do not select a paid drill
+  ;; when a wall blocks the way. Keep every visible action rectangle.
   ;; @param x Left edge in logical canvas pixels.
   ;; @param w Width in logical pixels.
   ;; @param id Icefall action mapped to the label table starting at 1090.
   (func $ice_button (param $x i32) (param $w i32) (param $id i32)
-    (call $button (local.get $x) (i32.const 328) (local.get $w)
-      (call $ice_label (i32.const 7005000) (i32.sub (local.get $id) (i32.const 1090))) (local.get $id) (i32.const 0)))
+    (local $label i32) (local $n i32) (local $ready i32)
+    (local.set $label (call $ice_label (i32.const 7005000) (i32.sub (local.get $id) (i32.const 1090))))
+    (local.set $ready (i32.and (i32.eq (local.get $id) (i32.const 1092)) (global.get $ice_open)))
+    (call $touch_label (local.get $label))
+    (if (local.get $ready)
+      (then
+        (call $plate (local.get $x) (i32.const 328) (local.get $w) (i32.const 22) (global.get $orange))
+        (call $box (i32.add (local.get $x) (i32.const 6)) (i32.const 347)
+          (i32.sub (local.get $w) (i32.const 12)) (i32.const 1) (global.get $ink)))
+      (else (call $panel (local.get $x) (i32.const 328) (local.get $w) (i32.const 22))))
+    (loop $length
+      (local.set $n (i32.add (local.get $n) (i32.const 1)))
+      (br_if $length (i32.load8_u (i32.add (local.get $label) (local.get $n)))))
+    (call $text (i32.add (local.get $x) (i32.sub (i32.shr_u (local.get $w) (i32.const 1)) (i32.mul (local.get $n) (i32.const 3))))
+      (i32.const 336) (local.get $label) (select (global.get $ink) (global.get $white) (local.get $ready)))
+    (call $hit (local.get $x) (i32.const 328) (local.get $w) (i32.const 22) (local.get $id)))
 
   ;; Render from the eased cell centre and heading. The remaining 0..12
   ;; ticks affect only the view. Movement checks use the committed pose.
@@ -128,8 +145,13 @@
     (call $panel (i32.const 0) (i32.const 295) (i32.const 640) (i32.const 65))
     (call $text (i32.const 10) (i32.const 305) (i32.const 7007220) (global.get $ice))
     (call $text (i32.const 51) (i32.const 305) (call $ice_label (i32.const 7006320) (call $ice_kind (local.get $ahead))) (global.get $cyan))
+    ;; Explain the next move before a failed attempt. Retain the sensor
+    ;; instruction when the current store offers an instrument action.
+    ;; panel_note continues to prefer the explicit receipt after any action.
     (call $panel_note (i32.const 144) (i32.const 305) (global.get $advice)
-      (call $ice_label (i32.const 7006920) (call $ice_sensor)))
+      (select (call $ice_obstacle (local.get $ahead) (i32.const 0))
+        (call $ice_label (i32.const 7006920) (call $ice_sensor))
+        (i32.eqz (i32.or (global.get $ice_open) (local.get $a)))))
     (call $ice_button (i32.const 8) (i32.const 78) (i32.const 1094))
     (call $ice_button (i32.const 90) (i32.const 70) (i32.const 1092))
     (call $ice_button (i32.const 164) (i32.const 78) (i32.const 1095))

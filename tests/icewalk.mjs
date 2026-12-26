@@ -65,11 +65,57 @@ function shortcuts(){
   g.touchUI.value=touch
   g.hd.value=hd
 }
+function passageReady(open,drill,hint){
+  const hd=g.hd.value,touch=g.touchUI.value,focus=g.actionFocus.value
+  const rect=(id,ids)=>{
+    const at=10000+20*ids.indexOf(id)
+    return Array.from({length:4},(_,i)=>word(at+i*4))
+  }
+  g.touchUI.value=0
+  g.hd.value=0
+  let actions=draw()
+  assert.equal(g.ice_open.value,+open)
+  assert.equal(actions.includes(1096),drill)
+  for(const [id,x,width] of [[1094,8,78],[1092,90,70],[1095,164,78],[1093,246,70]])
+    assert.deepEqual(rect(id,actions),[x,328,width,22])
+  // Sample a solid plate pixel away from the label. The highlight is
+  // passage readiness, not generic action focus or a paid drill offer.
+  const pixel=(x,y)=>word(65536+4*(y*640+x))
+  for(const id of [1094,1092,...(drill?[1096]:[])]){
+    g.actionFocus.value=actions.indexOf(id)
+    actions=draw()
+    assert.equal(pixel(94,334)===0xff398bff,open,'Advance highlight follows passage, not focus')
+    assert.notEqual(pixel(12,334),0xff398bff,'turn is not a selected menu action')
+    if(open)assert.equal(pixel(97,347),0xff190c06,'open marker has a distinct dark underline')
+    if(drill)assert.notEqual(pixel(324,334),0xff398bff,'paid drill must not be preselected')
+  }
+  g.actionFocus.value=focus
+  g.hd.value=1
+  for(const mobile of [0,1]){
+    g.touchUI.value=mobile
+    actions=draw()
+    assert.equal(g.ice_open.value,+open)
+    assert.equal(actions.includes(1096),drill)
+    if(hint){
+      const tagged=Array.from({length:g.runsDrawn.value},(_,i)=>5308416+128*i)
+        .filter(p=>bytes()[p+15])
+      assert.equal(tagged.length,1,'one proactive guidance notice')
+      assert.equal(bytes()[tagged[0]+15],1,'guidance is not a failed-action receipt')
+      assert.match(textRuns(g).join(' '),hint)
+    }
+  }
+  g.touchUI.value=touch
+  g.hd.value=hd
+}
 function obstacle(label,open,drill){
   const hd=g.hd.value
   g.hd.value=1
   const actions=draw()
   assert.match(textRuns(g).join(' '),label)
+  const tagged=Array.from({length:g.runsDrawn.value},(_,i)=>5308416+128*i)
+    .filter(p=>bytes()[p+15])
+  assert.equal(tagged.length,1,'one blocked move notice')
+  assert.equal(bytes()[tagged[0]+15],3,'a rejected move is distinctly Blocked')
   assert.equal(g.ice_open.value,+open)
   assert.equal(actions.includes(1096),drill)
   g.hd.value=hd
@@ -187,6 +233,7 @@ scene(2,7)
 act(1)
 at(24,0)
 shortcuts()
+passageReady(true,false,/SEISMOMETER ABOARD/)
 reject(reverse,'west edge must block travel')
 obstacle(/SURVEY EDGE BEHIND/,true,false)
 const portal=image()
@@ -205,6 +252,7 @@ reload()
 assert.ok(end.equals(image()),'camera settles at the same heading as a cold restore')
 at(27,3)
 shortcuts()
+passageReady(false,true,/ICE WALL AHEAD.*TURN OR DRILL FOR 1 ORE/)
 reject(1099,'cannot leave from the shaft')
 reject(1097,'cannot stow in a shaft')
 assert.equal(g.deep_rock(1,19),1)
@@ -222,6 +270,7 @@ assert.equal(bores(),0n)
 act(1096)
 assert.equal(g.ore(),16)
 assert.equal(bores(),1n<<19n)
+passageReady(true,false,null)
 reject(reverse,'a bore ahead never opens the wall behind')
 obstacle(/WALL BEHIND/,true,false)
 corrupt('drill payment undone',(b,p)=>{b[p-6980+24]++})
@@ -235,6 +284,7 @@ assert.equal(g.deep_kind(coast,19),0,'a bore alone supplies no module')
 walk(left,forward)
 at(20,0)
 shortcuts()
+passageReady(false,true,/SEISMOMETER ABOARD/)
 // Exclude every text row and the minimap. Measure the physical instrument
 // against the same cabinets before installation and after retrieval.
 function probeImage(){
@@ -365,6 +415,7 @@ assert.deepEqual(bytes().slice(cape,cape+512),other)
 enter(false)
 for(let i=0;i<7;i++)walk(forward)
 at(31,0)
+passageReady(false,false,/SURVEY EDGE AHEAD.*TURN BACK/)
 reject(forward,'east edge must block travel')
 obstacle(/SURVEY EDGE AHEAD/,false,false)
 walk(left)
@@ -387,6 +438,7 @@ walk(left)
 cut(33)
 at(33,0)
 assert.equal(g.ore(),0)
+passageReady(false,false,/ICE WALL AHEAD.*NO ORE.*TURN BACK/)
 reject(1096,'no free bore after spending the last ore')
 reject(forward,'unpaid cut must stay solid')
 obstacle(/WALL AHEAD.*NO ORE/,false,false)

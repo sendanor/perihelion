@@ -13,6 +13,19 @@ async function expedition(mobile){
   const wait=ms=>page.waitForTimeout(ms)
   const snap=id=>page.screenshot({path:'build/ice-'+(mobile?'phone-':'')+id+'.png'})
   const control=id=>page.locator('#deck [data-action="'+id+'"]')
+  const advanceReady=async open=>{
+    if(mobile){
+      assert.equal(await control(1092).evaluate(b=>b.classList.contains('primary')),open)
+      if(await control(1096).count())
+        assert.equal(await control(1096).evaluate(b=>b.classList.contains('primary')),false)
+    }else{
+      const data=await page.locator('#view canvas').evaluate(c=>{
+        const scale=c.width/640
+        return [...c.getContext('2d').getImageData(94*scale,334*scale,1,1).data]
+      })
+      assert.equal(data.join(',')==='255,139,57,255',open,'desktop Advance plate reflects open passage')
+    }
+  }
   const use=async(id,key,x,y)=>{
     if(mobile)await control(id).tap()
     else if(key)await page.keyboard.press(key)
@@ -83,12 +96,17 @@ async function expedition(mobile){
     await snap('gate')
     await use(971,'Enter')
     await state(168,25)
+    await advanceReady(true)
     await snap('entrance')
     await walk(1092,1092,1092)
     await state(168,28)
     await snap('shaft')
     await walk(1095)
+    await advanceReady(!mobile)
     if(mobile){
+      const advice=page.locator('#deck .feedback[data-kind=Info]')
+      assert.match(await advice.innerText(),/WALL AHEAD.*TURN OR DRILL FOR 1 ORE/s)
+      await snap('wall-ahead')
       const position=()=>control(1093).boundingBox()
       const origin=await position()
       await walk(1093)
@@ -115,6 +133,8 @@ async function expedition(mobile){
       await rotate('size')
       await walk(1096)
       await state(256+474,8)
+      await advanceReady(true)
+      await snap('wall-open')
       await walk(1093)
       assert.match(await notice.innerText(),/WALL BEHIND/)
       assert.match(await page.locator('#deck').innerText(),/AHEAD BORE/)

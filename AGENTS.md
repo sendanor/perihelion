@@ -2108,3 +2108,13 @@ Test a mid-call burn, a failed import and a successful cold restore.
 The older packet stores integer speed only. Never reconstruct its missing
 air or vector from the current ship. Confirm explicit service acceptance
 after the report. Preserve the v39 save path and the negative fuel bounds.
+
+### Sites v41 · b451751aa7902296
+
+Use the verified v41 distribution for the next update. Keep a completed
+Jade tow separate from station fuel, landing or docking clearance and
+delivery. Recheck the berth, tank, motion and finite depot on acceptance.
+Try both stations after a cold restore, including a partial fill and an
+empty depot. A cleared lock at Kestrel can select Haven first. Confirm the
+named target before starting guidance. A nonstop assisted burn and a
+coast-assisted trip have different fuel needs.

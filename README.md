@@ -24,7 +24,7 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v40](docs/verification.md#sites-v40).
+The [public game](https://sunwake.quest/) is on [v41](docs/verification.md#sites-v41).
 Check **Plan Passes** for Coast or Cape, or **Free Pin** on either world,
 to see if you have enough fuel for a guided return at touchdown. Recheck
 after waiting or flying by hand. Manual lift remains available.
@@ -221,8 +221,10 @@ If your tank is empty when Jade stops, open **Mayday** at the mooring.
 Check **Berth Fuel Units**. **Take Fuel** transfers up to 1,500 units
 from the station depot immediately and free of charge. **Close Report**
 declines the connection. Mist keeps its own allocation. This emergency
-service does not dock the ship or deliver cargo. Ask for clearance before
-entering the regular dock.
+service does not dock the ship or deliver cargo. Before engaging autopilot,
+check the selected port against the tow report. Cycle targets until the
+nearby station is selected. Emergency fuel may not cover a trip across
+the lane. Request clearance before entering the regular dock.
 
 For an offline check, run `node tests/mayday.mjs --fixtures` followed by
 `node tests/emergency-berth-browser.mjs` against the local game server.

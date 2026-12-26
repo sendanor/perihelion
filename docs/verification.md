@@ -3312,3 +3312,73 @@ Both caches matched their eight expected responses. Both distinct last
 saves survived byte for byte with five cells, including offline cold
 starts. These times are observations, not a deadline for activation.
 Gate D novice results and Gate E Raspberry Pi measurements remain open.
+
+### Sites v41
+
+Jade still stops 24 metres from the agreed port. On a dry arrival,
+open Mayday and review the berth offer. Taking fuel moves the lesser
+of 1,500 units or the remaining depot balance into the empty tank for
+free, immediately. Returning to flight leaves the offer available at
+rest. Closing the report declines it. There is no docking, transfer of
+cargo, new clearance, repair or draw from Mist's allocation.
+
+The service uses the completed tow record, position, velocity, tank
+and depot already saved. It rechecks them on acceptance. A cold start
+requires the pilot to view the quote again. No new save fields. This
+covers two emergency moorings in the original lane. It does not add
+ordinary station entry or providers in other systems.
+
+| Item | Verified value |
+| --- | --- |
+| Source | `e516e060c626413d38f9aa29c9dde5fde676f0480ba7ded4fd7bdf25cc4eba97` |
+| WATT | `ca6a28562f907a7fc75b1e01400003fa6aa1b27071b431bb2e1e6a8a2af8eecd` |
+| Release / predecessor | `b451751aa7902296` / v40 `905e3f0367aa1622` |
+| Wasm, 417221 bytes | `69ea24e1149690a7569aa5304ee601aea281384b2cc425078db25257efc49679` |
+| 15 files, sha256sum dist/* piped to sha256sum | `ef8e1fcae0bbb182b11a0c30f01c97e57e154c471d2428facef8da3cd7cf9c28` |
+| Dedicated Sites source | `5a04735a66d395d8db3c6d5425274c0ec5bad8eb` |
+| Hosting archive SHA-256 | `369ee73ce5dee522ec076de5e66de2c12c71b0149d25401e60efdaeb3825b72b` |
+| Sites deployment, 2026-12-26 12:20 UTC | `appgdep_6b2fb11f50b8819186c1523cfb08b5ab` succeeded |
+
+After the [compiler comparison](coast-integration.md), a fresh
+`SUNWAKE_CACHE=0 npm test` took 10 min 38.058 s. Native and C3 agreed
+on all six parts and the relink. Checked 56/56 products and 149/149 saves
+including both new moorings. All 147 v40 saves retained their digests.
+Independent QA verified the 447 linked cases and both readers, the
+two-tab upgrade and failed installations. Source lint passed against the
+unchanged baseline. The 13 active files and two v40 dependencies matched
+the separately packaged candidate. Offline set plus worker measured
+1,627,418 gzip bytes.
+
+Run `node tests/mayday.mjs --fixtures` and
+`node tests/emergency-berth-browser.mjs`. The old game failed the new
+action-list assertion. The new game rejected stale amounts, nonzero
+drift, displacement on each axis, a nonempty tank and duplicate orders.
+Haven and Kestrel passed the offline touch and keyboard tests with a
+cold restart. From v40 mayday.sav on a 320×568 phone emulator, the
+pilot called Jade, resumed offline mid-tow, inspected the offer at Haven,
+returned to flight, rotated to 568×320, reopened the channel, accepted
+1,500 units and restarted offline. QA also checked partial fills of 1
+and 91 units, separate Mist stock and a normal cleared docking at each
+port. Selecting the distant port first can exhaust fuel under sustained
+guidance. A separate Kestrel-to-Haven coast test reached capture readiness
+with 304 units left. Target ordering remains open under AT04b.
+
+The first public index comparison on [sunwake.quest](https://sunwake.quest/)
+differed immediately after deployment. Two subsequent direct comparisons
+passed on both that origin and the [Sites address](https://sunwake.jheusala.chatgpt.site/),
+15/15 each. No redeployment was needed. Chrome 159 public.mjs and
+sharing.mjs passed on each origin, including anonymous launch and offline
+resume. A hosting challenge lost its connection during intentional offline
+operation. The cached game remained playable. The emergency berth test
+against sunwake.quest passed all four station and input combinations in
+disposable offline profiles.
+
+QA's existing v40 profiles installed v41 at 60.531 and 60.580 seconds,
+respectively. The last old tabs closed at 61.254 and 61.096 seconds.
+The new worker was active and the old cache gone at 62.298 and 62.165
+seconds. Check installation status instead of using a fixed delay.
+Both profiles retained all eight expected responses and their own exact
+448-byte save with five cells, including on cold offline restart.
+The anonymous cargo control reached Kestrel on tick 4433, completed
+delivery at 4657 and resumed offline at 4696 with ship / station /
+consumed equal to 0 / 0 / 5. Gate D and Gate E remain open.

@@ -251,6 +251,27 @@
       (then (return (select (i32.const 1) (i32.const 0) (i32.ne (local.get $target) (i32.const 1))))))
     (local.get $pick))
 
+  ;; @returns {i32} First installed empty store we can refill from home
+  ;; in station order, or zero. Leave the slot vacant on the recommended
+  ;; body and after finding stock. This keeps repeated taps idempotent.
+  (func $nav_resupply (result i32)
+    (local $target i32) (local $body i32) (local $stock i32) (local $pick i32)
+    (if (i32.or (call $nav_inbound) (i32.ne (call $nav_fuel) (i32.const 10000)))
+      (then (return (i32.const 0))))
+    (local.set $target (call $nav_target))
+    (if (i32.eq (call $thorn_held) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.and (i32.eq (call $thorn_held) (i32.const 2)) (i32.gt_u (call $ore) (i32.const 0)))
+      (then (local.set $pick (i32.const 3))))
+    (local.set $body (i32.const 2))
+    (loop $station
+      (local.set $stock (i32.load8_u (call $crane_at (global.get $nav) (local.get $body))))
+      (if (i32.gt_u (local.get $stock) (global.get $crane_cost)) (then (return (i32.const 0))))
+      (if (i32.and (i32.eq (local.get $stock) (global.get $crane_cost))
+                   (i32.ge_u (call $ore) (global.get $pallet_ore)))
+        (then (local.set $pick (local.get $body))))
+      (br_if $station (local.tee $body (i32.sub (local.get $body) (i32.const 1)))))
+    (select (local.get $pick) (i32.const 0) (i32.ne (local.get $target) (local.get $pick))))
+
   ;; @returns {i32} A staffed dock can fit a pallet just unloaded on
   ;; this visit. Home injection retires the damaged outbound fuel receipt.
   (func $crane_patch (result i32)
@@ -276,6 +297,11 @@
 
   ;; @param id Planning action. Keep the track locked while away from home, including on replot.
   (func $nav_plan (param $id i32)
+    (local $destination i32)
+    (if (i32.eq (local.get $id) (i32.const 1238))
+      (then
+        (if (i32.eqz (local.tee $destination (call $nav_resupply))) (then return))
+        (i32.store (global.get $nav) (local.get $destination))))
     (if (i32.eq (local.get $id) (i32.const 1234))
       (then
         (if (i32.eqz (call $nav_pickup)) (then return))

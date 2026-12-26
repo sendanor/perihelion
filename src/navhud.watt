@@ -188,6 +188,8 @@
     (call $nav_btn (i32.const 7145720) (i32.const 1102))
     (if (i32.and (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_fuel) (i32.const 10000)))
       (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
+    (if (call $nav_resupply)
+      (then (call $nav_slot (i32.const 3) (i32.const 7041485) (i32.const 1238))))
     (if (call $nav_pickup)
       (then (call $nav_slot (i32.const 3) (i32.const 7041400) (i32.const 1234))))
     (call $nav_btn (i32.const 7146008) (i32.const 1111)))
@@ -335,6 +337,7 @@
   (data (i32.const 7041410) "LOCKER 2 ORE\00")
   (data (i32.const 7041430) "LOCKER BUILT\00")
   (data (i32.const 7041450) "STAFF / DOCK\00")
+  (data (i32.const 7041485) "FIND EMPTY\00")
   (data (i32.const 7041470) "NO CREW / EVA\00")
 
   ;; @param held Ore committed to frame and cargo at the destination.

@@ -4,7 +4,7 @@
 (module
   ;; Rover XY in metres relative to a depot beacon or, on a remote
   ;; deck, the real touchdown. The ship stays where contact occurred.
-  ;; A remote guide targets only the ship. Both cell words stay zero.
+  ;; Remote decks start without a goal. Explore selects the ship cell as a return tether.
   ;; +0,+4 XY f32, +8 heading degrees CCW from east, +12 speed f32,
   ;; +16 mode (manual, waypoint, crew), +20 selected cell, +24 next cell,
   ;; +28 elapsed ticks. Site byte 362 is the mineral (in situ, aboard, field analysis, lab).
@@ -26,20 +26,25 @@
     (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
 
   ;; Validate the staged 32-byte rover record without accessing the live craft.
-  ;; The 4.8 m ship hull and 7.7 m outer boundary leave a clear annulus.
-  (func $deck_valid (param $p i32) (param $site i32) (result i32)
+  ;; @param camps Corresponding pair of validated survey records.
+  ;; Without a selected home cell keep the original 7.7 m limit.
+  (func $deck_valid (param $p i32) (param $site i32) (param $camps i32) (result i32)
     (local $d f32) (local $s f32)
     (if (i32.eqz (call $deck_ready (local.get $p) (local.get $site))) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=148 (local.get $p)) (i32.const 1)) (then (return (i32.const 0))))
-    (if (i32.eqz (call $land_zero (i32.add (local.get $p) (i32.const 152)) (i32.add (local.get $p) (i32.const 160))))
-      (then (return (i32.const 0))))
+    (if (i32.load offset=156 (local.get $p)) (then (return (i32.const 0))))
+    (if (i32.load offset=152 (local.get $p))
+      (then (if (i32.ne (i32.load offset=152 (local.get $p)) (call $bug_cell (f32.const 0) (f32.const 0)))
+        (then (return (i32.const 0))))))
     (if (i32.ge_u (i32.load offset=140 (local.get $p)) (i32.const 360)) (then (return (i32.const 0))))
     (local.set $d (call $deck_distance2 (f32.load offset=132 (local.get $p)) (f32.load offset=136 (local.get $p))))
     (local.set $s (f32.load offset=144 (local.get $p)))
     (if (i32.and (i32.load offset=148 (local.get $p)) (f32.lt (local.get $s) (f32.const 0)))
       (then (return (i32.const 0))))
-    (i32.and (f32.le (f32.abs (local.get $s)) (f32.const 3))
-      (i32.and (f32.ge (local.get $d) (f32.const 23.03999)) (f32.le (local.get $d) (f32.const 59.29)))))
+    (if (i32.eqz (i32.and (f32.le (f32.abs (local.get $s)) (f32.const 3))
+      (f32.ge (local.get $d) (f32.const 23.03999)))) (then (return (i32.const 0))))
+    (i32.eqz (call $deck_limit (local.get $p) (local.get $site) (local.get $camps)
+      (f32.load offset=132 (local.get $p)) (f32.load offset=136 (local.get $p)))))
 
   ;; Read the rover's east offset from the landing beacon in metres.
   (func $bug_x (result f32) (f32.load (global.get $bug)))
@@ -320,6 +325,96 @@
     (f64.lt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $y) (local.get $y)))
       (f64.mul (local.get $r) (local.get $r))))
 
+  ;; @param p Touchdown in the live or staged flight record.
+  ;; @param pin Survey centre. Project each obstacle from its own plot
+  ;; into the tangent plane actually used for the rover and its home.
+  ;; @returns Whether a padded disc cuts the straight return to the hatch.
+  (func $deck_cuts (param $p i32) (param $pin i32) (param $u f32) (param $v f32)
+      (param $x f32) (param $y f32) (param $radius $RoverRadius) (result i32)
+    (local $a f32) (local $b f32) (local $z f32)
+    (call $rock_world (local.get $pin) (local.get $u) (local.get $v))
+    (call $camp_basis (local.get $p))
+    call $camp_components local.set $z local.set $b local.set $a
+    (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
+    (call $rover_enters (f64.promote_f32 (f32.neg (local.get $a))) (f64.promote_f32 (f32.neg (local.get $b)))
+      (f64.promote_f32 (local.get $x)) (f64.promote_f32 (local.get $y)) (local.get $radius)))
+
+  ;; @param s One of the two workshops in camps, with opposite anchor b.
+  ;; @param own Allow the actual home pad. Other paid plots include work
+  ;; in progress so a builder cannot finish across the rover's return.
+  ;; Reserve a full diagonal for rooms and the span of connected walkways.
+  ;; @returns Notice address or zero. Reads only the supplied record pair.
+  (func $deck_site_limit (param $p i32) (param $camps i32) (param $s i32) (param $b i32)
+      (param $own i32) (param $x f32) (param $y f32) (result i32)
+    (local $pin i32) (local $n i32) (local $t i32) (local $u f32) (local $v f32)
+    (if (i32.eqz (i32.load offset=372 (local.get $s))) (then (return (i32.const 0))))
+    (local.set $pin (i32.add (local.get $s) (i32.const 376)))
+    (local.set $n (local.get $own))
+    (block $done (loop $pieces
+      (br_if $done (i32.ge_u (local.get $n) (i32.load8_u offset=294 (local.get $s))))
+      (local.set $t (i32.load8_u offset=298 (i32.add (local.get $s) (local.get $n))))
+      (if (i32.eqz (call $camp_reserved_plot (local.get $s) (local.get $t) (local.get $b)))
+        (then
+          (call $camp_plot (local.get $t))
+          local.set $v local.set $u
+          (if (call $deck_cuts (local.get $p) (local.get $pin) (local.get $u) (local.get $v)
+              (local.get $x) (local.get $y) (wrap $RoverRadius
+                (select (f64.const 8.6) (f64.const 11.8) (i32.eq (i32.load8_u (i32.add (local.get $s) (local.get $t))) (i32.const 2)))))
+            (then (return (i32.const 5461660))))))
+      (local.set $n (i32.add (local.get $n) (i32.const 1)))
+      (br $pieces)))
+    (if (i32.eqz (i32.load8_u offset=400 (local.get $s))) (then (return (i32.const 0))))
+    (local.set $t (i32.const 0))
+    (loop $plots
+      (if (i32.load8_u offset=64 (i32.add (local.get $s) (local.get $t)))
+        (then
+          (call $rock_find (local.get $pin) (local.get $t))
+          local.set $v local.set $u drop
+          (if (call $rock_present_in (i32.const 0) (local.get $s) (local.get $u) (local.get $v)
+              (local.get $camps) (local.get $b))
+            (then
+              (if (call $deck_cuts (local.get $p) (local.get $pin) (local.get $u) (local.get $v)
+                  (local.get $x) (local.get $y) (wrap $RoverRadius (f64.const 3.5)))
+                (then (return (i32.const 5461700))))))))
+      (br_if $plots (i32.lt_u (local.tee $t (i32.add (local.get $t) (i32.const 1))) (i32.const 64))))
+    (i32.const 0))
+
+  ;; @param x East metres from the parked ship. Y points north.
+  ;; @returns Notice for a blocked return, or zero. Check the same path
+  ;; for manual motion, guidance and cold import. Sample shoreward every
+  ;; half metre from the rim and at the wheels, using signed world XYZ.
+  (func $deck_limit (param $p i32) (param $site i32) (param $camps i32) (param $x f32) (param $y f32) (result i32)
+    (local $r f32) (local $d f32) (local $scale f32) (local $stop i32) (local $other i32)
+    (local.set $r (call $deck_distance2 (local.get $x) (local.get $y)))
+    (if (f32.le (local.get $r) (f32.const 59.29)) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load offset=152 (local.get $p))) (then (return (i32.const 5461440))))
+    (if (i32.eqz (f32.le (local.get $r) (f32.const 1600))) (then (return (i32.const 5461740))))
+    (local.set $stop (call $deck_site_limit (local.get $p) (local.get $camps) (local.get $camps)
+      (i32.add (local.get $p) (i32.const 232)) (i32.eq (local.get $site) (local.get $camps)) (local.get $x) (local.get $y)))
+    (if (local.get $stop) (then (return (local.get $stop))))
+    (local.set $other (call $camp_at (local.get $camps) (i32.const 2)))
+    (local.set $stop (call $deck_site_limit (local.get $p) (local.get $camps) (local.get $other)
+      (i32.add (local.get $p) (i32.const 208)) (i32.eq (local.get $site) (local.get $other)) (local.get $x) (local.get $y)))
+    (if (local.get $stop) (then (return (local.get $stop))))
+    (call $land_prepare)
+    (local.set $r (f32.sqrt (local.get $r)))
+    (local.set $d (f32.const 7.7))
+    (loop $shore
+      (local.set $d (f32.min (local.get $r) (f32.add (local.get $d) (f32.const 0.5))))
+      (local.set $scale (f32.div (local.get $d) (local.get $r)))
+      (call $rock_world (local.get $p) (f32.mul (local.get $x) (local.get $scale)) (f32.mul (local.get $y) (local.get $scale)))
+      call $clear_water_at local.set $stop
+      (if (local.get $stop) (then (return (i32.const 5461780))))
+      (br_if $shore (f32.lt (local.get $d) (local.get $r))))
+    (i32.const 0))
+
+  ;; @returns Offer terrain driving only on an explicit stop at the rim.
+  ;; A parked hatch, guide and moving rover keep their current controls.
+  (func $deck_exit_ready (result i32)
+    (i32.and (i32.eqz (i32.or (call $bug_goal) (call $bug_mode)))
+      (i32.and (f32.eq (f32.load offset=12 (global.get $bug)) (f32.const 0))
+        (f32.ge (call $bug_home) (f32.const 7.3)))))
+
   ;; @param a Start easting, metres from the beacon.
   ;; @param b Start northing, metres from the beacon.
   ;; @param x Proposed east position, in metres from the beacon.
@@ -352,8 +447,8 @@
     (if (local.get $hit)
       (then (return (select (i32.const 7133880) (i32.const 7133940) (i32.eq (local.get $hit) (i32.const 1))))))
     (if (call $deck_drive)
-      (then (return (select (i32.const 5461440) (i32.const 0)
-        (f32.gt (call $deck_distance2 (local.get $x) (local.get $y)) (f32.const 59.29))))))
+      (then (return (call $deck_limit (global.get $position) (global.get $foot_base)
+        (global.get $camps) (local.get $x) (local.get $y)))))
     (if (i32.or (i32.or (f32.lt (local.get $x) (f32.const -32)) (f32.gt (local.get $x) (f32.const 175.99)))
       (i32.or (f32.lt (local.get $y) (f32.const -76)) (f32.gt (local.get $y) (f32.const 75.99))))
       (then (return (i32.const 7132660))))
@@ -446,7 +541,15 @@
       (then (f32.store offset=12 (global.get $bug) (f32.const 0)) return))
     (if (f32.le (call $bug_home) (f32.const 5.2)) (then (call $bug_arrive) return))
     (local.set $speed (f32.min (f32.const 3) (f32.add (f32.load offset=12 (global.get $bug)) (f32.const 0.2))))
-    (call $bug_roll (local.get $speed)))
+    ;; Outside the deck, follow the certified radial line exactly. Rounded
+    ;; steering headings alone can drift across a tangent near an outcrop.
+    (if (i32.and (i32.ne (call $bug_goal) (i32.const 0)) (f32.gt (call $bug_home) (f32.const 7.7)))
+      (then
+        (f32.store offset=12 (global.get $bug) (local.get $speed))
+        (local.set $speed (f32.div (local.get $speed) (f32.mul (f32.const 60) (call $bug_home))))
+        (call $bug_move (call $planet_mix (call $bug_x) (f32.const 0) (local.get $speed))
+          (call $planet_mix (call $bug_y) (f32.const 0) (local.get $speed))))
+      (else (call $bug_roll (local.get $speed)))))
 
   ;; @param speed Signed metres per second along the actual wheel heading.
   ;; Both manual drive and the deck guide check the whole step before
@@ -461,10 +564,14 @@
   ;; In the driving view, step site work and the rover by 1/60 s. Any of the low six
   ;; input bits takes over steering. Request a save every 120 driving ticks.
   (func $bug_update (param $keys i32)
-    (local $before i32)
+    (local $before i32) (local $rim i32)
     (if (i32.ne (global.get $scene) (i32.const 51)) (then return))
     (local.set $before (unwrap $RoverAction (call $bug_action)))
+    (if (call $deck_drive) (then (local.set $rim (call $deck_exit_ready))))
     (call $bug_drive (local.get $keys))
+    (if (call $deck_drive)
+      (then (if (i32.ne (local.get $rim) (call $deck_exit_ready))
+        (then (call $site_changed)))))
     ;; Count transitions at simulation speed, even when two transitions
     ;; restore the original label before the next browser frame.
     (if (i32.ne (local.get $before) (unwrap $RoverAction (call $bug_action)))
@@ -548,6 +655,8 @@
       (then
         (if (i32.eq (local.get $id) (i32.const 972))
           (then (call $bug_brake) (i32.store offset=16 (global.get $bug) (i32.const 1))))
+        (if (i32.and (i32.eq (local.get $id) (i32.const 973)) (call $deck_exit_ready))
+          (then (i32.store offset=20 (global.get $bug) (call $bug_ship))))
         return))
     (if (i32.eq (local.get $id) (i32.const 974))
       (then (call $bug_brake) (call $land_stage_set (i32.const 8)) (call $go (i32.const 52)) return))

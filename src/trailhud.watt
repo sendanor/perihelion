@@ -75,10 +75,17 @@
   (data (i32.const 5461340) "DECK / STOP WITHIN 5.6 M TO BOARD\00")
   (data (i32.const 5461380) "DECK / BOARD OR INSPECT PAD\00")
   (data (i32.const 5461420) "EDGE M\00")
-  (data (i32.const 5461440) "PAD EDGE / GUIDE BACK TO SHIP\00")
+  (data (i32.const 5461440) "PAD EDGE / EXPLORE OR GUIDE HOME\00")
   (data (i32.const 5461480) "LANDER STOP / BOARD OR REVERSE\00")
   (data (i32.const 5461520) "GUIDE TO SHIP\00")
   (data (i32.const 5461540) "RETURNING / BRAKE TO STOP\00")
+
+  (data (i32.const 5461580) "EXPLORE\00")
+  (data (i32.const 5461600) "SURVEY / GUIDE TO RETURN\00")
+  (data (i32.const 5461660) "SITE AHEAD / TURN OR GUIDE HOME\00")
+  (data (i32.const 5461700) "ROCK AHEAD / TURN OR GUIDE HOME\00")
+  (data (i32.const 5461740) "40 M LIMIT / TURN OR GUIDE HOME\00")
+  (data (i32.const 5461780) "SHORE / TURN OR GUIDE HOME\00")
 
   ;; Return a status text address. Warnings override route and sampling prompts.
   ;; Preview the local payout at unloading range without crediting it.
@@ -86,6 +93,9 @@
     (if (call $deck_drive)
       (then
         (if (call $bug_mode) (then (return (i32.const 5461540))))
+        (if (i32.and (i32.ne (call $bug_goal) (i32.const 0))
+            (i32.eq (unwrap $RoverAction (local.get $action)) (global.get $rover_stop)))
+          (then (return (i32.const 5461600))))
         (return (select (i32.const 5461380) (i32.const 5461340)
         (i32.eq (unwrap $RoverAction (local.get $action)) (global.get $rover_board))))))
     (if (i32.eq (call $bug_mode) (i32.const 2))
@@ -164,7 +174,8 @@
     (call $wx_strip)
     (call $land_gauge (i32.const 16) (i32.const 7132180) (f64.promote_f32 (f32.abs (f32.load offset=12 (global.get $bug)))))
     (if (call $deck_drive)
-      (then (call $land_gauge (i32.const 130) (i32.const 5461420) (f64.sub (f64.const 7.7) (f64.promote_f32 (call $bug_home)))))
+      (then (call $land_gauge (i32.const 130) (i32.const 5461420) (f64.sub
+        (select (f64.const 40) (f64.const 7.7) (call $bug_goal)) (f64.promote_f32 (call $bug_home)))))
       (else (call $land_gauge (i32.const 130) (i32.const 7132200) (f64.promote_f32 (call $bug_range)))))
     (call $land_gauge (i32.const 252) (i32.const 7132220) (f64.promote_f32 (call $bug_home)))
     (call $land_gauge (i32.const 380) (select (i32.const 7132280)
@@ -182,6 +193,8 @@
     (if (call $deck_drive)
       (then
         (call $button (i32.const 138) (i32.const 328) (i32.const 147) (i32.const 5461520) (i32.const 972) (i32.const 0))
+        (if (call $deck_exit_ready)
+          (then (call $button (i32.const 292) (i32.const 328) (i32.const 134) (i32.const 5461580) (i32.const 973) (i32.const 0))))
         (call $button (i32.const 508) (i32.const 328) (i32.const 120) (i32.const 7132160) (i32.const 939) (i32.const 0))
         return))
     (call $button (i32.const 138) (i32.const 328) (i32.const 120) (i32.const 7132100) (i32.const 972) (i32.const 0))

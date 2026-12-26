@@ -177,7 +177,7 @@
             (local.set $i (call $camp_slot (local.get $p)))
             (if (i32.eqz (local.get $i)) (then (return (i32.const 0))))
             (if (i32.eq (local.get $stage) (i32.const 7))
-              (then (if (i32.eqz (call $deck_valid (local.get $p) (call $camp_at (local.get $camps_in) (local.get $i))))
+              (then (if (i32.eqz (call $deck_valid (local.get $p) (call $camp_at (local.get $camps_in) (local.get $i)) (local.get $camps_in)))
                 (then (return (i32.const 0))))))
             (if (i32.eqz (i32.load offset=372 (call $camp_at (local.get $camps_in) (local.get $i))))
               (then (return (i32.const 0))))))))

@@ -305,10 +305,13 @@
   ;; Legacy paid rooms may occupy a neighbouring landing reservation.
   ;; Keep their saved plans and production intact but leave that pad visible.
   (func $camp_intrudes (param $p i32) (param $tile i32) (result i32)
-    (local $b i32)
+    (call $camp_reserved_plot (local.get $p) (local.get $tile)
+      (select (global.get $anchor_b) (global.get $anchor_a) (i32.eq (local.get $p) (global.get $camps)))))
+
+  ;; @param b Opposite anchor from the same live or staged record as p.
+  ;; @returns Whether this legacy room is suppressed to protect that landing.
+  (func $camp_reserved_plot (param $p i32) (param $tile i32) (param $b i32) (result i32)
     (if (i32.eq (local.get $tile) (i32.const 27)) (then (return (i32.const 0))))
-    (local.set $b (select (global.get $anchor_b) (global.get $anchor_a)
-      (i32.eq (local.get $p) (global.get $camps))))
     (if (call $anchor_blank (local.get $b)) (then (return (i32.const 0))))
     (call $camp_overlap (i32.add (local.get $p) (i32.const 376)) (local.get $tile)
       (call $camp_half (i32.load8_u (i32.add (local.get $p) (local.get $tile))))

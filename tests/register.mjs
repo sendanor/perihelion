@@ -67,6 +67,9 @@ function journalDates(petrel) {
   }
   reject(changes(petrel,[[4,0],[8,2]]))
   reject(changes(petrel,[[16,0],[20,2]]))
+  // Neither half of a repair can survive alone in either journal slot.
+  reject(changes(petrel,[[0,1],[28,0]]))
+  reject(changes(petrel,[[0,0],[28,5]]))
 }
 function offered() {
   const before=save()

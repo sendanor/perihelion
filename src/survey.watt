@@ -71,20 +71,31 @@
     (local.set $g (f64.mul (local.get $g) (local.get $g)))
     (f64.div (f64.neg (local.get $z)) (f64.mul (local.get $g) (local.get $g))))
 
-  (func $sv_profile (param $id i32) (result i32)
-    (i32.and (i32.const 1) (i32.shr_u (i32.mul (local.get $id) (i32.const 0x9e3779b9)) (i32.const 31))))
+  ;; The high bit of the wrapped system hash selects the weaker field.
+  (func $sv_profile (param $system i32) (result i32)
+    (i32.and (i32.const 1) (i32.shr_u (i32.mul (local.get $system) (i32.const 0x9e3779b9)) (i32.const 31))))
 
-  (func $sv_field (export "survey_field") (param $id i32) (param $gate i32) (param $z f64) (result f64)
-    (test (args 1 1 0) (expect 0))
-    (test (args 1 2 0) (expect 0))
-    (local $d f64) (local $a f64)
-    (local.set $d (select (f64.const 0.5) (f64.const 2) (i32.eq (local.get $gate) (i32.const 1))))
-    (local.set $a (select (f64.const 0.16) (f64.const 0.26) (call $sv_profile (local.get $id))))
+  ;; @param system The system ID selects a repeatable acceleration scale.
+  ;; @param gate Buoy A (1) has lenses at ±20 m, buoy B (2) at ±80 m.
+  ;; @param z Signed displacement in metres, converted to 40 m radii below.
+  ;; @returns {f64} Z acceleration in m/s² at the centre of the flight window.
+  (func $sv_field (export "survey_field") (param $system i32) (param $gate i32) (param $z f64) (result f64)
+    (test $balanced_a (args 1 1 0) (expect 0))
+    (test $balanced_b (args 1 2 0) (expect 0))
+    (test $restoring_at_20m (args 1 1 20) (expect -0.08636401499375257))
+    (test $diverging_at_20m (args 2 2 20) (expect 0.07169848192466556))
+    (local $lens_offset_radii f64) (local $scale f64)
+    (local.set $lens_offset_radii
+      (select (f64.const 0.5) (f64.const 2) (i32.eq (local.get $gate) (i32.const 1))))
+    (local.set $scale
+      (select (f64.const 0.16) (f64.const 0.26) (call $sv_profile (local.get $system))))
     (local.set $z (f64.div (local.get $z) (f64.const 40)))
-    (f64.mul (local.get $a)
-      (f64.add (call $sv_pull (f64.sub (local.get $z) (local.get $d)))
-        (call $sv_pull (f64.add (local.get $z) (local.get $d))))))
+    (f64.mul (local.get $scale)
+      (f64.add (call $sv_pull (f64.sub (local.get $z) (local.get $lens_offset_radii)))
+        (call $sv_pull (f64.add (local.get $z) (local.get $lens_offset_radii))))))
 
+  ;; On a direct crossing, classify whole track metres as A (1), B (2)
+  ;; or outside (0). Window endpoints count for instruments.
   (func $sv_gate (result i32)
     (local $x i32)
     (if (i32.or (i32.eqz (call $system_id)) (i32.eqz (call $direct))) (then (return (i32.const 0))))
@@ -92,13 +103,22 @@
     (if (i32.le_u (i32.sub (local.get $x) (i32.const 1100)) (i32.const 1000)) (then (return (i32.const 1))))
     (select (i32.const 2) (i32.const 0) (i32.le_u (i32.sub (local.get $x) (i32.const 3500)) (i32.const 1000))))
 
-  (func $survey_force (export "survey_force") (param $z f64) (result f64)
-    (local $gate i32) (local $x f64)
+  ;; @param z_m Signed cross-track displacement in metres.
+  ;; @returns {f64} Z acceleration in m/s² for the current system and track.
+  ;; Use the ship's fractional X position. Each 500 m half-window falls
+  ;; quadratically to zero at the edge. Detours and the home system give zero.
+  (func $survey_force (export "survey_force") (param $z_m f64) (result f64)
+    (local $gate i32) (local $window_fraction f64)
     (if (i32.eqz (local.tee $gate (call $sv_gate))) (then (return (f64.const 0))))
-    (local.set $x (f64.div (f64.sub (f64.load (global.get $sim_x))
-      (select (f64.const 1600) (f64.const 4000) (i32.eq (local.get $gate) (i32.const 1)))) (f64.const 500)))
-    (f64.mul (f64.max (f64.const 0) (f64.sub (f64.const 1) (f64.mul (local.get $x) (local.get $x))))
-      (call $sv_field (call $system_id) (local.get $gate) (local.get $z))))
+    (local.set $window_fraction
+      (f64.div
+        (f64.sub (f64.load (global.get $sim_x))
+          (select (f64.const 1600) (f64.const 4000) (i32.eq (local.get $gate) (i32.const 1))))
+        (f64.const 500)))
+    (f64.mul
+      (f64.max (f64.const 0)
+        (f64.sub (f64.const 1) (f64.mul (local.get $window_fraction) (local.get $window_fraction))))
+      (call $sv_field (call $system_id) (local.get $gate) (local.get $z_m))))
 
   ;; Compare intervals, including a shared boundary as overlap.
   (func $sv_gap (export "survey_gap") (param $expected i32) (param $span i32) (param $seen i32) (param $error i32) (result i32)

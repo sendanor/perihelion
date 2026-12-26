@@ -41,6 +41,35 @@ assert.equal(g.survey_gap(1000,20,1015,10),0)
 assert.equal(g.survey_gap(1000,20,970,10),0)
 assert.equal(g.survey_gap(8,0,2,1),1)
 assert.equal(g.survey_gap(35,0,36,2),0)
+// At z = 20 m the signed distances from the two lenses in 40 m radii
+// are (0, 1) at A and (-3/2, 5/2) at B. Evaluate the bell derivative
+// at those points independently of the game's profile and force exports.
+const restoring = -((6/7)**4)
+const diverging = 1.5*(8/11)**4 - 2.5*(24/49)**4
+// Weight is 1 at the centre, 3/4 halfway out and zero at either edge.
+// The fractional sample distinguishes the ship position from whole track metres.
+const windowSamples = [
+  [-500,0], [-250,0.75], [0,1], [125.5,1-0.251**2], [250,0.75], [500,0], [500.5,0]
+]
+for (const [id,scale] of [[1,0.16],[2,0.26]]) {
+  for (const [buoy,centre,gradient] of [[1,1600,restoring],[2,4000,diverging]]) {
+    const peak = scale * gradient
+    assert.ok(Math.abs(g.survey_field(id,buoy,20)-peak) < 1e-14, 'field at 20 m, buoy '+buoy)
+    for (const [dx,weight] of windowSamples) {
+      gate(centre+dx,id)
+      const expected = peak * weight
+      const actual = g.survey_force(20)
+      const label = 'system '+id+' at x = '+(centre+dx)+' m'
+      assert.ok(weight === 0 ? actual === 0 : Math.abs(actual-expected) < 1e-14,
+        label+' expected '+expected+' m/s², got '+actual)
+      setFloat(148,20)
+      setFloat(156,0)
+      g.step(0)
+      assert.ok(Math.abs(dv().getFloat64(156,true)-expected/60) < 1e-15, label+' after one coast tick')
+    }
+  }
+}
+g = fresh()
 for(const id of [1,2,3,43677,1000000000]){
   for (const [x,sign] of [[1600,-1],[4000,1]]){
     gate(x,id)

@@ -2,6 +2,7 @@
 // Only choose actions actually offered by the WATT UI.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { reseal } from './save-envelope.mjs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
@@ -181,6 +182,7 @@ assert.equal(g.convoy_stock(2),30)
 const f = g.funds()
 wait(210)
 assert.equal(g.funds(),f+4)
+const firstReceipt = save()
 back()
 select(102)
 select(140)
@@ -314,3 +316,47 @@ for(const pledge of [false,true]){
   }
 }
 console.log('PASS pinned night line, two centuries, local restart, light lapse, replacement and freight bonus')
+
+// Branch from the first paid receipt. Keep the dates on real departure
+// windows and the checksum valid so only the chronology is wrong.
+function rejectLaunches(expected, replacement, reason) {
+  const before = save()
+  const candidate = before.slice()
+  // v4 ends with the 640-byte charter and a four-byte checksum.
+  // The 128-byte manifest begins 384 bytes into that charter.
+  assert.equal(candidate[28],4)
+  const manifest = new DataView(candidate.buffer,candidate.length-640-4+384,128)
+  assert.equal(manifest.getUint32(0,true),expected.length)
+  assert.equal(manifest.getUint32(24,true),expected.length,'all launches paid')
+  for (const [i,year] of expected.entries()) {
+    assert.equal(manifest.getUint32(4+4*i,true),year)
+    manifest.setUint32(4+4*i,replacement[i],true)
+  }
+  reseal(candidate)
+  assert.equal(load(candidate),0,reason)
+  assert.deepEqual(save(),before,'failed import must preserve the active career')
+  assert.equal(load(before),1,'unchanged manifest must still load')
+}
+g = fresh()
+assert.equal(load(firstReceipt),1)
+assert.equal(g.year(),7)
+rejectLaunches([2],[10],'a future launch cannot already have a receipt')
+const firstPaymentBalance = g.funds()
+g.boot(1)
+enter()
+base()
+select(104)
+wait(211)
+wait(210)
+assert.equal(g.year(),10)
+back()
+select(103)
+select(180)
+select(181)
+wait(211)
+wait(211)
+wait(210)
+assert.equal(g.year(),15)
+assert.equal(g.funds(),firstPaymentBalance-1+4,'second departure costs 1 CR and earns 4 CR')
+rejectLaunches([2,10],[10,2],'distinct launch years must be ordered')
+console.log('PASS paid convoy history rejects future and reversed departures without changing the saved career')

@@ -34,6 +34,13 @@ refuse(late)
 late.advance(992)
 refuse(late)
 const g = fresh()
+// Enumerate departures independently of the bit mask in convoy_window.
+// The next scheduled year can exceed the charter's last playable year.
+let departure = 2
+for (let year=0;year<=999;year++) {
+  if (year>departure) departure+=8
+  assert.equal(g.convoy_window(year),departure,'next departure in year '+year)
+}
 stock(g, [100,0,10])
 const pixels = new Uint32Array(g.memory.buffer,65536,640*360)
 // Crop the seven glyph rows under the remote balance label.

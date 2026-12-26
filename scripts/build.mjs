@@ -1,7 +1,8 @@
 import { gameImports } from './modules.mjs';
 import { link } from './link.mjs';
 import { compact } from './compact.mjs';
-import { execFileSync } from 'node:child_process';
+import { assemble, compilerByte } from './sources.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 
 const sibling = '../watt/target/debug/watt';
@@ -19,24 +20,10 @@ for (const dir of ['src', 'tests']) {
 
 // WATT links pure functions with import-source. Only the entry can own memory.
 // Assemble stateful parts first, then emit compact stack syntax for the compiler.
-const imports = new Set();
-function body(name) {
-  const source = readFileSync('src/' + name + '.watt', 'utf8').trim();
-  const open = source.indexOf('(module');
-  if (open < 0 || !source.endsWith(')')) throw Error('Expected module in ' + name);
-  return '\n  ;; ' + name + '.watt\n' + source.slice(open + 7, -1)
-    .replace(/^\s*\(memory \(export "memory"\) 48 48\)\s*$/m, name === 'sim' ? '$&' : '')
-    .replace(/^\s*\(memory \(export "memory"\) (109 109|1 1)\)\s*$/m, '')
-    .replace(/^\s*\(import-source "flight.watt" "advance" \(func \$drift .*$/m, '')
-    // Collect each single-line import once before assembling the bodies.
-    .replace(/^  \(import-source .*$/gm, line => { imports.add(line); return ''; })
-    .replaceAll('(call $drift ', '(call $sim_advance ');
-}
 for (const name of gameImports) copyFileSync('src/' + name + '.watt', 'build/' + name + '.watt');
+const env = { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' };
 function watt(...args) {
-  execFileSync(cli, args, {
-    stdio: 'inherit', env: { ...process.env, LLVM_PROFILE_FILE: 'build/compiler-%p.profraw' }
-  });
+  execFileSync(cli, args, { stdio: 'inherit', env });
 }
 if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   // Probe the actual source record and live globals without shipping test
@@ -61,8 +48,9 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   }
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
-const bodies = ['sim', 'cabin', 'cabinfile', 'lock', 'lockview', 'lockglass', 'follow', 'collision', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'alarms', 'cockpit', 'voyage', 'journal', 'records', 'course', 'citation', 'defence', 'defenceview', 'berth', 'berthcontrol', 'berthview', 'receiver', 'mayday', 'assistance', 'aidsave', 'aidchannel', 'aidview', 'frontier', 'globe', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'stormlens', 'landscape', 'finish', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'polar', 'pilot', 'airglass', 'inspect', 'traces', 'tower', 'towercontrol', 'towersave', 'towerview', 'overflight', 'groundtrack', 'passview', 'atmosphere', 'waypoint', 'surveylog', 'camp', 'outcrop', 'wayview', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'].map(body).join('\n');
-const source = [...imports, bodies].join('\n');
+const modules = ['sim', 'cabin', 'cabinfile', 'lock', 'lockview', 'lockglass', 'follow', 'collision', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'alarms', 'cockpit', 'voyage', 'journal', 'records', 'course', 'citation', 'defence', 'defenceview', 'berth', 'berthcontrol', 'berthview', 'receiver', 'mayday', 'assistance', 'aidsave', 'aidchannel', 'aidview', 'frontier', 'globe', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'stormlens', 'landscape', 'finish', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'polar', 'pilot', 'airglass', 'inspect', 'traces', 'tower', 'towercontrol', 'towersave', 'towerview', 'overflight', 'groundtrack', 'passview', 'atmosphere', 'waypoint', 'surveylog', 'camp', 'outcrop', 'wayview', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'];
+const {source, locate} = assemble(modules.map(name => 'src/' + name + '.watt'));
+const prefix = header + '\n(module\n';
 function compile(name, code, target) {
   const sources = [];
   // Keep the larger surface renderer and coverage builds within compiler fuel.
@@ -71,9 +59,22 @@ function compile(name, code, target) {
   const parts = compact(code, units).map(({source:entry, definitions},i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
-    writeFileSync(file, header + '\n(module\n' + entry + ')\n');
+    writeFileSync(file, prefix + entry + ')\n');
     sources.push(file);
-    watt('build', file, '-o', base + '.wasm');
+    const result = spawnSync(cli, ['build', file, '-o', base + '.wasm'], {
+      stdio: ['inherit', 'inherit', 'pipe'], env
+    });
+    if (result.stderr?.length) process.stderr.write(result.stderr);
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      const byte = compilerByte(result.stderr.toString(), file);
+      if (byte !== undefined) {
+        const origin = locate({code, entry, parts:units, unit:i, byte:byte - Buffer.byteLength(prefix)});
+        if (origin) console.error('Original WATT: ' + origin.file + ':' + origin.line + ':' + origin.column
+          + ' (UTF-8 bytes [' + origin.start + ',' + origin.end + '))');
+      }
+      throw Error('WATT build failed for ' + file + ' (' + (result.signal || result.status) + ')');
+    }
     plan[name + '-' + i + '.wasm'] = definitions;
     return {bytes:readFileSync(base + '.wasm'), definitions};
   });

@@ -115,6 +115,12 @@ const display = draw => {
   })
 }
 const burns=[]
+// At 180 degrees Osprey is 2500 m along X and moves at 20π m/s along -Y.
+// Starting at rest with 25 seconds left requires 100 m/s along X.
+const rest=fresh()
+assert.equal(rest.drift_burn(1800,300),Math.ceil(100+Math.hypot(100,20*Math.PI)))
+assert.equal(rest.drift_burn(1800,1800),-1)
+assert.equal(rest.drift_burn(1800,1801),-1)
 for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   launch(option)
   reach(t-1)
@@ -128,10 +134,14 @@ for(const [option,t,due,reward] of [[580,720,1440,5],[581,1800,3120,3]]){
   const z=-real(148)/dt
   const dv=Math.hypot(x-real(80),y-real(88),z-real(156))+
     Math.hypot(x+20*Math.PI*Math.sin(angle),y-20*Math.PI*Math.cos(angle),z)
-  assert.ok(Math.abs(g.drift_burn(due,t)-dv)<1.5)
+  // Both route fixtures lie inside the same whole-m/s bins for the
+  // circular solution and the simulation's approximate sine.
+  const cost=Math.ceil(dv)
+  assert.equal(g.drift_burn(due,t),cost,'round the combined impulses up once')
   if(option===580)choose(585)
   else g.key(11)
   assert.equal(word(4428),t)
+  assert.equal(word(4432),cost,'the committed motor cost must match the quote')
   assert.ok(word(4432)<= (reward===5?540:180))
   burns.push(word(4432))
   assert.ok(display(g.drift_hud).includes('MAIL ETA'))

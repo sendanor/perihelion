@@ -142,3 +142,13 @@ adding the Chorus and Thorn tests preserved all 13 files byte for byte.
 The warning has four energy bursts near 80, 195, 310 and 430 ms. Confirm
 by ear whether these sound like two chirps and whether the tower words
 match the caption before adopting either recording. No listening approval.
+
+### Listening decision for f17611b1c8367374
+
+Rejected for gameplay after independent listening to both WAVs. Only
+“Docking” was clearly understood. The remainder failed the unaided
+“clearance granted” check. The warning sounded like four rapid clicks.
+Both channels crossed the 5 ms RMS threshold of −43 dBFS at 55–125,
+160–245, 280–355 and 385–485 ms. A 10 ms window at −36 dBFS also
+identified four bursts. Keep this pair isolated for technical regression
+only. Do not ship it. The game mix has no listening approval.

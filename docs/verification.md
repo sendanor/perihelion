@@ -3546,3 +3546,44 @@ Independent signed-out first cargo on sunwake.quest advanced from [5,0,0]
 through [0,5,0] to [0,0,5]. Production restarted at tick 4656. The tick
 4701 pause save survived a cold offline launch byte for byte and Continue
 restored the completed delivery.
+
+## Sites v45
+
+Mist distinguishes a full tank, an empty depot and an exhausted allowance.
+Finch distinguishes an intact hull, a spent kit and insufficient free credit.
+The channel checks the service clock and receipt against recorded use on load.
+Neither the save format nor the cost of help changed.
+
+| Record | Value |
+| --- | --- |
+| Frozen game source | `8ce80753f75207874295ba855c12cc2dfbe156637d9446c3674d6610a90125cc` |
+| Build | `f66d69dd831b0efb` |
+| Wasm SHA-256 | `a1835d1b93a0b3fa557a037db20001ef57a36bc03f10af2d95e76eee36d359b5` |
+| 16 files, sha256sum dist/* piped to sha256sum | `ae214dd0760c56e38886e6d6435055aba9207ad3871d13b4317500325333716e` |
+| Dedicated Sites source | `b96b303ff33163268478e7ec2e7d25ace230cf28` |
+| Hosting archive SHA-256 | `876517237b40f18c2bc4d6300df2bf35c06d502410d23a8ec90b44089dcaade7` |
+| Deployment, 2026-12-26 15:19 UTC | `appgdep_6b2fdae806688191aaf013ee7721cbd6` succeeded |
+
+One uninterrupted `SUNWAKE_CACHE=0 npm test` completed 120 commands in
+9 min 34.336 s, exit 0. Same c710564 toolchain as v44. Independent QA
+verified 56 products, all six C3 parts and the linked module, 149 unchanged
+saves across readers and all 16 release files. Active assets and the worker
+total 1,630,383 bytes with gzip. Source lint passed its existing baseline.
+
+The clock check accepted 488 valid reloads and rejected 484 impossible
+timelines without overwriting the active career. Offline Chrome covered all
+six refusals. Two further taps 173–193 ms apart after approval no longer
+opened Log or Photo. Service finished once. A later deliberate tap worked.
+Local rollout covered two open tabs, offline recovery, a missing resource
+and six incorrect HTTP 200 responses.
+
+Both public addresses served all 16 expected files, including dependencies
+for the previous page. Independent v44 Chrome profiles retained their
+respective last saves at ticks 4739 and 4821 byte for byte through activation
+and a cold offline launch. Both caches contained the eight active requests.
+Activation took 62.900 s and 62.659 s in the two measured upgrades. A fresh
+anonymous flight on sunwake.quest transferred five cells at tick 4471 and
+started production at tick 4651. Continue restored the completed delivery
+[0,0,5] offline from tick 4690. Chrome 159 passed public.mjs and sharing.mjs
+on both addresses. The hosting challenge script failed offline without
+preventing game startup.

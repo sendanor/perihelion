@@ -2143,3 +2143,12 @@ Keep the uncached release run separate. See [v44 evidence](docs/verification.md#
 - Test a completed receipt against the cumulative debit. A second Mist delivery can leave a larger counter than the last order. A Jade tow consumes neither Mist fuel nor a Finch kit. Verify the inner v7 checksum before resealing any air wrapper and check that rejection preserves the live save.
 - At 60 Hz the first 60 ticks are the answer delay. Contact takes at least one more tick, even beside the depot. A lost call may end before the answer. Preserve this distinction in cold reload tests.
 - Measure real click timestamps on both sides of accepting service. Log and Photo can replace the same button on return to flight. Check a deliberate later activation as well as a fast second touch.
+
+### Service consent on a changing flight deck
+
+A tap that accepts a three-second job can close the report and expose Log or
+Photo before a second tap arrives. Both actions pause the clock. In the
+offline test, measure click timestamps at the flight deck, verify that the
+job actually finishes and check the single charge. A quiet later tap must
+still open the intended view. Keep the saved work age separate from total
+flight time since transmission when validating a restored receipt.

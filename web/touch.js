@@ -535,7 +535,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
-  const decision=()=>[6,7,9].includes(screen()) || (screen()===10 && actions.has(84));
+  // Only the refund sheet owns the keys in Site Works. The ordinary
+  // editor needs the arrows and WASD to move the selected plot.
+  const decision=()=>[6,7,9].includes(screen()) || (screen()===10 && actions.has(84)) ||
+    (screen()===50 && actions.has(960));
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');

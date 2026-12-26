@@ -83,7 +83,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const action=lastRelease.restart && e.target.closest('button')?.dataset.action;
     const restart=lastRelease.restart && (screen()===6 && action==='13' ||
       screen()===9 && (action==='50' || action==='51'));
-    const replaced=restart || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    // At the district clock a wait can put Confirm where +2 Y just was.
+    // Neither the proposal nor its answer can authorize the next tap.
+    const calendar=lastRelease.calendar && screen()===20;
+    const replaced=restart || calendar || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
@@ -91,10 +94,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     e.stopPropagation();
   },true);
   // A suppressed press can outlast the burst interval. Measure the next
-  // restart tap from lift-off so a long second contact cannot pick a pilot.
+  // restart or calendar tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    if(lastRelease?.restart)lastRelease.at=e.timeStamp;
+    if(lastRelease?.restart || lastRelease?.calendar)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;
   }
   shell.addEventListener('pointerup',finishTransition,true);
@@ -147,8 +150,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         s===7 && [1,23,25].includes(id);
       const shared=s===7 && id===24;
       const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared || restart)
-        ? {next:replacement.get(id),unload,freight,flightExit,shared,restart,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const calendar=s===20 && id>=210 && id<=216;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || shared || restart || calendar)
+        ? {next:replacement.get(id),unload,freight,flightExit,shared,restart,calendar,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -398,6 +402,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
+    // Keep the actual date, available credits and all three consequences
+    // from the WATT proposal together with its buttons, outside the report.
+    if(calendarReview(s))runs=runs.filter(r=>
+      r.y===17 && (r.x<411 || r.x>=493) ||
+      r.x>=338 && [187,207,227].includes(r.y));
     // Short landscape decks need room for both choices without scrolling.
     // Keep the offer and its instructions. The canvas still shows the
     // portrait, journal header and desktop shortcuts.
@@ -543,7 +552,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const globe=s=>s===17||s===23||s===48;
   // The phone hides the canvas in these menus. Its internal cursor must
   // never select a different action from the visible native buttons.
-  const dialog=s=>[2,3,4,6,7,15].includes(s);
+  const calendarReview=s=>s===20 && actions.has(216);
+  const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
@@ -690,7 +700,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       controls.append(shortcut(20,'Photo mode'));
     }
     if(s>=16 && s<=46 && !actions.has(100) && s!==27)controls.append(shortcut(2,'Back'));
-    if(s>=16 && s<=46 && s!==27){
+    if(s>=16 && s<=46 && s!==27 && !calendarReview(s)){
       // Long reports remain available at phone text size without displacing actions.
       const detail=node('details','report');
       detail.append(node('summary','',globe(s)?'Drag globe · Report':'Read full report'),note);
@@ -1236,10 +1246,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       return;
     }
     const s=screen();
+    scanActions();
     mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':dialog(s)?'dialog':'panel';
-    scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
@@ -1283,7 +1293,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       if(setting)controls.querySelector('button[data-action="'+setting+'"]')?.focus();
       viewTools(s,prev!==String(s) || mode==='berth');
       if(driving() || mode==='flight')compassCrop();
-      if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
+      if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;
       last=key;
     }
     if(landingTime){

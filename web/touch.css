@@ -84,6 +84,8 @@ body.phone {
 .phone #shell[data-mode=dialog] #deck {background:#061020d9}
 .phone #shell[data-mode=dialog] .brief {margin:auto auto 20px;font-size:16px;max-width:480px}
 .phone #shell[data-mode=dialog] .choices {margin:0 auto auto;width:min(100%,480px)}
+.phone #shell[data-page="20"][data-mode=dialog] .brief {width:min(100%,480px)}
+.phone #shell[data-page="20"][data-mode=dialog] [data-action="100"] {grid-column:1/-1}
 .phone #shell[data-mode=berth] .choices,.phone #shell[data-mode=photo] .choices {grid-template-columns:1fr 1fr}
 .phone #shell[data-mode=berth] .primary,.phone #shell[data-mode=photo] .primary {grid-column:1/-1}
 .phone #shell[data-mode=berth] .brief {line-height:1.6}

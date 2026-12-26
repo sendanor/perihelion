@@ -3666,3 +3666,44 @@ to 591 m. At heading 0° the giant's limb on row 80 shifts from column
 parallax. Keep the rocks and distant sky deterministic. These observations
 cover the home corridor. They do not establish continuous world transforms
 across the Echo, Meridian or interstellar passages.
+
+### Freight handoff verification · 2026-12-26
+
+This is a local R06 result for `823f4247295e284800f66b5bdbe7d06bf824a392d5c6721c798011d4d8a01470`.
+The base is the public v46 game with its verification records. The separate
+Mayday branch is outside this package. The build identifier is
+`e4cb5ae5d8fc0d63`. These checks do not establish a public deployment.
+
+- With pinned WATT `c710564`, `SUNWAKE_CACHE=0 npm test` finished all
+  126 commands with exit 0 in 9m25.447s. The log contains 1,970 PASS lines.
+  All 56 artifacts matched the frozen manifest. Source lint covered 155
+  modules without new findings. All six C3 units and their independent
+  link matched the native Wasm
+  `827cc680f7c0fa78148b5bd469f744cf7b6b4c6720fcbd4459b1e5bdeb63361d`.
+- Packaging with the approved two Sound masters and v46 as predecessor
+  gave 16 files. The SHA-256 of the sorted `sha256sum dist/*` listing was
+  `330a52d78eddacc1d45f73cbd24ad60ed7f45e29be4dfc3706db76c3da66f522`.
+  An independent archive reproduced all 16. The v46 update checks covered
+  two open tabs, incomplete and mismatched dependencies, and offline restart.
+- Both readers reproduced all 149 v46 saves. Truncated and corrupted
+  controls were rejected without replacing the open career. Two v46
+  profiles also crossed versions in both directions at 11 stages each.
+  The scheduled return paid nothing on step 4108 and exactly 3 CR on 4109.
+- Independent offline Chrome runs with Iris on touch and Mara on keyboard
+  kept the ship berthed on repeated selection. The two 48 px actions fit
+  on a 568×320 phone through rotation. After undocking, the previous
+  heading and camera held until deliberate controls. The completed saves
+  at ticks 8842 and 8901 resumed with 5 CR available.
+- A separate 1280×720 offline Chrome 159 run from a new career selected
+  the offer at tick 4603. At 4707 the ship was still at X 5600 m, 0 m/s,
+  heading 0°. D turned the ship to 132° in place. F started assistance.
+  After C, coasting at −120 m/s kept velocity and fuel constant. F resumed
+  the approach. At 199 m from Haven the payment was still pending.
+  The ship was docked at X 0 with 5 CR available by tick 8973. An offline
+  reopen preserved both the paused bytes and the one paid delivery.
+
+A separate control found reused debris between different passage frames.
+Haven and Echo reached identical positions and headings at nine matched
+times. All 20,724 sampled foreground depths in the selected areas agreed,
+despite the different sky. This is separate from movement within the home
+corridor and remains outside this frozen build's fix.

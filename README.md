@@ -68,7 +68,7 @@ journal and keeps you docked.
   **Request Berth** resumes flight. Wait 1.5 seconds of flight time for
   **Clear**, then press **Enter** or tap **Dock** when aligned. The permit
   lasts two minutes. You can cancel, turn away or renew an expired permit.
-  The local [berth audio pilot](docs/berth-audio.md) adds a short receipt tone and a screen-reader status when permission arrives.
+  The [berth audio pilot](docs/berth-audio.md) announces clearance once and supplies a screen-reader status. For the reviewed spoken line and two-pulse collision alert, set `export SOUND_INPUT="$PWD/assets/sound"` from the project root before building and testing. An unconfigured build uses the instrument cues.
 - If the tug returns you with no destination, tap **Choose target** or
   press **Tab** before engaging the autopilot. [Version 30](docs/verification.md#sites-v30)
   adds this prompt, corrects the distance on the map and keeps the

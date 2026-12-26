@@ -117,6 +117,19 @@
       (if (f64.eq (local.get $lane) (f64.const 170)) (then (local.set $lane
         (select (f64.const 530) (f64.const 600) (i32.eq (call $aid_port) (i32.const 1))))
         (br $try))))
+    ;; A legacy tow may approach the back of a wing between two ribs.
+    ;; Clear the station axially before moving radially. The outside lane
+    ;; and its projected Y/Z are still in lane, u and v from the last try.
+    ;; Count the retreat separately so the displayed estimate includes it.
+    (local.set $x (select (f64.const 5920) (f64.const -320)
+      (i32.eq (call $aid_port) (i32.const 1))))
+    (if (i32.and (f64.gt (call $tow_length (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))
+        (call $tow_clear (local.get $x) (local.get $y) (local.get $z)))
+      (then (return (local.get $x) (local.get $y) (local.get $z)
+        (f64.add (call $tow_ticks (f64.abs (f64.sub (local.get $lane) (local.get $r))))
+          (f64.add (f64.const 2) (f64.add
+            (call $tow_ticks (f64.abs (f64.sub (local.get $front) (local.get $x))))
+            (call $tow_ticks (call $sim_length (f64.const 0) (f64.sub (local.get $u) (f64.const 24)) (local.get $v)))))))))
     ;; No clear departure from an embedded position in an older save.
     (local.get $x) (local.get $y) (local.get $z) (f64.const -1))
 

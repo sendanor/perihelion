@@ -42,7 +42,9 @@ const cases=[
 ]
 for(const mill of [false,true]){
   const face=mill?5600:0,sign=mill?1:-1
-  for(const [out,y,z] of cases){
+  // Positions reached under an accepted v45 tow, just behind Haven's wings.
+  const routes=mill?cases:cases.concat([[-166.3397,471.4307,0],[-162.8029,-451.4588,0]])
+  for(const [out,y,z] of routes){
     let g,v
     const load=bytes=>{
       g=new WebAssembly.Instance(code).exports
@@ -89,5 +91,53 @@ for(const mill of [false,true]){
     assert.ok(g.berth_status()<=0)
     load(snapshot(g))
   }
-  console.log('PASS',mill?'Kestrel':'Haven',cases.length,'tow approaches, restored, no capture')
+  console.log('PASS',mill?'Kestrel':'Haven',routes.length,'tow approaches, restored, no capture')
+}
+
+// Optional upgrade check. Fly the v45 route and resume an accepted tow
+// between adjacent Haven ribs, with the original velocity still present.
+if(process.env.V45_WASM){
+  const legacy=new WebAssembly.Module(read(process.env.V45_WASM))
+  let restored=0
+  const flights=[[88,700],[88,750],[88,780],[88,784],[88,785],[88,800],
+    [88,890],[87,780],[86,870],[85,970],[84,1090],[84,1170]]
+  for(const turn of [2,1])for(const [yaw,coast] of flights){
+    let g=new WebAssembly.Instance(legacy).exports
+    const press=id=>{
+      g.frame(15)
+      assert.ok(actionIds(g).includes(id))
+      g.touch_action(g.scene.value,id)
+    }
+    const fly=(n,mask=0)=>{while(n-->0)g.update(mask)}
+    g.boot(0);g.frame(15);g.key(1);press(50);g.key(1);g.key(1)
+    fly(120,4);fly(yaw,turn);fly(12);fly(450,4);fly(coast);fly(420,8)
+    press(1139);press(1142)
+    for(let i=0;i<1000&&g.aid_stage()<3;i++)fly(1)
+    press(1139);press(1144)
+    const source=g
+    g=new WebAssembly.Instance(code).exports
+    assert.equal(source.aid_stage(),4)
+    for(let n=0;n<600&&source.aid_stage()===4;n++){
+      const b=snapshot(source)
+      continueSave(g,b)
+      assert.deepEqual(snapshot(g),b)
+      const v=new DataView(g.memory.buffer)
+      const point=()=>[64,72,148].map(p=>v.getFloat64(p,true))
+      const start=point()
+      fly(1)
+      assert.notEqual(g.aid_stage(),7,[turn,yaw,coast,n,start].join(' '))
+      if(yaw===88&&coast===784&&n===(turn===2?30:35)){
+        assert.ok(Math.abs(start[0]-(turn===2?-166.3397:-162.8029))<0.001)
+        assert.ok(point()[0]<start[0])
+      }
+      for(let i=0;i<600&&g.aid_stage()===4;i++)fly(1)
+      assert.equal(g.aid_stage(),5)
+      assert.deepEqual(point(),[0,24,0])
+      restored++
+      source.update(0)
+    }
+    assert.equal(source.aid_stage(),5)
+  }
+  assert.equal(restored,4047)
+  console.log('PASS v45 accepted tows behind Haven wings',restored)
 }

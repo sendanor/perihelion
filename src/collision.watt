@@ -436,11 +436,17 @@
   ;; tenths in bits 2..8 and 1/3 for stations or 2 for traffic in bits 0..1,
   ;; followed by the full passage ID (zero for a station or no alarm).
   (func $impact_forecast (result i32 i32)
-    (local $t f64) (local $object i32) (local $axis i32)
     (if (i32.or (i32.eqz (call $flying)) (call $aid_towing)) (then (return (i32.const 0) (i32.const 0))))
     (if (call $impact_matching) (then
       (call $impact_match) drop drop drop
       return))
+    (call $impact_coast))
+
+  ;; @returns Packed ten-second coast warning and passage ID. Read the
+  ;; current velocity without changing the controls or the alarm latch.
+  ;; Mayday can inspect the consequence of letting go while still under tow.
+  (func $impact_coast (result i32 i32)
+    (local $t f64) (local $object i32) (local $axis i32)
     (call $impact_first (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
       (f64.mul (f64.const 10) (f64.load (global.get $sim_vx)))
       (f64.mul (f64.const 10) (f64.load (global.get $sim_vy)))

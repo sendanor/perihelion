@@ -50,6 +50,7 @@
   (data (i32.const 7335600) "CONTACT LOST. CLOSE AND RETRY.\00")
   (data (i32.const 7335650) "OFFER EXPIRED. NO CHARGE.\00")
   (data (i32.const 7335700) "RESUME TO WAIT. Y REOPENS MAYDAY.\00")
+  (data (i32.const 7335840) "CANCEL + COAST / IMPACT IN\00")
   (data (i32.const 7335800) "TOW IN PROGRESS / Y TO CANCEL\00")
   ;; Two banks of three 28-byte labels, indexed by responder minus one.
   (data (i32.const 7333630) "REPLY / JADE INBOUND\00")
@@ -105,6 +106,22 @@
 
   (data (i32.const 7335570) "BERTH FUEL / OPEN MAYDAY Y\00")
 
+  (data (i32.const 7336370) "COAST DRIFT M\00")
+
+  ;; @param ticks Live coasting intercept in ship ticks including reply time.
+  ;; Show how far the pilot would move by contact at the current velocity.
+  ;; This is neither the transmitted vector nor a promise of clear passage.
+  ;; Use exact ticks, not the rounded seconds printed beside it.
+  (func $aid_drift (param $ticks i32)
+    (local $distance f64)
+    (local.set $distance (f64.mul (call $speed)
+      (f64.div (f64.convert_i32_u (local.get $ticks)) (f64.const 60))))
+    (call $text (i32.const 215) (i32.const 133) (i32.const 7336370) (global.get $ice))
+    (if (i32.and (f64.gt (local.get $distance) (f64.const 0)) (f64.lt (local.get $distance) (f64.const 1)))
+      (then (call $text (i32.const 300) (i32.const 133) (i32.const 7336870) (global.get $white)))
+      (else (call $number (i32.const 300) (i32.const 133)
+        (i32.trunc_sat_f64_u (local.get $distance)) (global.get $white)))))
+
   ;; @returns {i32} Display row for the current channel stage.
   (func $aid_status (result i32)
     ;; Keep the receipt inside Mayday. Only the cockpit needs a shortcut.
@@ -119,6 +136,20 @@
   (data (i32.const 7337430) "DRIVE FUEL / FREE / INSTANT / NO DOCKING\00")
   (data (i32.const 7337480) "SERVICE SEC LEFT\00")
   (global $hose_quote (mut i32) (i32.const 0))
+
+  ;; Warn before cancellation. Keep the actual flight alarm silent
+  ;; while attached. Use the same tenths as the released cockpit.
+  (func $aid_release_risk
+    (local $p i32) (local $t i32)
+    (call $impact_coast) drop local.set $p
+    (if (i32.eqz (local.get $p)) (then return))
+    (local.set $t (i32.shr_u (local.get $p) (i32.const 2)))
+    (call $text (i32.const 55) (i32.const 170) (i32.const 7335840) (global.get $orange))
+    (call $number (select (i32.const 218) (i32.const 224) (i32.eq (local.get $t) (i32.const 100)))
+      (i32.const 170) (i32.div_u (local.get $t) (i32.const 10)) (global.get $orange))
+    (call $text (i32.const 230) (i32.const 170) (i32.const 7336470) (global.get $orange))
+    (call $number (i32.const 236) (i32.const 170) (i32.rem_u (local.get $t) (i32.const 10)) (global.get $orange))
+    (call $text (i32.const 248) (i32.const 170) (i32.const 7336480) (global.get $orange)))
 
   ;; @param id Visible action in paused scene 66. Opening, declining or
   ;; changing a frequency cannot authorize a service.
@@ -237,6 +268,7 @@
         (call $text (i32.const 55) (i32.const 133)
           (select (i32.const 7334860) (i32.const 7334810) (i32.eq (call $aid_port) (i32.const 1))) (global.get $white))
         (call $aid_read (i32.const 151) (i32.const 7335270) (i32.div_u (i32.add (call $tow_estimate) (i32.const 59)) (i32.const 60)))
+        (if (call $aid_towing) (then (call $aid_release_risk)))
         (if (global.get $hose_quote) (then
           (call $aid_read (i32.const 170) (i32.const 7335740) (global.get $hose_quote))))
         (local.set $line (select (i32.const 7337430) (i32.const 7334910) (global.get $hose_quote))))
@@ -353,6 +385,9 @@
         (call $aid_speed (local.get $s))
         (if (local.get $s) (then (call $aid_read (i32.const 187) (i32.const 7334670)
           (i32.div_u (i32.load offset=8 (global.get $aid)) (i32.const 60)))))))
+    (if (i32.and (i32.le_u (local.get $s) (i32.const 2))
+          (i32.and (i32.gt_s (local.get $link) (i32.const 0)) (i32.ne (local.get $eta) (i32.const 0))))
+      (then (call $aid_drift (local.get $eta))))
     (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))
       (then (call $aid_packet)))
     ;; Before sending, show limits already visible aboard the player's ship.

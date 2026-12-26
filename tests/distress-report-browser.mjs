@@ -43,6 +43,7 @@ async function run(phone,thrust){
         assert.match(text,/FINCH.*FLYING TO YOUR POSITION/i)
         assert.match(text,thrust?/SUITS FIRST/i:/LAST BREATH/i)
         assert.match(text,/COAST ETA SEC/i)
+        assert.match(text,thrust?/COAST DRIFT M [1-9]\d*\b/i:/COAST DRIFT M 0\b/i)
         assert.match(text,/SENT TANK 10000/i)
         assert.match(text,/SENT SPEED M\/S 0/i)
         assert.match(text,/RESUME FLIGHT TO WAIT/i)

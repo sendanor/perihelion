@@ -34,6 +34,29 @@ function checkMill(a,d,mark){
     }
   }
 }
+// Inspect the frozen Mayday report. Compare its conditional warning
+// with a different instance actually releasing at precisely the same tick.
+const released=new WebAssembly.Instance(code).exports
+const checked=[0,0]
+function preview(g){
+  const before=snapshot(g)
+  continueSave(released,before)
+  released.hd.value=1
+  assert.equal(released.impact_port(),0)
+  released.frame(15)
+  released.touch_action(1,1139)
+  released.frame(15)
+  const text=textRuns(released).join(' ').replace(/\s+/g,' ')
+  assert.ok(actionIds(released).includes(1143),text)
+  assert.deepEqual(snapshot(released),before)
+  released.touch_action(released.scene.value,1143)
+  assert.equal(released.aid_stage(),0)
+  const hazard=Boolean(released.impact_port())
+  const match=/CANCEL \+ COAST \/ IMPACT IN (\d+) *\. *(\d) *S/.exec(text)
+  assert.equal(Boolean(match),hazard,text)
+  if(match)assert.equal(10*Number(match[1])+Number(match[2]),released.impact_tenths())
+  checked[Number(hazard)]++
+}
 const cases=[
   [4.1,50,0],[6,-10,60],[15,0,-200],[9,180,270],
   [-120,0,180],[-170,300,0],[-222,0,270],[-250,0,0],
@@ -83,6 +106,7 @@ for(const mill of [false,true]){
       if(mill)checkMill(a,delta,mark)
       ticks++
       if(ticks===3)load(snapshot(g))
+      if(g.aid_stage()===4&&(ticks===3||ticks%53===0))preview(g)
     }
     assert.equal(g.aid_stage(),5,mark)
     assert.deepEqual(pos().map(n=>n||0),[0,24,0])
@@ -93,6 +117,9 @@ for(const mill of [false,true]){
   }
   console.log('PASS',mill?'Kestrel':'Haven',routes.length,'tow approaches, restored, no capture')
 }
+
+assert.ok(checked.every(n=>n>0))
+console.log('PASS release previews, clear and hazardous',checked)
 
 // Optional upgrade check. Fly the v45 route and resume an accepted tow
 // between adjacent Haven ribs, with the original velocity still present.

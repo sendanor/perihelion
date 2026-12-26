@@ -227,7 +227,10 @@ transfer still use their own systems.
 In flight between Haven and Kestrel, press **Y** or tap **Mayday**.
 This works even on your first delivery, with an empty tank or offline.
 **Next Ship** cycles through three responders. Check the estimated
-arrival time for your current drift. **Send Mayday** calls the selected
+arrival time for your current drift. **Coast Drift M** measures how far
+your ship would travel before contact if it kept its present velocity.
+The estimate changes when you steer or brake. It does not account for
+an intervening collision. **Send Mayday** calls the selected
 ship. Resume flight to let it catch up. The cockpit names the responder after its reply. Look above the lane when it arrives. A station can block the view without blocking the call. Arrival does not authorize service. Open the channel again when
 the ship comes alongside.
 
@@ -244,7 +247,9 @@ then **Mayday** and **Next Ship** to ask someone else.
 
 During a tow, Jade can turn around a station ring to reach the open
 approach. **Tow Sec Est** can fall as a shorter path opens. If you cancel,
-you keep the current velocity. Check your heading before you coast.
+you keep the current velocity. **Cancel + Coast** warns of projected
+contact in the next ten seconds if you release and coast. Leave the
+tow engaged to keep following Jade instead.
 During a patch or fuel transfer, **Service Sec Left** shows remaining
 flight time, rounded up. Return to flight to let work continue.
 

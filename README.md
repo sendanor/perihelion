@@ -24,14 +24,16 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v39](docs/verification.md#sites-v39).
+The [public game](https://sunwake.quest/) is on [v40](docs/verification.md#sites-v40).
 Check **Plan Passes** for Coast or Cape, or **Free Pin** on either world,
 to see if you have enough fuel for a guided return at touchdown. Recheck
 after waiting or flying by hand. Manual lift remains available.
 
 During a Mayday call to Finch, check the [repair margin](docs/rescue-margin.md)
-again after a burn. **Sent** shows your speed and tank at the time of the
-call. **Coast ETA** updates as you fly. A repair requires your approval.
+again after a burn. **Sent** shows your speed, tank, remaining cabin air
+and velocity along each axis when you called. **Coast ETA** changes as you fly.
+After reloading, the original air and direction are unavailable. A repair
+still requires your approval.
 
 On Wisp, drive up to 40 m from a **Free Pin** landing or either ice pole
 shortcut. Use **Guide**, wait for the rover to stop and

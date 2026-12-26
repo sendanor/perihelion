@@ -51,7 +51,7 @@ Thrust for the first 60 ticks extended the wait to 343 ticks and left
 cancel cost nothing. Confirming service cost one credit once, including
 a repeated command and cold restoration one tick before completion.
 
-## AT04a · Original readings on the active call
+## AT04a in v40 · Original readings on the active call
 
 In build `905e3f0367aa1622`, Send records the crew-rated cabin reserve
 in seconds and the inertial velocity vector in the outgoing call. During

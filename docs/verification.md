@@ -3260,3 +3260,55 @@ update and subsequent offline cold start on both origins. Wait for
 installation rather than relying on these observed timings.
 
 Gate D novice testing and Gate E Raspberry Pi measurements remain open.
+
+### Sites v40
+
+The Mayday screen now keeps a copy of the transmitted cabin air and
+three velocity components during a live call. A burn changes the current
+estimate while the original readings stay fixed. Nonzero drift under
+1 m/s reads `<1`. Reopening a save preserves the older integer speed
+and explicitly marks the original vector and air unavailable. Dispatch,
+service consent, stock, price and the save format are unchanged.
+See [Finch](rescue-margin.md) and [the offline test](../tests/transmission-browser.mjs).
+
+| Item | Verified value |
+| --- | --- |
+| Source | `b674c14139965ec1cbbf3d86c63b18b8cace4ee3b0c42c95a46964ca2459e435` |
+| WATT | `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5` |
+| Release / predecessor | `905e3f0367aa1622` / v39 `9b261dfe9ff4d209` |
+| Wasm, 416806 bytes | `a3aa6b714ab49cd73899d6a24dcb9981b5a8ec411018a8c5866eedf02ebb0c17` |
+| 15 files, sha256sum dist/* piped to sha256sum | `e2e423f211aab5b7fa6526c1b27861383395b5b03e5b5e775eb15a45cbdec3ce` |
+| Dedicated Sites source | `c6cc44bf7dd5f1ab23631df2e35958a726b95774` |
+| Hosting archive SHA-256 | `2fdc676ffb98ca2aa059e64112e94f0a4593f0653a42872618c6debf3565f02a` |
+| Sites deployment, 2026-12-26 11:31 UTC | `appgdep_6b2fa5a131988191a5c303d93c35c5ca` succeeded |
+
+The frozen candidate passed SUNWAKE_CACHE=0 npm test in 12 min 39.181 s.
+All 56 product and 147 save digests checked out. The 144 previous saves
+matched v39. Independent QA verified both readers including the three
+additional saves, eight fuel boundary rejections, rollout and interrupted
+updates. Native and C3 agreed on all six parts and the linked module.
+Source lint passed its existing baseline with 492 documentation and 94
+inline-test findings. Packaging retained the 13 current files and two v39
+dependencies. Offline resources plus worker measured 1,627,229 gzip bytes.
+
+Chrome offline checks covered ten live and restored transmission views,
+ten Finch service views and three free-pin views. The separate QA run
+covered all five display sizes, mid-service recovery and a single debit.
+The static deployment contained only the verified distribution and
+hosting metadata. No console diagnostics or experimental damage rules
+were included.
+
+Chrome 159 public.mjs and sharing.mjs passed on [sunwake.quest](https://sunwake.quest/)
+and the [original address](https://sunwake.jheusala.chatgpt.site/).
+Each returned all 15 expected files. Anonymous launch and offline resume
+used the correct Wasm. During deliberate disconnection the hosting
+challenge could not load, without affecting the cached application.
+QA's clean flight ended at Kestrel Mill at tick 4656 with ship / station /
+consumed equal to 0 / 0 / 5. The same counts held offline at 4701.
+
+Separate v39 profiles switched to v40 after installation and closure of
+the old tabs. Activation took 62.083 and 61.960 seconds respectively.
+Both caches matched their eight expected responses. Both distinct last
+saves survived byte for byte with five cells, including offline cold
+starts. These times are observations, not a deadline for activation.
+Gate D novice results and Gate E Raspberry Pi measurements remain open.

@@ -2099,3 +2099,12 @@ separate and test a fresh instance at each stop. Waiting 720 weather ticks
 on the first pad can reverse the result even at unchanged displayed DV.
 The estimate covers departure at touchdown or now while parked. It does
 not certify a manual trajectory, crew endurance, clearance or heat safety.
+
+### Sites v40 · 905e3f0367aa1622
+
+Use the verified v40 distribution for the next update. Keep the sent air
+and signed velocity readings independent of the current instruments.
+Test a mid-call burn, a failed import and a successful cold restore.
+The older packet stores integer speed only. Never reconstruct its missing
+air or vector from the current ship. Confirm explicit service acceptance
+after the report. Preserve the v39 save path and the negative fuel bounds.

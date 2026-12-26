@@ -1980,11 +1980,20 @@ Run tests/beacons.mjs and tests/return-fuel.mjs after changing the report.
 
 ### Sites v38 · 7e908788e25c00d1
 
-Use the verified v38 distribution for the next update. Keep a v37 profile
+Use the verified v38 distribution for the v39 update. Keep a v37 profile
 on each origin until installation finishes. Close every old tab before
 the offline restart. Check the last save as well as the active worker.
 For direct Wisp pole drives, verify rejection by v37 while driving and
 acceptance after Board. A moving rover offers Brake in the same slot.
+
+### Sites v39 · 9b261dfe9ff4d209
+
+Use the verified v39 distribution for the next update. Keep the free-pin
+estimate clear of both survey hit areas. Generate the low-fuel pin with
+tests/waypoint.mjs --fixtures before tests/return-fuel-browser.mjs --pin.
+Run tests/distress-report.mjs --fixtures after tests/life.mjs --fixtures
+and verify the browser report through the reply. A rounded ETA can hide
+a change of a few ticks that determines whether suit isolation comes first.
 
 ## Paired observations
 

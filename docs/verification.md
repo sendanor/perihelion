@@ -3200,3 +3200,63 @@ after waypoint.mjs --fixtures. Desktop and both phone sizes (including
 rotation) showed insufficient fuel on the second landing and allowed
 manual gear release after a cold restart. The five Wisp map cases passed
 again. No new damage or equipment fields are involved.
+
+### Sites v39
+
+2026-12-26. Deployment `appgdep_6b2f9c36408c8191bf4d957d50373e78`
+succeeded at 10:51:44 UTC. Public access, static hosting and both
+origins retained.
+
+**Release notes.** Free Pin on both worlds separates safe guided
+touchdown from fuel for an immediate guided climb. The parked readout
+checks the actual contact point. Direct pole shortcuts show this check
+only after landing. The Finch channel keeps the repair margin visible
+during pursuit and distinguishes transmitted speed and tank from current
+coasting ETA. Calling never authorizes payment. The separate experiment
+with a sent velocity vector and air snapshot is excluded.
+
+| Identity | Value |
+| --- | --- |
+| Source | `9ad6ce1630fb08b9efee540bd7b5a825ee45e4c7e96ea0ce483e7d359c52b851` |
+| WATT | `ee15a16f4e53a91d59156e52b15b779c01c85c80d2661fdafe07deb04fce16e5` |
+| Release / predecessor | `9b261dfe9ff4d209` / v38 `7e908788e25c00d1` |
+| Wasm, 416230 bytes | `0aa1062b4701b4c6f8cb79d90dd3063c3afea93adc41bdd2c4cb41c10cf57b8a` |
+| 15 files, sha256sum dist/* piped to sha256sum | `f8da7cc1c18b6a32495c2eeade4e90b865307063e6acdd1bb9e13a1f15327f9b` |
+| Dedicated Sites source | `4580e7c48d7941295067dc7f3254f7ffa144038d` |
+| Hosting archive SHA-256 | `801a19bb6c5af883b7f78762c3cb4810a60195af3cbf37973632a66896ba5d8d` |
+
+SUNWAKE_CACHE=0 npm test passed in 12 min 19.225 s with frozen tools
+and SOUND_INPUT=assets/sound. Native and C3 matched on all six units
+and relink. Checked 56 products and 144 saves including all 143 v38
+digests and the new return-pin-0.sav. Separate tests/unit-cache.mjs
+checked live coverage, dependency changes and bypass. The release step
+kept all 13 active files and two v38 dependencies. Offline set plus
+worker measured 1,626,930 gzip bytes.
+
+Independent QA reproduced the 15-file digest, rollout, interrupted
+updates, 18 invalid pole imports, six flights and 14 return boundaries.
+Finch reached the ship in 340 or 343 ticks. Explicit approval cost
+one credit once. Local offline browser checks passed three low-fuel
+pin cases, five Wisp map cases and ten Finch cases.
+
+Chrome 159.0.8154.112, temporary signed-out profiles on
+[sunwake.quest](https://sunwake.quest/) and the
+[original Sites address](https://sunwake.jheusala.chatgpt.site/).
+public.mjs and sharing.mjs passed on each origin, including 15/15 files,
+active Wasm, worker, pilot selection, launch, offline Continue and static
+previews. The hosting challenge lost its network during deliberate offline
+operation. QA delivered the first cargo on the primary origin, with
+ship / station / consumed at 0 / 0 / 5 on tick 4648 and unchanged offline
+at 4690. A copy of tests/browser.mjs with only the URL changed to the
+original address also completed the offline delivery, export, rejected
+truncation and valid reimport.
+
+QA seeded v38 profiles on both origins before publication. After the
+worker finished installing, the last old tabs closed at 61.58 and
+61.26 seconds respectively. Version 39 was active at 62.64 and 62.29
+seconds. Both old and new caches matched their eight expected responses
+at the corresponding stage. The last save was byte-identical across the
+update and subsequent offline cold start on both origins. Wait for
+installation rather than relying on these observed timings.
+
+Gate D novice testing and Gate E Raspberry Pi measurements remain open.

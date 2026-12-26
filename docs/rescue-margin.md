@@ -32,7 +32,7 @@ nothing. Mist replaced the single spent fuel unit without sealing the leak.
 The existing life and mayday suites passed. Chrome 159 checked both
 offline repairs and 16 phone layouts using touch emulation.
 
-## AT04a local candidate · ef1fb94b8ce2587e
+## AT04a in v39 · tested separately as ef1fb94b8ce2587e
 
 After Send, the Finch report keeps the repair margin visible during
 reply and approach. Sent speed and tank refer to the call time. Coast ETA

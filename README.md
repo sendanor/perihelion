@@ -24,11 +24,17 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v38](docs/verification.md#sites-v38).
-Check **Plan Passes** before committing to a second landing. Coast and Cape
-now show whether an immediate guided ascent has enough fuel. Manual lift
-remains available. On Wisp, drive up to 40 m from a **Free Pin** landing or
-either ice pole shortcut. Use **Guide**, wait for the rover to stop and
+The [public game](https://sunwake.quest/) is on [v39](docs/verification.md#sites-v39).
+Check **Plan Passes** for Coast or Cape, or **Free Pin** on either world,
+to see if you have enough fuel for a guided return at touchdown. Recheck
+after waiting or flying by hand. Manual lift remains available.
+
+During a Mayday call to Finch, check the [repair margin](docs/rescue-margin.md)
+again after a burn. **Sent** shows your speed and tank at the time of the
+call. **Coast ETA** updates as you fly. A repair requires your approval.
+
+On Wisp, drive up to 40 m from a **Free Pin** landing or either ice pole
+shortcut. Use **Guide**, wait for the rover to stop and
 choose **Board** before exporting a polar drive back to v37.
 Listen for docking clearance, watch for the two-pulse collision warning
 and use the matching text cues when muted.
@@ -814,7 +820,7 @@ to the named sites.
 
 The green pin stays on the surface as the globe turns. The amber mark
 shows where guidance begins. Check the wait, descent time, weather and
-delta-v cost. In this development build, **Auto Lift** checks fuel for an
+delta-v cost. **Auto Lift** checks fuel for an
 immediate guided departure from the predicted touchdown on either world.
 It rechecks the actual position and weather while parked. A delay, manual
 input or diversion can change the outcome. The estimate never blocks

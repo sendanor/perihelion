@@ -61,6 +61,39 @@ async function run(name,tower){
       assert.equal(g.life_fault(),4)
       assert.equal(g.scene.value,held===2?63:49)
     }
+    if(name==='life-leak'){
+      const key=key=>page.keyboard.press(key)
+      async function select(label){
+        await key('Tab')
+        await page.waitForFunction(label=>document.querySelector('#view canvas').getAttribute('aria-description')?.includes('Selected '+label),label,{timeout:3000})
+        assert((await description()).includes('Selected '+label))
+      }
+      await wait(/HULL LEAK/)
+      await key('y')
+      await wait(/SEND MAYDAY/)
+      assert.match(await description(),/Selected RETURN TO FLIGHT/)
+      await select('NEXT SHIP')
+      await key('Enter')
+      await wait(/MIST/)
+      assert.match(await description(),/FUEL ONLY/)
+      await key('Enter')
+      await wait(/FINCH .*WORKSHOP/)
+      assert.match(await description(),/BEFORE SUITS/)
+      await select('SEND MAYDAY')
+      await key('Enter')
+      await wait(/ALONGSIDE/)
+      await key('y')
+      await wait(/ACCEPT REPAIR/)
+      assert.match(await description(),/1 KIT .*1 CR/)
+      await select('END CALL')
+      await select('ACCEPT REPAIR')
+      await key('Enter')
+      await wait(/SERVICE COMPLETE/)
+      assert.doesNotMatch(await description(),/ACCEPT REPAIR/)
+      assert.deepEqual(errors,[])
+      console.log('PASS offline Mayday keyboard focus, equipment, price and consent')
+      return
+    }
     if(name==='air-port-3'){
       await wait(/FRONTIER/)
       await page.mouse.click(180,275)
@@ -226,7 +259,9 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
-  if(process.argv.includes('--air-chart')){
+  if(process.argv.includes('--service')){
+    await run('life-leak',false)
+  }else if(process.argv.includes('--air-chart')){
     await run('air-port-3',false)
   }else if(process.argv.includes('--cross')){
     for(const name of ['cross-locker','cross-rover'])await run(name,false)

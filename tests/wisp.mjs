@@ -314,6 +314,7 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   }
   until(()=>stage(g)!==1,26000)
   const landed=snapshot(g)
+  fixture(turns?'far':'near')
   assert.equal(stage(g),3)
   assert.equal(tick(g),contact)
   assert.ok(Math.hypot(...pin.map((v,i)=>v-flight(g)[i]))<0.02)
@@ -357,3 +358,20 @@ assert.equal(stage(g),4)
 act(1181)
 orbitLog()
 console.log('PASS manual Wisp departure, abort and both fixed routes after chart cancellation')
+
+// Looking down either X axis also exposes the XZ projection edge-on.
+// Keep the two 90-degree equatorial views for surface-profile --wisp.
+for(const [turns,sign,contact] of [[2,-1,33560],[6,1,13509]]){
+  chart(sector)
+  for(let i=0;i<turns;i++)key(27)
+  key(8)
+  act(1201)
+  assert.equal(flight(g)[6],sign*10000)
+  until(()=>stage(g)!==1,contact)
+  assert.equal(stage(g),3)
+  assert.equal(tick(g),contact)
+  fixture(sign<0?'minus-x':'plus-x')
+  reload()
+  exempt()
+}
+console.log('PASS Wisp equatorial contact and cold restore on both X faces')

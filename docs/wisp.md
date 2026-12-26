@@ -74,3 +74,20 @@ produced the uninterrupted touchdown bytes. Both returned to orbit at
 ticks 6390 and 26865 respectively. Fixed launches after cancelling the map
 still use the polar marker. The previous reader rejected each new active
 pin without changing its current save and accepted both returned careers.
+
+## Equatorial ice
+
+The polar XZ texture was almost edge-on near the equator. In the free
+chart and free flight only, blend close facets towards XY near the two
+Z faces and YZ near the two X faces. This changes neither the broad rifts
+nor the collision surface.
+
+After the fixture commands and `node tests/landing.mjs --fixtures` and
+`node tests/waypoint.mjs --fixtures`, set COMPARE_WASM to the d25d795
+game and run `node tests/surface-profile.mjs --wisp`. In the four
+equatorial views, the vertical to horizontal neighbour contrast ratio
+fell from 18.27, 32.63, 820.05 and 61.92 to 3.26, 3.15, 4.95 and 5.57.
+The initial build fails the horizontal detail check. Both polar views
+and four home controls retained every pixel. Depth, text and save bytes
+matched in all ten scenes. Chrome 159 passed the free map route offline
+in the five viewports above. These checks do not measure presentation time.

@@ -17,7 +17,13 @@ function grain(rgb){
   }
   return {x:x/n,y:y/n,ratio:y/x}
 }
-for(const file of ['patch-far','land-parked','patch-middle','patch-south']){
+// With --wisp compare an existing Wisp chart build against the ice fix.
+// Both fixed poles and the four control sites must stay pixel-identical.
+const wisp=process.argv.includes('--wisp')
+const equator=['wisp-near','wisp-far','wisp-minus-x','wisp-plus-x']
+const sites=['patch-far','land-parked','patch-middle','patch-south']
+if(wisp)sites.push('wisp-south','wisp-north',...equator)
+for(const file of sites){
   const saved=readFileSync('build/'+file+'.sav')
   const pair=builds.map(m=>{
     const g=new WebAssembly.Instance(m).exports
@@ -31,13 +37,18 @@ for(const file of ['patch-far','land-parked','patch-middle','patch-south']){
     assert(depth(pair[0]).equals(depth(pair[1])))
     assert.match(textRuns(pair[1]).join(' '),/CONTACT M\/S +1/)
     for(const g of pair)assert.deepEqual(snapshot(g),Uint8Array.from(saved))
-    if(file==='patch-south'){
+    if(wisp){
+      assert.deepEqual(textRuns(pair[1]),textRuns(pair[0]))
+      if(equator.includes(file))assert(after.x>0.4 && after.ratio<6,file+' lacks horizontal detail')
+      else assert(image(pair[0]).equals(image(pair[1])),file)
+    }else if(file==='patch-south'){
       assert(after.x>1 && after.ratio<4,'grain remains visible across the camera')
     }else if(file==='patch-middle'){
       assert(after.x>0.5 && after.y>0.5)
     }else assert(image(pair[0]).equals(image(pair[1])),file)
     if(!time)console.log(file,before,after)
   }
+  if(wisp&&!process.argv.includes('--bench'))continue
   const times=[[],[]]
   for(let i=0;i<110;i++)for(const j of [i%2,1-i%2]){
     const cpu=process.cpuUsage()

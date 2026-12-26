@@ -147,17 +147,21 @@
       (then (local.set $m (i32.const 0))))
     (call $thorn_set (call $thorn_x (local.get $line)) (call $thorn_z (local.get $line)) (local.get $m)))
 
+  ;; Whole ore units shared by the outbound estimate and legal berth trades.
+  (global $crane_cost i32 (i32.const 3))
+  (global $pallet_ore i32 (i32.const 2))
+
   ;; @param arm A currently accessible cargo socket, zero elsewhere.
   ;; @returns {i32} Build the arm or transfer one sealed two-ore pallet per visit.
   (func $crane_offer (param $arm i32) (result i32)
     (if (i32.eqz (local.get $arm)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.load offset=(offsetof $Crane $ore_and_tags) (local.get $arm)))
-      (then (return (select (i32.const 1231) (i32.const 0) (i32.ge_u (call $ore) (i32.const 3))))))
+      (then (return (select (i32.const 1231) (i32.const 0) (i32.ge_u (call $ore) (global.get $crane_cost))))))
     (if (i32.eq (i32.load offset=(offsetof $Crane $transfer_visit) (local.get $arm))
                 (i32.load (call $nav_log (call $nav_target))))
       (then (return (i32.const 0))))
     (if (i32.eq (i32.load8_u (local.get $arm)) (i32.const 5)) (then (return (i32.const 1233))))
-    (select (i32.const 1232) (i32.const 0) (i32.ge_u (call $ore) (i32.const 2))))
+    (select (i32.const 1232) (i32.const 0) (i32.ge_u (call $ore) (global.get $pallet_ore))))
 
   ;; @param id Command presented at a licensed remote berth. Stamp the survey,
   ;; not the current tick, so a cancelled departure cannot replenish the slot.
@@ -168,7 +172,7 @@
     (local.set $date (i32.load (call $nav_log (call $nav_target))))
     (if (i32.eq (local.get $id) (i32.const 1231))
       (then
-        (call $use_ore (i32.const 3))
+        (call $use_ore (global.get $crane_cost))
         (i32.store offset=(offsetof $Crane $ore_and_tags) (local.get $arm)
           (i32.or (i32.const 3) (call $crane_tag (call $nav_target) (i32.load (global.get $voy_origin)))))
         (i32.store offset=(offsetof $Crane $build_visit) (local.get $arm) (local.get $date)))
@@ -176,10 +180,10 @@
         ;; Change only the low ore byte so both identity bytes survive the transfer.
         (if (i32.eq (local.get $id) (i32.const 1232))
           (then
-            (call $use_ore (i32.const 2))
+            (call $use_ore (global.get $pallet_ore))
             (i32.store8 (local.get $arm) (i32.const 5)))
           (else
-            (i32.store (i32.const 3288) (i32.add (call $ore) (i32.const 2)))
+            (i32.store (i32.const 3288) (i32.add (call $ore) (global.get $pallet_ore)))
             (i32.store8 (local.get $arm) (i32.const 3))))
         (i32.store offset=(offsetof $Crane $transfer_visit) (local.get $arm) (local.get $date))))
     (call $nav_stop (i32.const 7)))

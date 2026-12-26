@@ -2017,6 +2017,11 @@ test the caption with sound off. See docs/berth-audio.md.
   build for that negative control. Keep the old export unchanged, check
   the new reader, and reject each new station record against an active
   old career. See tests/crane-compat.mjs.
+- Check both stations in one career. With four ore aboard, use the second
+  Vesper approach in the planner, switch to Thorn and then to Nacre. The
+  same hold projects six, no offer and two respectively. Never gate Plot
+  on optional supplies. Use the existing command and price checks only
+  after legal docking. See the [planning test](docs/orbit-crane.md).
 - Compare accessible selection changes with the same whitespace
   normalization on both sides. A difference in spacing alone can
   otherwise appear to confirm a Tab before the new frame is drawn.

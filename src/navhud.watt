@@ -178,12 +178,8 @@
           (else (call $nav_line (i32.const 254) (i32.const 7147000) (global.get $ice))))
         (call $nav_btn (i32.const 7145656) (i32.const 1103)))
       (else (call $nav_line (i32.const 254) (select (i32.const 7338000) (select (i32.const 7146904) (i32.const 7146936) (i32.lt_u (call $nav_fuel) (call $nav_need))) (call $nav_inbound)) (global.get $gold))))
-    (if (i32.lt_u (call $nav_target) (i32.const 3))
-      (then (if (call $nav_target)
-        (then (if (i32.load offset=(offsetof $Crane $ore_and_tags)
-                    (call $crane_at (global.get $nav) (call $nav_target)))
-          (then (call $text (i32.const 488) (i32.const 232)
-            (call $crane_stock (call $crane_at (global.get $nav) (call $nav_target))) (global.get $gold))))))))
+    (if (i32.le_u (i32.sub (call $nav_target) (i32.const 1)) (i32.const 1))
+      (then (call $crane_plan (call $crane_at (global.get $nav) (call $nav_target)))))
     (if (i32.eqz (call $nav_inbound)) (then (call $nav_btn (i32.const 7145688) (i32.const 1101))))
     (call $nav_btn (i32.const 7145720) (i32.const 1102))
     (if (i32.and (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_fuel) (i32.const 10000)))
@@ -324,6 +320,39 @@
   (data (i32.const 7041270) "LAST TRIP\00")
   (data (i32.const 7041290) "INSTALLED\00")
   (data (i32.const 7041310) "HOLD 2 ORE TO SUPPLY THIS BAY\00")
+
+  (data (i32.const 7041350) "CRANE BUILT\00")
+  (data (i32.const 7041370) "ORE AFTER\00")
+  (data (i32.const 7041390) "ORE SHORT\00")
+
+  ;; @param arm Nacre or Vesper socket in the live ledger. Preview one
+  ;; pallet after any installation. The berth still requires separate
+  ;; permission, docking and acceptance of each transaction.
+  (func $crane_plan (param $arm i32)
+    (local $held i32) (local $full i32) (local $ship i32) (local $after i32)
+    (local.set $held (i32.load8_u (local.get $arm)))
+    (local.set $full (i32.gt_u (local.get $held) (global.get $crane_cost)))
+    (local.set $ship (call $ore))
+    (local.set $after (i32.sub (local.get $ship)
+      (select (i32.const 0) (global.get $crane_cost) (local.get $held))))
+    (local.set $after (select
+      (i32.add (local.get $after) (global.get $pallet_ore))
+      (i32.sub (local.get $after) (global.get $pallet_ore)) (local.get $full)))
+    (call $text (i32.const 519) (i32.const 144) (i32.const 7041250) (global.get $ice))
+    (call $number (i32.const 588) (i32.const 144) (local.get $ship) (global.get $white))
+    (call $text (i32.const 519) (i32.const 166)
+      (select (i32.const 7041350) (i32.const 7041070) (local.get $held)) (global.get $gold))
+    (call $text (i32.const 519) (i32.const 188)
+      (select (i32.const 7041110) (i32.const 7041090) (local.get $full)) (global.get $gold))
+    (if (i32.lt_s (local.get $after) (i32.const 0))
+      (then
+        (call $text (i32.const 519) (i32.const 210) (i32.const 7041390) (global.get $orange))
+        (call $number (i32.const 588) (i32.const 210) (i32.sub (i32.const 0) (local.get $after)) (global.get $orange)))
+      (else
+        (call $text (i32.const 519) (i32.const 210) (i32.const 7041370) (global.get $mint))
+        (call $number (i32.const 588) (i32.const 210) (local.get $after) (global.get $mint))))
+    (if (local.get $held)
+      (then (call $text (i32.const 519) (i32.const 232) (call $crane_stock (local.get $arm)) (global.get $gold)))))
 
   ;; @returns {i32} Station-side stock. Never count construction ore as cargo.
   (func $crane_stock (param $arm i32) (result i32)

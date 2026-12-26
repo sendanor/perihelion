@@ -46,6 +46,14 @@ function blocked(...ids){
     assert.deepEqual(save(),before)
   }
 }
+// Reduce carried stock in a copy of a real extracted load. Leave both
+// crane records intact, then make the reader validate the whole ledger.
+function budget(bytes,ore){
+  const copy=bytes.slice()
+  new DataView(copy.buffer).setUint32(excursionOffset(copy)-4096-580+24,ore,true)
+  resealFlight6(copy)
+  cold(copy)
+}
 function reject(id,...pairs){
   const before=save(),bad=before.slice()
   const view=new DataView(bad.buffer)
@@ -132,6 +140,15 @@ for(const founder of [0,1]){
   for(let n=0;n<7500&&word(44)!==2;n++)ticks(1)
   g.key(1)
   ticks(180)
+  if(!old){
+    // No ore yet. A supply shortfall must not prevent a survey flight.
+    const empty=save()
+    act(99,101,930,1100)
+    assert.match(transcript(),/NACRE .*SHIP ORE 0 CRANE 3 ORE SEND 2 ORE ORE SHORT 5/)
+    assert(frame().includes(1103))
+    blocked()
+    cold(empty)
+  }
   act(99,101,111,114,115)
   assert.equal(g.ore(),12)
   cold()
@@ -144,7 +161,27 @@ for(const founder of [0,1]){
     if(port===2)act(1101)
     if(second)act(1102)
     if(frame().includes(1113))act(1113)
-    if(second&&!old)assert.match(transcript(),/BAY 2 ORE/)
+    if(!old){
+      const quote=second?'CRANE BUILT TAKE 2 ORE':'CRANE 3 ORE SEND 2 ORE'
+      const after=second?ore+2:ore-5
+      const summary='SHIP ORE '+ore+' '+quote+' ORE AFTER '+after
+      assert(transcript().includes(summary))
+      if(second)assert.match(transcript(),/BAY 2 ORE/)
+      blocked()
+      fixture('plan-'+(second?'take-':'build-')+founder+'-'+port)
+      const plan=save()
+      if(!second && port===1 && founder===0){
+        // Having enough for the frame alone does not fund the pallet.
+        for(const free of [3,4,5]){
+          budget(plan,free)
+          assert(transcript().includes(free===5?'ORE AFTER 0':'ORE SHORT '+(5-free)))
+          blocked()
+        }
+      }
+      cold(plan)
+      assert(transcript().includes(summary))
+      assert.equal(g.ore(),ore)
+    }
     const tick=transfer(port,(second?'back-':'start-')+founder+'-'+port)
     const initial=save()
     act(1116,1117)
@@ -169,10 +206,7 @@ for(const founder of [0,1]){
       if(!old){
         const legacy=save()
         for(const free of [0,2,3,4]){
-          const budget=legacy.slice()
-          new DataView(budget.buffer).setUint32(excursionOffset(budget)-4096-580+24,free,true)
-          resealFlight6(budget)
-          cold(budget)
+          budget(legacy,free)
           if(free>=3)trade(1231,free-3)
           blocked()
         }
@@ -222,7 +256,9 @@ for(const founder of [0,1]){
       console.log('PASS return',founder,port,tick,'ore',g.ore())
     }
     blocked()
-    act(1110,1103)
+    act(1110)
+    assert.doesNotMatch(transcript(),/SHIP ORE|CRANE|BAY 2 ORE|ORE AFTER/)
+    act(1103)
     ticks(37)
     cold()
     if(!old)reject(port,[4056-slot(port),0]) // no receipt for the active visit
@@ -238,6 +274,26 @@ for(const founder of [0,1]){
     assert.equal(g.ore(),ore)
   }
   assert.equal(ore,old?12:6)
+  if(!old){
+    // Both cranes are now empty. Check supply without a second build,
+    // a route change, and the absence of any offer at unstaffed Thorn.
+    const home=save()
+    act(99,101,930,1100)
+    const supply=/SHIP ORE 6 CRANE BUILT SEND 2 ORE ORE AFTER 4 BAY EMPTY/
+    assert.match(transcript(),supply)
+    const plan=save()
+    budget(plan,1)
+    assert.match(transcript(),/CRANE BUILT SEND 2 ORE ORE SHORT 1 BAY EMPTY/)
+    budget(plan,2)
+    assert.match(transcript(),/CRANE BUILT SEND 2 ORE ORE AFTER 0 BAY EMPTY/)
+    cold(plan)
+    act(1102,1101)
+    assert.match(transcript(),supply)
+    act(1101)
+    assert.match(transcript(),/THORN/)
+    assert.doesNotMatch(transcript(),/SHIP ORE|CRANE|BAY EMPTY|ORE AFTER/)
+    cold(home)
+  }
   // Two gantries, a surface pad and ship inventory must balance together.
   act(99,101,930,931)
   ticks(4800)

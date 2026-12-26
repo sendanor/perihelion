@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import {excursionOffset} from './save-envelope.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function visit(width,height,founder,port,back){
-  const touch=width<640,name=(back?'back-':'start-')+founder+'-'+port
+async function visit(width,height,founder,port,back,{plan=false,touch=width<640}={}){
+  const name=(plan?(back?'plan-take-':'plan-build-'):(back?'back-':'start-'))+founder+'-'+port
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
@@ -63,6 +63,48 @@ async function visit(width,height,founder,port,back){
   await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),bytes)
   await page.context().setOffline(true)
   await resume(bytes)
+  if(plan){
+    const cdp=touch?null:await page.context().newCDPSession(page)
+    async function read(target){
+      await page.waitForFunction(({target,touch})=>{
+        const text=touch?document.querySelector('.brief')?.textContent:
+          document.querySelector('#view canvas')?.getAttribute('aria-description')
+        return text?.includes(target)
+      },{target,touch})
+      if(!touch){
+        const {nodes}=await cdp.send('Accessibility.getFullAXTree')
+        const canvas=nodes.find(n=>!n.ignored&&n.role?.value==='Canvas')
+        return canvas.description.value.replace(/\s+/g,' ')
+      }
+      const brief=page.locator('.brief')
+      assert(await brief.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1))
+      assert(await page.locator('#deck button').evaluateAll(nodes=>nodes.every(el=>{
+        const r=el.getBoundingClientRect()
+        return r.height>=44&&r.width>=44&&r.top>=0&&r.bottom<=innerHeight
+      })))
+      return (await brief.innerText()).replace(/\s+/g,' ')
+    }
+    async function next(){
+      if(touch)return button(1101).tap()
+      await key('Tab')
+      assert.match(await read('Selected NEXT TARGET'),/Selected NEXT TARGET/)
+      await key('Enter')
+    }
+    const report=await read(back?'VESPER':'NACRE')
+    assert.match(report,back?/SHIP ORE 4 .*CRANE BUILT .*TAKE 2 ORE .*ORE AFTER 6 .*BAY 2 ORE/:
+      /SHIP ORE 12 .*CRANE 3 ORE .*SEND 2 ORE .*ORE AFTER 7/)
+    await snap('quote')
+    if(back){
+      await next()
+      assert.doesNotMatch(await read('THORN'),/SHIP ORE|CRANE|BAY 2 ORE|ORE AFTER/)
+      await next()
+      assert.match(await read('NACRE'),/SHIP ORE 4 .*CRANE BUILT .*SEND 2 ORE .*ORE AFTER 2 .*BAY EMPTY/)
+    }
+    assert.deepEqual(errors,[])
+    console.log('PASS offline outbound stock comparison',width,height,name)
+    await page.close()
+    return
+  }
   for(const id of [1109,1114,1115]){
     if(touch){
       assert.equal(await button(1231).count(),0)
@@ -97,7 +139,12 @@ async function visit(width,height,founder,port,back){
   await page.close()
 }
 try{
-  for(const [w,h,f,p] of [[320,568,0,1],[390,844,1,2],[1280,720,1,1]]){
+  if(process.argv.includes('--plan')){
+    for(const [w,h] of [[320,568],[568,320],[390,844],[844,390],[640,360]]){
+      await visit(w,h,0,1,false,{plan:true,touch:w!==640})
+      await visit(w,h,0,2,true,{plan:true,touch:w!==640})
+    }
+  }else for(const [w,h,f,p] of [[320,568,0,1],[390,844,1,2],[1280,720,1,1]]){
     await visit(w,h,f,p,false)
     await visit(w,h,f,p,true)
   }

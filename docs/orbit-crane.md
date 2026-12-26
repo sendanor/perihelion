@@ -8,8 +8,14 @@ and its ore. A second crane at the other platform has a separate receipt.
 ## Operation
 
 - Deliver the five cells, extract a quarry load and open the orbital chart.
-  Choose Nacre or Vesper and a coast or powered intercept. A plot to a port
-  with a crane lists its stock beside the sunlight prediction.
+  Choose Nacre or Vesper and a coast or powered intercept. Before Plot,
+  compare Ship Ore with the cost of a new crane and one pallet. Ore After
+  shows what would remain aboard after both steps. Ore Short shows how
+  much more to bring. A shortfall does not prevent a survey trip.
+- At an installed crane, the plan counts only the pallet. A full bay
+  offers pickup. With four ore aboard, collecting at Vesper would leave
+  six, while supplying an empty Nacre bay would leave two. Next Target
+  switches the estimate without spending or reserving cargo.
 - Burn and match. Request permission, then Dock. A missed intercept, a radio
   grant alone or forced docking cannot operate the crane. Plan Home remains
   available without purchasing anything.
@@ -61,12 +67,16 @@ control and downgrade rejection.
 ```sh
 GAME_WASM="$PRIOR_WASM" node tests/orbit-crane.mjs --control
 LEGACY_WASM="$PRIOR_WASM" node tests/orbit-crane.mjs --fixtures
+node tests/orbit-crane-browser.mjs --plan
 node tests/orbit-crane-browser.mjs
 ```
 
-Serve the local build with the usual test environment for the last command.
-The browser starts from real pre-match saves for the two visits. The Wasm
-test flies every leg from both fresh pilots and adds a paid surface pad.
+Serve the local build with the usual test environment for the browser commands.
+The browser's planning check starts from outbound saves, switches between
+a full Vesper bay, Thorn and an empty Nacre bay, and reads the desktop
+accessibility tree. The docking check starts from real pre-match saves for
+the two visits. The Wasm test flies every leg from both fresh pilots and
+adds a paid surface pad.
 Synthetic safety checks perturb the launch instant at Match and reseal
 invalid copies separately from the control careers.
 
@@ -81,3 +91,13 @@ separate pre-match saves. The complete intervening flights ran in Node.
 The orbits, orbit-air, thorn-entry, thorn-locker, lock, sitepreview and
 cancel checks passed locally. Guest compilation, physical-device performance
 and release acceptance remain open.
+
+## Outbound estimate check
+
+Local build `8e424e772b67b7f0` passed the two founder careers. The ship
+carried 12, 7, 2, 4 and 6 ore before, between and after the trips. The
+first plan with no ore showed a shortage of five and still allowed Plot.
+Separate stock controls checked 3/4/5 ore before a build and 1/2 before
+sending to an empty bay. Chrome offline passed both planning states at
+320 × 568, 568 × 320, 390 × 844 and 844 × 390 in touch emulation and at
+640 × 360 by keyboard. Physical devices remain untested.

@@ -223,7 +223,8 @@ At the home port, use Preview Cape or Preview Coast to see the
 [air left at touchdown](docs/air-departure.md) with a leaky hull. The estimate
 covers the selected automatic descent only. See the [combined trial](docs/crew-sortie.md).
 
-In the local expedition build, dock with permission at Nacre or Vesper
+In the local expedition build, choose Nacre or Vesper in Orbital Paths.
+Check **Ore After** or **Ore Short** before plotting. Dock with permission
 to [install a cargo crane](docs/orbit-crane.md) for three ore. Send a
 two-ore pallet and collect it on a later visit. **Keep a separate export
 before installing.** Older versions reject saves with a crane.

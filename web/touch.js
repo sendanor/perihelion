@@ -541,10 +541,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
-  // Only the refund sheet owns the keys in Site Works. The ordinary
-  // editor needs the arrows and WASD to move the selected plot.
-  const decision=()=>[6,7,9].includes(screen()) || (screen()===10 && actions.has(84)) ||
-    (screen()===50 && actions.has(960));
+  // The phone hides the canvas in these menus. Its internal cursor must
+  // never select a different action from the visible native buttons.
+  const dialog=s=>[2,3,4,6,7,15].includes(s);
+  function decision(){
+    const s=screen();
+    // Keep arrows and WASD available to the plot editor outside review.
+    return s===0 || s===9 || dialog(s) || (s===10 && actions.has(84)) ||
+      (s===50 && actions.has(960));
+  }
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
@@ -1233,7 +1238,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const s=screen();
     mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
-      s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
+      s===11||s===27?'passage':dialog(s)?'dialog':'panel';
     scanActions();
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
     const changed=key!==last;
@@ -1241,6 +1246,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     let reading;
     if(changed){
       const prev=shell.dataset.page;
+      // Changing a setting replaces its label. Keep keyboard focus on
+      // that setting only, never on a new panel or after a rotation.
+      const setting=last && s===4 && prev==='4' &&
+        deck.querySelector('button[data-action]:focus-visible')?.dataset.action;
       // A phone resize invalidates the layout even on the same paused
       // page. Restore a deliberately opened report only in that case.
       // Actual scene changes must start with a fresh, closed report.
@@ -1271,6 +1280,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
+      if(setting)controls.querySelector('button[data-action="'+setting+'"]')?.focus();
       viewTools(s,prev!==String(s) || mode==='berth');
       if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth')deck.scrollTop=0;

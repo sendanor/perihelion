@@ -211,6 +211,13 @@ for (const touch of [0,1]) {
   assert.equal(pilot.request(),0)
   action(1,1)
   assert.match(textRuns(pilot).join(' '),/SAVE FAILED.*PAUSE AND EXPORT/)
+  if(!touch){
+    // The HD compositor draws its glyphs over this region. A bright wing
+    // behind any part of the text must not erase the warning.
+    const rgba=new Uint32Array(pilot.memory.buffer,65536,640*360)
+    for(let y=48;y<=56;y++)for(let x=140;x<356;x++)
+      assert.equal(rgba[y*640+x],0xff190c06,'exposed backdrop under save warning')
+  }
   checkpoint(1)
   screen(2)
   for(const s of [1,2,51,63])assert.equal(notice(s),'')

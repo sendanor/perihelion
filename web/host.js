@@ -140,7 +140,6 @@ function present() {
     const x = words[i/4]*2, y = words[i/4+1]*2;
     // On touch these cues have dedicated, uncropped text.
     if (game.touchUI.value && (
-      (x === 280 && y === 98 && game.scene.value === 1) ||
       (y === 570 && (game.scene.value === 49 || game.scene.value === 56)) ||
       (y === 112 && game.scene.value === 49)
     )) continue;
@@ -149,6 +148,7 @@ function present() {
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
     screen.letterSpacing = (scale === 4 ? 4 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
     const text = decoder.decode(labels.subarray(i+16, i+16+count));
+    if (lastNotice && game.touchUI.value && text === saveAlert.textContent) continue;
     screen.fillText(text, x, y + (scale === 4 ? 51 : 14 * scale), pitch * count * 2);
   }
 }

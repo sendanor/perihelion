@@ -155,6 +155,16 @@ async function main() {
   if (!allowed.size) return
   if (!options.includes('--prune'))
     throw Error('Resolved findings. Run again with --prune to remove them\n' + [...allowed].join('\n'))
+  // A clean batch row carries no path. Before dropping a module's last
+  // exception, confirm that file with the independent single-file command.
+  const resolved = new Set([...allowed].map(key => key.split(' ')[0]))
+  for (const file of files) {
+    if (!resolved.has(file) || dirty.has(file)) continue
+    const report = await run(cli, ['lint', file, ...flags], lintOptions).catch(error => {
+      throw Error('Cannot confirm clean report for ' + file + '\n' + (error.stdout || error.message))
+    })
+    if (report.stdout || report.stderr) throw Error('Unexpected single-file lint output for ' + file)
+  }
   replaceBaseline([...groups.values()].map(row => row + '\n').join(''))
   console.log('Removed', allowed.size, 'resolved findings')
 }

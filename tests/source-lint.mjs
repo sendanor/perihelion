@@ -68,6 +68,20 @@ try {
   check(body, 0, /3 modules, 1 clean, 100 MISSING_DOC/)
   assert.equal(saved(), allowed)
   check('(func $new)', 1, /src\/sample\.watt MISSING_DOC \$new/)
+  // Duplicate the anonymous clean middle report instead of the dirty last
+  // report. The row count and overall strict status still look correct.
+  writeFileSync(cwd + '/duplicate.mjs', `
+    const parse = JSON.parse
+    let clean
+    JSON.parse = (...args) => {
+      const report = parse(...args)
+      if (report?.diagnostics?.length === 0) clean = report
+      return report?.diagnostics?.[0]?.file === 'src/sample.watt' ? clean : report
+    }
+  `)
+  check(body, 1, /Cannot confirm clean report for src\/sample\.watt/, executable,
+    { NODE_OPTIONS: '--import=./duplicate.mjs' })
+  assert.equal(saved(), allowed)
   // Fail after a partial write in the gate process, after real lint has run.
   writeFileSync(cwd + '/partial.mjs', `
     import fs from 'node:fs'

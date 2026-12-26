@@ -397,6 +397,9 @@ Keep `WATT` pinned for game builds and release tests.
 The [baseline](scripts/source-lint.txt) permits
 only existing function and rule pairs. After resolving findings run
 `npm run lint:source -- --prune` and review the deletions.
+Clean batch reports omit the filename. Before removing the last exception
+for an existing module, `--prune` checks that file individually. The list
+is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
 
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`

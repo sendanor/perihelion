@@ -86,16 +86,22 @@ async function run(width,height,from,mode){
         assert.deepEqual(report(open(await slot())).slice(0,2),[5,30])
       }
       const x=width===568?414:616
+      // Pinning Back moved the workshop below Inspect. Measure its
+      // actual top edge before repeating eight pixels into the offer.
+      const entry=await btn(1050).boundingBox()
+      const y=Math.ceil(entry.y)+4
+      assert.ok(y+8<height && y+8<entry.y+entry.height)
+      assert.ok(await btn(1050).evaluate((b,[x,y])=>b.contains(document.elementFromPoint(x,y)),[x,y]))
       const before=await slot()
       await p.evaluate(()=>{trace.length=0})
-      await tap([x,222])
+      await tap([x,y])
       await p.waitForTimeout(135)
-      await tap([x,230])
+      await tap([x,y+8])
       await p.waitForTimeout(160)
       const contacts=await p.evaluate(()=>window.trace.filter(e=>e[0]==='pointerdown'||e[0]==='pointerup'))
       console.log('entry',contacts)
       assert.deepEqual(contacts.map(e=>e[2]),['1050','1050',String(from),String(from)])
-      assert.deepEqual(contacts.slice(1,3).map(e=>e.slice(3)),[[x,222],[x,230]])
+      assert.deepEqual(contacts.slice(1,3).map(e=>e.slice(3)),[[x,y],[x,y+8]])
       assert.ok(contacts[2][1]-contacts[1][1]<350)
       assert.equal(await p.evaluate(()=>pageNumber()),59)
       assert.ok((await slot())===before,'opening the workshop paid for an order')

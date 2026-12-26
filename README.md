@@ -228,6 +228,11 @@ the ship comes alongside.
 | Mist | Transfer up to 1,500 units of drive fuel in three seconds, subject to depot stock and a total allocation of 3,000 units. | Free |
 | Finch | Use its one repair kit to patch a damaged hull in three seconds. | 1 available credit |
 
+If a ship is alongside but cannot help, check the reason above **End Call**.
+A full tank, an empty depot and a spent Mist allocation are separate limits.
+Finch checks hull damage, its kit and your available credit. Choose **End Call**,
+then **Mayday** and **Next Ship** to ask someone else.
+
 A call or arrival never places an order. You can wait, end the call,
 decline by leaving the channel without accepting, or cancel unfinished
 work. If you see **Radio Shadow**, fly clear or wait for the Kite relay

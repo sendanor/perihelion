@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -114,9 +114,14 @@ for(const left of [179,180,181]){
 }
 // Mist can replenish the one unit actually spent, never a breached seal.
 cold(leak)
+assert.match(select(2),/YOUR TANK IS FULL/)
+assert.ok(actionIds(g).includes(1142))
+act(1140)
+cold(leak)
 tick(1,4)
 assert.equal(word(100),9999)
 assert.match(select(2),/FUEL ONLY/)
+assert.doesNotMatch(frame(),/YOUR TANK IS FULL/)
 assert.match(alongside(),/DRIVE FUEL.*FUEL ONLY/)
 act(1144)
 tick(180)
@@ -138,6 +143,7 @@ assert.match(frame(),/RESUME FLIGHT TO WAIT/)
 act(1140)
 until(()=>g.aid_stage()===3)
 act(1139)
+if(process.argv.includes('--refusals'))writeFileSync('build/refused-full.sav',save())
 unavailable(/UNITS 0 .*YOUR TANK IS FULL/)
 assert.equal(word(100),10000)
 assert.equal(word(7333848),0)

@@ -122,6 +122,27 @@ async function run(width,height,founder,part,route=53,sector=0){
       assert.ok(box.height>=44 && box.y>=0 && box.y+box.height<=height,'choice clipped: '+id)
     }
     await screenshot('offer')
+    if(process.argv.includes('--hold')){
+      const box=await button(84).boundingBox()
+      const input=await page.context().newCDPSession(page)
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+        {x:box.x+box.width/2,y:box.y+box.height/2,id:4}]})
+      await page.keyboard.press('Tab')
+      const cancel=button(64)
+      const focused=()=>cancel.evaluate(b=>b===document.activeElement&&b.matches(':focus-visible.primary'))
+      assert.ok(await focused(),'Cancel did not receive focus')
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await page.waitForTimeout(140)
+      assert.deepEqual(await read(),preview,'release after choosing Cancel launched the ship')
+      assert.ok(await focused())
+      assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),parked)
+      await page.keyboard.press('Enter')
+      await button(route).waitFor()
+      assert.deepEqual((await read()).motion,berth.motion)
+      assert.deepEqual(errors,[])
+      console.log('PASS held launch retired',width,height,route,origin)
+      return
+    }
     await burst(84,part)
     const ship=await read()
     const paid=route===60&&sector===0?1:0

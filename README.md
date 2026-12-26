@@ -643,7 +643,8 @@ fragment and planet at a fixed tick. On the local server, run
 and departure, then a deliberate autopilot command.
 Generate actual story berths with `node tests/corridor-preview.mjs --fixtures`
 and exercise the five other departures with
-`node tests/freight-browser.mjs --routes`.
+`node tests/freight-browser.mjs --routes`. Repeat both browser checks with
+`--hold` to move focus to Cancel before releasing a held Undock button.
 
 Run `node tests/charter-exit-browser.mjs` after the landing fixtures.
 With `FIELD_ROVER_CONTROL` set to the last public Wasm that supports

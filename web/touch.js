@@ -194,7 +194,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
-    const guardChoice=quoteMenu(s) || clearance(s) || s===20;
+    // Every menu with a native decision shares the same focus lifetime.
+    // In particular, selecting Cancel must retire a held Undock.
+    const guardChoice=decision();
     b.onpointerdown=e=>{
       pressed={id:e.pointerId,...revision()};
       if(guardChoice)pendingChoices.set(b,pressed);

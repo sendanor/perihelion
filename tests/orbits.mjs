@@ -211,6 +211,7 @@ function leg(fast,back){
   assert.deepEqual(vector(4),launch)
   assert.equal(word(100),fuel-burn)
   assert.equal(word(144),spent+burn)
+  if(target===3 && !fast && process.argv.includes("--thorn"))writeFileSync("build/thorn-healthy.sav",save())
   reject(12,5)
   reject(16,nav(16)-1)
   reject(20,fuel-1)

@@ -31,6 +31,23 @@ async function run(name,tower){
     await wait(/CONTINUE/)
     assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),bytes)
     await page.keyboard.press('Enter')
+    if(['orbit-air-3','orbit-suit-3','thorn-healthy'].includes(name)){
+      const alert=name==='orbit-air-3'?/LEAK .*AIR SEC \d+/:/CABIN EMPTY .*SUIT AIR/
+      if(name==='thorn-healthy'){
+        await wait(/FAST TIME/)
+        assert.doesNotMatch(await description(),/AIR SEC|SUIT AIR/)
+      }else{
+        await wait(alert)
+        assert.match(await description(),alert)
+      }
+      assert.doesNotMatch(await description(),/CLOCK|TICKS|FAST TIME/)
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(()=>!document.querySelector('canvas').hasAttribute('aria-description'))
+      assert.doesNotMatch(await description(),/AIR SEC|SUIT AIR/)
+      assert.deepEqual(errors,[])
+      console.log('PASS',name,'transfer warning and pause')
+      return
+    }
     if(name.startsWith('deck-')){
       await wait(/DRIVE ROVER/)
       await page.mouse.click(154,337)
@@ -86,7 +103,7 @@ async function run(name,tower){
 }
 try{
   if(process.argv.includes('--excursions')){
-    for(const name of ['deck-A','deck-B','orbit-tether-3'])await run(name,false)
+    for(const name of ['orbit-air-3','orbit-suit-3','thorn-healthy','deck-A','deck-B','orbit-tether-3'])await run(name,false)
   }
   for(const name of ['bus-3','bus-1','thorn-0','thorn-1'])await run(name,name.startsWith('bus'))
 }finally{await browser.close()}

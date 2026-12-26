@@ -229,7 +229,7 @@ for (const touch of [0,1]) {
   // still owns the live bytes and must be able to export before reloading.
   checkpoint(2)
   screen(2)
-  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED IN ANOTHER TAB.*EXPORT YOUR COPY/)
+  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED[.] EXPORT BEFORE RELOAD[.]/)
   assert.equal(notice(0),'SAVE CHANGED. CONTINUE TO EXPORT.')
   for(const s of [1,51,63])assert.equal(notice(s),'SAVE CHANGED. PAUSE TO EXPORT.')
   action(8,2)

@@ -82,6 +82,23 @@ async function trial({name,scene,change,pause,before,after},mode,width){
     await action(page,pause)
     await at(page,2)
   }
+  async function checkConflict(page,step){
+    const warning=alert(page)
+    await page.waitForFunction(()=>document.querySelector('#save-alert').textContent.includes('SAVE CHANGED'))
+    assert.match(await warning.ariaSnapshot(),/SAVE CHANGED.*EXPORT/)
+    if(!phone)return
+    const label=name+'-'+mode+'-'+width+'-'+step
+    await page.screenshot({path:'build/conflict-'+label+'.png'})
+    const copies=await warning.evaluate(el=>({
+      row:el.clientHeight,
+      overflow:el.scrollHeight-el.clientHeight,
+      clipped:el.scrollWidth>el.clientWidth,
+      shown:document.body.innerText.split('SAVE CHANGED').length-1
+    }))
+    const tree=await page.locator('body').ariaSnapshot()
+    const spoken=tree.split('SAVE CHANGED').length-1
+    assert.deepEqual({...copies,spoken},{row:24,overflow:0,clipped:false,shown:1,spoken:1},label)
+  }
   try{
     const a=await ctx.newPage()
     await a.addInitScript(data=>{
@@ -122,12 +139,12 @@ async function trial({name,scene,change,pause,before,after},mode,width){
       assert.equal(await alert(a).textContent(),'')
     }else{
       assert.equal(written,newer,'a conflicting checkpoint replaced the newer save')
-      assert.match(await alert(a).ariaSnapshot(),/SAVE CHANGED.*EXPORT/)
+      await checkConflict(a,'pause')
       const [copy]=await Promise.all([a.waitForEvent('download'),action(a,8)])
       const exported=readFileSync(await copy.path()).toString('base64')
       assert.equal(readFile(exported,scene),before)
       assert.equal(await slot(a),newer)
-      assert.match(await alert(a).textContent(),/SAVE CHANGED.*EXPORT/)
+      await checkConflict(a,'export')
       await enter(a)
       assert.equal(await value(a),before)
       await stop(a)
@@ -146,6 +163,7 @@ const failures=[]
 try{
   for(const entry of cases)for(const mode of ['title','active','paused']){
     for(const width of [mode==='paused'?320:568,1280]){
+      if(process.argv.includes('--notice')&&(width===1280||mode==='title'))continue
       try{await trial(entry,mode,width)}catch(e){
         failures.push([entry.name,mode,width,e.stack.slice(0,400)])
       }

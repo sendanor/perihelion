@@ -662,7 +662,7 @@
   (data (i32.const 17475) "SOLAR TRANSIT\00")
   (data (i32.const 17489) "DRAG OR USE ARROW KEYS TO SHIFT YOUR VIEW\00")
   (data (i32.const 17531) "LOCAL SAVE FAILED. PAUSE AND EXPORT.\00")
-  (data (i32.const 44440) "SAVE CHANGED IN ANOTHER TAB. EXPORT YOUR COPY.\00")
+  (data (i32.const 44440) "SAVE CHANGED. EXPORT BEFORE RELOAD.\00")
   (data (i32.const 44490) "SAVE CHANGED. PAUSE TO EXPORT.\00")
   (data (i32.const 44530) "SAVE CHANGED. CONTINUE TO EXPORT.\00")
   ;; Thirteen-pixel icons for launch, guide, eclipse, controls and resume.

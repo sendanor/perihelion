@@ -372,7 +372,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   function briefing(s,runs) {
     // The persistent browser alert stays visible even when the report scrolls.
-    if(s===2)runs=runs.filter(r=>!r.t.startsWith('LOCAL SAVE FAILED.'));
+    if(s===2 && game.storageError.value){
+      const notice=textAt(game.save_notice(game.storageError.value,s));
+      runs=runs.filter(r=>r.t!==notice);
+    }
     if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';

@@ -7,6 +7,20 @@ import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 
 const berth=readFileSync('build/land-berth.sav')
 const game=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+// The forward ray reaches the target plane in 56 seconds. A line
+// projected backwards would falsely give the same answer when receding.
+{
+  const g=new WebAssembly.Instance(game).exports
+  const memory=new DataView(g.memory.buffer)
+  memory.setFloat64(72,30,true)
+  memory.setFloat64(148,40,true)
+  for(const [vx,miss] of [[100,50],[-100,5600],[0.01,5600],[0.011,50]]){
+    memory.setFloat64(80,vx,true)
+    const before=new Uint8Array(g.memory.buffer,0,164).slice()
+    assert.equal(g.coast_miss(),miss)
+    assert.deepEqual(new Uint8Array(g.memory.buffer,0,164),before)
+  }
+}
 const values=['5600','0','5600']
 for(const pointer of [false,true]){
   const g=new WebAssembly.Instance(game).exports

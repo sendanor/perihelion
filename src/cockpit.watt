@@ -445,6 +445,7 @@
   ;; @returns Closest distance in metres along a constant-velocity ray,
   ;; clamped to five digits. Opening range uses the current distance.
   (func $coast_miss (export "coast_miss") (result i32)
+    (test $zero_speed_keeps_full_range (args) (expect 5600))
     (local $dx f64) (local $dy f64) (local $dz f64) (local $vz f64) (local $vx f64) (local $vy f64) (local $time f64)
     (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
     (local.set $dy (f64.neg (f64.load (global.get $sim_y))))

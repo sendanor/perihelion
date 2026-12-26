@@ -124,8 +124,11 @@
     (i32.div_u (global.get $wx_delay) (i32.const 3600)))
 
   ;; Planning only. In ten-minute intervals sample an entire local cycle.
+  ;; The named beacons refresh lazily. A pin owns a cached route, so run
+  ;; its coast and descent again before accepting a new launch command.
   (func $wx_cycle
-    (global.set $wx_delay (i32.rem_u (i32.add (global.get $wx_delay) (i32.const 36000)) (i32.const 144000))))
+    (global.set $wx_delay (i32.rem_u (i32.add (global.get $wx_delay) (i32.const 36000)) (i32.const 144000)))
+    (if (global.get $way_preview) (then (call $way_preview_pin))))
 
   (data (i32.const 7337500) "DEPART NOW T\00")
   (data (i32.const 7337530) "DEPART +10 MIN T\00")

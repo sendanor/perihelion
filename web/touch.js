@@ -321,7 +321,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       .map(r=>r.y<36 && r.x>=305?{...r,y:28}:r);
     // The survey title can also label the shortcut below the chart.
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
-      .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:r.y===185 && r.x>=466?{...r,y:34}:r.y===262?{...r,y:40}:r);
+      .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:(r.y===185 && r.x>=466 || r.y===177 && actions.has(1204))?{...r,y:34}:r.y===262?{...r,y:40}:r);
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===62){

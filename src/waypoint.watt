@@ -51,6 +51,24 @@
     (i32.store (global.get $automatic) (i32.const 1))
     (i32.const 1))
 
+  ;; Only a successful trial exposes these values in the chart. Weather
+  ;; follows the gear's predicted point, including drift from the pin.
+  (global $way_kind (mut i32) (i32.const 0))
+  (global $way_wind (mut i32) (i32.const 0))
+
+  ;; @param t Weather tick after the predicted contact step, including
+  ;; launch delay and orbital coast. Read the trial before it is restored.
+  ;; Keep the tangent wind in whole m/s, as in the actual parked view.
+  (func $way_weather (param $t i32)
+    (local $level i32) (local $radius f64)
+    (local.set $level (call $wx_under (global.get $position) (local.get $t)))
+    (local.set $radius (call $length (global.get $position)))
+    (global.set $way_kind (call $wx_phase (i32.const 1) (local.get $level)
+      (f64.div (f64.mul (f64.const 10000) (f64.load offset=8 (global.get $position))) (local.get $radius))))
+    (global.set $way_wind (i32.trunc_sat_f64_u (f64.nearest
+      (call $wx_speed (call $wx_gust (local.get $t) (local.get $level))
+        (f64.load (global.get $position)) (f64.load offset=16 (global.get $position)) (local.get $radius))))))
+
   ;; Advance only the scratch flight to an inbound pass. A high-latitude
   ;; target can lie outside the orbital plane. Use the maximum attainable
   ;; radial projection there instead of waiting for an impossible overflight.

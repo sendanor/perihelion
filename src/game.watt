@@ -392,7 +392,10 @@
         (if (global.get $way_preview)
           (then
             (if (i32.eq (local.get $id) (i32.const 2)) (then (call $act (i32.const 1204)) return))
-            (if (i32.eq (local.get $id) (i32.const 10)) (then return))))))
+            ;; Share the displayed pre-launch delay with touch. An active
+            ;; orbital survey may only coast in the real flight.
+            (if (i32.eq (local.get $id) (i32.const 10))
+              (then (if (i32.eqz (call $landing)) (then (call $act (i32.const 1182)))) return))))))
     (if (call $globe_open) (then (if (call $globe_key (local.get $id)) (then return))))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 65)) (i32.eq (local.get $id) (i32.const 2)))
       (then (call $go (i32.const 49)) return))

@@ -177,7 +177,7 @@ const rocks=isolate('outcrop',
 writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
 writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
-for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':23,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':138,'footprint-check':83,'descent-check':130})){
+for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':6,'optics-check':23,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':148,'footprint-check':83,'descent-check':130})){
   const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk || ['outcrop-check','survey-check','rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){

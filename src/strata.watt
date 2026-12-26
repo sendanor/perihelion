@@ -119,7 +119,8 @@
     (i32.store8 offset=388 (local.get $p) (i32.add (local.get $n) (i32.const 1)))
     (i32.const 0))
 
-  ;; One iff the surface-anchored build order and all spare bytes are valid.
+  ;; Check the surface-anchored build order and zeroed unused pairs through
+  ;; byte 455. On Coast, ice_valid checks the bore mask against this prefix.
   (func $deep_valid (export "deep_valid") (param $p i32) (result i32)
     (local $i i32) (local $n i32) (local $a i32)
     (local.set $n (i32.load offset=388 (local.get $p)))

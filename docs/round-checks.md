@@ -767,6 +767,16 @@ Compare annual steps, event jumps and reload at year 20. Verify identical state 
 
 Visit two regions in opposite orders after a year-2 shipment. At year 4 verify 80 local, 20 moving and 10 remote. News at 5 moves nothing. Arrival at 6 leaves 80 and 30.
 
+The [convoy cold-save check](../tests/convoy.mjs) flies the same home-port
+legs in both view orders, using the actual campaign pack/unpack path. The
+year-6 arrival leaves the distant balance at 10 and grants no payment.
+The year-7 signed receipt reports 30, dated year 6, and credits exactly
+4 CR, including a branch which skips to year 57 without seeing the
+arrival. Both branches retain the same 128-byte route record. Invalid
+premature or missing receipts and nonzero reserved bytes with valid
+checksums leave the current campaign unchanged. Auriga remains report-only;
+this is not evidence of independently generated, visitable remote regions.
+
 `perihelion-causal-world-generation` `perihelion-world-generation`
 
 ### 093

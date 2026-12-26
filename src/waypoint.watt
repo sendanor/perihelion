@@ -159,6 +159,35 @@
     (global.set $way_limb (select (call $way_depth) (f64.const -1) (f32.eq (local.get $d) (f32.const 0))))
     (call $way_preview_pin))
 
+  ;; From an active held orbit, mark the exact radial point beneath the
+  ;; ship. The chart convention flips planetary north into screen-down.
+  ;; Face that point, not the initial hemisphere or a new orbital pose.
+  (func $way_below_ship
+    (local $r f64) (local $x f64) (local $y f64) (local $z f64)
+    (local $h f64) (local $rx f64) (local $rz f64)
+    (local.set $r (call $length (global.get $position)))
+    (if (i32.eqz (f64.gt (local.get $r) (f64.const 0))) (then return))
+    (local.set $x (f64.div (f64.load (global.get $position)) (local.get $r)))
+    (local.set $y (f64.neg (f64.div (f64.load offset=8 (global.get $position)) (local.get $r))))
+    (local.set $z (f64.div (f64.load offset=16 (global.get $position)) (local.get $r)))
+    (call $xyz (global.get $way_pin) (f64.mul (local.get $x) (f64.const 10000))
+      (f64.mul (f64.neg (local.get $y)) (f64.const 10000)) (f64.mul (local.get $z) (f64.const 10000)))
+    ;; Right is tangent to the north-up meridian. At either exact pole,
+    ;; use the +X convention; then down is near cross right.
+    (local.set $h (f64.sqrt (f64.add (call $sq (local.get $x)) (call $sq (local.get $z)))))
+    (local.set $rx (f64.const 1))
+    (if (f64.gt (local.get $h) (f64.const 0))
+      (then (local.set $rx (f64.div (local.get $z) (local.get $h)))
+        (local.set $rz (f64.neg (f64.div (local.get $x) (local.get $h))))))
+    (call $globe_home)
+    (call $xyz (i32.const 7339000) (local.get $rx) (f64.const 0) (local.get $rz))
+    (call $xyz (i32.const 7339024) (f64.mul (local.get $y) (local.get $rz))
+      (f64.sub (f64.mul (local.get $z) (local.get $rx)) (f64.mul (local.get $x) (local.get $rz)))
+      (f64.neg (f64.mul (local.get $y) (local.get $rx))))
+    (call $xyz (i32.const 7339048) (local.get $x) (local.get $y) (local.get $z))
+    (global.set $way_limb (f64.const -1))
+    (call $way_preview_pin))
+
   ;; Share the same hazard and clearance forecast for taps and recorded sites.
   (func $way_preview_pin
     (call $way_predict)
@@ -174,7 +203,7 @@
     (if (i32.eq (local.get $id) (i32.const 1200))
       (then (call $way_pick (i32.const 154) (i32.const 170)) return))
     (if (i32.eq (local.get $id) (i32.const 1204))
-      (then (if (call $wisp) (then (call $go (i32.const 23)) return))
+      (then (if (call $wisp) (then (call $go (select (i32.const 49) (i32.const 23) (i32.eq (call $landing) (i32.const 4)))) return))
         (global.set $way_preview (i32.const 0)) (global.set $count (i32.const 0)) (global.set $item (i32.const 0)) return))
     (local.set $auto (i32.eq (local.get $id) (i32.const 1201)))
     (if (i32.eqz (call $landing))

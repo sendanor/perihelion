@@ -56,7 +56,7 @@ function fly(port){
     if(port===0){
       act(53)
       act(84)
-    }else act(60)
+    }else {act(60);act(84)}
   }
   g.key(7)
   const start=word(0)

@@ -70,7 +70,9 @@ async function journey({binary,origin,mode,close}, capture = null) {
     screen(13,'courier')
     check(word(2648)===1 && word(2608)===0,'courier')
   } else {
-    enter()
+    enter() // Select Echo.
+    g.frame(1060);check(g.scene.value===10 && word(10036)===84,'Echo undock offered')
+    enter(1) // Explicit departure.
     fly(0,()=>screen(1,'echo'))
     enter()
     screen(10,'silent')
@@ -117,7 +119,9 @@ async function journey({binary,origin,mode,close}, capture = null) {
     check(word(2640)===12 && word(2600)===2,'jump')
     enter()
     screen(10,'lyra')
-    enter()
+    enter() // Select Meridian.
+    g.frame(1060);check(g.scene.value===10 && word(10036)===84,'Meridian undock offered')
+    enter(1)
     fly(2,()=>{
       screen(1,'meridian')
       if(mode===1) {

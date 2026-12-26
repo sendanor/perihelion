@@ -81,6 +81,7 @@ const slot = 'sunwake.flight';
 // Exact bytes observed by this tab. The tick alone cannot distinguish
 // two different purchases made while the simulation is stopped.
 let checkpoint = null;
+let unreadableLocal = null;
 // Accessibility settings belong to this browser, not to an exported career.
 const preferencesSlot = 'sunwake.preferences.v1';
 let lastPreferences;
@@ -186,6 +187,7 @@ function restoreLocal(raw) {
 function adoptAtTitle(raw) {
   if (game.scene.value || game.storageError.value || raw === checkpoint || !restoreLocal(raw)) return false;
   checkpoint = raw;
+  unreadableLocal = null;
   game.boot(1);
   return true;
 }
@@ -224,6 +226,13 @@ function persist() {
       if (next === checkpoint && adoptAtTitle(current)) return;
       game.storage(2);
       return;
+    }
+    // Archive an unreadable initial checkpoint before replacing it. The
+    // divergent-write guard above still owns the live slot. If the archive
+    // fails, leave the original slot untouched and show the save warning.
+    if (unreadableLocal !== null) {
+      localStorage.setItem(slot + '.unreadable.' + Date.now(), unreadableLocal);
+      unreadableLocal = null;
     }
     localStorage.setItem(slot, next);
     checkpoint = next;
@@ -606,6 +615,10 @@ async function start() {
   try {
     checkpoint = localStorage.getItem(slot);
     valid = restoreLocal(checkpoint);
+    if (checkpoint !== null && !valid) {
+      unreadableLocal = checkpoint;
+      valid = -1;
+    }
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
   restorePreferences();

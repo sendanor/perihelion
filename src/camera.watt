@@ -102,13 +102,14 @@
       (f32.demote_f64 (f64.sub (local.get $mx) (local.get $sx))) (f32.demote_f64 (f64.sub (local.get $my) (local.get $sy)))
       (f32.demote_f64 (f64.add (f64.mul (local.get $u) (local.get $u)) (f64.mul (local.get $v) (local.get $v))))))
 
-  ;; Stay in the pilot seat at both cargo berths, including Kestrel on
-  ;; return from Echo. Only Photo Mode requests an exterior berth view here.
+  ;; Stay in the pilot seat at all legacy story berths. Only explicit
+  ;; Photo Mode requests their exterior view. Other system berths retain
+  ;; their current camera until their coordinate boundaries are reviewed.
   (func $space (param $time i32)
     (local $progress i32)
     (local.set $progress (call $progress))
     (if (i32.or (call $flying) (i32.and (i32.eq (global.get $scene) (i32.const 1))
-        (i32.or (call $at_home_port) (call $eclipse_lane))))
+        (i32.eqz (call $system_id))))
       (then
         (call $fine_attitude (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))
           (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch)) (call $steer_angle (global.get $sim_roll) (global.get $steer_roll)))

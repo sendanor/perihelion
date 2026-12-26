@@ -290,13 +290,10 @@ for(let i=0;i<7500;i++)rover.update(0)
 rover.key(1)
 for(let i=0;i<180;i++)rover.update(0)
 rover.key(19)
-for(const id of [101,111,114,107]){
+for(const id of [101,111,114,930]){
   rover.frame(0)
   rover.touch_action(rover.scene.value,id)
 }
-assert.equal(rover.scene.value,21)
-rover.key(3)
-assert.equal(new DataView(rover.memory.buffer).getUint8(3301),1)
-rover.key(4)
-assert.equal(new DataView(rover.memory.buffer).getUint8(3301),0)
-console.log('PASS receiver drag limits and rover keyboard directions')
+assert.equal(rover.scene.value,48)
+assert.equal(new DataView(rover.memory.buffer).getUint32(7102424,true),0)
+console.log('PASS receiver drag limits and real rover landing chart')

@@ -168,7 +168,6 @@
   (data (i32.const 5552900) "RECOVERED K17   /   FOLDING MIRROR   /   Y\00")
   (data (i32.const 5553000) "A\00")
   (data (i32.const 5553100) "B\00")
-  (data (i32.const 5553200) "B   RIDGE HALL R3   /   ROVER LOG MATCH\00")
   (data (i32.const 5553300) "LOCAL RECORD ONLY. CHECK THE OTHER PORT.\00")
   (data (i32.const 5553400) "FLY BETWEEN HAVEN AND KESTREL TO SEARCH.\00")
   (data (i32.const 5553500) "SHUTTERS READY\00")
@@ -179,8 +178,8 @@
   (func $lens_key (param $id i32) (param $ptr i32)
     (call $button (i32.const 320) (i32.const 273) (i32.const 299) (local.get $ptr) (local.get $id) (i32.const 0)))
 
-  ;; A and B label the same cells as the surface survey. An archive
-  ;; match at the ridge is possible only after returning the sample.
+  ;; A and B label the same cells as the surface survey. The ridge remains an observation,
+  ;; not an archived ground sample until a real expedition can reach it.
   (func $lens_layer (param $iris i32)
     (local $i i32) (local $p i32) (local $x i32) (local $y i32) (local $c i32)
     (local.set $c (select (global.get $cyan) (global.get $gold) (local.get $iris)))
@@ -191,7 +190,7 @@
       (if (i32.gt_u (call $sight_signal (local.get $iris) (local.get $i)) (i32.const 55))
         (then
           (call $lens_line (i32.add (local.get $y) (i32.const 15))
-            (select (select (i32.const 5553200) (i32.const 5551700) (i32.load (i32.const 3368))) (i32.const 5551600) (local.get $i)))
+            (select (i32.const 5551700) (i32.const 5551600) (local.get $i)))
           (local.set $p (call $quarry_row (select (i32.const 3) (i32.const 1) (local.get $i))))
           (local.set $x (i32.load8_u (local.get $p)))
           (local.set $y (i32.load8_u offset=1 (local.get $p)))

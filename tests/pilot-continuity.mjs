@@ -71,7 +71,7 @@ for(const founder of [0,1]){
 // The journal can also offer freight after returning from Echo. Keep that
 // existing route eligible; the sector-to-sector world transform remains open.
 g=instance();g.hd.value=1;g.boot(0);act(2);act(50);act(15);act(15);flyGuided(2);act(15);tick(180)
-act(15);act(54);assert.equal(word(2600),1);flyGuided(0);act(15);act(60);flyGuided(2)
+act(15);act(54);act(84);assert.equal(word(2600),1);flyGuided(0);act(15);act(60);act(84);flyGuided(2)
 assert.equal(word(2600),1);const echoReturn=save(), echoPose=motion(), echoYaw=attitude(), echoTick=word(0)
 act(15);act(53);assert.deepEqual(save(),echoReturn);assert.equal(word(2600),1)
 act(64);assert.deepEqual(save(),echoReturn);act(53);act(84)
@@ -140,7 +140,7 @@ for(const founder of [0,1]){
   assert.deepEqual(save(),arrival)
   restored(arrival)
   const atHome=pilotView()
-  act(15);act(60)
+  act(15);act(60);act(84)
   assert.deepEqual(pilotView(),atHome)
   assert.equal(word(48),0)
   assert.deepEqual(pos(),[0,0,0])

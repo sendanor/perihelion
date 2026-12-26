@@ -110,7 +110,7 @@ function launch() {
   if(word(44)===2){
     act(53)
     act(84)
-  }else act(60)
+  }else {act(60);act(84)}
   assert.ok(word(44)&1)
 }
 function ledger() {
@@ -475,6 +475,7 @@ function remoteLogs(bytes) {
   reload(kestrel)
   g.key(1)
   act(54)
+  act(84)
   g.key(7)
   dock(0)
   assert.equal(register(60),5)
@@ -493,6 +494,7 @@ function remoteLogs(bytes) {
   assert.equal(word(2600),2)
   g.key(1)
   act(68)
+  act(84)
   g.key(7)
   dock(2)
   assert.equal(register(60),9)

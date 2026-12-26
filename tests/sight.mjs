@@ -3,6 +3,7 @@
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {actionIds} from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
@@ -66,11 +67,23 @@ const map = () => {
 }
 const act = id => g.sight_act(id)
 const launch = port => {
+  const berth=read(44),before=save(),cash=g.funds(),tick=read(0)
+  const pose=()=>[64,72,148,80,88,156].map(p=>new DataView(g.memory.buffer).getFloat64(p,true))
+  const parked=pose()
+  assert.equal(berth,port===0?2:0)
   key(1)
-  if(port===0){
-    pick(53)
-    pick(84)
-  }else pick(60)
+  pick(port===0?53:60)
+  g.frame(1000)
+  assert.equal(g.scene.value,10)
+  assert.deepEqual(actionIds(g),[64,84])
+  assert.equal(read(44),berth)
+  assert.deepEqual(save(),before,'route preview changed the berth or career')
+  pick(84)
+  assert.equal(g.scene.value,1)
+  assert.equal(read(44),port===0?3:1)
+  assert.deepEqual(pose(),parked,'Undock moved the ship instantly')
+  assert.equal(read(0),tick)
+  assert.equal(g.funds(),cash,'departure paid freight before arrival')
   fly(port)
   g.sound()
 }
@@ -177,21 +190,20 @@ check(0,1,1,3075,4099)
 assert.match(map(),/MOTH.*2770.*LYRE.*2830.*RECOVERED K17/)
 assert.equal(read(60),5)
 assert.deepEqual([read(4180),read(4184)],[2770,2830])
-// Site permits and survey data are distinct. Sampling and archiving R3
-// confirms the map without changing the historical estimate or ore count.
+// Site permits and survey data are distinct. The R3 observation remains
+// explicitly unconfirmed by ground work until there is a real expedition.
 restore(privateLog)
 for(const id of [111,114,115,113,114]) g.quarry_act(id)
 assert.equal(g.quarry_access(3),1)
 assert.equal(g.ore(),12)
-for(const id of [240,240,240,240,240,240,242,242,242,244,245,244]) g.rover_act(id)
-assert.equal(read(3368),1)
 restore(save())
 assert.doesNotMatch(map(),/RIDGE HALL|ROVER LOG/)
 launch(2)
-assert.match(map(),/RIDGE HALL R3.*ROVER LOG MATCH/)
+assert.match(map(),/RIDGE HALL R3.*20 TO 30 M DEEP/)
 for(const site of [3,2,1,0])g.quarry_act(110+site)
 restore(save())
 assert.deepEqual([3272,3276,3280,3284].map(read),[40,18,20,10])
 assert.deepEqual([read(4180),read(4184)],[2770,2830])
-assert.match(map(),/RIDGE HALL R3.*ROVER LOG MATCH/)
+assert.match(map(),/RIDGE HALL R3.*20 TO 30 M DEEP/)
+assert.doesNotMatch(map(),/ROVER LOG MATCH/)
 console.log('PASS private maps, muted cues, separate review dates, lost fix, K17 recovery, ridge identity and cold flights')

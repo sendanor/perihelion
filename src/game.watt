@@ -4,7 +4,7 @@
 (module
   ;; Scene 0 title, 1 cockpit, 2 pause, 3 guide, 4 settings, 5 observatory,
   ;; 6 replace flight, 7 observation log, 8 map, 9 origins, 10 journal, 11 jump,
-  ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–46 charter, 47 photo.
+  ;; 12 receiver, 13 ending, 14 record, 15 tug, 16–46 charter (21 unused), 47 photo.
   ;; 48 landing chart, 49 lander, 50 site works, 51 rover, 52 trail map,
   ;; 53 base ops, 54 inspection, 55 shipyard, 56 duel, 57 boarding,
   ;; 58 service register, 59 fitting room, 60 underground, 61 flare watch, 62 Coast ice gallery,
@@ -15,6 +15,8 @@
   (global $touchUI (export "touchUI") (mut i32) (i32.const 0))
   (global $count (export "actionCount") (mut i32) (i32.const 0))
   (global $hasSave (mut i32) (i32.const 0))
+  ;; An unreadable local save is never a continuation. Display a warning until a new flight or import.
+  (global $unreadableSave (mut i32) (i32.const 0))
   (global $variant (mut i32) (i32.const 1))
   (global $warp (export "warp") (mut i32) (i32.const 1))
   (global $touch (mut i32) (i32.const 0))
@@ -73,9 +75,10 @@
       (return (select (i32.const 44440) (i32.const 44490) (i32.eq (local.get $page) (i32.const 2))))))
     (if (i32.eqz (local.get $page)) (then (return (i32.const 44570))))
     (select (i32.const 16655) (i32.const 17531) (i32.eq (local.get $page) (i32.const 2))))
-  ;; @param valid Nonzero only after unpack succeeds. Otherwise initialize the chosen observatory.
+  ;; @param valid 1 after successful unpack, 0 with no local flight, -1 if local flight unreadable.
   (func $boot (export "boot") (param $valid i32)
-    (if (local.get $valid)
+    (global.set $unreadableSave (i32.lt_s (local.get $valid) (i32.const 0)))
+    (if (i32.eq (local.get $valid) (i32.const 1))
       (then
         (global.set $variant (i32.load (global.get $sim_observatory)))
         ;; Unpack retires the hit table. An input may itself refresh a
@@ -85,7 +88,7 @@
           (then (call $frame (global.get $clock)))
           (else (global.set $count (i32.const 0)))))
       (else (call $init (global.get $variant))))
-    (global.set $hasSave (local.get $valid)))
+    (global.set $hasSave (i32.eq (local.get $valid) (i32.const 1))))
 
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
@@ -129,7 +132,7 @@
   ;; @param ok Resume a validated import on success. A rejected file keeps the active career.
   (func (export "imported") (param $ok i32)
     (if (local.get $ok)
-      (then (global.set $hasSave (i32.const 1)) (global.set $warp (i32.const 1)) (global.set $variant (i32.load (global.get $sim_observatory))) (call $go (i32.const 1)) (call $message (i32.const 16384) (; FLIGHT RESTORED ;)))
+      (then (global.set $unreadableSave (i32.const 0)) (global.set $hasSave (i32.const 1)) (global.set $warp (i32.const 1)) (global.set $variant (i32.load (global.get $sim_observatory))) (call $go (i32.const 1)) (call $message (i32.const 16384) (; FLIGHT RESTORED ;)))
       (else (global.set $warning (i32.const 16400) (; INVALID SAVE. CURRENT FLIGHT KEPT. ;)))))
 
   ;; @returns {i32} Odd port IDs are in flight, even IDs are secured to a berth.
@@ -148,7 +151,7 @@
     (global.set $alert_port (i32.const 0))
     (call $voy_reset (i32.const 0))
     (call $init (global.get $variant))
-    (global.set $warp (i32.const 1)) (global.set $hasSave (i32.const 1)) (global.set $io (i32.const 1)) (global.set $deferred (i32.const 0)) (global.set $tilt (i32.const 0)) (global.set $timeout (i32.const 0))
+    (global.set $unreadableSave (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $hasSave (i32.const 1)) (global.set $io (i32.const 1)) (global.set $deferred (i32.const 0)) (global.set $tilt (i32.const 0)) (global.set $timeout (i32.const 0))
     (call $go (i32.const 1)))
 
   ;; Execute the context key according to the current contract and flight leg.
@@ -526,8 +529,6 @@
     (if (i32.eq (global.get $scene) (i32.const 27)) (then return))
     (if (i32.and (i32.ne (call $system_id) (i32.const 0)) (i32.eq (local.get $id) (i32.const 11)))
       (then (if (i32.eq (global.get $scene) (i32.const 1)) (then (call $drift_act (i32.const 585)))) return))
-    (if (i32.and (i32.eq (global.get $scene) (i32.const 21)) (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4)))
-      (then (call $frontier_act (i32.add (local.get $id) (i32.const 237))) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 1)) (i32.eq (local.get $id) (i32.const 19)))
       (then (call $frontier_act (i32.const 99)) return))
     (if (i32.and (i32.ge_u (global.get $scene) (i32.const 16)) (i32.eq (local.get $id) (i32.const 2)))
@@ -734,6 +735,7 @@
 
   (data (i32.const 39015) "SUNWAKE\00")
   (data (i32.const 7111350) "QUEST\00")
+  (data (i32.const 64620) "OLD/INVALID SAVE. START A NEW FLIGHT.\00")
   ;; Draw the start menu and offer continuation only when a validated save exists.
   (func $title
     (local $y i32) (local $i i32) (local $p i32) (local $x i32)
@@ -778,7 +780,9 @@
     (call $text (i32.const 45) (i32.const 307) (i32.const 16553) (; [W] [S] ;) (global.get $gold))
     (call $text (i32.const 93) (i32.const 307) (i32.const 16561) (; NAVIGATE ;) (global.get $white))
     (call $text (i32.const 159) (i32.const 307) (i32.const 16570) (; [ENTER] ;) (global.get $gold))
-    (call $text (i32.const 207) (i32.const 307) (i32.const 16578) (; SELECT ;) (global.get $white)))
+    (call $text (i32.const 207) (i32.const 307) (i32.const 16578) (; SELECT ;) (global.get $white))
+    (if (global.get $unreadableSave)
+      (then (call $text (i32.const 45) (i32.const 325) (i32.const 64620) (global.get $gold)))))
 
   ;; @param label Static title address for the shared modal panel.
   (func $dialog (param $label i32)

@@ -62,7 +62,7 @@ function exempt(){
   if(stage(g)!==3)forbidden.push(970)
   else assert(actionIds(g).includes(970))
   if(stage(g)===1)forbidden.push(935)
-  if(stage(g)===4)forbidden.push(937)
+  if(stage(g)===4)assert(actionIds(g).includes(937))
   for(const id of forbidden){
     assert(!actionIds(g).includes(id))
     g.touch_action(49,id)
@@ -99,7 +99,7 @@ function returnToBerth(expectedOrbit){
   if(expectedOrbit)assert.equal(tick(g),expectedOrbit)
   reload()
   exempt()
-  assert(!actionIds(g).includes(937))
+  assert(actionIds(g).includes(937))
   act(1181)
   orbitLog()
   reload()

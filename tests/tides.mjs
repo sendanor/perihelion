@@ -41,7 +41,7 @@ function fly(port) {
     if (port === 0) {
       select(53)
       select(84)
-    } else select(60)
+    } else {select(60);select(84)}
   }
   key(7)
   for (let i = 0; i < 8500 && at(44) !== port; i++) g.update(0)

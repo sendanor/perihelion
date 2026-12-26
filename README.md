@@ -1323,7 +1323,7 @@ alternatives and explains how to release a booking or resupply a workshop.
 
 ## Take the rover out
 
-Choose **Drive rover** after landing. A blue crystal glows beyond the plots.
+In **Survey Sites**, choose **Land / Drive Rover** and fly the actual descent. Choose **Drive Rover** only after touchdown. A blue crystal glows beyond the plots.
 
 - Steer with A and D, drive with W and reverse with S. On a phone use
   the stick and **Drive** or **Reverse**. Turn toward the triangle above
@@ -1350,15 +1350,19 @@ See the [layout and tests](docs/surface.md).
 The white lander's cargo hatch has a cyan indicator and an amber threshold.
 The speed shown after touchdown is the contact speed. The ship is stationary.
 
-## On the ground and in the shipyard
+## Research and the shipyard
 
-Claim Coast under **Survey sites**. Select **Deploy rover**. Follow the bearing
-with the arrows or WASD, press Enter to record a signal, and drive back for
-analysis. Tab selects a different action. Cutting a core pays more. Check
-the vent after a few years to see the cost. The ridge holds a layered ruin.
-The community under the ice has its own rules about drilling.
+The old stepped survey activity has been removed. Coast and Cape crystal
+expeditions take place in the actual 3D terrain. The vent ecology, under-ice
+community and Ridge archaeology expeditions remain planned until they have
+a real physical location and interactions. The Ridge Hall can still be
+observed remotely; a permit does not prove a ground sample.
 
-These older survey missions still leave from a berth. You can also commission a lab
+A save containing the former stepped-fieldwork record cannot be continued
+in this version. Starting a new flight leaves a backup of the unreadable
+local save in browser storage.
+
+You can also commission a lab
 in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
 staffed observatory in **The Reach → Long Baseline**. Underground rooms are available through **Base Ops** at the two surveyed sites.
 Orbital construction remains on the [roadmap](PLAN.md).

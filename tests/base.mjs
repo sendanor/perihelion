@@ -74,7 +74,7 @@ function freight(){
   if(word(44)===2){
     act(53)
     act(84)
-  }else act(60)
+  }else {act(60);act(84)}
   g.key(7)
 }
 function dock(){until(()=>!(word(44)&1))}

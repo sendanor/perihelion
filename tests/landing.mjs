@@ -3,7 +3,7 @@
 import {reentry} from './reentry.mjs'
 import {landingTime} from './landing-time.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
-import {reseal} from './save-envelope.mjs'
+import {excursionOffset,reseal,resealFlight6} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const code = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -456,6 +456,27 @@ const crew=save()
 tick(400)
 const replay=save()
 reload(crew)
+// A stale fieldwork action cannot interrupt a real crew drive.
+frame()
+assert.equal(g.scene.value,51)
+for(const id of [107,240,241,242,243,244,245,246,247,248,249,250,251]){
+  assert(!actionIds(g).includes(id))
+  g.touch_action(51,id)
+}
+assert.deepEqual(save(),crew)
+// The v6 excursion follows the chart (4096 bytes) and the v4 charter
+// (640 bytes plus checksum). Each byte of charter [100,192) is reserved.
+// Reseal the stationary rover's save so only the field can cause rejection.
+const charter=excursionOffset(drive)-4096-4-640
+for(let offset=100;offset<192;offset++){
+  const bad=drive.slice()
+  assert.equal(bad[charter+offset],0)
+  bad[charter+offset]=1
+  resealFlight6(bad)
+  assert.equal(load(bad),0,'Accepted reserved charter byte +'+offset)
+  assert.deepEqual(save(),crew)
+}
+assert.equal(g.scene.value,51)
 tick(400)
 assert.deepEqual(save(),replay)
 for(let i=0;i<2000 && mode()===2 && !core();i++)tick(1)

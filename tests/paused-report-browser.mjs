@@ -4,9 +4,24 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
+import {actionIds,continueSave,snapshot} from './game-io.mjs'
 import {watchFrame,frameText} from './hd-frame.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+// Reach the rim from the real pre-match fixture without editing coordinates.
+function rimSave(x){
+  const module=new WebAssembly.Module(readFileSync('build/game.wasm'))
+  const g=new WebAssembly.Instance(module).exports
+  continueSave(g,readFileSync('build/thorn-0.sav'))
+  for(const id of [1109,1220,1222,...Array(x).fill(1224),1225]){
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'Missing tether action '+id)
+    g.touch_action(g.scene.value,id)
+    const ticks=id===1224?60:id===1225?300:0
+    for(let i=0;i<ticks;i++)g.update(0)
+  }
+  return Buffer.from(snapshot(g)).toString('base64')
+}
 async function run(name,tower){
   const page=await browser.newPage({viewport:{width:640,height:360}})
   const cdp=await page.context().newCDPSession(page)
@@ -23,7 +38,7 @@ async function run(name,tower){
     await page.goto(process.env.GAME_URL||'http://127.0.0.1:4173/')
     await page.locator('#status').waitFor({state:'hidden'})
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
-    const bytes=readFileSync('build/'+name+'.sav','base64')
+    const bytes=name.startsWith('thorn-stop-')?rimSave(Number(name.at(-1))):readFileSync('build/'+name+'.sav','base64')
     await page.evaluate(data=>localStorage.setItem('sunwake.flight',data),bytes)
     await page.context().setOffline(true)
     assert((await page.reload()).fromServiceWorker())
@@ -32,6 +47,35 @@ async function run(name,tower){
     await wait(/CONTINUE/)
     assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),bytes)
     await page.keyboard.press('Enter')
+    if(name.startsWith('thorn-stop-')){
+      const right=name.endsWith('-1')
+      const correction=right?/SHIFT RIGHT CM 100/:/SHIFT LEFT CM 100/
+      await wait(correction)
+      const stopped=await description()
+      assert.match(stopped,correction)
+      assert.doesNotMatch(stopped,/CLOCK/)
+      // Use Tab to select the corrective trim regardless of initial focus.
+      const target=right?'RIGHT 1 M':'LEFT 1 M'
+      let current=stopped
+      for(let i=0;i<4;i++){
+        await page.keyboard.press('Tab')
+        await page.waitForFunction(old=>document.querySelector('#view canvas').getAttribute('aria-description')!==old,current,{timeout:3000})
+        const next=await description()
+        assert.notEqual(next,current)
+        assert.match(next,correction)
+        current=next
+        if(current.includes('Selected '+target))break
+      }
+      assert.ok(current.includes('Selected '+target),current)
+      await page.keyboard.press('Enter')
+      await wait(/CENTRED/)
+      const aligned=await description()
+      assert.match(aligned,/CLEAR TO ENTER/)
+      assert.doesNotMatch(aligned,/SHIFT|CLOCK|RIM STOP/)
+      assert.deepEqual(errors,[])
+      console.log('PASS',name,'rim correction, keyboard focus and recenter')
+      return
+    }
     if(['orbit-air-3','orbit-suit-3','thorn-healthy'].includes(name)){
       const alert=name==='orbit-air-3'?/LEAK .*AIR SEC \d+/:/CABIN EMPTY .*SUIT AIR/
       if(name==='thorn-healthy'){
@@ -103,8 +147,12 @@ async function run(name,tower){
   }finally{await page.close()}
 }
 try{
-  if(process.argv.includes('--excursions')){
-    for(const name of ['orbit-air-3','orbit-suit-3','thorn-healthy','deck-A','deck-B','orbit-tether-3'])await run(name,false)
+  if(process.argv.includes('--rim')){
+    for(const x of [1,3])await run('thorn-stop-'+x,false)
+  }else{
+    if(process.argv.includes('--excursions')){
+      for(const name of ['orbit-air-3','orbit-suit-3','thorn-healthy','deck-A','deck-B','orbit-tether-3'])await run(name,false)
+    }
+    for(const name of ['bus-3','bus-1','thorn-0','thorn-1'])await run(name,name.startsWith('bus'))
   }
-  for(const name of ['bus-3','bus-1','thorn-0','thorn-1'])await run(name,name.startsWith('bus'))
 }finally{await browser.close()}

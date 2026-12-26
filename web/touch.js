@@ -1057,12 +1057,22 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         // Keep the rover status and pad name, but omit changing speed.
         // On the tether expose cabin alerts, the stop reason and actions
         // without repeating the clock, range or orbital velocity.
-        const report=lines().filter(r=>{
+        const tether=scene===63 && actions.has(1227);
+        // Trim commands exist only while stopped. Include the signed
+        // correction then, but never announce each moving centimetre.
+        const trim=tether && (actions.has(1223) || actions.has(1224));
+        let report=lines().filter(r=>{
           if(fullReport)return true;
           if(scene===51)return r.y>=300 || (r.x===500 && r.y===14);
-          if(scene===63)return r.y===39 || (actions.has(1227) && (r.y===52 || r.y>=284));
+          if(scene===63)return r.y===39 || (tether && (
+            r.y===52 || r.y===78 || r.y===100 || (r.y===166 && (trim || actions.has(1228) ||
+              actions.has(1229) || actions.has(1230))) || r.y>=284));
           return r.y===56 || r.y>=300;
         }).map(r=>r.t).join(' ');
+        if(tether){
+          const selected=[...actions.values()][game.actionFocus.value];
+          if(selected)report+=' · Selected '+selected;
+        }
         if(!report)canvas.removeAttribute('aria-description');
         else if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
       }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');

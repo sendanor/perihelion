@@ -769,7 +769,8 @@ Visit two regions in opposite orders after a year-2 shipment. At year 4 verify 8
 
 The [convoy cold-save check](../tests/convoy.mjs) flies the same home-port
 legs in both view orders, using the actual campaign pack/unpack path. The
-year-6 arrival leaves the distant balance at 10 and grants no payment.
+year-6 arrival raises physical stock at Auriga to 30. The report still
+shows 10, dated year 0, and no payment is made.
 The year-7 signed receipt reports 30, dated year 6, and credits exactly
 4 CR, including a branch which skips to year 57 without seeing the
 arrival. Both branches retain the same 128-byte route record. Invalid

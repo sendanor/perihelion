@@ -15,6 +15,24 @@
   (func $nav_log (param $track i32) (result i32)
     (i32.add (i32.const 7103976) (i32.mul (local.get $track) (i32.const 4))))
 
+  ;; @param nav_at Live or staged navigation block, extension +3956.
+  ;; @param body Staffed platform 1 Nacre or 2 Vesper.
+  ;; @returns {i32} Its dedicated twelve-byte cargo crane record.
+  (func $crane_at (param $nav_at i32) (param $body i32) (result i32)
+    (i32.add (local.get $nav_at) (i32.add (i32.const 100) (i32.mul (local.get $body) (i32.const 12)))))
+
+  ;; @returns {i32} Fixed identity bytes above the ore count. Low eight bits remain zero.
+  (func $crane_tag (param $body i32) (param $founder i32) (result i32)
+    (i32.or (i32.shl (local.get $body) (i32.const 16))
+            (i32.shl (i32.add (local.get $founder) (i32.const 1)) (i32.const 8))))
+
+  ;; @returns {i32} Live record address only at a lawful, completed remote docking.
+  (func $crane_access (result i32)
+    (if (i32.ne (call $nav_stage) (i32.const 7)) (then (return (i32.const 0))))
+    (if (i32.ne (call $nav_radio) (i32.const 3)) (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (call $nav_target) (i32.const 1)) (i32.const 1)) (then (return (i32.const 0))))
+    (call $crane_at (global.get $nav) (call $nav_target)))
+
   ;; @param dv Magnitude of an impulse in mm/s.
   ;; @param accel Drive acceleration in m/s².
   ;; @returns {i32} Fuel quanta, rounded up separately at each end.

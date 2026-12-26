@@ -1,0 +1,246 @@
+// Two real berths, four round trips from a new pilot. Edits are confined
+// to the rejection probes. The reference build flies without a crane.
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
+import {excursionOffset,reseal,resealFlight6} from './save-envelope.mjs'
+import {readFileSync,writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+const fresh=()=>new WebAssembly.Instance(code).exports
+const old=process.argv.includes('--control')
+let g
+const word=p=>new DataView(g.memory.buffer).getUint32(p,true)
+const stage=()=>word(7103968)
+const save=()=>snapshot(g)
+const ticks=n=>{while(n-->0)g.update(0)}
+const vector=id=>[0,1,2,3].map(a=>g.nav_component(id,a))
+const slot=id=>4056+12*id
+const record=id=>[0,4,8].map(n=>word(7100000+slot(id)+n))
+function cold(bytes=save()){
+  g=fresh()
+  continueSave(g,bytes)
+  assert.deepEqual(save(),new Uint8Array(bytes))
+}
+function frame(){
+  const before=save()
+  g.hd.value=1
+  g.frame(0)
+  assert.deepEqual(save(),before)
+  return actionIds(g)
+}
+function transcript(){
+  frame()
+  return textRuns(g).join(' ')
+}
+function act(...ids){
+  for(const id of ids){
+    const choices=frame()
+    assert.ok(choices.includes(id),id+' missing at '+word(0)+' from '+choices+' / '+textRuns(g).join(' '))
+    g.touch_action(g.scene.value,id)
+  }
+}
+function blocked(...ids){
+  const before=save(),actions=frame()
+  for(const id of ids.length?ids:[1231,1232,1233]){
+    assert(!actions.includes(id),'unexpected '+id)
+    g.touch_action(g.scene.value,id)
+    assert.deepEqual(save(),before)
+  }
+}
+function reject(id,...pairs){
+  const before=save(),bad=before.slice()
+  const view=new DataView(bad.buffer)
+  for(const [delta,value] of pairs)view.setUint32(excursionOffset(bad)+slot(id)+delta,value,true)
+  reseal(bad)
+  assert.equal(importSave(g,bad),0,'invalid record accepted '+pairs.flat())
+  assert.deepEqual(save(),before)
+}
+function fly(){
+  const phase=stage()
+  act(1104)
+  for(let n=0;n<400&&stage()===phase;n++)ticks(1)
+  assert.notEqual(stage(),phase)
+}
+function transfer(target){
+  const prediction=vector(5),sun=g.nav_light()
+  act(1103)
+  fly()
+  act(1105)
+  fly()
+  if(stage()===5){act(1108);fly()}
+  assert.equal(stage(),6)
+  assert.deepEqual(vector(target),prediction)
+  blocked()
+  if(target){
+    const before=save()
+    // Synthetic out-of-range approach at capture. An offset injection
+    // must not give access to a berth, alter inventory or spend fuel.
+    new DataView(g.memory.buffer).setUint32(7103972,word(7103972)+600,true)
+    const v=vector(4)
+    assert(Math.hypot(v[0]-prediction[0],v[1]-prediction[1])>1.6)
+    const bad=save()
+    act(1109)
+    assert.equal(stage(),6)
+    assert.deepEqual(save(),bad)
+    blocked()
+    cold(before)
+  }
+  act(1109)
+  assert.equal(stage(),7)
+  assert.deepEqual(vector(4),prediction)
+  assert.equal(g.nav_light(),sun)
+  blocked()
+  return word(0)
+}
+function picture(){
+  act(1160)
+  frame()
+  const image=new Uint32Array(g.memory.buffer,65536,640*360).slice()
+  act(1161)
+  return image
+}
+function changed(before,after){
+  let count=0
+  for(let y=42;y<304;y++)for(let x=0;x<316;x++){
+    if(before[y*640+x]!==after[y*640+x]){
+      assert(x>158&&y<270,'unrelated change in left half or under instruments')
+      count++
+    }
+  }
+  return count
+}
+function trade(id,ore){
+  const frozen=[word(0),word(100),word(144),g.funds(),...vector(4)]
+  act(id)
+  const after=save()
+  g.touch_action(63,id)
+  blocked(id)
+  assert.deepEqual(save(),after)
+  cold()
+  assert.equal(g.ore(),ore)
+  assert.deepEqual([word(0),word(100),word(144),g.funds(),...vector(4)],frozen)
+}
+function fixture(name){
+  if(process.argv.includes('--fixtures'))writeFileSync('build/crane-'+name+'.sav',save())
+}
+for(const founder of [0,1]){
+  g=fresh()
+  g.boot(0)
+  act(2,50+founder,15,15)
+  g.key(7)
+  for(let n=0;n<7500&&word(44)!==2;n++)ticks(1)
+  g.key(1)
+  ticks(180)
+  act(99,101,111,114,115)
+  assert.equal(g.ore(),12)
+  cold()
+  const built=[],positions=[]
+  let ore=12
+  for(const second of [false,true])for(const port of [1,2]){
+    const tag=65536*port+256*(founder+1),other=3-port
+    const untouched=record(other)
+    act(99,101,930,1100)
+    if(port===2)act(1101)
+    if(second)act(1102)
+    if(frame().includes(1113))act(1113)
+    if(second&&!old)assert.match(transcript(),/BAY 2 ORE/)
+    const tick=transfer(port)
+    const initial=save()
+    act(1116,1117)
+    blocked()
+    cold()
+    blocked()
+    cold(initial)
+    act(1114)
+    blocked()
+    act(1115)
+    cold()
+    assert.equal(word(7103992),3)
+    reject(port,[0,1])
+    if(!second){
+      reject(port,[4,tick])
+      reject(port,[8,tick])
+    }
+    if(!second){
+      positions[port]=vector(port)
+      built[port]=tick
+      fixture(founder+'-'+port)
+      if(!old){
+        const legacy=save()
+        for(const free of [0,2,3,4]){
+          const budget=legacy.slice()
+          new DataView(budget.buffer).setUint32(excursionOffset(budget)-4096-580+24,free,true)
+          resealFlight6(budget)
+          cold(budget)
+          if(free>=3)trade(1231,free-3)
+          blocked()
+        }
+        cold(legacy)
+        const bare=picture()
+        assert.match(transcript(),/BUILD FOR 3 ORE/)
+        reject(port,[0,tag+3],[4,tick]) // valid identity but unfunded
+        trade(1231,ore-=3)
+        assert.deepEqual(record(port),[tag+3,tick,0])
+        const crane=picture()
+        reject(port,[4,tick-1])
+        reject(port,[3992-slot(port),2]) // permission alone cannot fund a build
+        reject(port,[3992-slot(port),0])
+        reject(port,[4,0])
+        reject(port,[0,tag+4])
+        reject(port,[0,tag+3+(founder?-256:256)])
+        reject(port,[0,65536*other+256*(founder+1)+3])
+        reject(port,[8,tick])
+        trade(1232,ore-=2)
+        assert.deepEqual(record(port),[tag+5,tick,tick])
+        assert.match(transcript(),/SENT 2 ORE/)
+        const full=picture()
+        const structure=changed(bare,crane),cargo=changed(crane,full)
+        assert(structure>1000&&cargo>500)
+        console.log('PASS matched berth, crane and load',founder,port,tick,structure,cargo)
+        reject(port,[8,0])
+        reject(port,[8,tick-1])
+        reject(port,[8,tick+1])
+        if(process.env.LEGACY_WASM&&port===1){
+          const reader=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(process.env.LEGACY_WASM))).exports
+          continueSave(reader,legacy)
+          assert.equal(importSave(reader,save()),0)
+          assert.deepEqual(snapshot(reader),legacy)
+        }
+      }
+    }else{
+      const current=vector(port)
+      assert(Math.hypot(current[0]-positions[port][0],current[1]-positions[port][1])>1)
+      if(!old){
+        assert.deepEqual(record(port),[tag+5,built[port],built[port]])
+        assert.match(transcript(),founder?/IRIS .*CARGO CRANE/:/MARA .*CARGO CRANE/)
+        fixture('return-'+founder+'-'+port)
+        trade(1233,ore+=2)
+        assert.match(transcript(),/TOOK 2 ORE/)
+        assert.deepEqual(record(port),[tag+3,built[port],tick])
+      }
+      console.log('PASS return',founder,port,tick,'ore',g.ore())
+    }
+    blocked()
+    act(1110,1103)
+    ticks(37)
+    cold()
+    if(!old)reject(port,[4056-slot(port),0]) // no receipt for the active visit
+    act(1107,1111)
+    blocked()
+    act(1110)
+    transfer(0)
+    act(1114,1115)
+    blocked()
+    act(1111)
+    cold()
+    assert.deepEqual(record(other),untouched)
+    assert.equal(g.ore(),ore)
+  }
+  assert.equal(ore,old?12:6)
+  // Two gantries, a surface pad and ship inventory must balance together.
+  act(99,101,930,931)
+  ticks(4800)
+  act(938,950,957)
+  cold()
+  assert.equal(g.ore(),ore-2)
+  if(!old)reject(1,[0,65536+256*(founder+1)+5])
+}

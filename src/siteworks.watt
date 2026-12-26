@@ -85,6 +85,9 @@
           (call $works_total (local.get $p) (i32.const 0) (i32.load8_u offset=294 (local.get $p))))))))
     ;; Thorn's two fixed ore plus its removable payload, v6 +4064.
     (local.set $held (i32.add (local.get $held) (i32.load8_u offset=1760 (local.get $lander))))
+    ;; Both orbital trusses and their sealed ore pallets share that ledger.
+    (local.set $held (i32.add (local.get $held)
+      (i32.add (i32.load8_u offset=1764 (local.get $lander)) (i32.load8_u offset=1776 (local.get $lander)))))
     (i32.and (i32.le_u (local.get $held) (local.get $taken))
       (i32.le_u (i32.load offset=24 (local.get $q)) (i32.sub (local.get $taken) (local.get $held)))))
 

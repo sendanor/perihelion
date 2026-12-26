@@ -403,7 +403,7 @@
     (if (i32.ne (call $nav_stage) (i32.const 7)) (then return))
     (if (i32.gt_u (i32.sub (call $nav_target) (i32.const 1)) (i32.const 1)) (then return))
     (local.set $arm (call $crane_at (global.get $nav) (call $nav_target)))
-    (if (i32.eqz (i32.load (local.get $arm))) (then return))
+    (if (i32.eqz (i32.load offset=(offsetof $Crane $ore_and_tags) (local.get $arm))) (then return))
     (local.set $steel (select (i32.const 0xffcbbbae) (i32.const 0xff80614e)
       (call $nav_lit (call $nav_component (i32.const 4) (i32.const 0)) (call $nav_component (i32.const 4) (i32.const 1)))))
     (local.set $trim (select (global.get $cyan) (global.get $mint) (i32.eq (call $nav_target) (i32.const 1))))

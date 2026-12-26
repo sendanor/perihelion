@@ -15,11 +15,21 @@
   (func $nav_log (param $track i32) (result i32)
     (i32.add (i32.const 7103976) (i32.mul (local.get $track) (i32.const 4))))
 
+  ;; Excursion v6 stores one crane at +4068 (Nacre) and one at +4080 (Vesper).
+  ;; The little-endian first word packs ore, founder + 1, station and a zero byte.
+  ;; Each visit stores its survey time in campaign ticks. Zero in the transfer
+  ;; field means no pallet has moved yet. An unused socket is all zeros.
+  (record $Crane (size 12)
+    (field $ore_and_tags i32 offset=0)
+    (field $build_visit i32 offset=4)
+    (field $transfer_visit i32 offset=8))
+
   ;; @param nav_at Live or staged navigation block, extension +3956.
-  ;; @param body Staffed platform 1 Nacre or 2 Vesper.
+  ;; @param body Staffed platform 1 Nacre or 2 Vesper. The one-based index
+  ;; puts the first crane at nav +112. The preceding 12 bytes have other owners.
   ;; @returns {i32} Its dedicated twelve-byte cargo crane record.
   (func $crane_at (param $nav_at i32) (param $body i32) (result i32)
-    (i32.add (local.get $nav_at) (i32.add (i32.const 100) (i32.mul (local.get $body) (i32.const 12)))))
+    (i32.add (local.get $nav_at) (i32.add (i32.const 100) (i32.mul (local.get $body) (sizeof $Crane)))))
 
   ;; @returns {i32} Fixed identity bytes above the ore count. Low eight bits remain zero.
   (func $crane_tag (param $body i32) (param $founder i32) (result i32)

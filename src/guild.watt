@@ -33,6 +33,12 @@
     (if (i32.and (i32.gt_u (local.get $new) (local.get $old)) (i32.ge_u (i32.load (global.get $gd_phase)) (i32.const 5)))
       (then (global.set $io (i32.const 1)))))
 
+  ;; A sale must fall in the deed year or the next two years. Expiry does
+  ;; not erase a receipt. The buyer at +24 distinguishes a year-zero sale
+  ;; at +28 from an unsold lot.
+  ;; @param p Address of a read-only 256-byte Bell record.
+  ;; @param year Current charter year (0..999), inclusive upper bound for both dates.
+  ;; @returns {i32} 1 for a valid record, 0 otherwise.
   (func $guild_valid (export "guild_valid") (param $p i32) (param $year i32) (result i32)
     (local $s i32) (local $i i32) (local $h i32) (local $d i32) (local $crew i32) (local $sale i32) (local $when i32)
     (local.set $s (i32.load offset=8 (local.get $p)))

@@ -1,0 +1,23 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+;; Run node tests/edges.mjs guild. The runner copies $gd_fits and $guild_valid.
+(module
+  (memory 1)
+
+  ;; A human deputy in a Rook, contested title, crew paid and one sale to Shoal.
+  (func (export "guild_receipt") (param $deed i32) (param $sold i32) (param $year i32) (result i32)
+    (test $year_zero (args 0 0 0) (expect 1))
+    (test $before_deed (args 3 2 3) (expect 0))
+    (test $on_deed (args 3 3 3) (expect 1))
+    (test $last_sale_survives_expiry (args 3 5 6) (expect 1))
+    (test $on_expiry (args 3 6 6) (expect 0))
+    (test $after_save (args 3 5 4) (expect 0))
+    (i32.store offset=8 (i32.const 64) (i32.const 6))
+    (i32.store offset=12 (i32.const 64) (i32.const 1))
+    (i32.store offset=16 (i32.const 64) (local.get $deed))
+    (i32.store offset=20 (i32.const 64) (i32.const 1))
+    (i32.store offset=24 (i32.const 64) (i32.const 1))
+    (i32.store offset=28 (i32.const 64) (local.get $sold))
+    (call $guild_valid (i32.const 64) (local.get $year)))
+)

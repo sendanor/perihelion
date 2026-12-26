@@ -2,6 +2,7 @@
 // Keep the full v6 save including the ship and adjacent records.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { excursionOffset, reseal } from './save-envelope.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
@@ -29,6 +30,15 @@ function bad(offset,value) {
   assert.equal(g.guild_valid(base,g.year()),0,'invalid guild field at '+offset)
   put(base + offset,prior)
   valid()
+}
+function rejectReceipt(sold,offset,year,reason) {
+  const active = save(), copy = sold.slice()
+  assert.equal(copy[28],6)
+  new DataView(copy.buffer).setUint32(excursionOffset(copy)+1792+offset,year,true)
+  reseal(copy)
+  new Uint8Array(g.memory.buffer,5440000,copy.length).set(copy)
+  assert.equal(g.unpack(copy.length),0,reason)
+  assert.deepEqual(save(),active)
 }
 function act(id,delta=0) {
   const before = g.funds()
@@ -193,9 +203,18 @@ for (const hull of [1,2]) {
   bad(20,0)
   resume()
   refuse(853)
+  // A year-2 receipt survives expiry in year 3. Both corrupted dates below
+  // are within the save's year, so a future-date check alone cannot reject them.
+  g.advance(1)
+  resume()
+  assert.deepEqual([word(base+16),word(base+28),g.year(),g.guild_access()],[0,2,3,1])
+  const sold = save()
   resume(contested)
   g.advance(3)
   assert.equal(g.guild_access(),1)
+  assert.equal(word(base+24),0)
+  rejectReceipt(sold,16,3,'sale before the deed')
+  rejectReceipt(sold,28,3,'sale on expiry')
   refuse(853)
   resume()
   resume(offer)

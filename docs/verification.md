@@ -4466,3 +4466,69 @@ checks. Independent review repeated the 29 px scroll and confirmed
 the visible and accessible focus on Hull. The 1,344-byte career stayed
 identical. Independent controls included cancelled touches and deliberate
 commission, transfer and raid. The game Wasm matched `addd889`.
+
+### Kite workshop and fairing controls
+
+At Haven, test the Kite with the Kestrel manual, 6 CR, 30 ore,
+no patches and inspection due. The shipyard offers a 1 CR service
+and a 2 CR refund for selling the fairing. These are different orders.
+An inspection restores full thrust. Selling the fairing removes it. Check the actual debit and the installed equipment.
+
+* Run `node tests/fitters.mjs --fixtures` to earn `fit-haven.sav` and
+  compare four cold receipts from the same starting flight. The pointer
+  check in that test repeats the original click on the previous hit table,
+  after a redraw and after another 500 ms. Verify the following price
+  remains available at its own position.
+* Run `node tests/fitter-browser.mjs` for repeated clicks, touch, long
+  second presses and cancelled touches. Stage the file once at
+  document start, verify it before Continue and use normal persistence
+  on the offline reload. Compare a separate direct command at the same
+  berth tick with the full saved state.
+* Run `node tests/yard-focus-browser.mjs --refit` after also preparing
+  the register and shipyard fixtures. Verify the first key visibly
+  selects a button. Holding a quote while moving to a different button
+  cannot accept it on release. Check the refund separately from paid
+  service and test an unaffordable Kite against a Rook that fits in
+  the remaining budget.
+
+The same 9,540-byte career on `cc35efe`, `addd889` and v46 put all four
+paid actions at the same desktop coordinates. Repeated clicks at
+(173, 326) could train a fitter, build the jig, make two patches and
+use one for immediate service. The browser comparison against
+`cc35efe` failed all 11 original checks. Nine cases charged another
+order and two left the workshop. The separate keyboard and held-touch
+comparison failed all 24 cases. At the first service prompt, Tab then
+Enter sold the fairing for 2 CR, leaving 8 CR. The visible large button
+had offered inspection for 1 CR.
+
+The new rows use y=282 and y=315 in the 640 by 360 hit table.
+A byte comparison with `addd889` identified a single changed function,
+`fit_draw`, at index 711 of 2,009. All other Wasm sections matched.
+The input fix uses the same phone repeat limits as first freight.
+Keyboard input, a different position and a fresh press remain available.
+
+The first candidate `deb2fe760fe9d1ea` passed the centre tests but
+failed the physical edge. Chrome adjusted the click from y=289 to
+y=284 on a 320 × 568 phone. The following touch at y=304 arrived
+within 15 CSS pixels of the lift, but 20 pixels from the click.
+It spent 3 ore on a jig. At `22971813bd990340` the same gesture
+150 ms apart retained 30 ore. A separate 16 px press 145 ms later
+in the paired control purchased the jig. The 13 offline mouse and
+touch checks and all 24 keyboard or mixed-input checks passed.
+
+The approach to the bench had a separate problem. At the bottom of
+Kite Workshop, a touch at y=222 followed by another at y=230 bought
+training on the 568 × 320 screen. With a trained crew on 844 × 390
+the second touch bought a jig. The delays from lift to press on
+`22971813bd990340` were 187 and 144 ms. Both extra orders persisted.
+
+At `adfa9fd832ad67f1`, both 8 px repeats kept the opening save
+byte-identical through offline reload. The delays were 184 and
+148 ms. All 15 cases in `tests/fitter-browser.mjs` passed, including
+the separate 16 px press and intentional later purchases. The
+Kestrel notice check now verifies the manual receipt twice before
+an intentional return. The old script tapped Back at the point where
+it had just requested the manual. The repeat stayed at the receipt.
+All four phone sizes and the desktop notice control passed.
+The same package passed all six register checks with `--edges --mouse`
+and all 24 shipyard and workshop focus checks with `--refit`.

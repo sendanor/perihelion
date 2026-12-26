@@ -2267,6 +2267,11 @@ key. A retired Build press must stay retired through a change back to
 the first quote. In the register, test moving focus to Cancel before
 lifting a finger from Transfer. Check the ship and both balances cold.
 
+In the Kite workshop, training at 320 × 568 wraps the next heading.
+Measure the physical lift and next press as well as the click. A lift
+at y=289 can click at y=284 before the following price moves down.
+Check the 15 and 16 pixel separations against the actual receipt.
+
 On the first delivery, measure the facing edges of Accept and Undock.
 Two centers can be far apart while a 10 px drift still launches a ship.
 Keep the original coordinates when retesting a layout fix. Chrome can

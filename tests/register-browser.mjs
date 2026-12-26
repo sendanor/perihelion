@@ -187,7 +187,12 @@ try {
   await tap(1050)
   await check(59)
   await snap('workshop')
-  for(const action of [1052,1053,1054,1055])await tap(action)
+  // Read each new price before buying. The same-position burst and
+  // held second press are checked separately in fitter-browser.mjs.
+  for(const action of [1052,1053,1054,1055]){
+    await tap(action)
+    if(action!==1055)await wait(200)
+  }
   assert.equal(await field(120),3)
   assert.equal(await field(124),1)
   assert.equal(await field(128),1)

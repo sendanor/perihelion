@@ -89,7 +89,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // At the first two berths a new control can appear under a lifted
     // finger. Only protect the actual change of phase, including takeoff.
     const cargo=lastRelease.cargo && screen()===1 && word(40)===lastRelease.cargo;
-    const replaced=restart || calendar || cargo || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    // At Haven a paid quote can replace the workshop entrance or the
+    // previous order. A rejected quote stays available for another try.
+    const fitter=lastRelease.fitter && screen()===59 && !actions.has(lastRelease.fitter);
+    const replaced=restart || calendar || cargo || fitter || lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
     lastRelease.at=e.timeStamp;
@@ -97,10 +100,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     e.stopPropagation();
   },true);
   // A suppressed press can outlast the burst interval. Measure the next
-  // restart, calendar or cargo tap from lift-off, including a cancelled hold.
+  // protected tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo)lastRelease.at=e.timeStamp;
+    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo || lastRelease?.fitter)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;
   }
   shell.addEventListener('pointerup',finishTransition,true);
@@ -113,6 +116,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   },true);
   function command(id,label,cls='') {
     const s=screen();
+    const fitter=(s===22 && id===1050 || s===59 && id>=1051 && id<=1055) ? id : 0;
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
@@ -165,14 +169,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const calendar=s===20 && id>=210 && id<=222;
       // Chrome can snap a tap in the gap to a button's edge. Compare
       // the next physical press with the actual lift, not that click.
-      const point=cargo && source.lift || e;
-      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar)
-        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,at:e.timeStamp,x:point.clientX,y:point.clientY}
+      const point=(cargo || fitter) && source.lift || e;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || fitter)
+        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,fitter,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
     b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
-    if(s===1 && id===15)b.onpointerup=e=>{
+    if((s===1 && id===15) || fitter)b.onpointerup=e=>{
       if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
     b.onpointercancel=()=>{pressed=undefined};
@@ -586,7 +590,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
-  const yardMenu=s=>s===55 || s===57 || s===58;
+  const yardMenu=s=>s===22 || s===55 || s===57 || s===58 || s===59;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
@@ -667,7 +671,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         for(const b of buttons)b.classList.toggle('primary',b===target);
         // The freight sheet, clock and shipyard also show the canvas.
         // Mirror focus in WATT without issuing the highlighted command.
-        if((s===10 || s===20 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
+        if((s===10 || s===20 || s===22 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
           for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
         }
       };

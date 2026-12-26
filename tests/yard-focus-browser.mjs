@@ -1,4 +1,4 @@
-// Run shipyard.mjs --fixtures and register.mjs --fixtures first.
+// Run shipyard.mjs, register.mjs and fitters.mjs with --fixtures first.
 // Use a keyboard with the touch layout. Pricing and ownership belong to
 // WATT. Read the actual saved career with a fresh instance after each sale.
 import assert from 'node:assert/strict'
@@ -45,7 +45,9 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(width,height,kind,held){
   const build=kind==='workshop',sale=kind==='sale'
   const contract=['escort','raid','police'].includes(kind)
-  const start=contract?source('ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const kit=kind==='rook'
+  const refit=kit||['service','return-kit','fitter'].includes(kind)
+  const start=refit?source(kit?'ship-fresh':'fit-haven'):contract?source('ship-armed'):build?source('ship-fresh'):sale?owned:proposal
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -91,6 +93,76 @@ async function run(width,height,kind,held){
     await button(1).waitFor()
     assert.ok(await slot()===start)
     await tap(1)
+    if(refit){
+      await tap(99)
+      await tap(106)
+      const workshop=kind==='fitter'
+      if(workshop)await tap(1050)
+      const before=await slot()
+      const target=kit?260:workshop?1052:kind==='return-kit'?262:263
+      const first=kit?260:workshop?1052:263
+      if(held){
+        const id=workshop?1052:262
+        await button(id).scrollIntoViewIfNeeded()
+        const {x,y,width:w,height:h}=await button(id).boundingBox()
+        const input=await p.context().newCDPSession(p)
+        await input.send('Input.dispatchTouchEvent',{type:'touchStart',
+          touchPoints:[{x:x+w/2,y:y+h/2,id:7}]})
+        await key(workshop?'Shift+Tab':'Tab')
+        const safe=workshop?1059:263
+        await check(safe)
+        await p.waitForTimeout(140)
+        await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await p.waitForTimeout(180)
+        assert.ok(await slot()===before,'held quote accepted after focus moved')
+        await check(safe)
+        assert.ok((await p.reload()).fromServiceWorker())
+        await button(1).waitFor()
+        assert.ok(await slot()===before)
+        assert.deepEqual(errors,[])
+        console.log('PASS retired quote',width,height,id)
+        return
+      }
+      await key(kit||workshop?'Enter':'Tab')
+      await p.waitForTimeout(160)
+      const focus=await p.evaluate(()=>document.activeElement.dataset.action)
+      assert.ok(await slot()===before,'entering the menu activated a purchase')
+      if(focus)await check(first)
+      if(kind==='return-kit'){
+        await key('ArrowRight')
+        await check(262)
+        await p.keyboard.down('Space')
+        await key('Shift+Tab')
+        await check(263)
+        await p.keyboard.up('Space')
+        assert.ok(await slot()===before)
+        await key('Tab')
+        await check(262)
+      }
+      if(kit){
+        // Kite costs 4 CR here. It cannot consume the player's last 3.
+        await key('ArrowRight')
+        await check(261)
+        await key('Enter')
+        await p.waitForTimeout(170)
+        assert.ok(await slot()===before,'unaffordable kit was charged')
+        await key('ArrowLeft')
+        await check(260)
+      }
+      await p.screenshot({path:'build/yard-focus-'+kind+'-'+width+'.png'})
+      await key(width>height?'Enter':'Space')
+      await p.waitForTimeout(175)
+      const raw=await slot()
+      console.log(width,kind,focus||'BODY',budget(before),'->',budget(raw))
+      assert.equal(focus,String(first),'hidden focus in the shipyard')
+      const g=open(start)
+      align(g,raw)
+      act(g,workshop?[99,106,1050,target]:[99,106,target])
+      await after(g,kit?[1,12]:kind==='return-kit'?[8,30]:[5,30])
+      assert.deepEqual(errors,[])
+      console.log('PASS visible quote',width,height,kind)
+      return
+    }
     await route(build||contract?loadout:registry)
     if(sale)await tap(1043)
     const hull=width>height
@@ -247,9 +319,10 @@ try{
     for(const held of [false,true]){
       if(process.argv.includes('--held') && !held)continue
       if(process.argv.includes('--contracts') && held)continue
-      const kinds=held?['commission','sale','raid','workshop']:
+      const extra=held?['service','fitter']:['rook','service','return-kit','fitter']
+      const kinds=process.argv.includes('--refit')?extra:held?[...extra,'commission','sale','raid','workshop']:
         process.argv.includes('--contracts')?['escort','raid','police']:
-        ['workshop','commission','sale','escort','raid','police']
+        [...extra,'workshop','commission','sale','escort','raid','police']
       for(const kind of kinds){
         try{await run(w,h,kind,held)}catch(e){
           failures++

@@ -34,7 +34,7 @@ src/drift.watt MISSING_DOC $dr_active $dr_alarm $dr_dot $dr_note $dr_valid_date 
 src/drift.watt NO_INLINE_TEST $drift_valid
 src/echo.watt MISSING_DOC $deep_lab $echo_power
 src/echo.watt NO_INLINE_TEST $deep_lab
-src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_draw $fit_offer $fit_ready $fit_valid
+src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_offer $fit_ready $fit_valid
 src/flareview.watt MISSING_DOC $flare_draw $flare_trace
 src/flotilla.watt NO_INLINE_TEST $flotilla_valid $sable_dim $sable_leg $sable_lending $sable_months $sable_pell $sable_stores
 src/footprint.watt MISSING_DOC $foot_limit

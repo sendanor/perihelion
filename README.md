@@ -795,6 +795,7 @@ node tests/customs.mjs --fixtures
 node tests/customs-browser.mjs
 node tests/register.mjs --fixtures
 node tests/fitters.mjs --fixtures
+node tests/fitter-browser.mjs
 node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
 node tests/yard-focus-browser.mjs
@@ -1389,6 +1390,11 @@ build a jig for three ore and make two patches for two ore. Select **Service
 Kite** if an inspection is due. Further Kite arrivals automatically use one
 patch each. With no patches, pay 1 CR or return at 70% thrust. A Rook can
 always get free service.
+
+Each workshop order has its own price. On the touch layout, the first
+key selects a visible control. Check the outline before you press Enter.
+At the shipyard **Inspect Kite** restores full thrust for 1 CR.
+**Sell Kite Fairing** removes the equipment and refunds 2 CR.
 
 ### Flight contracts
 

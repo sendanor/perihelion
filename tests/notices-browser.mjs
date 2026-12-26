@@ -103,7 +103,14 @@ async function test(width,height,phone=true){
     await repeat(262)
     await check('Success','KIT RETURNED')
     await control(260).waitFor()
-    await tap(1050,1051)
+    await tap(1050)
+    await page.waitForTimeout(410)
+    await tap(1051)
+    await check('Success','MANUAL SAVED')
+    // Back can appear directly under the manual. Read the receipt
+    // before deliberately leaving at the same physical position.
+    await page.waitForTimeout(410)
+    await control(1059).waitFor()
     await check('Success','MANUAL SAVED')
     await tap(1059,1010,1018,1021)
     await check('Blocked','FIT A PULSE')

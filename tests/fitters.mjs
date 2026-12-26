@@ -1,6 +1,7 @@
 // Take one membrane manual from Kestrel. Compare Haven's original
 // inspection, a trained team without supplies and a working patch bench.
 import {editSurface} from './save-envelope.mjs'
+import {checkWorkshopClicks} from './fitter-pointer.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 
@@ -132,6 +133,7 @@ resume(manual)
 fly(0)
 assert.equal(g.refit_thrust(),4200)
 if(process.argv.includes('--fixtures'))writeFileSync('build/fit-haven.sav',save())
+checkWorkshopClicks(module,save())
 yard()
 bench()
 const credit=g.funds()

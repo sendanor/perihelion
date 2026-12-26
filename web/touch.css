@@ -782,7 +782,11 @@ body:not(.phone) #copy {
 }
 .phone #shell[data-page="62"] .choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .phone #shell[data-page="62"] .choices button {font-size:12px;min-height:44px;padding:4px;overflow-wrap:anywhere}
-.phone #shell[data-page="62"] [data-action="1096"] {color:var(--gold)}
+/* Reserve a cut slot even after its command disappears. A second tap
+   on a completed bore must never become Pause or an instrument action. */
+.phone #shell[data-page="62"] [data-action="1096"] {grid-area:2/2;color:var(--gold)}
+.phone #shell[data-page="62"] [data-action="1100"] {grid-area:2/3}
+.phone #shell[data-page="62"] :is([data-action="1097"],[data-action="1098"],[data-action="1099"]) {grid-area:3/1/4/-1}
 .phone #shell[data-page="62"] .survey {display:flex;align-items:center;gap:6vw;margin:0 auto 10px;max-width:380px}
 .phone #shell[data-page="62"] .locator {width:clamp(88px,17dvh,36vw);image-rendering:pixelated}
 .phone #shell[data-page="62"] .legend {display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;font-size:13px;color:#c9deef}
@@ -844,6 +848,9 @@ body:not(.phone) #copy {
   .phone #shell.scenic[data-page="62"] #view {width:64%}
   .phone #shell.scenic[data-page="62"] #deck {width:36%}
   .phone #shell.scenic[data-page="62"] .choices {grid-template-columns:1fr 1fr}
+  .phone #shell.scenic[data-page="62"] [data-action="1096"] {grid-area:3/1}
+  .phone #shell.scenic[data-page="62"] [data-action="1100"] {grid-area:3/2}
+  .phone #shell.scenic[data-page="62"] :is([data-action="1097"],[data-action="1098"],[data-action="1099"]) {grid-area:4/1/5/-1}
   .phone #shell.scenic[data-page="62"] .choices button {font-size:11px;padding:2px}
   .phone #shell.scenic[data-page="53"] #view {width:60%}
   .phone #shell.scenic[data-page="53"] #deck {width:40%}

@@ -395,6 +395,11 @@ thrust, coast and brake for the blue lights at Haven, or deliberately
 choose **Autopilot** (**F**). This scheduled run includes clearance.
 Dock at Haven to receive 3 credits.
 
+Routes to Echo, back to Kestrel and onward from Lyra Gate to Meridian
+also show the current berth and distance before you leave. You can
+cancel without changing your flight. After undocking, steer and use
+thrust or select **Autopilot** to begin the trip.
+
 On a phone paired with a keyboard, press **Tab** to focus the first
 visible decision. At Kestrel this is **Cancel**. Press **Tab** again
 to select **Undock to Haven**, then **Enter** or **Space** to leave.
@@ -636,6 +641,14 @@ manual return. `node tests/freight-parallax.mjs` compares the same belt
 fragment and planet at a fixed tick. On the local server, run
 `node tests/freight-browser.mjs` for repeated touches across the offer
 and departure, then a deliberate autopilot command.
+Generate actual story berths with `node tests/corridor-preview.mjs --fixtures`
+and exercise the five other departures with
+`node tests/freight-browser.mjs --routes`.
+
+Run `node tests/charter-exit-browser.mjs` after the landing fixtures.
+With `FIELD_ROVER_CONTROL` set to the last public Wasm that supports
+the old grid, run `node tests/invalid-title-browser.mjs`. Check the
+unreadable-save warning, blocked backup and offline restart.
 
 Generate the save warning controls with `node tests/haven-wings.mjs --fixtures`,
 `node tests/landing.mjs --fixtures` and `node tests/orbit-crane.mjs --fixtures`.
@@ -806,6 +819,7 @@ node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
 node tests/yard-focus-browser.mjs
 node tests/yard-focus-browser.mjs --opening
+node tests/yard-focus-browser.mjs --research
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs
@@ -1324,6 +1338,11 @@ alternatives and explains how to release a booking or resupply a workshop.
 ## Take the rover out
 
 In **Survey Sites**, choose **Land / Drive Rover** and fly the actual descent. Choose **Drive Rover** only after touchdown. A blue crystal glows beyond the plots.
+
+The [old grid journey](docs/fieldwork-continuity.md) has been retired.
+Careers containing its records cannot continue in this version. Keep an
+export of that career. When you start a new flight, the game first
+backs up the unreadable local save in this browser.
 
 - Steer with A and D, drive with W and reverse with S. On a phone use
   the stick and **Drive** or **Reverse**. Turn toward the triangle above

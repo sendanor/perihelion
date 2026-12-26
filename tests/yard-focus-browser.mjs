@@ -47,8 +47,9 @@ async function run(width,height,kind,held){
   const opening=kind.startsWith('open-')
   const contract=opening||['escort','raid','police'].includes(kind)
   const kit=kind==='rook'
+  const research=kind.startsWith('lab-')
   const refit=kit||['service','return-kit','fitter'].includes(kind)
-  const start=refit?source(kit?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const start=research||refit?source(kit||kind==='lab-poor'?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -94,6 +95,82 @@ async function run(width,height,kind,held){
     await button(1).waitFor()
     assert.ok(await slot()===start)
     await tap(1)
+    if(research){
+      await route([99,102])
+      const before=await slot()
+      // One Tab used to buy the lab. Four Tabs seized it even though
+      // the large orange choice was still Rent a Bench.
+      const order={
+        'lab-rent':[140,6,30], 'lab-buy':[141,1,30], 'lab-build':[143,4,22],
+        'lab-force':[144,6,22], 'lab-poor':[141,3,12], 'lab-back':[141,6,30]
+      }[kind]
+      const [id,cash,ore]=order
+      if(held){
+        const ink=await button(140).evaluate(b=>getComputedStyle(b).color)
+        await button(id).scrollIntoViewIfNeeded()
+        const box=await button(id).boundingBox()
+        const input=await p.context().newCDPSession(p)
+        await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+          {x:box.x+box.width/2,y:box.y+box.height/2,id:7}]})
+        // Back moved outside the list. Its focus must still retire this offer.
+        const back=kind==='lab-back'
+        await key(back?'Shift+Tab':'Tab')
+        await p.waitForTimeout(140)
+        await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await p.waitForTimeout(170)
+        assert.ok(await slot()===before,'held lab quote was charged after focus moved')
+        await check(back?100:140)
+        if(back){
+          assert.ok(await button(100).evaluate(b=>b.parentElement.matches('.panel-return')))
+          assert.equal(await button(100).evaluate(b=>getComputedStyle(b).color),ink)
+          await key('Enter')
+          await button(102).waitFor()
+          assert.ok(await slot()===before)
+        }
+        assert.ok((await p.reload()).fromServiceWorker())
+        await button(1).waitFor()
+        assert.ok(await slot()===before)
+      }else{
+        if(kind==='lab-poor'){
+          await key('Enter')
+          await check(140)
+          await key('ArrowDown')
+        }else{
+          for(let choice=140;choice<=id;choice++)await key('Tab')
+        }
+        const focus=await p.evaluate(()=>document.activeElement.dataset.action)
+        if(focus)await check(id)
+        if(focus&&id===144){
+          await p.keyboard.down('Space')
+          await key('Shift+Tab')
+          await p.keyboard.up('Space')
+          await check(143)
+          await key('ArrowRight')
+          await check(id)
+        }
+        assert.ok(await slot()===before,'navigation changed the lab or funds')
+        await p.screenshot({path:'build/yard-focus-'+kind+'-'+width+'.png'})
+        await key(id===141?'Space':'Enter')
+        await p.waitForTimeout(175)
+        const paid=await slot()
+        const g=open(paid)
+        const word=n=>new DataView(g.memory.buffer).getUint32(n,true)
+        console.log(width,kind,focus||'BODY',budget(paid),word(3392),word(3436))
+        assert.equal(focus,String(id),'lab choice lacked keyboard focus')
+        assert.equal(word(3392),kind==='lab-poor'?0:id-139)
+        assert.equal(word(3436),Number(id===144),'unexpected staff dispute')
+        if(kind==='lab-poor')assert.ok(paid===before,'unaffordable lab was charged')
+        else{
+          const direct=open(start)
+          align(direct,paid)
+          act(direct,[99,102,id])
+          await after(direct,[cash,ore])
+        }
+      }
+      assert.deepEqual(errors,[])
+      console.log('PASS research quote',width,height,kind,held?'hold':'focus')
+      return
+    }
     if(refit){
       await tap(99)
       await tap(106)
@@ -383,7 +460,8 @@ async function run(width,height,kind,held){
 let failures=0
 try{
   for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
-    if(w>h && !['--held','--contracts','--refit'].some(f=>process.argv.includes(f))){
+    const research=process.argv.includes('--research')
+    if(w>h && !research && !['--held','--contracts','--refit'].some(f=>process.argv.includes(f))){
       const openings=w===568?['open-burst','open-hold','open-unarmed']:['open-burst','open-cancel']
       for(const kind of openings){
         try{await run(w,h,kind,false)}catch(e){
@@ -397,7 +475,8 @@ try{
       if(process.argv.includes('--held') && !held)continue
       if(process.argv.includes('--contracts') && held)continue
       const extra=held?['service','fitter']:['rook','service','return-kit','fitter']
-      const kinds=process.argv.includes('--refit')?extra:held?[...extra,'commission','sale','raid','workshop']:
+      const lab=held?['lab-force','lab-back']:['lab-rent','lab-build','lab-buy','lab-force','lab-poor']
+      const kinds=research?lab:process.argv.includes('--refit')?extra:held?[...extra,'commission','sale','raid','workshop']:
         process.argv.includes('--contracts')?['escort','raid','police']:
         [...extra,'workshop','commission','sale','escort','raid','police']
       for(const kind of kinds){

@@ -66,6 +66,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // Freight, return, rover and work-review transitions can replace a control under a thumb.
   // Ignore a second tap on the replaced control, never a keyboard action.
   const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
+  // A return button can move outside the list. Keep the pending gesture
+  // on the actual element and let retired panels be collected.
+  const pendingChoices=new WeakMap();
   let lastRelease;
   const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
@@ -141,6 +144,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // Keyboard and assistive activation have zero click detail.
       const source=e.detail ? pressed && (e.pointerId==null || pressed.id===e.pointerId) && pressed
         : space??revision();
+      pendingChoices.delete(b);
       pressed=space=undefined;
       if(!source || (addressed && source.address!==game.berth_epoch.value))return;
       if(source.movedTo){
@@ -190,22 +194,24 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
-    b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
+    const guardChoice=quoteMenu(s) || clearance(s) || s===20;
+    b.onpointerdown=e=>{
+      pressed={id:e.pointerId,...revision()};
+      if(guardChoice)pendingChoices.set(b,pressed);
+    };
     b.onpointerup=e=>{
       if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
-    b.onpointercancel=()=>{pressed=undefined};
+    b.onpointercancel=()=>{pendingChoices.delete(b);pressed=undefined};
     // Choosing another control retires the held quote or clearance
     // even if the first keystroke only moved focus to Cancel or Back.
-    if(yardMenu(s) || clearance(s)){
-      controls.addEventListener('focusin',e=>{
-        if(pressed && e.target!==b)pressed.movedTo=e.target;
-      });
+    if(guardChoice){
       // Focusing the new choice can scroll an unrelated part under
       // the finger. Suppress the compatibility click at its source.
       b.addEventListener('touchend',e=>{
         if(pressed?.movedTo){
           e.preventDefault();
+          pendingChoices.delete(b);
           pressed=undefined;
         }
       },{passive:false});
@@ -614,13 +620,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
-  const yardMenu=s=>s===22 || s===55 || s===57 || s===58 || s===59;
+  const quoteMenu=s=>s===18 || s===22 || s===55 || s===57 || s===58 || s===59;
   const clearance=s=>s===64 || s===65;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || s===20 || yardMenu(s) || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || s===20 || quoteMenu(s) || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
       (s===50 && actions.has(960));
   }
   function pinReturn(back,label){
@@ -701,10 +707,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const select=target=>{
         const index=buttons.indexOf(target);
         if(index<0)return;
-        for(const b of buttons)b.classList.toggle('primary',b===target);
-        // The freight sheet, clock and shipyard also show the canvas.
+        for(const b of buttons){
+          const press=pendingChoices.get(b);
+          if(press && b!==target)press.movedTo=target;
+          b.classList.toggle('primary',b===target);
+        }
+        // The freight sheet, lab, clock and shipyard also show the canvas.
         // Mirror focus in WATT without issuing the highlighted command.
-        if((s===10 || s===20 || s===22 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
+        if((s===10 || s===18 || s===20 || s===22 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
           for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
         }
       };
@@ -712,7 +722,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // Keep Request prominent during ordinary radio traffic. A
       // warning starts on Back, never the irreversible confirmation.
       if(s!==9 && (!clearance(s) || actions.has(1130) || actions.has(1137)))select(buttons[0]);
-      controls.addEventListener('focusin',e=>select(e.target.closest('button')));
+      // Capture WATT's original order before pinReturn moves Back.
+      // Focus on the pinned button retires a held purchase as well.
+      for(const b of buttons)b.addEventListener('focus',()=>select(b));
     }
     if(s===62){
       // Both orientations crop the sides of the scene. Preserve the actual

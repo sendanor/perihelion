@@ -113,19 +113,20 @@ function compositeGeometry(width) {
   screen.drawImage(sheet, 0, 80);
 }
 
-// The desktop cockpit and Pause menu already paint the warning. Keep its
-// accessible text outside the canvas, including while a touch panel scrolls.
+// The desktop title, cockpit and Pause menu paint their own warnings.
+// Also expose the WATT text when the phone replaces the entire canvas.
 let lastNotice = 0;
 function showSaveNotice() {
   const failed = game.storageError.value;
-  if (!failed && !lastNotice) return;
-  const address = game.save_notice(failed, game.scene.value);
+  const scene = game.scene.value;
+  if (!failed && !lastNotice && scene !== 0) return;
+  const address = game.save_notice(failed, scene);
   if (address !== lastNotice) {
     const bytes = new Uint8Array(game.memory.buffer);
     saveAlert.textContent = address ? decoder.decode(bytes.subarray(address, bytes.indexOf(0, address))) : '';
     lastNotice = address;
   }
-  const painted = !game.touchUI.value && (game.scene.value === 1 || game.scene.value === 2);
+  const painted = !game.touchUI.value && (scene === 1 || scene === 2 || (scene === 0 && !failed));
   saveAlert.classList.toggle('banner', !!address && !painted);
 }
 
@@ -494,6 +495,9 @@ function bind() {
         if (event.repeat) return;
         const buttons = [...document.querySelectorAll(`#shell[data-page="${game.scene.value}"] #deck button[data-action]:enabled`)]
           .filter(b => b.getClientRects().length);
+        // Pinned Back is first in the layout but last in the WATT menu.
+        // Keep the first key aligned with the highlighted quote.
+        if (buttons[0]?.closest('.panel-return')) buttons.push(buttons.shift());
         const index = buttons.indexOf(document.activeElement);
         const delta = step || (event.shiftKey && event.code === 'Tab' ? -1 : 1);
         const n = buttons.length;

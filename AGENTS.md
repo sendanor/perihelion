@@ -6,6 +6,12 @@ On 27 December 2026 the creator gave standing Sites release approval for stable 
 
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 
+Bind pending choices to the buttons that own them. Moving Back out of a
+scrolling list also moves it outside the list's focus listener. Hold an
+order, focus the pinned return and release. Check the visible focus,
+unspent balance and exact cold save. Phone titles hide the canvas, so
+verify WATT's unreadable-save warning on the visible page as well.
+
 At 568 × 320, exercise the upper edge of Thrust and the upper right of left
 Roll with Repeating Pulse and a save warning together. A centre tap missed
 the overlap on Roll. Verify the input recipient and the fuel or bank

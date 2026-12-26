@@ -12,6 +12,13 @@ function runs(g){const d=new DataView(g.memory.buffer);return textRuns(g).map((t
 const evidence=process.env.INVALID_TITLE_EVIDENCE;if(evidence)mkdirSync(evidence,{recursive:true})
 for(const offline of [0,1]){
   const invalid=title(code,-1,1,offline),valid=title(code,0,1,offline),r=runs(invalid)
+  // The phone hides the title canvas. Use the same immutable label in
+  // the accessible status row, independently of worker readiness.
+  const address=invalid.save_notice(0,0)
+  const bytes=new Uint8Array(invalid.memory.buffer)
+  assert.equal(new TextDecoder().decode(bytes.subarray(address,bytes.indexOf(0,address))),warning)
+  assert.equal(invalid.save_notice(0,5),0)
+  assert.equal(valid.save_notice(0,0),0)
   const notice=r.find(x=>x.text===warning),status=r.find(x=>x.text===(offline?'OFFLINE READY':'ONLINE ONLY')),nav=r.find(x=>x.text==='NAVIGATE')
   assert.ok(notice&&status&&nav);assert.ok(notice.y-nav.y>=11&&status.y-notice.y>=11,'title text rows overlap at 2x font size');assert.equal(notice.x,status.x);assert.equal(notice.scale,1)
   assert.ok(!runs(valid).some(x=>x.text===warning));assert.deepEqual(actionIds(invalid),actionIds(valid));assert.ok(!actionIds(invalid).includes(1),'invalid save exposed Continue')

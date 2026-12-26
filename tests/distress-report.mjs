@@ -1,7 +1,7 @@
 // Run life.mjs --fixtures first. Change only the pilot's thrust after
 // sending. Identical rounded ETA and air readings hide a three-tick delay.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const leak=Uint8Array.from(readFileSync('build/life-leak.sav'))
@@ -38,6 +38,7 @@ for(const thrust of [0,4]){
   for(let n=1;n<=arrival;n++){
     g.update(n<=60?thrust:0)
     if(n===59||n===60||n===arrival-1){
+      if(n===60&&process.argv.includes('--fixtures'))writeFileSync('build/distress-'+thrust+'.sav',snapshot(g))
       cold()
       assert.equal(g.aid_stage(),n===59?1:2)
       assert.equal(word(100),10000-(thrust?Math.min(n,60):0))

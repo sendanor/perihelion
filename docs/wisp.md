@@ -25,12 +25,12 @@ There is no permit, beacon or saved outpost at these points.
 
 ## Rover on open ice
 
-After a safe **Free Pin** landing, choose **Drive Rover**. Reverse away
+After landing via **Land North Ice**, **Land South Ice** or **Free Pin**, choose **Drive Rover**. Reverse away
 from the ship or turn first. The wheels run at up to 3 m/s inside a
 40 m radius from the actual touchdown. **Edge M** shows metres remaining.
 **Guide to Ship** (F) follows the same terrain back. Steering cancels it.
 Stop within 5.6 m and explicitly **Board** before **Lift Off**.
-The two fixed ice flights retain their previous controls.
+The two polar shortcuts retain their exact flight targets throughout the drive.
 
 The drive uses the same spherical ice surface and touchdown frame as
 the lander. The guide targets the stationary ship, even when the pilot
@@ -42,7 +42,7 @@ adds no ore, construction or rewards.
 
 The existing excursion block stores flight marker 65539 at FlightState
 +184 for fixed ice routes and 131075 for a free Wisp pin. An active flight needs campaign system 3, a docked berth,
-and stage 1 through 5. Stage 7 is also valid on a free pin with the
+and stage 1 through 5. Stage 7 is also valid on either route with the
 existing 32-byte rover record at +132, the ship as its sole goal, and
 the usual contact, speed and radius checks. A fixed pin must be (0, ±10000, 0) in metres.
 A free point must be on the 10 km sphere within one micrometre.
@@ -50,7 +50,9 @@ The tower channel, local receipt and pending response must be clear.
 A Kestrel warrant or historic citation can remain. Validate the incoming
 world before promoting the save. The currently running world may differ.
 
-Keep a separate export from before departure. The reader from 24bfef1
+Keep a separate export from before departure. The reader from 7a50e8f
+rejects an active direct polar drive. Board the ship before transferring
+back to it. The flight marker and target remain unchanged. The reader from 24bfef1
 rejects an active Wisp drive without changing the open career and can
 read the same ship again after boarding. The polar-only reader rejects
 a free Wisp sortie. The polar-only reader can still open both fixed routes. End Sortie or recovery clears the marker and the tested
@@ -65,10 +67,12 @@ Optionally set WISP_CONTROL to a pre-Wisp game.wasm for both import directions.
 node tests/customs.mjs --fixtures
 node tests/veil.mjs --wisp
 node tests/wisp.mjs --fixtures
+# Optionally point WISP_BEFORE_POLES at the 7a50e8f game.wasm.
+node tests/wisp-drive.mjs --fixtures
 ```
 
 With dist served on localhost and the normal Chrome test dependencies,
-run `node tests/wisp-browser.mjs`. Set GAME_URL if using a different port.
+run `node tests/wisp-browser.mjs` and `node tests/wisp-browser.mjs --pole-drive`. Set GAME_URL if using a different port.
 
 Local build 8062fc1e2345ab21 at f8b152c used dfa76bb as the reader
 control. Both fixed paths made contact at tick 11498. Cold continuation

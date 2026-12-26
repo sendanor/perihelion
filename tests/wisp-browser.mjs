@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {excursionOffset} from './save-envelope.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const drive=process.argv.includes('--drive')
-const free=drive||process.argv.includes('--map')
+const poles=process.argv.includes('--pole-drive')
+const drive=poles||process.argv.includes('--drive')
+const free=!poles && (drive||process.argv.includes('--map'))
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(width,height,north,touch){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
@@ -85,7 +86,8 @@ async function run(width,height,north,touch){
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true)
   if(drive){
-    const landing=readFileSync('build/wisp-'+(north?'near':'far')+'-flare.sav','base64')
+    const route=poles?(north?'north':'south'):(north?'near':'far')
+    const landing=readFileSync('build/wisp-'+route+'-flare.sav','base64')
     await resume(landing)
     const parked=await stage(3)
     await shot('drive-ready')
@@ -233,11 +235,11 @@ async function run(width,height,north,touch){
   assert.deepEqual(reopened.subarray(184),parked.subarray(184))
   if(touch){
     assert.match(await page.locator('.notice').innerText(),free?/WISP.*FREE PIN.*LIFT OFF/i:north?/WISP.*NORTH ICE.*LIFT OFF/i:/WISP.*SOUTH ICE.*LIFT OFF/i)
-    assert.equal(await button(970).count(),Number(free))
+    assert.equal(await button(970).count(),1)
     for(const id of [938,1131,1205])assert.equal(await button(id).count(),0)
     await press(936)
   }else{
-    if(free){await key('Tab');await key('Tab')}
+    await key('Tab');await key('Tab')
     await key('Tab')
     await key('Enter')
   }

@@ -59,7 +59,8 @@ function exempt(){
   const state=snapshot(g)
   frame()
   const forbidden=[1131,1205,938,980,1006]
-  if(stage(g)!==3 || at(7102304+184)!==131075)forbidden.push(970)
+  if(stage(g)!==3)forbidden.push(970)
+  else assert(actionIds(g).includes(970))
   if(stage(g)===1)forbidden.push(935)
   if(stage(g)===4)forbidden.push(937)
   for(const id of forbidden){

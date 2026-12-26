@@ -786,7 +786,7 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 In this local preview, take the ferry to Wisp and dock. Open the orbital
 log and select **Land South Ice** or **Land North Ice**. To fly elsewhere,
 choose **Free Pin**, rotate the globe, mark a point and select **Auto
-Land** or **Manual**. For a rover trip, use Free Pin even at a pole. After touchdown choose **Drive Rover**, stay within 40 m, then use **Guide** and **Board**. The direct ice shortcuts only offer flight. No Wisp landing needs a permit. Take over with **Manual** or the flight controls. Use
+Land** or **Manual**. After landing by either route, choose **Drive Rover**, stay within 40 m, then use **Guide** and **Board**. No Wisp landing needs a permit. Take over with **Manual** or the flight controls. Use
 **Lift Off** and **End Sortie** to return to the log, then take the
 ferry home. [Wisp flight checks](docs/wisp.md) cover the landing,
 rescue and older saves. Keep a preflight export for older readers.

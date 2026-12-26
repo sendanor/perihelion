@@ -223,7 +223,6 @@
   (data (i32.const 5374460) "LAND NORTH ICE\00")
   (data (i32.const 5374480) "SOUTH ICE\00")
   (data (i32.const 5374490) "NORTH ICE\00")
-  (data (i32.const 5374500) "LANDED / LIFT OFF TO RETURN TO ORBIT\00")
   (data (i32.const 5374360) "ROGUE   /   DRIFT\00")
   (data (i32.const 5375400) "DOCK AT KESTREL TO BOARD THE FERRY.\00")
   (data (i32.const 5375470) "LAST DEPARTURE WAS IN YEAR 996.\00")

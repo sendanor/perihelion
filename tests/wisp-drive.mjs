@@ -1,4 +1,4 @@
-// MAP03. Use the actual free landings from tests/wisp.mjs --fixtures.
+// MAP03. Use the actual chart and polar landings from tests/wisp.mjs --fixtures.
 // WISP_BEFORE_DRIVE optionally tests imports on the last free-flight reader.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -9,6 +9,7 @@ import {flight,stage,tick} from './lander-state.mjs'
 const load=path=>new WebAssembly.Module(readFileSync(path))
 const current=load(process.env.GAME_WASM||'build/game.wasm')
 const before=process.env.WISP_BEFORE_DRIVE && load(process.env.WISP_BEFORE_DRIVE)
+const previous=process.env.WISP_BEFORE_POLES && load(process.env.WISP_BEFORE_POLES)
 const fresh=(module=current)=>new WebAssembly.Instance(module).exports
 const input=name=>new Uint8Array(readFileSync('build/wisp-'+name+'.sav'))
 let g
@@ -57,12 +58,14 @@ function reject(bytes){
   assert.equal(importSave(g,bytes),0)
   assert.deepEqual(snapshot(g),retained)
 }
-for(const side of ['near','far','plus-x','minus-x']){
+for(const side of ['near','far','plus-x','minus-x','north','south']){
   const parked=input(side)
   open(parked)
   const pose=flight(g),contact=tick(g),funds=g.funds()
   assert.equal(stage(g),3)
-  assert.match(draw(),/WISP FREE PIN.*DRIVE ROVER/)
+  const fixed=side==='north'||side==='south'
+  const name=fixed?side.toUpperCase()+' ICE':'FREE PIN'
+  assert.match(draw(),new RegExp('WISP '+name+'.*DRIVE ROVER'))
   if(side==='near'){press(12);press(1)}
   else act(970)
   assert.equal(stage(g),7)
@@ -71,8 +74,9 @@ for(const side of ['near','far','plus-x','minus-x']){
   assert.match(draw(),/WISP ICE.*BOARD OR DRIVE/)
   assert.deepEqual(actionIds(g),[971,972,939])
   const start=snapshot(g)
-  if(before){
-    open(parked,before)
+  const reader=fixed && previous || before
+  if(reader){
+    open(parked,reader)
     reject(start)
   }
   open(start)
@@ -98,6 +102,15 @@ for(const side of ['near','far','plus-x','minus-x']){
   // with distance, disappears on turning away and returns on guidance.
   checkSurface()
   assert(depth()>36 && depth()<38)
+  if(fixed){
+    open(start)
+    // A drive retains the fixed pin. A tiny lateral change still passes
+    // the generic radius test and must fail the stricter pole contract.
+    const millimetre=new DataView(new ArrayBuffer(8))
+    millimetre.setFloat64(0,0.001,true)
+    for(const axis of [48,64])reject(editSurface(start,[[2304+axis,millimetre.getUint32(0,true)],
+      [2304+axis+4,millimetre.getUint32(4,true)]]))
+  }
   const edit=(offset,value)=>editSurface(start,[[2304+offset,value]])
   for(const axis of [132,136]){
     const change=v=>editSurface(start,[[2304+132,0],[2304+axis,bits(v)]])
@@ -107,7 +120,7 @@ for(const side of ['near','far','plus-x','minus-x']){
     }
   }
   for(const [offset,value] of [[120,8],[120,6],[132,bits(4.79)],[136,bits(NaN)],
-    [140,360],[144,bits(3.001)],[148,2],[152,0],[152,997],[156,1],[168,25],[184,65539],[184,65537]]){
+    [140,360],[144,bits(3.001)],[148,2],[152,0],[152,997],[156,1],[168,25],[184,fixed?65538:65539],[184,65537]]){
     const bad=edit(offset,value)
     reject(bad)
     assert.equal(importSave(fresh(),bad),0)
@@ -159,7 +172,7 @@ for(const side of ['near','far','plus-x','minus-x']){
   assert.notDeepEqual(boarded.slice(weather,weather+4),parked.slice(weather,weather+4))
   assert.deepEqual(boarded.slice(0,weather),parked.slice(0,weather))
   assert.deepEqual(boarded.slice(weather+4,-4),parked.slice(weather+4,-4))
-  if(before)open(boarded,before)
+  if(reader)open(boarded,reader)
   open(boarded)
   act(936)
   assert.equal(stage(g),2)
@@ -174,5 +187,5 @@ for(const side of ['near','far','plus-x','minus-x']){
     writeFileSync('build/wisp-'+side+'-drive.sav',moving)
     writeFileSync('build/wisp-'+side+'-rim.sav',rim)
   }
-  console.log('PASS Wisp drive',side,'touchdown',contact,'return',steps+150,'ticks, orbit',before?'and both readers':'')
+  console.log('PASS Wisp drive',side,'touchdown',contact,'return',steps+150,'ticks, orbit',reader?'and both readers':'')
 }

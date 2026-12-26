@@ -39,9 +39,35 @@ function route(code,east,check){
       writeFileSync('build/return-'+label+'-'+east+'.sav',bytes)
     if(check)restore(bytes)
   }
-  restore(berth)
-  g.key(19)
-  for(const id of [101,930,994+east,1182,1182])act(id)
+  function plan(){
+    restore(berth)
+    g.key(19)
+    for(const id of [101,930,994+east,1182,1182])act(id)
+  }
+  if(check && !east){
+    // Identical displayed budget for both rows. Only Coast can also return.
+    plan()
+    act(931)
+    for(let i=0;i<60;i++)g.update(0)
+    act(936)
+    until(4)
+    new Float64Array(g.memory.buffer,7102304,14)[12]=463
+    const mixed=snapshot(g)
+    for(const site of [0,1]){
+      restore(mixed)
+      act(937)
+      act(930)
+      const rows=frame()
+      assert.match(rows,/COAST.*LAND OK.*FUEL OK.*CAPE.*LAND OK.*NOT ENOUGH FUEL/)
+      act(931+site)
+      until(3)
+      restore(snapshot(g))
+      assert.match(frame(),site?/NOT ENOUGH FUEL/:/FUEL OK/)
+      act(936)
+      until(site?5:4)
+    }
+  }
+  plan()
   if(check)assert.match(frame(),/LAND OK.*AUTO LIFT \/ FUEL OK/)
   act(931+east)
   until(3)

@@ -6,6 +6,7 @@
   (data (i32.const 7334030) "SOS Y\00")
   (data (i32.const 7334060) "ALONGSIDE. NO SERVICE AVAILABLE.\00")
   (data (i32.const 7334100) "END CALL > MAYDAY > CHOOSE ANOTHER SHIP\00")
+  (data (i32.const 7334140) "HULL PATCH SEALS LEAK / 1 KIT / 1 CR\00")
   (data (i32.const 7334180) "RETURN TO FLIGHT\00")
   (data (i32.const 7334210) "NEXT SHIP\00")
   (data (i32.const 7334240) "SEND MAYDAY\00")
@@ -32,6 +33,7 @@
   (data (i32.const 7334860) "TOW TO KESTREL  /  24 M OUT\00")
   (data (i32.const 7334910) "FREE  /  NO FUEL OR DOCKING\00")
   (data (i32.const 7334960) "DRIVE FUEL  /  FREE  /  3 SEC\00")
+  (data (i32.const 7334990) "DRIVE FUEL / FREE\00")
   (data (i32.const 7335010) "HULL PATCH SEALS AIR LEAK / 1 KIT / 1 CR / 3 SEC\00")
   (data (i32.const 7335060) "YOUR TANK IS FULL\00")
   (data (i32.const 7335110) "HULL INTACT / NO PATCH NEEDED\00")
@@ -110,6 +112,7 @@
   (data (i32.const 7335770) "CLOSE REPORT TO DECLINE\00")
   (data (i32.const 7334938) "BERTH DEPOT EMPTY\00")
   (data (i32.const 7337430) "DRIVE FUEL / FREE / INSTANT / NO DOCKING\00")
+  (data (i32.const 7337480) "SERVICE SEC LEFT\00")
   (global $hose_quote (mut i32) (i32.const 0))
 
   ;; @param id Visible action in paused scene 66. Opening, declining or
@@ -228,11 +231,20 @@
         (if (global.get $hose_quote) (then
           (call $aid_read (i32.const 170) (i32.const 7335740) (global.get $hose_quote))))
         (local.set $line (select (i32.const 7337430) (i32.const 7334910) (global.get $hose_quote))))
-      (else (if (i32.eq (local.get $kind) (i32.const 2))
-        (then
-          (call $aid_read (i32.const 133) (i32.const 7335240) (local.get $n))
-          (local.set $line (i32.const 7334960)))
-        (else (local.set $line (i32.const 7335010))))))
+      (else
+        (if (i32.eq (local.get $kind) (i32.const 2))
+          (then
+            (call $aid_read (i32.const 133) (i32.const 7335240) (local.get $n))
+            (local.set $line (i32.const 7334960)))
+          (else (local.set $line (i32.const 7335010))))
+        ;; The paused report reads the saved work age. Round up until
+        ;; delivery and replace the total duration only while servicing.
+        (if (i32.eq (call $aid_stage) (i32.const 4)) (then
+          (call $aid_read (i32.const 151) (i32.const 7337480)
+            (i32.div_u (i32.add (i32.const 59)
+              (i32.sub (global.get $aid_service_ticks) (i32.load offset=12 (global.get $aid)))) (i32.const 60)))
+          (local.set $line (select (i32.const 7334990) (i32.const 7334140)
+            (i32.eq (local.get $kind) (i32.const 2))))))))
     (call $text (i32.const 55) (i32.const 187) (local.get $line) (global.get $gold)))
 
   ;; @param s Current call stage.

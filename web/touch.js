@@ -67,6 +67,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // Ignore a second tap on the replaced control, never a keyboard action.
   const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
   let lastRelease;
+  const nearbyRepeat=(e,prior)=>e.detail && prior && e.timeStamp-prior.at<350 &&
+    Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
   function command(id,label,cls='') {
     const s=screen();
     // A held tap may outlive two course changes and see the same port
@@ -88,8 +90,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const prior=lastRelease;
       const rover=s===51 && id===971;
       const unload=rover && b.textContent==='UNLOAD';
-      if(e.detail && prior && e.timeStamp-prior.at<350 &&
-         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16){
+      if(nearbyRepeat(e,prior)){
         if(prior.next===id){
           // Keep Building returns to the editor, with Add occupying the
           // old slot. A rapid burst must not place an unintended module.
@@ -104,8 +105,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
           return;
         }
       }
-      lastRelease=e.detail && (replacement.has(id) || unload)
-        ? {next:replacement.get(id),unload,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const service=s===66 && id===1144;
+      lastRelease=e.detail && (replacement.has(id) || unload || service)
+        ? {next:replacement.get(id),unload,service,at:e.timeStamp,x:e.clientX,y:e.clientY}
         : undefined;
       game.site_touch(s,id,source.menu);
     },cls);
@@ -130,7 +132,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   function shortcut(id,label,cls='') {
-    return button(label,()=>game.key(id),cls);
+    return button(label,e=>{
+      // Accept returns to flight with Log or Photo under the same thumb.
+      if(lastRelease?.service && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
+        lastRelease.at=e.timeStamp;
+        return;
+      }
+      game.key(id);
+    },cls);
   }
   function neutral() {
     stick=null;

@@ -736,6 +736,15 @@ To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ![A storm over Cape from the rover](docs/cape-storm.png)
 
+## Wisp polar flight
+
+In this local preview, take the ferry to Wisp and dock. Open the orbital
+log and select **Land South Ice** or **Land North Ice**. Neither route
+needs a permit. Take over with **Manual** or the flight controls. Use
+**Lift Off** and **End Sortie** to return to the log, then take the
+ferry home. [Wisp flight checks](docs/wisp.md) cover the landing,
+rescue and older saves. Keep a preflight export for older readers.
+
 ## Free pin
 
 In the [local preview](docs/verification.md#home-surface-preview-ec23cfefc8d545fa),

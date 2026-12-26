@@ -1,0 +1,245 @@
+// MAP02 / AT03. Run tests/veil.mjs --wisp and tests/customs.mjs --fixtures first.
+// WISP_CONTROL can name a pre-Wisp Wasm to exercise the old reader too.
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
+import {editSurface} from './save-envelope.mjs'
+import {flight,stage,tick,automatic} from './lander-state.mjs'
+
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+const old=process.env.WISP_CONTROL && new WebAssembly.Module(readFileSync(process.env.WISP_CONTROL))
+const fresh=(module=code)=>new WebAssembly.Instance(module).exports
+const read=name=>new Uint8Array(readFileSync('build/'+name+'.sav'))
+const sector=read('wisp-orbit')
+let g
+const at=p=>new DataView(g.memory.buffer).getUint32(p,true)
+const height=()=>Math.hypot(...flight(g).slice(0,3))-10000
+const records=()=>new Uint8Array(g.memory.buffer,7102304+208,1280-208).slice()
+function fixture(name){
+  if(process.argv.includes('--fixtures'))writeFileSync('build/wisp-'+name+'.sav',snapshot(g))
+}
+function reload(bytes=snapshot(g)){
+  g=fresh()
+  continueSave(g,bytes,'Wisp import')
+  g.hd.value=1
+  assert.deepEqual(snapshot(g),bytes)
+}
+function frame(){
+  const before=snapshot(g)
+  g.frame(0)
+  assert.deepEqual(snapshot(g),before)
+  return textRuns(g).map(s=>s.trim()).join(' ')
+}
+function act(...ids){
+  for(const id of ids){
+    const caption=frame(),i=actionIds(g).indexOf(id)
+    assert.ok(i>=0,'missing '+id+' scene '+g.scene.value+' '+actionIds(g)+' '+caption)
+    const p=10000+20*i,x=at(p)+3,y=at(p+4)+3
+    g.pointer(x,y,1)
+    g.pointer(x,y,2)
+  }
+}
+function key(id){frame();g.key(id)}
+function until(done,limit=15000){
+  for(let i=0;i<limit&&!done();i++)g.update(0)
+  assert.ok(done(),frame())
+}
+function orbitLog(){
+  if(g.scene.value===1)key(1)
+  assert.equal(g.scene.value,23)
+  assert.equal(g.system_id(),3)
+  assert.match(frame(),/WISP ICE \/ NO PERMIT NEEDED/)
+}
+function exempt(){
+  assert.equal(g.scene.value,49)
+  assert.equal(g.system_id(),3)
+  assert.equal(g.wx_intensity(),0)
+  assert.deepEqual([g.tower_target(),g.tower_below(),g.tower_permit(),g.tower_wait(),
+    g.tower_breach(),g.wing_zone()],[0,0,0,0,0,0])
+  const state=snapshot(g)
+  frame()
+  const forbidden=[1131,1205,970,938,980,1006]
+  if(stage(g)===1)forbidden.push(935)
+  if(stage(g)===4)forbidden.push(937)
+  for(const id of forbidden){
+    assert(!actionIds(g).includes(id))
+    g.touch_action(49,id)
+    // Inject only a stale menu entry. The command itself must still
+    // refuse even with a valid hit and the matching scene number.
+    const action=new DataView(g.memory.buffer,10016,4),prior=action.getUint32(0,true)
+    action.setUint32(0,id,true)
+    g.touch_action(49,id)
+    action.setUint32(0,prior,true)
+    assert.equal(g.scene.value,49,'blocked '+id)
+    assert.deepEqual(snapshot(g),state,'stale '+id)
+  }
+  g.key(24) // L cannot open Kestrel's tower
+  assert.equal(g.scene.value,49)
+  assert.deepEqual(snapshot(g),state)
+}
+function malformed(){
+  const state=snapshot(g)
+  // Home tag, altered pole, invalid stage, ghost clearance, reply and pursuit.
+  for(const [offset,value] of [[2304+184,65537],[2304+48,1],[2304+56,1],[2304+64,1],
+                            [2304+120,6],[4024,3],[4028,1],[4044,1]]){
+    assert.equal(importSave(g,editSurface(state,[[offset,value]])),0,'accepted '+offset)
+    assert.deepEqual(snapshot(g),state)
+  }
+}
+function returnToBerth(){
+  act(936)
+  assert.equal(stage(g),2)
+  g.update(0)
+  reload()
+  exempt()
+  until(()=>stage(g)!==2)
+  assert.equal(stage(g),4)
+  reload()
+  exempt()
+  assert(!actionIds(g).includes(937))
+  act(1181)
+  orbitLog()
+  reload()
+  orbitLog()
+}
+function ferry(){
+  act(293)
+  until(()=>g.system_id()===0,241)
+  assert.equal(g.scene.value,23)
+  frame()
+  assert(!actionIds(g).includes(299)&&!actionIds(g).includes(625))
+  reload()
+}
+assert.equal(sector[28],5)
+for(const [id,pole,y] of [[299,'south',-10000],[625,'north',10000]]){
+  reload(sector)
+  orbitLog()
+  if(id===625){
+    g.touchUI.value=1
+    frame()
+    const slot=actionIds(g).indexOf(id)
+    assert.ok(slot>=0)
+    const label=at(10640+4*slot)
+    assert.equal(new TextDecoder().decode(new Uint8Array(g.memory.buffer,label,31)),
+      'LAND NORTH ICE\nNO PERMIT NEEDED')
+    g.touch_action(23,id)
+    g.touchUI.value=0
+  }else act(id)
+  assert.equal(stage(g),1)
+  assert.equal(automatic(g),1)
+  assert.deepEqual(Array.from(flight(g).slice(6,9)),[0,y,0])
+  assert.match(frame(),new RegExp('WISP '+pole.toUpperCase()+' ICE'))
+  assert(!actionIds(g).includes(935))
+  exempt()
+  malformed()
+  const departure=snapshot(g)
+  if(old){
+    const previous=fresh(old)
+    continueSave(previous,sector)
+    assert.equal(importSave(previous,departure),0)
+    assert.deepEqual(snapshot(previous),sector)
+  }
+  // Manual takeover, pause and explicit resumption of guidance.
+  until(()=>tick(g)===6400)
+  g.update(1)
+  assert.equal(automatic(g),0)
+  reload()
+  key(7)
+  assert.equal(automatic(g),1)
+  act(939)
+  const pause=snapshot(g)
+  for(let i=0;i<12;i++)g.update(0)
+  assert.deepEqual(snapshot(g),pause)
+  reload(departure)
+  until(()=>tick(g)===11371)
+  assert(height()>6 && height()<8)
+  fixture(pole+'-flare')
+  const flare=snapshot(g)
+  until(()=>stage(g)!==1)
+  const parked=snapshot(g)
+  assert.equal(stage(g),3)
+  assert.equal(tick(g),11498)
+  assert.ok(Math.abs(flight(g)[1]-y)<0.001)
+  assert.match(frame(),/LANDED.*LIFT OFF/)
+  assert.doesNotMatch(frame(),/BUILD|CRYSTAL|SITE WORKS|CITATION/)
+  fixture(pole)
+  reload(flare)
+  until(()=>stage(g)!==1)
+  assert.deepEqual(snapshot(g),parked)
+  exempt()
+  reload()
+  exempt()
+  const ground=records()
+  act(998)
+  reload()
+  act(935)
+  assert.equal(stage(g),3)
+  returnToBerth()
+  assert.deepEqual(records(),ground)
+  if(old){
+    const previous=fresh(old)
+    continueSave(previous,snapshot(g))
+    assert.deepEqual(snapshot(previous),snapshot(g))
+  }
+  ferry()
+
+  // Unpowered fall from seven metres is unsafe despite the exemption.
+  reload(flare)
+  act(934)
+  reload()
+  until(()=>stage(g)!==1)
+  assert.equal(stage(g),5)
+  reload()
+  exempt()
+  act(937)
+  orbitLog()
+  assert.equal(g.tower_strikes(),0)
+  console.log('PASS Wisp',pole,'guided contact 11498, manual takeover, orbit, ferry and tug')
+}
+
+// A real customs warrant, separate landing citation and a saved home
+// point almost exactly coincident with the southern pin on Wisp.
+reload(read('customs-wanted-1'))
+key(19)
+act(101,930,1200)
+key(28);key(28);key(8)
+act(1201)
+until(()=>tick(g)===11480)
+act(1131,1136,1137)
+until(()=>stage(g)!==1)
+assert.equal(g.tower_breach(),3)
+act(1205,936)
+until(()=>stage(g)===4)
+act(1181)
+key(2)
+act(108,282,289)
+until(()=>g.system_id()===3,241)
+key(7)
+until(()=>at(44)===2)
+orbitLog()
+fixture('wanted')
+const funds=g.funds(),home=records()
+assert.equal(at(7103952),1)
+assert.equal(g.tower_strikes(),1)
+act(299)
+until(()=>height()<0.2)
+act(934)
+reload()
+assert.equal(automatic(g),0)
+until(()=>stage(g)!==1)
+assert.equal(stage(g),3)
+exempt()
+assert.equal(g.funds(),funds)
+assert.equal(at(7103952),1)
+assert.equal(g.tower_strikes(),1)
+assert.deepEqual(records(),home)
+returnToBerth()
+assert.deepEqual(records(),home)
+ferry()
+assert.equal(g.tower_strikes(),1)
+assert.equal(at(7103952),1)
+assert.deepEqual(records(),home)
+key(19)
+act(101,930,1200)
+assert.match(frame(),/SURVEY A/)
+console.log('PASS Wisp manual landing with a home warrant, citation and Survey A preserved')

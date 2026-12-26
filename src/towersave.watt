@@ -18,12 +18,15 @@
     (local.set $place (i32.load offset=4040 (local.get $p)))
     (if (local.get $place)
       (then
-        (if (i32.or (i32.eqz (local.get $n)) (i32.ne (local.get $place) (call $tower_zone (local.get $flight))))
+        (if (i32.or (i32.eqz (local.get $n)) (i32.ne (local.get $place) (call $tower_zone (local.get $flight) (i32.eqz (call $way_wisp (local.get $flight))))))
           (then (return (i32.const 0))))
         (if (i32.and (i32.ne (local.get $stage) (i32.const 3)) (i32.lt_u (local.get $stage) (i32.const 6)))
           (then (return (i32.const 0))))))
     (local.set $word (i32.load offset=4024 (local.get $p)))
     (local.set $wait (i32.load offset=4028 (local.get $p)))
+    ;; No tower, pending call or local citation on the uninhabited ice.
+    (if (call $way_wisp (local.get $flight))
+      (then (return (i32.eqz (i32.or (local.get $place) (i32.or (local.get $word) (local.get $wait)))))))
     ;; Only a legacy beacon flight can predate radio. A free pin always
     ;; carries its destination address, even on a silent manual descent.
     (if (i32.and (i32.eq (local.get $stage) (i32.const 1)) (i32.ne (i32.load offset=184 (local.get $flight)) (i32.const 0)))

@@ -31,6 +31,8 @@
   (func $wx_under (param $p i32) (param $t i32) (result i32)
     (local $scale f64)
     (local.set $scale (f64.div (f64.const 10000) (f64.max (f64.const 1) (call $length (local.get $p)))))
+    ;; The dry polar route on Wisp shares entry drag, but has no maritime front.
+    (if (call $wisp) (then (return (i32.const 0))))
     (call $wx_field (i32.const 1) (local.get $t)
       (f64.mul (local.get $scale) (f64.load (local.get $p)))
       (f64.mul (local.get $scale) (f64.load offset=8 (local.get $p)))

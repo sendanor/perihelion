@@ -12,6 +12,23 @@
   (global $visits i32 (i32.const 4124))
   (global $lastWorld i32 (i32.const 4128))
   (func $system_id (export "system_id") (result i32) (i32.load (i32.const 4096)))
+  ;; @returns {i32} The current corridor belongs to Wisp, independent of the chart cursor.
+  (func $wisp (result i32) (i32.eq (call $system_id) (i32.const 3)))
+
+  ;; A docked ferry visitor can fly Wisp's uninhabited polar ice.
+  ;; The same guide, forecast and 10 km reference sphere serve both bodies.
+  ;; Do not spend a tick or open a land record if the trial cannot land.
+  ;; @param north Nonzero chooses the northern ice sheet.
+  (func $wisp_drop (param $north i32)
+    (if (i32.or (i32.eqz (call $wisp)) (call $landing)) (then return))
+    (global.set $wx_delay (i32.const 0))
+    (call $xyz (global.get $way_pin) (f64.const 0)
+      (select (f64.const 10000) (f64.const -10000) (local.get $north)) (f64.const 0))
+    (call $way_predict)
+    (if (global.get $way_eta)
+      (then (call $way_action (i32.const 1201)))
+      (else (global.set $warning (global.get $land_refused)))))
+
   (func $direct (result i32) (i32.load (i32.const 4100)))
   (func $chart_margin (export "chart_margin") (param $fast i32) (param $scan i32) (param $extra i32) (param $loop i32) (result i32)
     (test (args 1 0 0 0) (expect -10))
@@ -164,6 +181,8 @@
     (if (i32.eq (local.get $s) (i32.const 25)) (then (call $crew_act (local.get $id)) return))
     (if (i32.eq (local.get $s) (i32.const 26)) (then (call $contact_act (local.get $id)) return))
     (if (i32.ne (local.get $s) (i32.const 23)) (then return))
+    (if (i32.or (i32.eq (local.get $id) (i32.const 299)) (i32.eq (local.get $id) (i32.const 625)))
+      (then (call $wisp_drop (i32.eq (local.get $id) (i32.const 625))) return))
     (if (i32.eq (local.get $id) (i32.const 294)) (then (call $go (i32.const 28)) return))
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 290)) (i32.const 2))
       (then (call $go (i32.sub (local.get $id) (i32.const 266))) return))
@@ -192,6 +211,14 @@
   (data (i32.const 5374230) "OUTPOST\00")
   (data (i32.const 5374280) "PELAGIC WORLD   /   OCEAN UNDER ICE\00")
   (data (i32.const 5374320) "BASALT WORLD   /   ACTIVE CALDERAS\00")
+  (data (i32.const 5374540) "LAND SOUTH ICE\0aNO PERMIT NEEDED\00")
+  (data (i32.const 5374580) "LAND NORTH ICE\0aNO PERMIT NEEDED\00")
+  (data (i32.const 5374400) "WISP ICE / NO PERMIT NEEDED\00")
+  (data (i32.const 5374440) "LAND SOUTH ICE\00")
+  (data (i32.const 5374460) "LAND NORTH ICE\00")
+  (data (i32.const 5374480) "SOUTH ICE\00")
+  (data (i32.const 5374490) "NORTH ICE\00")
+  (data (i32.const 5374500) "LANDED / LIFT OFF TO RETURN TO ORBIT\00")
   (data (i32.const 5374360) "ROGUE   /   DRIFT\00")
   (data (i32.const 5375400) "DOCK AT KESTREL TO BOARD THE FERRY.\00")
   (data (i32.const 5375470) "LAST DEPARTURE WAS IN YEAR 996.\00")
@@ -288,7 +315,20 @@
         (call $text (i32.const 306) (i32.const 106) (select (i32.const 5375912) (; CHECK PELL RADIO FOR THE NEXT TRANSMISSION. ;) (i32.const 5375956) (; VISIT THE CREW OR REVIEW YOUR OBSERVATIONS. ;) (i32.eq (local.get $key) (i32.const 1))) (global.get $cyan))
         (call $text (i32.const 306) (i32.const 131) (select (i32.const 5376000) (; DIRECT CROSSING   /   LENS FIELD ;) (i32.const 5376033) (; DETOUR   /   NO LENS MEASUREMENTS ;) (call $direct)) (global.get $ice))
         (call $text (i32.const 306) (i32.const 154) (select (i32.const 5376067) (; DELIVER LOG AND PARCEL   /   5 CR ;) (i32.const 5376101) (; DELIVER FLIGHT LOG   /   2 CR ;) (i32.load (global.get $loopRoute))) (global.get $gold))
-        (call $button (i32.const 306) (i32.const 191) (i32.const 314) (i32.const 5376131) (; RETURN TO KESTREL   /   1 YEAR ;) (i32.const 293) (i32.const 0)))
+        (call $button (i32.const 306) (i32.const 191) (i32.const 314) (i32.const 5376131) (; RETURN TO KESTREL   /   1 YEAR ;) (i32.const 293) (i32.const 0))
+        (if (call $wisp) (then
+          ;; The compact globe hides the report. Repeat the terms before launch.
+          (if (global.get $touchUI)
+            (then
+              (call $touch_label (i32.const 5374540))
+              (call $hit (i32.const 306) (i32.const 224) (i32.const 154) (i32.const 22) (i32.const 299))
+              (call $touch_label (i32.const 5374580))
+              (call $hit (i32.const 466) (i32.const 224) (i32.const 154) (i32.const 22) (i32.const 625)))
+            (else
+              (call $button (i32.const 306) (i32.const 224) (i32.const 154) (i32.const 5374440) (i32.const 299) (i32.const 0))
+              (call $button (i32.const 466) (i32.const 224) (i32.const 154) (i32.const 5374460) (i32.const 625) (i32.const 0))))
+          (call $text (i32.const 306) (i32.const 255)
+            (select (global.get $warning) (i32.const 5374400) (global.get $warning)) (global.get $cyan)))))
       (else
         (call $button (i32.const 306) (i32.const 48) (i32.const 73) (i32.const 5376162) (; PELL ;) (i32.const 280) (i32.eq (local.get $key) (i32.const 1)))
         (call $button (i32.const 384) (i32.const 48) (i32.const 73) (i32.const 5376167) (; TERN ;) (i32.const 281) (i32.eq (local.get $key) (i32.const 2)))

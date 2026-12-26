@@ -118,6 +118,12 @@ const visit = (target,direct=true)=>{
   assert.equal(g.scene.value,23)
 }
 const home = ()=>passage(293,0,1)
+if(process.argv.includes('--wisp')){
+  select(282)
+  visit(3,false)
+  writeFileSync('build/wisp-orbit.sav',save())
+  process.exit(0)
+}
 select(288)
 assert.equal(g.scene.value,23)
 assert.equal(word(4108),0)

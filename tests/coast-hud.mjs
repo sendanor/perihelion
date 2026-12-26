@@ -31,6 +31,7 @@ for(const pointer of [false,true]){
     assert(i>=0)
     const label=labels[i],number=labels[i+1]
     assert.equal(number.text,value)
+    assert.equal(g.coast_miss(),Number(value))
     assert.equal(number.y,label.y)
     assert(label.x+label.width<number.x && number.x+number.width<=640)
     const ids=actionIds(g)
@@ -55,8 +56,10 @@ if(process.argv.includes('--browser')){
   const {chromium}=createRequire(import.meta.url)('playwright')
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
   try{
-    for(const width of [640,1280]){
-      const page=await browser.newPage({viewport:{width,height:width*9/16}})
+    for(const width of [640,1280,320,390]){
+      const mobile=width<640
+      const height=mobile?(width===320?568:844):width*9/16
+      const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
       page.setDefaultTimeout(7500)
       await page.addInitScript(()=>{
         const draw=CanvasRenderingContext2D.prototype.fillText
@@ -74,6 +77,31 @@ if(process.argv.includes('--browser')){
       assert((await page.reload()).fromServiceWorker())
       await page.locator('#status').waitFor({state:'hidden'})
       await page.waitForTimeout(300)
+      if(mobile){
+        const tap=id=>page.locator('#deck [data-action="'+id+'"]').tap()
+        await tap(1)
+        await tap(1120)
+        const angles=page.locator('.angles')
+        await angles.waitFor()
+        assert(!(await angles.innerText()).includes('Coast miss'))
+        for(const value of ['5600','0']){
+          await tap(1121)
+          for(const [w,h] of [[width,height],[height,width]]){
+            await page.setViewportSize({width:w,height:h})
+            await angles.filter({hasText:'Coast miss '+value+' m'}).waitFor()
+            assert(await angles.evaluate(el=>{
+              const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect()
+              return a.top>=b.top && a.bottom<=b.bottom && a.left>=0 && a.right<=innerWidth &&
+                a.bottom<=innerHeight && el.scrollWidth<=el.clientWidth
+            }))
+            assert(!await page.evaluate(()=>window.lines.some(([text])=>text==='COAST MISS M')))
+            await page.screenshot({path:'build/coast-'+w+'-'+value+'.png'})
+          }
+        }
+        await page.close()
+        console.log('PASS offline touch + rotation',width,height)
+        continue
+      }
       for(const key of ['Enter','u']){
         await page.keyboard.press(key)
         await page.waitForTimeout(150)

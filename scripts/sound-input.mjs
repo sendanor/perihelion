@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 export const masters={
+  clearance:{name:'take-first-3600ms.wav',frames:172800,sha:'f682c4f1a0756161df4e2bc4d55c67e566edf6522c408601d21b7090a61717b0'},
   collision:{name:'two-pulse.wav',frames:57600,
     sha:'c0099dd70474fa50733d18bd19731c9c237d5f94c3f26351a63ec2d3c0f286ba'}
 }

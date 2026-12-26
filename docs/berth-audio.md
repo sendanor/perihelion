@@ -198,3 +198,18 @@ The scheduled warning source matched the edited digest once. Mute
 scheduled neither sound, and decoder rejection used the instrument once.
 Offline response bodies totaled 1897912 bytes. Gzip including the worker
 increased from 1267354 to 1307063 bytes. No change to game.wasm.
+
+## Short clearance take · 720097258321befe
+
+The Sound master music-30s-ce21bc2adb2f.wav (SHA-256
+38d5f0ac1a75cfaee068af4e583b2305e5ed25f9a5138e7c6d45b1de253c0561)
+contains eight timed copies. Keep the original and companion DAT outside
+the distribution. Take frames [0, 172800) unchanged at 48 kHz stereo
+PCM16. Independent blind listening identified “Docking clearance granted.”
+The pause before the final word is long and the voice sounds mechanical.
+
+Set SOUND_INPUT to the absolute assets/sound directory for packaging and
+the recording tests. Chrome 159 offline passed four berth and three warning
+cases with the approved clips, mute and fallback. Gzip including the worker
+was 1624595 bytes. Offline response bodies were 2819572 bytes. The entire
+30 second source stays out of the installation.

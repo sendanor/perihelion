@@ -100,9 +100,26 @@
   (func $aid_status (result i32)
     (i32.add (i32.const 7335300) (i32.mul (call $aid_stage) (i32.const 50))))
 
+  (data (i32.const 7335740) "BERTH FUEL UNITS\00")
+  (data (i32.const 7335760) "TAKE FUEL\00")
+  (data (i32.const 7335770) "CLOSE REPORT TO DECLINE\00")
+  (data (i32.const 7334938) "BERTH DEPOT EMPTY\00")
+  (data (i32.const 7337430) "DRIVE FUEL / FREE / INSTANT / NO DOCKING\00")
+  (global $hose_quote (mut i32) (i32.const 0))
+
   ;; @param id Visible action in paused scene 66. Opening, declining or
   ;; changing a frequency cannot authorize a service.
   (func $aid_act (param $id i32)
+    (if (i32.eq (local.get $id) (i32.const 1145)) (then
+      ;; Recheck location, stock and the displayed amount before consuming
+      ;; the receipt. No regular docking, refit, cargo transfer or payment.
+      (if (i32.eqz (global.get $hose_quote)) (then return))
+      (if (i32.ne (global.get $hose_quote) (call $berth_fuel)) (then
+        (global.set $hose_quote (i32.const 0)) return))
+      (i32.store (global.get $sim_depot)
+        (i32.sub (i32.load (global.get $sim_depot)) (global.get $hose_quote)))
+      (i32.store (global.get $sim_fuel) (global.get $hose_quote))
+      (call $aid_close)))
     (if (i32.eq (local.get $id) (i32.const 1141)) (then
       (global.set $aid_pick (i32.add (i32.const 1) (i32.rem_u (global.get $aid_pick) (i32.const 3))))
       (call $berth_reset) return))
@@ -183,7 +200,9 @@
         (call $text (i32.const 55) (i32.const 133)
           (select (i32.const 7334860) (i32.const 7334810) (i32.eq (call $aid_port) (i32.const 1))) (global.get $white))
         (call $aid_read (i32.const 151) (i32.const 7335270) (i32.trunc_sat_f64_u (f64.ceil (f64.div (call $aid_home) (f64.const 240)))))
-        (local.set $line (i32.const 7334910)))
+        (if (global.get $hose_quote) (then
+          (call $aid_read (i32.const 170) (i32.const 7335740) (global.get $hose_quote))))
+        (local.set $line (select (i32.const 7337430) (i32.const 7334910) (global.get $hose_quote))))
       (else (if (i32.eq (local.get $kind) (i32.const 2))
         (then
           (call $aid_read (i32.const 133) (i32.const 7335240) (local.get $n))
@@ -205,6 +224,8 @@
         (call $button (i32.const 236) (i32.const 262) (i32.const 168)
           (select (i32.const 7334390) (select (i32.const 7335210) (i32.const 7334270) (i32.eq (local.get $s) (i32.const 4)))
             (i32.ge_u (local.get $s) (i32.const 5))) (i32.const 1143) (i32.const 0))
+        (if (global.get $hose_quote) (then
+          (call $button (i32.const 417) (i32.const 291) (i32.const 168) (i32.const 7335760) (i32.const 1145) (i32.const 0))))
         (if (global.get $aid_quote) (then
           (call $button (i32.const 417) (i32.const 291) (i32.const 168)
             (i32.add (i32.const 7334270) (i32.mul (call $aid_ship) (i32.const 30))) (i32.const 1144) (i32.const 0)))))))
@@ -250,6 +271,7 @@
     (local.set $k (call $aid_ship))
     (local.set $link (call $aid_link))
     (local.set $d (i32.trunc_sat_f64_u (f64.ceil (call $aid_distance))))
+    (global.set $hose_quote (call $berth_fuel))
     (global.set $aid_quote (select (call $aid_offer) (i32.const 0) (i32.eq (local.get $s) (i32.const 3))))
     ;; Once alongside, waiting cannot create a missing offer.
     (local.set $unavailable (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eqz (global.get $aid_quote))))
@@ -288,6 +310,12 @@
     (if (i32.lt_u (i32.sub (local.get $s) (i32.const 1)) (i32.const 2))
       (then (call $aid_packet)))
     (call $aid_cabin)
+    (if (global.get $hose_quote) (then
+      (call $text (i32.const 55) (i32.const 207) (i32.const 7335770) (global.get $mint))
+      (call $aid_choices (local.get $s) (local.get $link)) return))
+    (if (i32.and (i32.eq (local.get $s) (i32.const 5)) (i32.eq (local.get $k) (i32.const 1))) (then
+      (if (i32.eqz (i32.or (i32.load (global.get $sim_fuel)) (i32.load (global.get $sim_depot)))) (then
+        (call $text (i32.const 55) (i32.const 170) (i32.const 7334938) (global.get $orange))))))
     ;; Avoid promising an intercept during radio loss. On arrival keep
     ;; the existing price and consent line visible beside the forecast.
     (if (i32.and (call $rig_get (i32.const 8)) (i32.and (i32.gt_s (local.get $link) (i32.const 0))

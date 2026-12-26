@@ -28,6 +28,17 @@
     (call $sim_length (f64.sub (call $aid_origin) (f64.load (global.get $sim_x)))
       (f64.sub (f64.const 24) (f64.load (global.get $sim_y))) (f64.load (global.get $sim_z))))
 
+  ;; @returns {i32} Drive fuel available at the emergency berth in units.
+  ;; A completed Jade tow authorizes one dry-tank connection at its own
+  ;; mooring. Station stores are independent of Mist's onboard allocation.
+  (func $berth_fuel (result i32)
+    (if (i32.ne (call $aid_stage) (i32.const 5)) (then (return (i32.const 0))))
+    (if (i32.ne (call $aid_ship) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.load (global.get $sim_fuel)) (then (return (i32.const 0))))
+    (if (f64.ne (call $aid_home) (f64.const 0)) (then (return (i32.const 0))))
+    (if (f64.ne (call $speed) (f64.const 0)) (then (return (i32.const 0))))
+    (call $clamp (i32.load (global.get $sim_depot)) (i32.const 0) (i32.const 1500)))
+
   ;; @param p Player coordinate in metres. Advance both craft and record the
   ;; actual velocity so breaking the tow preserves momentum.
   ;; @param v Player velocity field in metres per second.

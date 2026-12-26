@@ -217,7 +217,15 @@ work. If you see **Radio Shadow**, fly clear or wait for the Kite relay
 and try again. **Pause → Rescue Tug** remains a separate recovery
 option if you cannot get help. It returns you to your departure point
 with a full tank. An ordinary Mayday tow leaves you outside the dock.
-Ask for a berth before entering if you need clearance.
+If your tank is empty when Jade stops, open **Mayday** at the mooring.
+Check **Berth Fuel Units**. **Take Fuel** transfers up to 1,500 units
+from the station depot immediately and free of charge. **Close Report**
+declines the connection. Mist keeps its own allocation. This emergency
+service does not dock the ship or deliver cargo. Ask for clearance before
+entering the regular dock.
+
+For an offline check, run `node tests/mayday.mjs --fixtures` followed by
+`node tests/emergency-berth-browser.mjs` against the local game server.
 
 ## Orbital flight
 

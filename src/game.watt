@@ -57,7 +57,7 @@
     (if (call $globe_open) (then (call $globe_home)))
     (global.set $salvo (i32.const 0))
     (if (i32.or (i32.eq (local.get $to) (i32.const 66)) (i32.eq (global.get $scene) (i32.const 66)))
-      (then (call $berth_reset) (global.set $aid_quote (i32.const 0))))
+      (then (call $berth_reset) (global.set $aid_quote (i32.const 0)) (global.set $hose_quote (i32.const 0))))
     (if (i32.or (i32.eq (local.get $to) (i32.const 64)) (i32.eq (global.get $scene) (i32.const 64)))
       (then (call $berth_reset)))
     (if (i32.or (i32.eq (local.get $to) (i32.const 65)) (i32.eq (global.get $scene) (i32.const 65)))

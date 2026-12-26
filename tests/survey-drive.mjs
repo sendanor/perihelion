@@ -85,6 +85,9 @@ function guide(restore){
 
 for(const letter of ['A','B']){
   const parked=Uint8Array.from(readFileSync('build/deck-'+letter+'.sav'))
+  // Revision 191 has the same anchors but uses grade zero without outcrops.
+  for(const slot of [0,1])assert.equal(parked.at(-1032+512*slot+400),2,
+    'Need edition 2 on both pads. Regenerate landing, waypoint, camp and pad-rover with --fixtures and no PAD_CONTROL.')
   open(parked)
   const pose=flight(g)
   act(970)
@@ -170,10 +173,19 @@ for(const letter of ['A','B']){
   const u=project([z/k,0,-x/k]),v=project([-x*y/k/10000,k/10000,-z*y/k/10000])
   const clearance=Math.hypot(pos()[0]-u,pos()[1]-v)
   assert(clearance>=3.5&&clearance<=3.75)
-  const rockStop=snapshot(g)
+  const rockStop=snapshot(g),rockRange=distance()
   reject(candidate(rockStop,u,v))
   const legacy=legacyGrades(candidate(rockStop,u,v))
   assert.equal(importSave(fresh(),legacy),1,'do not invent a rock on a legacy workshop')
+  // Drive the same line through an older landscape, without adding a rock.
+  open(legacyGrades(rim))
+  act(973)
+  go(letter==='A'?18:15,letter==='A'?1:2)
+  go(700,4)
+  assert.doesNotMatch(draw(),/ROCK AHEAD/)
+  assert(distance()>rockRange+1,'old terrain should permit travel past the modern stop')
+  const back=guide(true)
+  assert.deepEqual(back.slice(-1032,-8),legacyGrades(parked).slice(-1032,-8))
   open(rockStop)
   guide(false)
   console.log('PASS',letter,'shared rock, clearance',clearance)

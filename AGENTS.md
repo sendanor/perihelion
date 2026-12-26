@@ -1996,3 +1996,16 @@ test the caption with sound off. See docs/berth-audio.md.
 - Keep the remote rover, guide and polar-editor saves in the same build
   as the optional air suffix. Check both completed pads, the unfinished
   pad and an actual pole crossing. Board remains an explicit command.
+
+### Remote excursion integration
+
+- The two edition bytes matter. Round 191 and later decks can share coordinates
+  and touchdown ticks yet have different rocks. Keep the original controls.
+  Rebuild terrain fixtures without PAD_CONTROL for the edition 2 test.
+- Check stored ore against both outposts in the same career. In
+  tests/cross-sortie.mjs an untouched v9 save wraps cabin data around v6.
+  Reseal every layer, and require a byte-identical positive control before
+  attributing rejection to the ledger. Test the previous reader separately.
+- A readable status on screen may be missing from the desktop accessibility
+  tree. Check the actual canvas description after Tab, correction and Back.
+  Keep a moving winch's changing distance out of the report.

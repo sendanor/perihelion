@@ -215,7 +215,13 @@ In this local trial, **Match** at Thorn unlocks **Scan Mouth**. Select
 **Tether EVA**, trim right twice and feed at 1 m/s. If you miss the rim
 or approach too fast, correct the line or speed and try again. Choose
 **Reel Back** before you plan the return. The ship stays on its orbit.
-See the [tether limits](docs/thorn-entry.md).
+Inside, [build a wall locker](docs/thorn-locker.md) for two ore. It
+holds one more ore for a later visit. Export your career before building.
+Older builds cannot open a locker save. See the [tether limits](docs/thorn-entry.md).
+
+At the home port, use Preview Cape or Preview Coast to see the
+[air left at touchdown](docs/air-departure.md) with a leaky hull. The estimate
+covers the selected automatic descent only. See the [combined trial](docs/crew-sortie.md).
 
 A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
 climb, transfer and tether motion. Watch the seconds remaining. **Cabin
@@ -786,8 +792,10 @@ export for older builds before you open it.
 Free pins are available on the home planet. For cross-country trips or **Base Ops**,
 use the **Coast** or **Cape** beacon. On a completed remote pad, land
 within 20 cm of its centre and choose **Drive Rover** for a
-[deck inspection](docs/pad-rover.md). **Guide to Ship** returns to the
-lander. Select **Board** separately.
+[deck inspection](docs/pad-rover.md). Stop at its edge and choose
+[Explore](docs/survey-drive.md) to drive up to 40 m from your lander.
+Keep a direct route back. **Guide to Ship** stops near the hatch.
+Select **Board** separately. Finish the drive before exporting to older builds.
 
 ## Land and build an outpost
 

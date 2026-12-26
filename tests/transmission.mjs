@@ -48,11 +48,11 @@ function absent(){
   assert.doesNotMatch(frame(),archived)
   assert.doesNotMatch(frame(),missing)
 }
-function restored(){
+function restored(reading=/SENT TANK 10000 SENT SPEED M\/S 13 SENT SEC/){
   act(1139)
   const report=frame()
   assert.match(report,missing)
-  assert.match(report,/SENT TANK 10000 SENT SPEED M\/S 13 SENT SEC/)
+  assert.match(report,reading)
   assert.doesNotMatch(report,archived)
   act(1140)
 }
@@ -142,11 +142,34 @@ assert.match(frame(),/SPEED M\/S <1/)
 act(1142)
 const slow=checkpoint()
 act(1139)
-assert.match(frame(),/SENT SPEED M\/S <1 .*SENT VX CM\/S - 72 SENT VY CM\/S - 24 SENT VZ CM\/S 24/)
-cold(slow)
+const drifting=/SENT SPEED M\/S <1 .*SENT VX CM\/S - 72 SENT VY CM\/S - 24 SENT VZ CM\/S 24/
+assert.match(frame(),drifting)
+
+// One tick of cabin air remains at the reply. The original two-second
+// reading survives suit isolation until the pilot calls again in motion.
+act(1140)
+tick(60)
+assert.equal(g.aid_stage(),2)
+assert.equal(g.life_seconds(),1)
+tick(1)
 act(1139)
-assert.match(frame(),/SENT SPEED M\/S 0 /)
-assert.match(frame(),missing)
+assert.match(frame(),/SENT AIR SEC 2 .*SUIT ONLY AIR RESERVE SEC 0 /)
+act(1143,1139,1141,1141,1142)
+const retry=checkpoint()
+act(1139)
+const live=frame()
+assert.match(live,/SENT AIR SEC 0 /)
+assert.match(live,drifting)
+
+// A same-instance restore must discard the vector just like a cold start.
+// Both v7 records retain only the whole speed, truncated to zero m/s.
+const recorded=/SENT TANK 9990 SENT SPEED M\/S 0 SENT SEC/
+load(retry)
+restored(recorded)
+cold(retry)
+restored(recorded)
+cold(slow)
+restored(recorded)
 
 // A live empty bottle is a measurement. It cannot be encoded as missing.
 cold(file('life-suit'))

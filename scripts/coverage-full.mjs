@@ -49,6 +49,7 @@ const commands=JSON.parse(readFileSync('package.json','utf8')).scripts.test.spli
 const tests=['descent','footprint'].map(name=>['tests/'+name+'.mjs'])
 for(const command of commands){
   const [node,file,...args]=command.split(' ')
+  if (file==='tests/orbital-suite.mjs') continue // Same standalone checks as independentTests.
   if (['scripts/build.mjs','tests/assets.mjs','tests/compact.mjs','tests/statements.mjs','tests/edges.mjs',...independentTests,'tests/link.mjs','tests/duel.mjs','tests/strata.mjs','tests/icepath.mjs','tests/coverage-thresholds.mjs','tests/surface-coverage.mjs'].includes(file)) continue
   assert.ok(node==='node' && /^tests\/[\w-]+\.mjs$/.test(file),command)
   tests.push([file,...args])

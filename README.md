@@ -479,7 +479,14 @@ script wrappers bypass the cache. Use a trusted local cache per worktree.
 
 For a fresh QA run use `SUNWAKE_CACHE=0 npm test` or
 `node scripts/build.mjs --test --no-cache` for the WATT stage alone.
-Both bypass reads and writes. Run `node tests/unit-cache.mjs` to exercise
+Both bypass cache reads and writes. For the eight consecutive orbital
+modules, `SUNWAKE_CACHE=0 node tests/orbital-suite.mjs` checks all eight
+sources with one strict WATT style lint command. Each module still runs
+coverage, builds its own Wasm and executes its JS checks in order. The
+batch must return a clean report for every file. An external Wasm override
+keeps the individual paths. Run `node tests/ephemeris.mjs` for one module.
+
+Run `node tests/unit-cache.mjs` to exercise
 invalidation and recovery on small programs. An optional second native WATT
 executable as the first argument also tests compiler replacement at one path.
 

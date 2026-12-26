@@ -648,6 +648,12 @@ For Site Works, generate the unfinished camp with
 `node tests/refund-focus-browser.mjs`. Compare Keep Building, a full
 refund and removal of the last unpaid plot.
 
+For the district clock and Return Log use the berth from
+`node tests/landing.mjs --fixtures`. Run `node tests/calendar-input-browser.mjs`
+and `node tests/harbor-input-browser.mjs`. Compare cancelling a wait with
+confirming it. Pinning a skyline is free. Check the balance after each
+separate payment and again after an offline restart.
+
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server. Add `--timing` to

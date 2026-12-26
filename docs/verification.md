@@ -4260,3 +4260,38 @@ Cancel while the small canvas selected Confirm. A repeat at +2 Y
 could advance from year 38 to year 40 in one gesture. This issue also
 reproduced in v46. The checks above do not establish calendar safety,
 physical device results or a public update.
+
+### District clock and Return Log
+
+Local source `92ccd0d`, build `5c40ce6d66461543`. Use the 700-byte
+`land-berth.sav` from the landing fixtures, SHA-256
+`97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8`.
+In separate Chrome 159 profiles, install the package, disconnect and
+check the file before Continue. Use Frontier and the district clock.
+Reload normally after each decision.
+
+| Input | Previous local build `6ff770bc5fec8a4a` | Corrected local build |
+| --- | --- | --- |
+| Offer to wait 50 years or pledge 2 CR, then Tab | Cancel stayed orange while the small canvas selected Confirm | The whole proposal and date appear next to a focused Cancel. Enter cancels with the previous file intact. |
+| Repeat +2 Y in year 38 | The second press advanced to year 40, closing the pledge window | Year 38 and 12 cells until explicit confirmation, then year 40 and 10 cells |
+| Return Log, Tab, Enter with 5 CR | The orange Pin Skyline button had no keyboard focus. The light cost 2 CR. | Pin Skyline has focus and leaves 5 CR |
+| Repeat Pin Skyline or Co-fund in place | The next payment went through | Pinning is free. Co-funding leaves 3 of 5 CR. A fresh supplier decision leaves 2 CR. |
+| Double-click the center of the desktop funding button | The second click signed the supplier too | The two 282 × 22 regions start at y = 214 and 242, leaving six virtual pixels between them |
+
+`tests/calendar-input-browser.mjs` covered 320 × 568, 568 × 320,
+390 × 844 and 844 × 390. All twelve cases failed on the old package.
+The new one passed all twelve, including a held Space with a focus
+change, a deliberate second press and an ordinary offline reload.
+The old +2 Y repeats arrived 166–176 ms after release.
+`tests/harbor-input-browser.mjs` covered eight touch cases, three
+keyboard cases and one desktop mouse case. The old package failed all
+twelve before the first separate supplier decision. The new one passed
+all twelve after correcting the keyboard test to move back from the
+last button with Shift+Tab. Forward Tab can move to browser controls.
+
+The ordinary district and charter tests retained both supplier prices,
+shutdown, the freight bonus and the pinned skyline. Only game unit 1
+changed from the preceding six native units. The linked Wasm has
+SHA-256 `31446b640a3c8649946d5a9ee2afa06a8308b1145d573725c27c38d9554eb6ef`.
+The source check removed only the resolved documentation finding for
+`$legacy_draw`.

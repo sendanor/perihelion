@@ -2252,3 +2252,11 @@ can have the same tick. Test a stale title, a paused session, a return
 from Observatory and an export after a failed write. Withhold notifications
 in the two-tab test as well. Loading new bytes can clear the action table
 on the first press. Keep Continue usable only if the pilot could see it.
+
+### A menu that changes under a finger
+
+Compare focus on the large phone button with the small canvas cursor and
+the saved result. Use real Tab and Shift+Tab. Tab on the final button can
+leave the page. Test the same physical position after a choice disappears,
+including on the desktop hit table. Check the first purchase on its own
+before testing the follow-up with enough credit to buy both.

@@ -49,9 +49,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   const sitePage=s=>s===50 || s===60 || s===62;
-  // The return dialog and rover transitions can replace a control under a thumb.
+  // Return, rover and work-review transitions can replace a control under a thumb.
   // Ignore a second tap on the replaced control, never a keyboard action.
-  const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971]]);
+  const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
   let lastRelease;
   function command(id,label,cls='') {
     const s=screen();
@@ -76,7 +76,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const unload=rover && b.textContent==='UNLOAD';
       if(e.detail && prior && e.timeStamp-prior.at<350 &&
          Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16){
-        if(prior.next===id)return;
+        if(prior.next===id){
+          // Keep Building returns to the editor, with Add occupying the
+          // old slot. A rapid burst must not place an unintended module.
+          if(s===50 && id===950)prior.at=e.timeStamp;
+          return;
+        }
         // The rover keeps one action ID when WATT relabels Unload to
         // Board. A burst at the old label must not board the ship.
         // The label only guards repeats; WATT authorizes the operation.

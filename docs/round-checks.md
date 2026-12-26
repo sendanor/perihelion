@@ -114,6 +114,23 @@ Compare two culturally distinct hulls under the same thrust, thermal and habitat
 
 Run a fixed mystery from both origins. Generate the next mission from actual evidence and agreements, then invalidate an offer without inventing evidence or blocking freight.
 
+[Relay acceptance](../tests/relay.mjs) opens the actual Port Calls → Echo
+Relay panel after the freight passage has delivered the repeater log.
+Both founders retain the correct 1 CR offer through year four. Waiting
+one year lets the school tender restore the link in year five. The
+obsolete offer disappears; its delayed touch, stale ID and direct
+command cause no charge or repair, including after cold restore. Return
+to Kestrel, accept a fresh shipment for Haven, cold-restore with cargo,
+inspect and cancel the available recovery option, then arrive for a
+single 3 CR payment. The relay record remains unchanged. This runs by
+keyboard for one founder and the touch-deck entry point for the other.
+
+On v40 (`a3aa6b714ab49cd7`), both sequences passed. An isolated control
+rendering the outdated repair offer after the tender, without changing
+restoration or the command guard, passed the previous relay test and
+failed the new visible withdrawal check. A second mission family at an
+unrelated site remains open.
+
 `perihelion-narrative-and-mysteries` `perihelion-mission-graph`
 
 ### 014

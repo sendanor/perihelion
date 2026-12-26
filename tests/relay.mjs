@@ -2,6 +2,7 @@
 // Vell's new letters have their own permission and commissioning date.
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
+import {actionIds,textRuns} from './game-io.mjs'
 import { readFileSync } from 'node:fs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
@@ -123,6 +124,116 @@ const pilot = origin => {
   assert.equal(word(2668),origin)
   reload()
 }
+// Round 013: the generated repair offer is visible in the actual port UI.
+// Let the school's scheduled tender supersede it, then test old inputs and
+// fly a new, independent freight contract instead of only calling relay_act.
+function staleOffer(sampled,origin){
+  const show=()=>{
+    g.hd.value=1
+    g.touchUI.value=origin
+    const before=save()
+    g.frame(1000)
+    assert.deepEqual(save(),before)
+    return textRuns(g).join(' ')
+  }
+  const choose=id=>{
+    show()
+    const slots=actionIds(g),index=slots.indexOf(id)
+    assert.ok(index>=0,'unavailable '+id+' in '+g.scene.value)
+    if(origin)g.site_touch(g.scene.value,id,g.site_epoch.value)
+    else{
+      for(let n=0;n<slots.length && g.actionFocus.value!==index;n++)g.key(4)
+      assert.equal(g.actionFocus.value,index)
+      g.key(1)
+    }
+  }
+  const openRelay=()=>{
+    assert.equal(g.scene.value,1)
+    key(19)
+    for(const id of [108,294,611])choose(id)
+    assert.equal(g.scene.value,34)
+  }
+  const fault=()=>word(4292),tides=()=>[4288,4292,4296,4300,4304].map(word)
+  const ledger=()=>[g.funds(),word(52),word(60),word(2664),word(2700),word(2704),word(2708)]
+  reload(sampled)
+  const correct=553+(fault()&1),due=word(4288)+4,money=ledger()
+  openRelay()
+  assert.ok(word(4296)>word(4288),'actual log from the freight passage')
+  while(g.year()<due-1)choose(552)
+  const offer=show()
+  assert.match(offer,/SCHOOL TENDER ARRIVES IN YEAR 5/)
+  assert.match(offer,fault()&1?/LOG.*CELL AT ZERO/:/LOG.*RADIO LOOP OPEN/)
+  assert.ok(actionIds(g).includes(correct))
+  const epoch=g.site_epoch.value
+  choose(552) // ordinary visible WAIT ONE YEAR, not an edited charter clock
+  assert.equal(g.year(),due)
+  assert.equal(word(4300),0)
+  assert.equal(word(4304),due)
+  assert.deepEqual(ledger(),money)
+  const expired=save(),retired=tides()
+  const stale=()=>{
+    g.site_touch(34,correct,epoch) // delayed release from the old presentation
+    g.touch_action(34,correct) // old action ID, not a fresh offer
+    assert.deepEqual(save(),expired,'an obsolete repair cannot spend or record a fix')
+  }
+  stale()
+  const withdrawn=()=>{
+    const result=show()
+    assert.match(result,/THE SCHOOL TENDER RESTORED THE LINK IN YEAR 5/)
+    assert.doesNotMatch(result,/REWIRE.*1 CR|SEND CELL.*1 CR/)
+    assert.ok(!actionIds(g).includes(553) && !actionIds(g).includes(554))
+    stale()
+  }
+  withdrawn()
+  reload(expired)
+  stale() // also reject the old scene after a cold import and Continue
+  openRelay()
+  withdrawn()
+  // The domain guard is required as well as removing the old hit target.
+  g.relay_act(correct)
+  assert.deepEqual(save(),expired)
+
+  // Return from the expired panel to Haven, then fly to Kestrel and take a
+  // completely new paid cargo. Cold-reload that live flight before arrival.
+  for(const id of [100,100,100,100])choose(id)
+  assert.equal(g.scene.value,1)
+  assert.equal(word(44),0)
+  key(1)
+  choose(60)
+  fly(2)
+  assert.equal(g.funds(),money[0])
+  key(1)
+  assert.match(show(),/FREIGHT TO HAVEN.*\+3 CR/)
+  choose(53)
+  assert.deepEqual([word(52),word(2664),g.funds(),word(2700)],[0,1,money[0],money[4]])
+  assert.match(show(),/CARGO 1/)
+  const laden=save()
+  g.site_touch(34,correct,epoch)
+  g.touch_action(34,correct)
+  assert.deepEqual(save(),laden)
+  reload(laden)
+  key(2)
+  assert.match(show(),/RESCUE TUG.*RETURN TO LAUNCH/)
+  choose(82)
+  assert.equal(g.scene.value,15)
+  assert.match(show(),/YOUR CARGO AND DISCOVERIES STAY ABOARD/)
+  assert.ok(actionIds(g).includes(83))
+  choose(52) // cancel recovery, leave the laden flight intact
+  if(g.scene.value===2)choose(1)
+  assert.equal(g.scene.value,1)
+  assert.deepEqual(save(),laden)
+  fly(0)
+  assert.deepEqual([word(52),word(2664),g.funds(),word(2700)],[0,0,money[0]+3,money[4]+1])
+  assert.ok(word(2704)>money[5])
+  assert.equal(word(2708),money[6])
+  assert.deepEqual(tides(),retired)
+  reload()
+  tick(120)
+  assert.deepEqual([g.funds(),word(2700)],[money[0]+3,money[4]+1])
+  console.log('PASS expired relay, founder',origin,'year',due,'no charge, recovery available, freight +3 CR once')
+  reload(sampled) // retain the original independent repair and validation cases
+}
+
 const codes = Array.from({length:12},(_,i)=>i).filter(i=>g.relay_candidate(i))
 assert.deepEqual(codes,[0,3,4,7,8])
 for(const origin of [0,1]) {
@@ -177,6 +288,7 @@ for(const origin of [0,1]) {
   assert.equal(g.funds(),cash+2)
   assert.equal(word(4296),2)
   const sampled=save()
+  staleOffer(sampled,origin)
   g.relay_draw(0)
   g.relay_draw(9000)
   assert.deepEqual(save(),sampled)

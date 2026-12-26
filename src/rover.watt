@@ -2,12 +2,19 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
-  ;; Persistent surface sites: 3 x 28 bytes at 3300. Signed east and
-  ;; unsigned north cells, cargo, agreement, survey date, repair date,
-  ;; archive date, instrument start year and two reserved words.
-  ;; Dates are 1-based so the year-zero expedition is unambiguous.
+  ;; The v4 charter stores three sites at +100 (live bytes [3300, 3384)).
+  ;; Bytes 0..3 hold signed east, unsigned north, cargo and agreement.
+  ;; Dates store charter year + 1. Zero means the event has not happened.
+  ;; The last two words at +20 and +24 must stay zero.
+  (record $RoverSite (size 28)
+    (field $survey_stamp i32 offset=4)
+    (field $repair_stamp i32 offset=8)
+    (field $archive_stamp i32 offset=12)
+    (field $instrument_stamp i32 offset=16))
+
+  ;; Site IDs start at one. The first live record is at 3272 + 28.
   (func $rv_base (result i32)
-    (i32.add (i32.const 3272) (i32.mul (call $site) (i32.const 28))))
+    (i32.add (i32.const 3272) (i32.mul (call $site) (sizeof $RoverSite))))
   (func $rv_dx (result i32)
     (select (i32.const 2) (select (i32.const -2) (i32.const -3) (i32.eq (call $site) (i32.const 2))) (i32.eq (call $site) (i32.const 1))))
   (func $rv_dy (result i32)
@@ -16,42 +23,54 @@
   (func $rv_here (param $p i32) (result i32)
     (i32.and (i32.eq (i32.load8_s (local.get $p)) (call $rv_dx))
       (i32.eq (i32.load8_u offset=1 (local.get $p)) (call $rv_dy))))
+
+  ;; @param p First of three sites in the staged charter. Read the candidate
+  ;; year and permits at p - 96 and p - 32, never the active campaign.
+  ;; @returns {i32} One for valid sites. Archiving requires a survey and
+  ;; cannot precede it. Repair and installation may start in the archive year.
   (func $rover_valid (export "rover_valid") (param $p i32) (result i32)
-    (local $j i32) (local $v i32) (local $sample i32) (local $date i32) (local $archive i32) (local $repair i32)
+    (local $site_id i32) (local $terms i32) (local $sample i32)
+    (local $survey i32) (local $archive i32) (local $repair i32)
     (local $year i32) (local $sites i32)
-    ;; p belongs to the candidate save. Do not query the live clock or access.
     (local.set $year (i32.add (i32.load (i32.sub (local.get $p) (i32.const 96))) (i32.const 1)))
     (local.set $sites (i32.load (i32.sub (local.get $p) (i32.const 32))))
     (loop $record
-      (local.set $j (i32.add (local.get $j) (i32.const 1)))
+      (local.set $site_id (i32.add (local.get $site_id) (i32.const 1)))
       (local.set $sample (i32.load8_u offset=2 (local.get $p)))
-      (local.set $v (i32.load8_u offset=3 (local.get $p)))
-      (local.set $date (i32.load offset=4 (local.get $p)))
-      (local.set $repair (i32.load offset=8 (local.get $p)))
-      (local.set $archive (i32.load offset=12 (local.get $p)))
-      (if (i32.and (i32.ne (i32.load (local.get $p)) (i32.const 0)) (i32.eqz (i32.and (local.get $sites) (i32.shl (i32.const 1) (local.get $j))))) (then (return (i32.const 0))))
+      (local.set $terms (i32.load8_u offset=3 (local.get $p)))
+      (local.set $survey (i32.load offset=(offsetof $RoverSite $survey_stamp) (local.get $p)))
+      (local.set $repair (i32.load offset=(offsetof $RoverSite $repair_stamp) (local.get $p)))
+      (local.set $archive (i32.load offset=(offsetof $RoverSite $archive_stamp) (local.get $p)))
+      (if (i32.and (i32.ne (i32.load (local.get $p)) (i32.const 0)) (i32.eqz (i32.and (local.get $sites) (i32.shl (i32.const 1) (local.get $site_id))))) (then (return (i32.const 0))))
       (if (i32.or (i32.gt_u (i32.add (i32.load8_s (local.get $p)) (i32.const 5)) (i32.const 10))
         (i32.gt_u (i32.load8_u offset=1 (local.get $p)) (i32.const 8))) (then (return (i32.const 0))))
-      (if (i32.or (i32.gt_u (local.get $sample) (i32.const 4)) (i32.ne (i32.eqz (local.get $sample)) (i32.eqz (local.get $date)))) (then (return (i32.const 0))))
+      (if (i32.or (i32.gt_u (local.get $sample) (i32.const 4)) (i32.ne (i32.eqz (local.get $sample)) (i32.eqz (local.get $survey)))) (then (return (i32.const 0))))
       (if (i32.ne (i32.ge_u (local.get $sample) (i32.const 3)) (i32.ne (local.get $archive) (i32.const 0))) (then (return (i32.const 0))))
-      (if (i32.or (i32.gt_u (local.get $date) (local.get $year)) (i32.gt_u (local.get $archive) (local.get $year))) (then (return (i32.const 0))))
-      (if (i32.and (i32.ne (local.get $archive) (i32.const 0)) (i32.lt_u (local.get $archive) (local.get $date))) (then (return (i32.const 0))))
+      (if (i32.or (i32.gt_u (local.get $survey) (local.get $year)) (i32.gt_u (local.get $archive) (local.get $year))) (then (return (i32.const 0))))
+      (if (i32.and (i32.ne (local.get $archive) (i32.const 0)) (i32.lt_u (local.get $archive) (local.get $survey))) (then (return (i32.const 0))))
       (if (local.get $repair)
         (then
-          (if (i32.or (i32.ne (local.get $j) (i32.const 1)) (i32.ne (local.get $sample) (i32.const 4))) (then (return (i32.const 0))))
+          (if (i32.or (i32.ne (local.get $site_id) (i32.const 1)) (i32.ne (local.get $sample) (i32.const 4))) (then (return (i32.const 0))))
           (if (i32.or (i32.lt_u (local.get $repair) (local.get $archive)) (i32.gt_u (local.get $repair) (local.get $year))) (then (return (i32.const 0))))))
-      (if (i32.eq (local.get $j) (i32.const 2))
+      (if (i32.eq (local.get $site_id) (i32.const 2))
         (then
           (if (i32.or (i32.eq (local.get $sample) (i32.const 2)) (i32.eq (local.get $sample) (i32.const 4))) (then (return (i32.const 0))))
-          (if (i32.and (i32.ne (local.get $v) (i32.const 0)) (i32.ne (local.get $sample) (i32.const 3))) (then (return (i32.const 0))))
-          (if (i32.gt_u (local.get $v) (i32.const 4)) (then (return (i32.const 0))))
-          (if (i32.ne (i32.ge_u (local.get $v) (i32.const 3)) (i32.ne (i32.load offset=16 (local.get $p)) (i32.const 0))) (then (return (i32.const 0))))
-          (if (i32.gt_u (i32.load offset=16 (local.get $p)) (local.get $year)) (then (return (i32.const 0))))
-          (if (i32.and (i32.ge_u (local.get $v) (i32.const 3)) (i32.lt_u (i32.load offset=16 (local.get $p)) (local.get $archive))) (then (return (i32.const 0)))))
-        (else (if (i32.or (local.get $v) (i32.load offset=16 (local.get $p))) (then (return (i32.const 0))))))
+          (if (i32.and (i32.ne (local.get $terms) (i32.const 0)) (i32.ne (local.get $sample) (i32.const 3))) (then (return (i32.const 0))))
+          (if (i32.gt_u (local.get $terms) (i32.const 4)) (then (return (i32.const 0))))
+          (if (i32.ne (i32.ge_u (local.get $terms) (i32.const 3))
+                (i32.ne (i32.load offset=(offsetof $RoverSite $instrument_stamp) (local.get $p)) (i32.const 0)))
+            (then (return (i32.const 0))))
+          (if (i32.gt_u (i32.load offset=(offsetof $RoverSite $instrument_stamp) (local.get $p)) (local.get $year))
+            (then (return (i32.const 0))))
+          (if (i32.and (i32.ge_u (local.get $terms) (i32.const 3))
+                (i32.lt_u (i32.load offset=(offsetof $RoverSite $instrument_stamp) (local.get $p)) (local.get $archive)))
+            (then (return (i32.const 0)))))
+        (else
+          (if (i32.or (local.get $terms) (i32.load offset=(offsetof $RoverSite $instrument_stamp) (local.get $p)))
+            (then (return (i32.const 0))))))
       (if (i64.ne (i64.load offset=20 (local.get $p)) (i64.const 0)) (then (return (i32.const 0))))
-      (local.set $p (i32.add (local.get $p) (i32.const 28)))
-      (br_if $record (i32.lt_u (local.get $j) (i32.const 3))))
+      (local.set $p (i32.add (local.get $p) (sizeof $RoverSite)))
+      (br_if $record (i32.lt_u (local.get $site_id) (i32.const 3))))
     (i64.eqz (i64.load (local.get $p))))
 
   ;; 100 kW chemical flux, 20% captured then 10% assimilated. Coring
@@ -61,6 +80,9 @@
     (i32.div_u (i32.mul (i32.const 2) (select (i32.const 40) (i32.const 100)
       (i32.and (i32.and (i32.eqz (i32.and (i32.load8_u (i32.const 3302)) (i32.const 1)))
         (i32.ne (i32.load (i32.const 3304)) (i32.const 0))) (i32.eqz (i32.load (i32.const 3308)))))) (i32.const 10)))
+
+  ;; @returns {i32} Tenths of a kW-year left at the coast. The loss interval
+  ;; runs from the survey stamp at 3304 to repair at 3308 or the current year.
   (func $rv_reserve (export "rv_reserve") (result i32)
     (local $end i32)
     (local.set $end (i32.load (i32.const 3308)))
@@ -68,6 +90,9 @@
     (if (i32.eqz (local.get $end)) (then (local.set $end (call $stamp_year))))
     (call $clamp (i32.sub (i32.const 70) (i32.mul (i32.const 7)
       (i32.sub (local.get $end) (i32.load (i32.const 3304))))) (i32.const 0) (i32.const 70)))
+
+  ;; @returns {i32} Filters left since installation at the under-ice site
+  ;; (stamp at 3344). Local repair halves the annual use from two to one.
   (func $rv_filters (export "rv_filters") (result i32)
     (local $started i32)
     (local.set $started (i32.load (i32.const 3344)))
@@ -79,6 +104,9 @@
   (global $rv_since (mut i32) (i32.const 0))
   (global $rv_last (mut i32) (i32.const 0))
   (global $rv_axis (mut i32) (i32.const 0))
+
+  ;; @param id Command 240..251 for the selected live site. Date a survey
+  ;; at collection and its archive only on delivery back at the ship.
   (func $rover_act (export "rover_act") (param $id i32)
     (local $p i32) (local $state i32) (local $x i32) (local $y i32) (local $terms i32)
     (if (i32.or (i32.eqz (call $site)) (i32.eqz (call $quarry_access (call $site)))) (then return))
@@ -107,18 +135,21 @@
               (else
                 (if (i32.or (i32.ne (local.get $id) (i32.const 246)) (i32.eq (call $site) (i32.const 2))) (then return))
                 (i32.store8 offset=2 (local.get $p) (i32.const 2))))
-            (i32.store offset=4 (local.get $p) (call $stamp_year)))
+            (i32.store offset=(offsetof $RoverSite $survey_stamp) (local.get $p) (call $stamp_year)))
           (else
             (if (i32.or (i32.ne (local.get $id) (i32.const 244)) (i32.eqz (call $rv_home (local.get $p)))) (then return))
             (i32.store8 offset=2 (local.get $p) (i32.add (local.get $state) (i32.const 2)))
-            (i32.store offset=12 (local.get $p) (call $stamp_year))
+            (i32.store offset=(offsetof $RoverSite $archive_stamp) (local.get $p) (call $stamp_year))
             (call $earn (i32.mul (local.get $state) (i32.const 2)))))
         (global.set $cue (i32.const 3)) return))
     (if (i32.eqz (call $rv_home (local.get $p))) (then return))
     (if (i32.and (i32.eq (call $site) (i32.const 1)) (i32.eq (local.get $id) (i32.const 247)))
       (then
         (if (i32.and (i32.eq (call $rv_flux) (i32.const 8)) (i32.ge_u (call $ore) (i32.const 2)))
-          (then (call $use_ore (i32.const 2)) (i32.store offset=8 (local.get $p) (call $stamp_year)))) return))
+          (then
+            (call $use_ore (i32.const 2))
+            (i32.store offset=(offsetof $RoverSite $repair_stamp) (local.get $p) (call $stamp_year))))
+        return))
     (if (i32.ne (call $site) (i32.const 2)) (then return))
     (local.set $terms (i32.load8_u offset=3 (local.get $p)))
     (if (i32.ge_u (local.get $terms) (i32.const 3)) (then return))
@@ -129,7 +160,7 @@
     (if (call $spend (i32.sub (local.get $id) (i32.const 249)))
       (then
         (i32.store8 offset=3 (local.get $p) (i32.sub (local.get $id) (i32.const 247)))
-        (i32.store offset=16 (local.get $p) (call $stamp_year)))))
+        (i32.store offset=(offsetof $RoverSite $instrument_stamp) (local.get $p) (call $stamp_year)))))
 
   ;; North-facing perspective. Each column scans the near clipping plane
   ;; out to the horizon. A closer surface occludes every pixel below it.
@@ -369,7 +400,9 @@
       (then
         (call $plate (i32.const 501) (i32.const 52) (i32.const 121) (i32.const 19) (global.get $ink))
         (call $text (i32.const 510) (i32.const 58) (i32.const 11326) (; SURVEY YEAR ;) (global.get $ice))
-        (call $number (i32.const 589) (i32.const 58) (i32.sub (i32.load offset=4 (local.get $p)) (i32.const 1)) (global.get $gold))))
+        (call $number (i32.const 589) (i32.const 58)
+          (i32.sub (i32.load offset=(offsetof $RoverSite $survey_stamp) (local.get $p)) (i32.const 1))
+          (global.get $gold))))
     (if (i32.and (i32.eqz (local.get $stage)) (call $rv_here (local.get $p)))
       (then
         (call $text (i32.const 217) (i32.const 229) (i32.const 11338) (; SIGNAL LOCKED   /   CHOOSE A SAMPLE ;) (global.get $gold))
@@ -407,9 +440,12 @@
         (call $number (i32.const 450) (i32.const 259) (call $rv_reserve) (global.get $white))
         (if (i32.eq (call $rv_flux) (i32.const 8))
           (then (call $rv_option (i32.const 217) (select (i32.const 12250) (; REPAIR VENT   /   2 ORE ;) (i32.const 12274) (; NEED 2 ORE FOR REPAIR ;) (i32.ge_u (call $ore) (i32.const 2))) (i32.const 247))))
-        (if (i32.load offset=8 (local.get $p))
+        (if (i32.load offset=(offsetof $RoverSite $repair_stamp) (local.get $p))
           (then (call $rv_note (i32.const 280) (i32.const 12296) (; FLOW RESTORED IN YEAR ;))
-            (call $number (i32.const 360) (i32.const 280) (i32.sub (i32.load offset=8 (local.get $p)) (i32.const 1)) (global.get $mint)))) return))
+            (call $number (i32.const 360) (i32.const 280)
+              (i32.sub (i32.load offset=(offsetof $RoverSite $repair_stamp) (local.get $p)) (i32.const 1))
+              (global.get $mint))))
+        return))
     (if (i32.eq (local.get $s) (i32.const 3))
       (then
         (call $text (i32.const 217) (i32.const 229) (i32.const 12318) (; THE BURIED HALL   /   TWO OCCUPATIONS? ;) (global.get $gold))

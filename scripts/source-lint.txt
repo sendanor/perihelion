@@ -77,7 +77,7 @@ src/relay.watt MISSING_DOC $relay_act $relay_draw $relay_gap $relay_homecoming $
 src/relay.watt NO_INLINE_TEST $relay_valid
 src/relic.watt MISSING_DOC $relic_act $relic_button $relic_date $relic_draw $relic_expiry $relic_here $relic_line $relic_page $relic_record $relic_stage $relic_stock $relic_tick $relic_time $relic_valid $relic_view $relic_wave
 src/relic.watt NO_INLINE_TEST $relic_stage $relic_valid
-src/rover.watt MISSING_DOC $rover_act $rover_draw $rover_valid $rv_dx $rv_dy $rv_filters $rv_here $rv_home $rv_key $rv_note $rv_option $rv_reserve $rv_turns $rv_view
+src/rover.watt MISSING_DOC $rover_draw $rv_dx $rv_dy $rv_here $rv_home $rv_key $rv_note $rv_option $rv_turns $rv_view
 src/rover.watt NO_INLINE_TEST $rover_valid $rv_filters $rv_flux $rv_reserve
 src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line $lens_port $lens_read $lens_ready $lens_rim $lens_x $sight_act $sight_draw $sight_tick $sight_valid
 src/sight.watt NO_INLINE_TEST $sight_valid

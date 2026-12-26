@@ -725,7 +725,7 @@ body:not(.phone) #copy {
 .phone #shell[data-page="22"] [data-action="1050"],
 .phone #shell[data-page="55"] [data-action="1011"],
 .phone #shell[data-page="59"] .choices button {grid-column:1/-1}
-.phone #shell[data-page="58"] [data-action="1044"] {border-color:var(--gold);color:var(--gold)}
+.phone #shell[data-page="58"] [data-action="1044"]:not(.primary) {border-color:var(--gold);color:var(--gold)}
 .phone #shell:is([data-page="22"],[data-page="55"],[data-page="58"]) #deck {scrollbar-width:thin}
 @media (orientation:portrait) and (max-height:665px) {
   .phone #shell:is([data-page="55"],[data-page="58"]) #view {width:44dvh}

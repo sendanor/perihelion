@@ -2261,6 +2261,12 @@ leave the page. Test the same physical position after a choice disappears,
 including on the desktop hit table. Check the first purchase on its own
 before testing the follow-up with enough credit to buy both.
 
+Check a held touch when the first key only changes focus. In Ship
+Design, first verify that the price actually changes on the second
+key. A retired Build press must stay retired through a change back to
+the first quote. In the register, test moving focus to Cancel before
+lifting a finger from Transfer. Check the ship and both balances cold.
+
 On the first delivery, measure the facing edges of Accept and Undock.
 Two centers can be far apart while a 10 px drift still launches a ship.
 Keep the original coordinates when retesting a layout fix. Chrome can

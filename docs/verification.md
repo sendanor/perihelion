@@ -4372,3 +4372,97 @@ The first delivery now compares the next press with the matching physical
 release when available. The old 174 ms pair launched. The new 163 ms pair
 stayed docked, including after offline reload. A separate press on Undock
 still worked. The game rules and save format are unchanged.
+
+### Checks on the combined input and cargo candidate
+
+The separate local revision `addd889` built `0292b06d11b3265c`. Production
+remains at Sites v46. The alpha includes the earlier Haven return,
+recovery, calendar and keyboard changes. It is separate from the
+16-file Haven candidate `f039be4`.
+
+* Node 24, pinned WATT `c710564`, both original WAV files. Source lint
+  kept the baseline at 155 modules, 87 clean, 482 missing documentation
+  and 94 missing inline tests. One clean `SUNWAKE_CACHE=0 npm test` finished
+  all 127 commands in 9m30.805s, exit 0. The log had 1,995 PASS lines.
+* All 56 outputs checked. Native and C3 agreed on all six production
+  units, the linked Wasm `4a2f48215eea6ee3daa9c7123713e75581d4a19c387c6e7157856da4ad4c0a2e`
+  and the six extra test units. WATTLE ran 58 cases from unit 5.
+* A comparison with `c9ebe29` first flagged ledger-4. The compact
+  compiler input balances units by size. The 119-byte air_rate function
+  moved from ledger-5 to ledger-4, leaving a stub in the old unit.
+  Its bytes did not change. Independent decoding found only stationView,
+  legacy_draw and pointer changed. Both test links produced
+  `ac0dbd3f6d2d234df01912164c1ae8063c5b70a00f4d5742799f9c1e2a2e2163`.
+* All 149 v46 fixtures matched. Cross-reading the new files against
+  v46 and separately against `f039be4` preserved every byte in both
+  directions. Each reader rejected 149 truncated files and 149 files
+  with a wrong checksum without changing its prior active flight.
+* Independent packaging from Git with v46 as predecessor matched
+  all 17 files. The SHA-256 of `sha256sum dist/*` was
+  `dae687544af2148e7bd56c3b1f7da6e10967574288732a18ea60a646fff4d20d`.
+  Gzipped active assets plus worker took 1,635,658 bytes. Independent
+  Chrome tests passed three rollout checks and eleven update checks.
+  The four delayed first draws exposed working controls when the loading
+  notice disappeared.
+
+### Workshop, register and contracts
+
+Use a keyboard with Chrome's touch layout. Generate the saves with
+`node tests/shipyard.mjs --fixtures` and `node tests/register.mjs --fixtures`.
+Run `node tests/yard-focus-browser.mjs` on a local server. The first Tab
+enters the actual controls. Pressing Enter or Space uses the outlined
+button. The workshop quote must scroll fully into view before purchase.
+The markup and focus routing belong to the browser. WATT supplies the
+actions, prices, balances and contract effects.
+
+On `addd889`, Continue to Frontier, the shipyard and Ship Design from
+the saved berth. After each of the following touch paths, keyboard focus
+was on the document body. The WATT cursor could change inside a clipped
+or entirely hidden view. The large buttons stayed in place.
+
+| Path | Old result | New first visible choice or outcome |
+| --- | --- | --- |
+| Select Hull or Mount, Tab five times, Enter | Built the draft. Landscape spent 2 CR and 3 ore. Portrait spent 1 CR and 1 ore. | Paint. All 3 CR and 12 ore retained |
+| Proposed keel, two Tabs, Enter | Bought a hull for 4 CR and 6 ore | Back. All 8 CR and 29 ore retained |
+| Open Transfer, Tab, Enter | Sold the second hull for 3 CR | Cancel. Both hulls retained |
+| Armed ship, Contracts, Tab, Enter | Started a raid | Escort highlighted, then escort started |
+| Same board, Tab twice | Enter then joined the police | Raid highlighted. One more Tab selects Join Police |
+
+At 320 × 568, 568 × 320, 390 × 844 and 844 × 390, verify that the
+focused choice has a visible outline, fits and accepts an input at its
+centre. Compare explicit Build, Transfer, Escort, Raid and Join Police
+against direct commands in a separate Wasm instance at the same berth
+tick. Reload offline without staging the save again. The sale control
+needs dark text on the amber focus background. Moving to Cancel while
+holding Space must not complete the sale.
+
+The first local fix stopped the invisible command. It also exposed
+a mixed input problem. In the old held-quote exercise, pressing Enter
+now highlighted Hull, leaving the Cutter quote at 1 CR and 1 ore.
+Lifting the finger bought it. The failing assertion said “Manta”,
+but the saved configuration was 64, the ion-equipped Cutter. Inspect
+the quote and the purchased parts separately. With an actual change
+to Manta the price is 3 CR and 4 ore. Return to Cutter and back to
+Manta while holding Build. Neither the old quote nor its replacement
+may commit on release. The test also checks that changing focus
+before a purchase retires the held press while a normal deliberate
+tap still works.
+
+Run `node tests/shipyard-browser.mjs --offers` and
+`node tests/register-browser.mjs --mouse --edges` for the touch paths
+after preparing the fitter fixture. The separate desktop checks are
+`node tests/shipyard-keys.mjs` and `node tests/register-keys.mjs`.
+
+A mixed-input control at 568 × 320 initially kept the receipt intact
+but focused a different weapon on release. The keyboard moved the view
+by 29 CSS pixels from scrollTop 156 to 127 between the press on Build
+and the lift. The browser then dispatched a mouse click to Mount.
+On the retired touch only, cancelling the compatibility click at
+touchend left Hull selected. The other fifteen held controls retained
+their selected choices as well. A fresh tap can still build or transfer.
+
+Local build `307797706fc4dae4` passed the 40 Chrome 159 offline
+checks. Independent review repeated the 29 px scroll and confirmed
+the visible and accessible focus on Hull. The 1,344-byte career stayed
+identical. Independent controls included cancelled touches and deliberate
+commission, transfer and raid. The game Wasm matched `addd889`.

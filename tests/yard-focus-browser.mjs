@@ -1,0 +1,262 @@
+// Run shipyard.mjs --fixtures and register.mjs --fixtures first.
+// Use a keyboard with the touch layout. Pricing and ownership belong to
+// WATT. Read the actual saved career with a fresh instance after each sale.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {actionIds,continueSave,snapshot} from './game-io.mjs'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+const code=new WebAssembly.Module(readFileSync('build/game.wasm'))
+const source=name=>readFileSync('build/'+name+'.sav','base64')
+const open=raw=>{
+  const g=new WebAssembly.Instance(code).exports
+  continueSave(g,Buffer.from(raw,'base64'))
+  return g
+}
+const loadout=[99,106,1010]
+const registry=[...loadout,1040]
+function act(g,ids){
+  for(const id of ids){
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'unavailable action '+id)
+    g.touch_action(g.scene.value,id)
+  }
+}
+function budget(raw){
+  const g=open(raw)
+  return [g.funds(),g.ore()]
+}
+// The menu freezes the flight clock. Reproduce the short time spent
+// docked between Continue and the first click before issuing the action.
+function align(direct,paid){
+  const tick=g=>new DataView(g.memory.buffer).getUint32(0,true)
+  const elapsed=tick(open(paid))-tick(direct)
+  assert.ok(elapsed>=0&&elapsed<1200,'time spent at berth')
+  for(let i=0;i<elapsed;i++)direct.update(0)
+}
+const proposal=source('register-yard')
+const commissioned=open(proposal)
+act(commissioned,[...registry,1041])
+const owned=Buffer.from(snapshot(commissioned)).toString('base64')
+assert.deepEqual(budget(proposal),[8,29])
+assert.deepEqual(budget(owned),[4,23])
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+async function run(width,height,kind,held){
+  const build=kind==='workshop',sale=kind==='sale'
+  const contract=['escort','raid','police'].includes(kind)
+  const start=contract?source('ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.setDefaultTimeout(7500)
+  const key=k=>p.keyboard.press(k)
+  const button=n=>p.locator('#deck button[data-action="'+n+'"]')
+  const tap=async n=>{await button(n).tap();await p.waitForTimeout(140)}
+  const slot=()=>p.evaluate(()=>localStorage.getItem('sunwake.flight'))
+  const check=async n=>{
+    const focus=await p.evaluate(()=>{
+      const b=document.activeElement,box=b.getBoundingClientRect()
+      const s=getComputedStyle(b)
+      return [b.dataset.action,b.matches(':focus-visible.primary'),s.outlineStyle,
+        box.top>=0&&box.bottom<=innerHeight+.01&&box.left>=0&&box.right<=innerWidth+.01&&box.height>=44,
+        b.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),
+        b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1]
+    })
+    assert.deepEqual(focus,[String(n),true,'solid',true,true,true],'expected a visible focused button '+n)
+  }
+  const route=async commands=>{for(const n of commands)await tap(n)}
+  const after=async (g,amount)=>{
+    await p.waitForTimeout(170)
+    const raw=await slot()
+    assert.deepEqual(budget(raw),amount)
+    assert.equal(raw===Buffer.from(snapshot(g)).toString('base64'),true,'payment differs from direct action')
+    assert.ok((await p.reload()).fromServiceWorker())
+    await button(1).waitFor()
+    assert.equal(await slot()===raw,true,'offline resume changed slot')
+    await tap(1)
+    assert.deepEqual(budget(await slot()),amount)
+  }
+  try{
+    await p.addInitScript(raw=>{
+      if(!sessionStorage.started){
+        localStorage.setItem('sunwake.flight',raw)
+        sessionStorage.started='1'
+      }
+    },start)
+    await p.goto(url)
+    await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await p.context().setOffline(true)
+    assert.ok((await p.reload()).fromServiceWorker())
+    await button(1).waitFor()
+    assert.ok(await slot()===start)
+    await tap(1)
+    await route(build||contract?loadout:registry)
+    if(sale)await tap(1043)
+    const hull=width>height
+    if(held){
+      if(contract)await tap(1018)
+      if(build)await tap(1014)
+      const pending=contract?1021:sale?1044:build?1016:1041
+      const safe=contract?1020:sale?1048:build?1011:1046
+      const before=await slot()
+      await button(pending).scrollIntoViewIfNeeded()
+      const box=await button(pending).boundingBox()
+      const input=await p.context().newCDPSession(p)
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+        {x:box.x+box.width/2,y:box.y+box.height/2,id:7}]})
+      await key(hull?'Tab':'Enter')
+      await check(safe)
+      await p.waitForTimeout(170)
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await p.waitForTimeout(210)
+      const after=await slot()
+      console.log(width,'release',pending,'after focus',safe,budget(before),'->',budget(after))
+      assert.ok(after===before,'releasing the old button acted on a retired order')
+      assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),String(safe))
+      assert.ok(await button(safe).evaluate(b=>b.matches('.primary')))
+      assert.ok((await p.reload()).fromServiceWorker())
+      await button(1).waitFor()
+      assert.equal(await slot()===before,true,'release overwrote the local save')
+      assert.deepEqual(errors,[])
+      console.log('PASS held control',width,height,kind)
+      return
+    }
+    if(contract){
+      await tap(1018)
+      const before=await slot()
+      const target=kind==='escort'?1020:kind==='raid'?1021:1022
+      // Previously the first Tab moved to Raid while the large button
+      // still showed Escort. Two Tabs silently opted into service.
+      await key('Tab')
+      if(target===1022)await key('Tab')
+      const first=target===1022?1021:1020
+      const focus=await p.evaluate(()=>document.activeElement.dataset.action)
+      if(focus)await check(first)
+      if(target!==1020 && focus){
+        if(target===1022)await key('Shift+Tab')
+        await check(1020)
+        await key('ArrowRight')
+        await check(1021)
+        if(target===1022){await key('Tab');await check(1022)}
+      }
+      assert.equal(await slot()===before,true,'focus alone changed a contract')
+      await p.screenshot({path:'build/yard-focus-'+kind+'-'+width+'.png'})
+      await key(hull?'Space':'Enter')
+      await p.waitForTimeout(170)
+      const raw=await slot()
+      const actual=open(raw)
+      const state=g=>[g.scene.value,...[28,36].map(offset=>new DataView(g.memory.buffer).getUint32(7103584+offset,true))]
+      console.log(width,kind,focus||'BODY',state(actual))
+      assert.equal(focus,String(first),'contract was selected without visible native focus')
+      const direct=open(start)
+      align(direct,raw)
+      act(direct,[...loadout,1018,target])
+      // A service choice resumes at the berth. An active escort or
+      // raid resumes in its own encounter, with its own clock.
+      assert.deepEqual(state(actual),target===1022?[1,0,1]:[56,target-1019,0])
+      assert.ok(raw===Buffer.from(snapshot(direct)).toString('base64'),'contract differs from direct action')
+      if(target!==1022)await tap(1037)
+      const paused=await slot()
+      const saved=open(paused)
+      assert.deepEqual(state(saved),state(actual))
+      assert.ok((await p.reload()).fromServiceWorker())
+      await button(1).waitFor()
+      assert.equal(await slot()===paused,true,'cold restore changed contract')
+      await tap(1)
+      await p.waitForSelector('#shell[data-page="'+saved.scene.value+'"]')
+      assert.deepEqual(errors,[])
+      console.log('PASS visible contract',width,height,kind)
+      return
+    }
+    if(build)await tap(hull?1011:1014)
+    const before=await slot()
+    const n=build?5:sale?1:2
+    for(let i=0;i<n;i++)await key('Tab')
+    await p.waitForTimeout(130)
+    const visibleId=await p.evaluate(()=>document.activeElement.dataset.action)
+    const first=build?1015:sale?1048:1047
+    if(visibleId)await check(first)
+    await key('Enter')
+    await p.waitForTimeout(220)
+    const raw=await slot()
+    console.log(width,kind,visibleId||'BODY',budget(before),'->',budget(raw))
+    assert.ok(raw===before,'invisible action changed the career')
+    assert.equal(visibleId,String(first))
+    // Select the real purchase explicitly, after first proving the old
+    // hidden shortcut leaves the career alone. Exercise held keys as well.
+    let commands,amount
+    if(build){
+      const part=hull?1011:1014
+      await tap(1017)
+      await tap(part)
+      await key('Tab')
+      await check(1011)
+      for(let i=1012;i<=1016;i++){await key('ArrowDown');await check(i)}
+      const price=(await button(1016).innerText()).replace(/\s+/g,' ')
+      assert.match(price,hull?/2 CR \+ 3 ORE/i:/1 CR \+ 1 ORE/i)
+      commands=[...loadout,part,1016]
+      amount=hull?[1,9]:[2,11]
+    }else if(sale){
+      await tap(1043)
+      await key('Shift+Tab')
+      await check(1044)
+      // Moving focus while holding Space must not authorize the sale.
+      await p.keyboard.down('Space')
+      await key('Shift+Tab')
+      await check(1048)
+      await p.keyboard.up('Space')
+      assert.ok(await slot()===before)
+      const ink=await button(1048).evaluate(el=>getComputedStyle(el).color)
+      await key('Tab')
+      await check(1044)
+      assert.match(await button(1044).innerText(),/\+3 CR/i)
+      assert.equal(await button(1044).evaluate(el=>getComputedStyle(el).color),ink,
+        'Transfer needs the same dark text on amber as Cancel')
+      commands=[...registry,1043,1044]
+      amount=[7,23]
+    }else{
+      await tap(1040)
+      await key('Shift+Tab')
+      await check(1041)
+      assert.match((await button(1041).innerText()).replace(/\s+/g,' '),/4 CR \+ 6 ORE/i)
+      commands=[...registry,1041]
+      amount=[4,23]
+    }
+    await p.screenshot({path:'build/yard-focus-'+kind+'-'+width+'.png'})
+    if(hull)await key('Space')
+    else{
+      await p.keyboard.down('Enter')
+      await p.waitForTimeout(140)
+      await p.keyboard.down('Enter')
+      await p.keyboard.up('Enter')
+    }
+    await p.waitForTimeout(180)
+    const paid=await slot()
+    const direct=open(start)
+    align(direct,paid)
+    act(direct,commands)
+    await after(direct,amount)
+    assert.deepEqual(errors,[])
+    console.log('PASS visible keyboard',width,height,kind,budget(start),'->',amount)
+  }finally{await p.close()}
+}
+let failures=0
+try{
+  for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
+    for(const held of [false,true]){
+      if(process.argv.includes('--held') && !held)continue
+      if(process.argv.includes('--contracts') && held)continue
+      const kinds=held?['commission','sale','raid','workshop']:
+        process.argv.includes('--contracts')?['escort','raid','police']:
+        ['workshop','commission','sale','escort','raid','police']
+      for(const kind of kinds){
+        try{await run(w,h,kind,held)}catch(e){
+          failures++
+          console.error('FAIL',w,kind,held?'hold':'focus',e.message,e.stack.split('\n').find(l=>l.includes('    at ')))
+        }
+      }
+    }
+  }
+}finally{await browser.close()}
+assert.equal(failures,0)

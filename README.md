@@ -401,6 +401,11 @@ to select **Undock to Haven**, then **Enter** or **Space** to leave.
 After a scan the first choice keeps the report private. Check the
 white outline before sharing a report with Kestrel.
 
+At the shipyard, check the outline and price before pressing Enter.
+Tab starts on **Escort** in Contracts and on **Cancel** when you offer
+a ship for sale. In Ship Design you can press Enter again on the same
+part to cycle its options. **Build** is a separate choice.
+
 | Control | Action |
 | --- | --- |
 | W / S | Thrust / brake |
@@ -792,6 +797,7 @@ node tests/register.mjs --fixtures
 node tests/fitters.mjs --fixtures
 node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
+node tests/yard-focus-browser.mjs
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs

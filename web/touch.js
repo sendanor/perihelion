@@ -129,6 +129,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         : space??revision();
       pressed=space=undefined;
       if(!source || (addressed && source.address!==game.berth_epoch.value))return;
+      if(source.movedTo){
+        // A compatibility click can refocus the released button.
+        // Respect the newer choice without activating either control.
+        if(document.activeElement===b && source.movedTo.isConnected)source.movedTo.focus();
+        return;
+      }
       const prior=lastRelease;
       const rover=s===51 && id===971;
       const unload=rover && b.textContent==='UNLOAD';
@@ -170,6 +176,21 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
     b.onpointercancel=()=>{pressed=undefined};
+    // Choosing another control while holding a shipyard order retires
+    // that press even if the first keystroke only moved focus to Cancel.
+    if(yardMenu(s)){
+      controls.addEventListener('focusin',e=>{
+        if(pressed && e.target!==b)pressed.movedTo=e.target;
+      });
+      // Focusing the new choice can scroll an unrelated part under
+      // the finger. Suppress the compatibility click at its source.
+      b.addEventListener('touchend',e=>{
+        if(pressed?.movedTo){
+          e.preventDefault();
+          pressed=undefined;
+        }
+      },{passive:false});
+    }
     b.onkeydown=e=>{
       if(e.code==='Space'){
         // A held key can repeat on the button that just received focus.
@@ -562,14 +583,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
-  // The phone hides the canvas in these menus. Its internal cursor must
+  // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
+  const yardMenu=s=>s===55 || s===57 || s===58;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || s===20 || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || s===20 || yardMenu(s) || dialog(s) || (s===10 && actions.has(84)) ||
       (s===50 && actions.has(960));
   }
   function buildPanel(s) {
@@ -643,9 +665,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         const index=buttons.indexOf(target);
         if(index<0)return;
         for(const b of buttons)b.classList.toggle('primary',b===target);
-        // The freight sheet and district clock show the canvas as well.
-        // Mirror native focus using only WATT's next-choice key.
-        if((s===10 || s===20) && screen()===s && game.actionCount.value===buttons.length){
+        // The freight sheet, clock and shipyard also show the canvas.
+        // Mirror focus in WATT without issuing the highlighted command.
+        if((s===10 || s===20 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
           for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
         }
       };
@@ -1274,9 +1296,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     let reading;
     if(changed){
       const prev=shell.dataset.page;
-      // Changing a setting replaces its label. Keep keyboard focus on
-      // that setting only, never on a new panel or after a rotation.
-      const setting=last && s===4 && prev==='4' &&
+      // Settings and workshop parts replace their own labels. Keep
+      // keyboard focus on the same option, never on a purchase or on
+      // a replacement panel after navigation or rotation.
+      const option=last && (s===4 || s===55) && prev===String(s) &&
         deck.querySelector('button[data-action]:focus-visible')?.dataset.action;
       // A phone resize invalidates the layout even on the same paused
       // page. Restore a deliberately opened report only in that case.
@@ -1308,7 +1331,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
-      if(setting)controls.querySelector('button[data-action="'+setting+'"]')?.focus();
+      if(option && (s===4 || option>=1011 && option<=1015))
+        controls.querySelector('button[data-action="'+option+'"]')?.focus();
       viewTools(s,prev!==String(s) || mode==='berth');
       if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;

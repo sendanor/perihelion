@@ -115,4 +115,22 @@ for (const [path, plan] of [[1, 1], [1, 2], [2, 3]]) {
     corrupt(508, 1)
   }
 }
+// After 3 or 4 cold hours at 3160 W, three full linked hours save 60000 Wh.
+// The last hour puts the two jobs on opposite sides of the 75000 Wh bonus.
+for (const [coldHours, leftWh, savedWh, pay] of [[3, 15520, 76416, 5], [4, 12360, 73888, 4]]) {
+  g = fresh()
+  // Convert the docks and restore the filters. Neither case needs a tanker.
+  for (const id of [400, 402, 402, 402, 404, ...Array(7).fill(406)]) act(id)
+  for (let hour = 0; hour < coldHours; hour++) act(409)
+  // Switch through detached to linked at 300 K, then run three hours.
+  for (const id of [408, 408, 409, 409, 409]) act(id)
+  reload()
+  assert.equal(g.lum_log(base, 0), leftWh)
+  assert.equal(g.lum_log(base, 2), 60000)
+  act(409)
+  assert.equal(g.lum_log(base, 2), savedWh, 'saved Wh after ' + coldHours + ' cold hours')
+  const balance = g.funds()
+  act(411)
+  assert.equal(g.funds() - balance, pay, 'chart payment after ' + coldHours + ' cold hours')
+}
 console.log('PASS Lumen Dock renewal, water trials, heat exchange, resumed modelling and once-only chart payment')

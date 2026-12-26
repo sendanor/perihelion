@@ -9,6 +9,7 @@ const wasm=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/gam
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
 const release=readFileSync('dist/index.html','utf8').match(/data-sunwake-release="([0-9a-f]+)"/)[1]
+const missed=process.argv.includes('--missed')
 const cases=[
   {name:'land-crystal',scene:51,change:971,pause:939,before:0,after:1},
   {name:'crane-0-1',scene:63,change:1231,pause:1112,before:12,after:9}
@@ -36,9 +37,16 @@ async function trial({name,scene,change,pause,before,after},mode,width){
   ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)))
   const seed=readFileSync('build/'+name+'.sav').toString('base64')
   assert.equal(readFile(seed,scene),before)
-  await ctx.addInitScript(()=>{
+  await ctx.addInitScript(missed=>{
     window.changes=0
-    addEventListener('storage',e=>{if(e.key==='sunwake.flight')window.changes++})
+    // Keep an independent observation even when testing a tab whose
+    // handlers do not get to run before the first Continue input.
+    addEventListener('storage',e=>{
+      if(e.key!=='sunwake.flight')return
+      window.changes++
+      if(missed)e.stopImmediatePropagation()
+    })
+    if(missed)addEventListener('focus',e=>e.stopImmediatePropagation())
     const instantiate=WebAssembly.instantiate.bind(WebAssembly)
     WebAssembly.instantiate=async(...args)=>{
       const result=await instantiate(...args)
@@ -56,7 +64,7 @@ async function trial({name,scene,change,pause,before,after},mode,width){
       }
       return result
     }
-  })
+  },missed)
   const value=async page=>(await current(page))[scene===51?'core':'ore']
   async function action(page,id){
     if(phone)await page.locator('#deck button[data-action="'+id+'"]').tap()
@@ -155,7 +163,7 @@ async function trial({name,scene,change,pause,before,after},mode,width){
     assert.equal(await value(a),after)
     assert.equal(await alert(a).textContent(),'')
     assert.deepEqual(errors,[])
-    console.log('PASS offline second tab',name,mode,width)
+    console.log('PASS offline second tab',name,mode,width,missed?'without notifications':'')
   }finally{await ctx.close()}
 }
 

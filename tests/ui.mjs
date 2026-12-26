@@ -135,6 +135,24 @@ console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')
 const file=5440000
 const snapshot=g=>new Uint8Array(g.memory.buffer,file,g.pack()).slice()
 const flight=snapshot(game)
+// A suspended title can learn of a different flight during the input
+// itself. Only a Continue that was already visible can handle that input.
+for(const resume of [false,true])for(const input of ['key','tap']){
+  const title=fresh()
+  const load=()=>{
+    new Uint8Array(title.memory.buffer,file,flight.length).set(flight)
+    assert.equal(title.unpack(flight.length),1)
+    title.boot(1)
+  }
+  if(resume)load()
+  else title.boot(0)
+  title.frame(100)
+  load()
+  if(input==='key')title.key(1)
+  else title.site_touch(0,1,title.site_epoch.value)
+  assert.equal(title.scene.value,resume?1:0,'refreshed title '+input+' Continue visible='+resume)
+  assert.deepEqual(snapshot(title),flight)
+}
 for (const touch of [0,1]) {
   const pilot=fresh()
   new Uint8Array(pilot.memory.buffer,file,flight.length).set(flight)
@@ -203,6 +221,7 @@ for (const touch of [0,1]) {
   checkpoint(0)
   screen(2)
   assert.match(notice(2),pauseAlert)
+  assert.equal(notice(0),'SAVE FAILED. CONTINUE TO EXPORT.')
   for(const s of [1,51,63])assert.equal(notice(s),'LOCAL SAVE FAILED. PAUSE AND EXPORT.')
   assert.match(textRuns(pilot).join(' '),pauseAlert)
   action(8,2)

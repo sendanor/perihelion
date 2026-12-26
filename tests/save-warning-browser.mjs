@@ -124,6 +124,18 @@ async function visit([file,scene,action,menu],width,height){
     if(action){await choose(action);await check(false,'changed')}
     await pause()
     await check(true,'pause')
+    if(scene===63){
+      await choose(7)
+      await until(0)
+      const notice=page.locator('#save-alert')
+      await page.waitForFunction(()=>document.querySelector('#save-alert').textContent==='SAVE FAILED. CONTINUE TO EXPORT.')
+      assert.match(await notice.ariaSnapshot(),/CONTINUE TO EXPORT/)
+      assert.ok(await notice.evaluate(el=>el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth))
+      assert.equal(await stored(),previous)
+      await resume()
+      await pause()
+      await check(true,'continued')
+    }
     const refused=await page.evaluate(()=>window.refusals)
     assert.ok(refused>=(action?2:1))
     const [download]=await Promise.all([page.waitForEvent('download'),choose(8)])

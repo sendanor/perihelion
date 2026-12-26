@@ -3,7 +3,12 @@
 
 (module
   ;; The chart owns one temporary vector. Only a deliberate departure copies
-  ;; it into FlightState. Record +184 identifies a free pin on the home world.
+  ;; it into FlightState. Record +184 separates home pins from Wisp.
+  (global $wisp_pin i32 (i32.const 65539))
+  ;; @param p Active or staged flight record.
+  ;; @returns {i32} Wisp landing marker. Never infer identity from XYZ alone.
+  (func $way_wisp (param $p i32) (result i32)
+    (i32.eq (i32.load offset=184 (local.get $p)) (global.get $wisp_pin)))
   (global $way_pin i32 (i32.const 7338960))
   (global $way_preview (mut i32) (i32.const 0))
   (global $way_wait (mut i32) (i32.const 0))
@@ -25,7 +30,7 @@
   ;; @returns {i32} District of the destination, independent of flight position.
   (func $target_district (param $p i32) (result i32)
     (if (i32.load offset=184 (local.get $p))
-      (then (return (call $tower_zone (i32.add (local.get $p) (i32.const 48))))))
+      (then (return (call $tower_zone (i32.add (local.get $p) (i32.const 48)) (i32.eqz (call $way_wisp (local.get $p)))))))
     (select (i32.const 2) (i32.const 1) (f64.eq (f64.load offset=48 (local.get $p)) (f64.const 1500))))
 
   ;; @param p Candidate planet-centred XYZ triple in metres.
@@ -38,6 +43,11 @@
   ;; @returns {i32} Valid extension including the zero-filled legacy form.
   (func $way_valid (param $p i32) (result i32)
     (if (i32.eqz (i32.load offset=184 (local.get $p))) (then (return (i32.const 1))))
+    (if (call $way_wisp (local.get $p)) (then
+      (return (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 5))
+        (i32.and (f64.eq (f64.load offset=48 (local.get $p)) (f64.const 0))
+          (i32.and (f64.eq (f64.abs (f64.load offset=56 (local.get $p))) (f64.const 10000))
+            (f64.eq (f64.load offset=64 (local.get $p)) (f64.const 0))))))))
     (i32.and (i32.eq (i32.load offset=184 (local.get $p)) (i32.const 65537))
       (i32.and (i32.lt_u (i32.sub (i32.load offset=120 (local.get $p)) (i32.const 1)) (i32.const 7))
         (call $way_surface (i32.add (local.get $p) (i32.const 48))))))
@@ -157,7 +167,7 @@
       (then (call $land_init) (call $wx_start (global.get $sortie_budget))
         (call $wx_add (global.get $wx_delay)) (global.set $wx_delay (i32.const 0))))
     (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
-    (i32.store offset=184 (global.get $position) (i32.const 65537))
+    (i32.store offset=184 (global.get $position) (select (global.get $wisp_pin) (i32.const 65537) (call $wisp)))
     (call $manual)
     (if (local.get $auto)
       (then (if (global.get $way_wait)

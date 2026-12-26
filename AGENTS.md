@@ -62,6 +62,9 @@ absolute paths, agent conversations or machine credentials.
   authorizes service. Require specific player approval after showing
   cost, effect and ETA for towing, local repair or compatible fuel.
   Recheck responder equipment and stock at delivery.
+- For [Wisp](docs/wisp.md), resolve world identity from the staged campaign
+  and flight tag on import. The home sphere can have the same XYZ. Preserve
+  its survey data and legal history, even on a manual polar touchdown.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

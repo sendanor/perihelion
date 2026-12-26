@@ -255,8 +255,10 @@
       (then (local.set $sky (call $haze_mix (local.get $sky) (i32.const 0xffaae2ff)
         (f32.mul (local.get $air) (f32.mul (f32.const 2.65)
           (f32.sub (local.get $glow) (f32.const 0.46))))))))
-    (local.set $sky (call $trail_giant (local.get $dx) (local.get $dy) (local.get $dz)
-      (local.get $p) (local.get $sky) (local.get $air)))
+    ;; The rogue world has no parent giant.
+    (if (i32.eqz (call $wisp))
+      (then (local.set $sky (call $trail_giant (local.get $dx) (local.get $dy) (local.get $dz)
+        (local.get $p) (local.get $sky) (local.get $air)))))
     (if (f32.lt (local.get $alt) (f32.const 420)) (then
       (local.set $sky (call $sky_vapour (local.get $x) (local.get $y) (local.get $dx) (local.get $dy)
         (local.get $up) (local.get $alt) (local.get $glow) (local.get $sky)))))

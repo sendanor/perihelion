@@ -235,6 +235,20 @@
     (local $a f32) (local $w f32) (local $l f32) (local $k f32) (local $f f32) (local $rx f32)
     (local $ry f32) (local $u f32) (local $v f32)
     (local $active i32) (local $weight f32)
+    ;; Wind-scoured polar ice. Broad rifts remain visible at altitude,
+    ;; with smaller facets appearing as the legs settle. No home aprons.
+    (if (call $wisp) (then
+      (local.set $n (call $planet_noise
+        (f32.add (f32.mul (local.get $x) (f32.const 0.021)) (f32.mul (local.get $y) (f32.const 0.003)))
+        (f32.mul (local.get $z) (f32.const 0.012))))
+      (local.set $q (call $sample_unit (f32.mul (f32.const 14)
+        (f32.abs (f32.sub (local.get $n) (f32.const 0.5))))))
+      (local.set $l (f32.add (f32.mul (local.get $q) (f32.const 92))
+        (f32.mul (f32.const 51) (call $planet_noise (f32.mul (local.get $x) (f32.const 0.86))
+          (f32.mul (local.get $z) (f32.const 1.26))))))
+      (local.set $l (call $planet_mix (local.get $l) (f32.const 97) (local.get $haze)))
+      (return (call $planet_rgb (f32.add (f32.const 45) (local.get $l))
+        (f32.add (f32.const 88) (local.get $l)) (f32.add (f32.const 109) (local.get $l))))))
     (local.set $u (f32.mul (local.get $x) (f32.const 0.0625))) (local.set $v (f32.mul (local.get $y) (f32.const 0.0625)))
     (local.set $n (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
     (local.set $k (call $sample_unit (f32.sub (f32.const 1) (f32.mul (local.get $d) (f32.const 0.0007)))))
@@ -538,6 +552,7 @@
   ;; A receipt or a building change must not steer the camera.
   (func $survey_tilt (param $tilt f32) (param $h f32) (result f32)
     (local $d f64) (local $weight f32)
+    (if (call $wisp) (then (return (local.get $tilt))))
     (local.set $d (f64.min
       (call $anchor_dist2 (global.get $position) (global.get $anchor_a))
       (call $anchor_dist2 (global.get $position) (global.get $anchor_b))))
@@ -582,8 +597,9 @@
     (local.set $axis (f32.mul (f32.const 0.875) (local.get $scale)))
     (global.set $ray_pitch (f32.div (f32.const 0.003571429) (local.get $scale)))
     (call $land_prepare)
-    (call $land_shadows (i32.const 7102560) (i32.const 7291072))
-    (call $land_shadows (i32.const 7103072) (i32.const 7291136))
+    (if (i32.eqz (call $wisp)) (then
+      (call $land_shadows (i32.const 7102560) (i32.const 7291072))
+      (call $land_shadows (i32.const 7103072) (i32.const 7291136))))
     (local.set $x (f32.demote_f64 (f64.load (i32.const 7102304))))
     (local.set $y (f32.demote_f64 (f64.load (i32.const 7102312))))
     (local.set $z (f32.demote_f64 (f64.load (i32.const 7102320))))
@@ -673,7 +689,8 @@
     (global.set $model_end (i32.const 318))
     (memory.fill (i32.const 2179072) (i32.const 0) (i32.const 732160))
     (if (f32.lt (local.get $alt) (f32.const 112)) (then
-      (global.set $ridge_zone (call $ridge_biome (local.get $x) (local.get $y) (local.get $z)))
+      (global.set $ridge_zone (select (f32.const 0)
+        (call $ridge_biome (local.get $x) (local.get $y) (local.get $z)) (call $wisp)))
       (call $sky_profile (local.get $x) (local.get $y) (local.get $alt)
         (local.get $ex) (local.get $ey) (local.get $hx) (local.get $hy) (f32.div (local.get $c) (local.get $scale)))))
     (loop $rows
@@ -813,10 +830,11 @@
       (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ex)) (f32.mul (local.get $c) (local.get $nx))))
       (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ey)) (f32.mul (local.get $c) (local.get $ny))))
       (f32.mul (f32.neg (local.get $axis)) (f32.add (f32.mul (local.get $e) (local.get $ez)) (f32.mul (local.get $c) (local.get $nz)))))
-    (call $land_site (local.get $drive) (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
-    (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
-    (call $camp_view (global.get $camps) (local.get $x) (local.get $y) (local.get $z))
-    (call $camp_view (i32.add (global.get $camps) (i32.const 512)) (local.get $x) (local.get $y) (local.get $z))
+    (if (i32.eqz (call $wisp)) (then
+      (call $land_site (local.get $drive) (i32.const 7102560) (f32.const 56) (f32.const 56) (local.get $x) (local.get $y) (local.get $z))
+      (call $land_site (local.get $drive) (i32.const 7103072) (f32.const 1500) (f32.const -1200) (local.get $x) (local.get $y) (local.get $z))
+      (call $camp_view (global.get $camps) (local.get $x) (local.get $y) (local.get $z))
+      (call $camp_view (i32.add (global.get $camps) (i32.const 512)) (local.get $x) (local.get $y) (local.get $z))))
     (if (local.get $drive) (then
       (call $trail_objects (local.get $x) (local.get $y) (local.get $z) (local.get $sx) (local.get $sy) (local.get $spent))))
     (if (local.get $drive)

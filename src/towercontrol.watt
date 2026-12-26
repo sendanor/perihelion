@@ -4,6 +4,7 @@
 (module
   ;; @returns {i32} A live descent or climb. Locked landing gear is still parked.
   (func $tower_airborne (result i32)
+    (if (call $wisp) (then (return (i32.const 0))))
     (i32.or (i32.eq (call $landing) (i32.const 1))
       (i32.and (i32.eq (call $landing) (i32.const 2)) (i32.ne (call $pilot_mode) (i32.const 2)))))
 

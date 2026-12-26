@@ -1,3 +1,4 @@
+import {masters,original} from './sound-input.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 
@@ -28,9 +29,13 @@ export function assets(read) {
   for(const name of runtime.slice(0,4))put(name,read(name))
   // Optional local pilot. Include the bytes in the integrity-checked host
   // so an offline update cannot mix a new caption with an old recording.
-  const clip=process.env.BERTH_WAV ? readFileSync(process.env.BERTH_WAV) : Buffer.alloc(0)
-  if(clip.length>512*1024)throw Error('Berth pilot exceeds 512 KiB')
-  put('host.js',rewrite('host.js',runtime.slice(0,4)).replace('__BERTH_AUDIO__',clip.toString('base64')))
+  const directory=process.env.SOUND_INPUT
+  if(directory && process.env.BERTH_WAV)throw Error('Select one audio input')
+  const chirps=directory ? original(directory,masters.collision) : Buffer.alloc(0)
+  const clip=directory && masters.clearance ? original(directory,masters.clearance) : process.env.BERTH_WAV ? readFileSync(process.env.BERTH_WAV) : Buffer.alloc(0)
+  if(!directory && clip.length>512*1024)throw Error('Berth pilot exceeds 512 KiB')
+  put('host.js',rewrite('host.js',runtime.slice(0,4)).replace('__BERTH_AUDIO__',clip.toString('base64'))
+    .replace('__COLLISION_AUDIO__',chirps.toString('base64')))
   put('touch.css',rewrite('touch.css',['title.png','portraits.png']))
   const html=rewrite('index.html',['host.js','touch.css'])
   const worker=read('sw.js').toString().replace('__ASSET_DIGESTS__',JSON.stringify(integrity))

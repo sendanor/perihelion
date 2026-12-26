@@ -68,7 +68,7 @@ journal and keeps you docked.
   **Request Berth** resumes flight. Wait 1.5 seconds of flight time for
   **Clear**, then press **Enter** or tap **Dock** when aligned. The permit
   lasts two minutes. You can cancel, turn away or renew an expired permit.
-  The local [berth audio pilot](docs/berth-audio.md) adds a short receipt tone and a screen-reader status when permission arrives.
+  The [berth audio pilot](docs/berth-audio.md) announces clearance once and supplies a screen-reader status. For the reviewed spoken line and two-pulse collision alert, set `export SOUND_INPUT="$PWD/assets/sound"` from the project root before building and testing. An unconfigured build uses the instrument cues.
 - If the tug returns you with no destination, tap **Choose target** or
   press **Tab** before engaging the autopilot. [Version 30](docs/verification.md#sites-v30)
   adds this prompt, corrects the distance on the map and keeps the
@@ -735,6 +735,15 @@ In the rover you see local conditions even if you leave the ship behind.
 To suppress flashes, switch **Ambient Motion** off in Settings.
 
 ![A storm over Cape from the rover](docs/cape-storm.png)
+
+## Wisp polar flight
+
+In this local preview, take the ferry to Wisp and dock. Open the orbital
+log and select **Land South Ice** or **Land North Ice**. Neither route
+needs a permit. Take over with **Manual** or the flight controls. Use
+**Lift Off** and **End Sortie** to return to the log, then take the
+ferry home. [Wisp flight checks](docs/wisp.md) cover the landing,
+rescue and older saves. Keep a preflight export for older readers.
 
 ## Free pin
 

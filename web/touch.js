@@ -483,6 +483,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
+      if(s===23 && (id===299 || id===625)){
+        b.style.whiteSpace='pre-line';
+        setText(b,title);
+      }
       if(s===63){
         // Use the Wasm action rectangle so radio targets never jump on touch.
         const p=10000+20*controls.childElementCount;
@@ -1072,9 +1076,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const scene=screen();
       // Next Target, Plan Home and End Scan identify stationary reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
-      if(scene===63 || scene===48 || scene===66)scanActions();
+      if(scene===63 || scene===48 || scene===66 || scene===23)scanActions();
+      const iceLog=scene===23 && actions.has(299);
       const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
-      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || orbitReport;
+      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
       if(scene===49 || scene===51 || scene===63 || fullReport){
         // Keep the rover status and pad name, but omit changing speed.
         // On the tether expose cabin alerts, the stop reason and actions
@@ -1091,7 +1096,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
               actions.has(1229) || actions.has(1230))) || r.y>=284));
           return r.y===56 || r.y>=300;
         }).map(r=>r.t).join(' ');
-        if(tether || orbitReport || scene===48 || scene===66){
+        if(tether || orbitReport || iceLog || scene===48 || scene===66){
           const selected=[...actions.values()][game.actionFocus.value];
           if(selected)report+=' · Selected '+selected;
         }

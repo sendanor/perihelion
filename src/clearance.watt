@@ -198,6 +198,9 @@
   (func $land_hazard (result i32)
     (local $h f64) (local $x f32) (local $y f32) (local $hit i32)
     (local.set $h (f64.sub (call $length (global.get $position)) (f64.const 10000)))
+    ;; Wisp's frozen crust has no Kestrel structures or liquid water.
+    ;; Contact speed, heat and reserve checks remain in the flight solver.
+    (if (call $wisp) (then (return (i32.const 0))))
     ;; Even at the 1100 m/s save limit, travel per tick is under 19 m.
     (if (f64.gt (local.get $h) (f64.const 26)) (then (return (i32.const 0))))
     (global.set $clear_h (f64.sub (call $length (global.get $clear_prev)) (f64.const 10000)))
@@ -281,7 +284,8 @@
     ;; The legs may settle centimetres from the pin. A safe contact in a
     ;; different district would be an unlicensed landing under this request.
     (if (local.get $ok)
-      (then (if (i32.ne (call $tower_zone (global.get $position)) (call $tower_zone (global.get $target)))
+      (then (if (i32.ne (call $tower_zone (global.get $position) (i32.eqz (call $wisp)))
+                        (call $tower_zone (global.get $target) (i32.eqz (call $wisp))))
         (then (global.set $trial_hazard (global.get $way_border)) (local.set $ok (i32.const 0))))))
     (if (i32.and (local.get $ok) (i32.eq (local.get $east) (i32.const 2)))
       (then (call $way_weather (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1))))))

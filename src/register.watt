@@ -5,7 +5,27 @@
   ;; v6 +3780..3899. Active ID 0 = Peregrine, 1 = Petrel. The only other
   ;; hull is absent (0), ours (1) or held by the guild (2). Its port and
   ;; Petrel's build year follow. The berth holds a kit (28) and fit (12).
-  ;; Two 32-byte journals follow, active first. Never swap pilot records.
+  ;; Boarding swaps the hull histories but leaves pilot records in place.
+  (distinct $BuildYear i32)
+  (distinct $SaveYear i32)
+  (distinct $LogYear i32)
+  (distinct $LogStamp i32)
+
+  ;; Two journals start at registry +56 (active) and +88 (moored).
+  ;; Offsets below are relative to one journal. Writers using $book as
+  ;; their base include the slot offset in the memory instruction.
+  ;; A port or title change makes its raw year meaningful, even year zero.
+  ;; Optional stamps store year + 1 and use zero for an absent event.
+  (record $HullLog (size 32)
+    (field $repairs i32 offset=0)
+    (field $last_port i32 offset=4)
+    (field $port_year $LogYear offset=8)
+    (field $escort_stamp $LogStamp offset=12)
+    (field $title_changes i32 offset=16)
+    (field $trade_year $LogYear offset=20)
+    (field $fit_stamp $LogStamp offset=24)
+    (field $repair_stamp $LogStamp offset=28))
+
   (global $book i32 (i32.const 7103780))
   (global $stored (mut i32) (i32.const 1))
   (global $offer (mut i32) (i32.const 0))
@@ -66,7 +86,7 @@
   (func $board_other
     (call $swap_words (global.get $kit) (i32.const 7103796) (i32.const 28))
     (call $swap_words (global.get $rig) (i32.const 7103824) (i32.const 12))
-    (call $swap_words (i32.const 7103836) (i32.const 7103868) (i32.const 32))
+    (call $swap_words (i32.const 7103836) (i32.const 7103868) (sizeof $HullLog))
     (i32.store (global.get $book) (i32.eqz (call $petrel)))
     (global.set $draft (i32.load (global.get $rig))))
   ;; @returns {i32} One if the stored berth matches this port. Check title separately.
@@ -127,11 +147,6 @@
     (global.set $cue (i32.const 3))
     (call $rig_save))
 
-  (distinct $BuildYear i32)
-  (distinct $SaveYear i32)
-  (distinct $LogYear i32)
-  (distinct $LogStamp i32)
-
   ;; @param date Raw calendar year of a recorded event, including zero.
   ;; @param built First possible year on this hull, zero for Peregrine.
   ;; @param now Current year in the candidate save.
@@ -168,27 +183,43 @@
   ;; @returns {i32} Zero for inconsistent counts, destination, title or event dates.
   (func $book_log_valid (param $p i32) (param $built $BuildYear) (param $year $SaveYear)
       (param $legs i32) (param $sold i32) (result i32)
-    (if (i32.gt_u (i32.load (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
-    (if (i32.ne (i32.eqz (i32.load (local.get $p))) (i32.eqz (i32.load offset=28 (local.get $p)))) (then (return (i32.const 0))))
-    (if (i32.load offset=4 (local.get $p))
+    (if (i32.gt_u (i32.load offset=(offsetof $HullLog $repairs) (local.get $p)) (i32.const 40000000))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.eqz (i32.load offset=(offsetof $HullLog $repairs) (local.get $p)))
+                (i32.eqz (i32.load offset=(offsetof $HullLog $repair_stamp) (local.get $p))))
+      (then (return (i32.const 0))))
+    (if (i32.load offset=(offsetof $HullLog $last_port) (local.get $p))
       (then
-        (if (i32.eqz (call $book_year_valid (wrap $LogYear (i32.load offset=8 (local.get $p)))
+        (if (i32.eqz (call $book_year_valid
+              (wrap $LogYear (i32.load offset=(offsetof $HullLog $port_year) (local.get $p)))
               (local.get $built) (local.get $year))) (then (return (i32.const 0))))
         (if (i32.eqz (local.get $legs)) (then (return (i32.const 0))))
-        (if (i32.eqz (i32.and (i32.load offset=4 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
-        (if (i32.gt_u (i32.load offset=4 (local.get $p)) (i32.const 2000000009)) (then (return (i32.const 0)))))
-      (else (if (i32.load offset=8 (local.get $p)) (then (return (i32.const 0))))))
-    (if (i32.gt_u (i32.load offset=16 (local.get $p)) (i32.const 40000000)) (then (return (i32.const 0))))
-    (if (i32.ne (local.get $sold) (i32.and (i32.load offset=16 (local.get $p)) (i32.const 1))) (then (return (i32.const 0))))
-    (if (i32.load offset=16 (local.get $p))
-      (then (if (i32.eqz (call $book_year_valid (wrap $LogYear (i32.load offset=20 (local.get $p)))
+        (if (i32.eqz (i32.and (i32.load offset=(offsetof $HullLog $last_port) (local.get $p)) (i32.const 1)))
+          (then (return (i32.const 0))))
+        (if (i32.gt_u (i32.load offset=(offsetof $HullLog $last_port) (local.get $p)) (i32.const 2000000009))
+          (then (return (i32.const 0)))))
+      (else
+        (if (i32.load offset=(offsetof $HullLog $port_year) (local.get $p)) (then (return (i32.const 0))))))
+    (if (i32.gt_u (i32.load offset=(offsetof $HullLog $title_changes) (local.get $p)) (i32.const 40000000))
+      (then (return (i32.const 0))))
+    (if (i32.ne (local.get $sold)
+          (i32.and (i32.load offset=(offsetof $HullLog $title_changes) (local.get $p)) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (if (i32.load offset=(offsetof $HullLog $title_changes) (local.get $p))
+      (then
+        (if (i32.eqz (call $book_year_valid
+              (wrap $LogYear (i32.load offset=(offsetof $HullLog $trade_year) (local.get $p)))
               (local.get $built) (local.get $year))) (then (return (i32.const 0)))))
-      (else (if (i32.load offset=20 (local.get $p)) (then (return (i32.const 0))))))
-    (if (i32.eqz (call $book_stamp_valid (wrap $LogStamp (i32.load offset=12 (local.get $p)))
+      (else
+        (if (i32.load offset=(offsetof $HullLog $trade_year) (local.get $p)) (then (return (i32.const 0))))))
+    (if (i32.eqz (call $book_stamp_valid
+          (wrap $LogStamp (i32.load offset=(offsetof $HullLog $escort_stamp) (local.get $p)))
           (local.get $built) (local.get $year))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $book_stamp_valid (wrap $LogStamp (i32.load offset=24 (local.get $p)))
+    (if (i32.eqz (call $book_stamp_valid
+          (wrap $LogStamp (i32.load offset=(offsetof $HullLog $fit_stamp) (local.get $p)))
           (local.get $built) (local.get $year))) (then (return (i32.const 0))))
-    (call $book_stamp_valid (wrap $LogStamp (i32.load offset=28 (local.get $p)))
+    (call $book_stamp_valid
+      (wrap $LogStamp (i32.load offset=(offsetof $HullLog $repair_stamp) (local.get $p)))
       (local.get $built) (local.get $year)))
 
   ;; @param p Candidate registry at offset 3780 in a v6 extension, 120 bytes.

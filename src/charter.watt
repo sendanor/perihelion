@@ -12,7 +12,7 @@
   (data (i32.const 63130) "ORE\00")
   (data (i32.const 63140) "FREE CR\00")
   (data (i32.const 63150) "BACK    ESC\00")
-  (data (i32.const 63170) "SHIP    ESC\00")
+  (data (i32.const 63170) "BACK TO SHIP / ESC\00")
   (data (i32.const 63190) "CR HELD FOR PASSAGE\00")
   (data (i32.const 63220) "SURVEY SITES    /    MINE ORE\00")
   (data (i32.const 63260) "RESEARCH    /    FIT A COMPASS\00")

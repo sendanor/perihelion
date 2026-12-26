@@ -47,6 +47,14 @@ body.phone {
 .phone .brief {font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;color:#c9deef;margin:0 auto 15px;max-width:38em}
 .phone .brief:empty {display:none}
 .phone .brief::first-line {color:var(--gold);font-weight:750;letter-spacing:.055em}
+/* Return is a normal WATT command, not a second shortcut. Pin its
+   single native button to the top of the scrollable charter deck. */
+.phone .panel-return {
+  position:sticky;top:0;z-index:2;display:grid;gap:4px;
+  margin:0 0 6px;padding:0 0 4px;background:#10273d
+}
+.phone .panel-return button {min-height:44px;padding:6px;color:var(--glow);border-color:#52a7ab}
+.phone #deck:has(>.panel-return) {scroll-padding-top:54px}
 .phone .report {margin-bottom:10px}
 .phone summary {cursor:pointer;color:var(--glow);line-height:26px}
 .phone .report .brief {margin-top:12px}

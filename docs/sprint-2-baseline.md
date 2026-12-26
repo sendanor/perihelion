@@ -213,7 +213,8 @@ flights and cold replays. A stale or capped forecast remains unknown.
   property. The displayed cause must explain the difference in both the
   forecast and the actual outcome. If only a margin changes, specify its
   expected direction and range in advance. A reversed or unrelated effect
-  fails. Leave unsupported equipment pending.
+  fails. Leave unsupported equipment pending. Never infer liner condition
+  from the legacy hull damage flag.
 - **Environment pair.** Keep the same ship, condition and equipment. Vary
   one visible environmental factor. Both flights must reach the surface.
   One must allow a return and the other must prevent the assessed departure.
@@ -223,11 +224,13 @@ flights and cold replays. A stale or capped forecast remains unknown.
   delivered warning.
 
 After a familiar safe example, give each novice an unfamiliar, unnamed case
-using only the HUD and permitted observations. Before revealing the outcome,
+from the controlled pairs using only the HUD and permitted observations.
+Ask each participant independently before flight. Before revealing the outcome,
 record verbatim whether they expect to land and return, why for each, and
 which visible cue would prompt which available action. Record uncertainty
 separately. Count success only for two correct predictions explained by
 relevant cues and an actionable response. Correct guesses alone fail.
 At least four of the same five novices must each pass this check, identify
 the danger, distinguish landing from return and execute an available escape
-unaided, without hints or reliance on sound or color.
+unaided, without hints or reliance on sound or color. Log each missed cue
+or action by case and review HUD legibility when the reason is unclear.

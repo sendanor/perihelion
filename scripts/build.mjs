@@ -2,7 +2,8 @@ import { gameImports } from './modules.mjs';
 import { link } from './link.mjs';
 import { compact } from './compact.mjs';
 import { assemble, compilerByte } from './sources.mjs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { unitRunner } from './unit-cache.mjs';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 
 const sibling = '../watt/target/debug/watt';
@@ -49,6 +50,7 @@ if (process.argv.includes('--test') || process.argv.includes('--surface')) {
 }
 if (process.argv.includes('--surface') && !process.argv.includes('--test')) process.exit(0);
 const modules = ['sim', 'cabin', 'cabinfile', 'lock', 'lockview', 'lockglass', 'follow', 'collision', 'sky', 'starlight', 'planet', 'nebula', 'jump', 'galaxy', 'models', 'music', 'camera', 'instruments', 'pixels', 'alarms', 'cockpit', 'voyage', 'journal', 'records', 'course', 'citation', 'defence', 'defenceview', 'berth', 'berthcontrol', 'berthview', 'receiver', 'mayday', 'assistance', 'aidsave', 'aidchannel', 'aidview', 'frontier', 'globe', 'quarry', 'foundry', 'convoy', 'legacy', 'calendar', 'refit', 'register', 'bookview', 'fitters', 'shipyard', 'intercept', 'dispatch', 'dispatchview', 'customs', 'slipmodel', 'rigview', 'duel', 'refuge', 'contactglass', 'rover', 'world', 'survey', 'crew', 'contact', 'veil', 'manifest', 'ports', 'habitat', 'beacon', 'relic', 'bulletin', 'sight', 'relay', 'drift', 'boundary', 'archive', 'signals', 'garden', 'beyond', 'passage', 'flotilla', 'tides', 'guild', 'watch', 'reach', 'photo', 'descent', 'ascent', 'footprint', 'habmesh', 'regolith', 'skyline', 'stormlens', 'landscape', 'finish', 'groundview', 'siteworks', 'trail', 'trailhud', 'base', 'baseview', 'basehud', 'strata', 'icepath', 'icewalk', 'icehud', 'iceview', 'echo', 'storm', 'flareview', 'cavern', 'underground', 'beacons', 'clearance', 'polar', 'pilot', 'airglass', 'inspect', 'traces', 'tower', 'towercontrol', 'towersave', 'towerview', 'overflight', 'groundtrack', 'passview', 'atmosphere', 'waypoint', 'surveylog', 'camp', 'outcrop', 'wayview', 'lander', 'navplot', 'navigation', 'navcontrol', 'navsave', 'orbitview', 'navhud', 'charter', 'game'];
+const cache = unitRunner(cli,env,process.argv.slice(2));
 const {source, locate} = assemble(modules.map(name => 'src/' + name + '.watt'));
 const prefix = header + '\n(module\n';
 function compile(name, code, target) {
@@ -61,20 +63,15 @@ function compile(name, code, target) {
     const file = base + '.watt';
     writeFileSync(file, prefix + entry + ')\n');
     sources.push(file);
-    const result = spawnSync(cli, ['build', file, '-o', base + '.wasm'], {
-      stdio: ['inherit', 'inherit', 'pipe'], env
-    });
-    if (result.stderr?.length) process.stderr.write(result.stderr);
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
-      const byte = compilerByte(result.stderr.toString(), file);
+    const output = base + '.wasm';
+    cache.run('build',file,['build',file,'-o',output],{output,onFailure(stderr) {
+      const byte = compilerByte(stderr, file);
       if (byte !== undefined) {
         const origin = locate({code, entry, parts:units, unit:i, byte:byte - Buffer.byteLength(prefix)});
         if (origin) console.error('Original WATT: ' + origin.file + ':' + origin.line + ':' + origin.column
           + ' (UTF-8 bytes [' + origin.start + ',' + origin.end + '))');
       }
-      throw Error('WATT build failed for ' + file + ' (' + (result.signal || result.status) + ')');
-    }
+    }});
     plan[name + '-' + i + '.wasm'] = definitions;
     return {bytes:readFileSync(base + '.wasm'), definitions};
   });
@@ -103,16 +100,23 @@ if (process.argv.includes('--test') || process.argv.includes('--ledgers')) {
   `, 'build/ledger.wasm');
 }
 if (process.argv.includes('--test')) {
-  for (const file of ['src/flight.watt', 'src/controller.watt', 'src/samples.watt', ...entries]) {
+  for (const file of ['src/flight.watt', 'src/controller.watt', 'src/samples.watt']) {
     watt('test', file);
     watt('lint', file, '--strict');
   }
-  // A test that passes inside a compiler unit can still expose a link error.
-  // Compile its assertions separately and replay on the exact shipping bytes.
-  for (const [i,file] of entries.entries()) {
+  // Bind the inline result to the exported cases and the exact unit too.
+  // Keep the source test on a miss. The linked target is a separate check.
+  const suites = entries.map((file,i) => {
     const suite = 'build/suite-' + i + '.wasm';
-    watt('test', '--emit-wasm', file, '-o', suite);
-    watt('test', suite, '--target', 'build/game.wasm');
+    cache.run('suite',file,['test','--emit-wasm',file,'-o',suite],{output:suite});
+    cache.run('inline',file,['test',file],{inputs:[suite,'build/game-'+i+'.wasm']});
+    cache.run('lint',file,['lint',file,'--strict']);
+    return suite;
+  });
+  for (const [i,suite] of suites.entries()) {
+    const target = 'build/game.wasm';
+    cache.run('linked',entries[i],['test',suite,'--target',target],{inputs:[suite,target]});
   }
 }
+if (cache.stats.hits) console.error('Sunwake WATT cache',cache.stats.hits,'hits,',cache.stats.misses,'fresh commands');
 execFileSync(process.execPath, ['scripts/package.mjs'], {stdio:'inherit'});

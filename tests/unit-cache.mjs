@@ -1,0 +1,155 @@
+// Exercise the real CLI on tiny source, suite and target files in a private root.
+// Supply a second native WATT executable to check replacement at the same path.
+import assert from 'node:assert/strict'
+import {copyFileSync, mkdirSync, mkdtempSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
+import {join, resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+import {pathToFileURL} from 'node:url'
+import {gameImports} from '../scripts/modules.mjs'
+import {unitRunner} from '../scripts/unit-cache.mjs'
+
+const original = process.cwd()
+const watt = resolve(process.env.WATT || '../watt/target/debug/watt')
+const other = process.argv[2] && resolve(process.argv[2])
+const root = mkdtempSync(join(tmpdir(),'sunwake-cache-'))
+const cli = join(root,'watt')
+const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n\n'
+const source = 'build/game-1.watt', unit = 'build/game-1.wasm', suite = 'build/suite-1.wasm'
+const target = 'build/game.wasm'
+const leaf = year => header+'(module (func (export "year") (result i32) (i32.const '+year+')))'
+const entry = header+`(module
+  (import-source "transfer.watt" "first" (func $first (result i32)))
+  (func $next (export "next") (result i32)
+    (test $departure (args) (expect 2))
+    (call $first)))`
+const commands = {
+  build: [['build',source,'-o',unit],{output:unit}],
+  suite: [['test','--emit-wasm',source,'-o',suite],{output:suite}],
+  inline: [['test',source],{inputs:[suite,unit]}],
+  lint: [['lint',source,'--strict'],{}],
+  linked: [['test',suite,'--target',target],{inputs:[suite,target]}]
+}
+const runner = (flags=[],env={}) => unitRunner(cli,{...process.env,SUNWAKE_CACHE:'1',...env},flags)
+
+// Compare replayed text too. Keep expected compiler errors out of the parent log.
+function attempt(cache,stage,expect='miss',error) {
+  const {hits,misses}=cache.stats
+  const stdout=process.stdout.write, stderr=process.stderr.write
+  let text=''
+  process.stdout.write=process.stderr.write=bytes=>{ text+=bytes; return true }
+  try {
+    const run=()=>cache.run(stage,source,...commands[stage])
+    if (error) assert.throws(run,/WATT .* failed/)
+    else run()
+  } finally {
+    process.stdout.write=stdout
+    process.stderr.write=stderr
+  }
+  assert.deepEqual(cache.stats,{hits:hits+Number(expect==='hit'),misses:misses+Number(expect==='miss')},stage)
+  if (error) assert.match(text,error)
+  else assert.equal(text,['inline','linked'].includes(stage)?'PASS test_next@departure (1)\n':'')
+}
+
+try {
+  process.chdir(root)
+  copyFileSync(watt,cli)
+  mkdirSync('build')
+  for (const lib of gameImports) write('build/'+lib+'.watt',header+'(module)')
+  write('build/flight.watt',leaf(2))
+  write('build/transfer.watt',header+`(module
+    (import-source "flight.watt" "year" (func $year (result i32)))
+    (func (export "first") (result i32) (call $year)))`)
+  write(source,entry)
+  const cache=runner()
+  attempt(cache,'build')
+  attempt(cache,'suite')
+  const good=read(unit), cases=read(suite)
+  write(target,good)
+  for(const name of ['inline','lint','linked']) attempt(cache,name)
+  rmSync(unit)
+  write(suite,'stale')
+  for(const name of Object.keys(commands)) attempt(cache,name,'hit')
+  assert.deepEqual(read(unit),good)
+  assert.deepEqual(read(suite),cases)
+
+  // A changed target must invalidate a passing suite even after restoring
+  // its source graph. A failed result must never become a cache hit.
+  write('build/flight.watt',leaf(3))
+  attempt(cache,'build')
+  assert.notDeepEqual(read(unit),good)
+  write(target,read(unit))
+  write('build/flight.watt',leaf(2))
+  for(let i=0;i<2;i++) attempt(cache,'linked','miss',/FAIL test_next@departure/)
+  write(target,good)
+  attempt(cache,'linked','hit')
+
+  // Change only the expected value. Then isolate the suite byte dependency.
+  write(source,entry.replace('(expect 2)','(expect 3)'))
+  attempt(cache,'suite')
+  assert.notDeepEqual(read(suite),cases)
+  write(unit,good)
+  attempt(cache,'inline','miss',/FAIL test_next@departure/)
+  write(source,entry)
+  attempt(cache,'linked','miss',/FAIL test_next@departure/)
+  write(suite,cases)
+  attempt(cache,'inline','hit')
+  attempt(cache,'linked','hit')
+  attempt(runner([],{WATT_TEST_CASES:'0'}),'linked','miss',/WATT_TEST_CASES/)
+
+  write(source,entry.replace('call $first','call $missing'))
+  attempt(cache,'build','miss',/missing|unknown|undefined/i)
+  assert.deepEqual(read(unit),good)
+  write(source,entry)
+  attempt(cache,'build')
+  const path='.cache/sunwake/game-1.watt.build'
+  const saved=read(path)
+  write(path,saved.subarray(0,-1))
+  attempt(cache,'build')
+  assert.deepEqual(read(path),saved)
+  attempt(runner(['--no-cache']),'build')
+  attempt(runner([],{SUNWAKE_CACHE:'0'}),'linked')
+  write('build/flight.watt',leaf(3))
+  attempt(runner([],{SUNWAKE_CACHE:'0'}),'build')
+  assert.notDeepEqual(read(unit),good)
+  attempt(runner(['--instrumented']),'build')
+  assert.deepEqual(read(path),saved)
+  write('build/flight.watt',leaf(2))
+  attempt(cache,'build','hit')
+  assert.deepEqual(read(unit),good)
+  commands.build[0].push('--root','.')
+  attempt(cache,'build')
+  commands.build[0].splice(-2)
+  attempt(cache,'build')
+
+  copyFileSync('build/transfer.watt','build/outside.watt')
+  write(source,entry.replace('transfer.watt','outside.watt'))
+  for(let i=0;i<2;i++) attempt(cache,'build')
+  write(source,entry)
+  attempt(cache,'build','hit')
+  // A byte-identical checkout matches. Editing either tool must miss even
+  // when this input still produces the same Wasm.
+  mkdirSync('scripts')
+  for(const name of ['unit-cache','build','modules','sources','compact','link']){
+    const file='scripts/'+name+'.mjs'
+    copyFileSync(join(original,file),file)
+  }
+  const isolated=await import(pathToFileURL(resolve('scripts/unit-cache.mjs')))
+  const runCopy=()=>isolated.unitRunner(cli,{...process.env,SUNWAKE_CACHE:'1'},[])
+  attempt(runCopy(),'build','hit')
+  for(const file of ['scripts/compact.mjs','scripts/link.mjs']){
+    write(file,'\n',{flag:'a'})
+    attempt(runCopy(),'build')
+  }
+  attempt(cache,'build')
+  if(other) {
+    assert.ok(!read(other).equals(read(cli)),'Use two distinct compiler binaries')
+    copyFileSync(other,cli)
+    attempt(runner(),'build')
+    attempt(runner(),'linked')
+    console.log('PASS compiler and runner replacement at the same path')
+  }
+  console.log('PASS cached unit, imports, lint, test replay, flags, bypass, failed inputs and repair')
+} finally {
+  process.chdir(original)
+  rmSync(root,{recursive:true,force:true})
+}

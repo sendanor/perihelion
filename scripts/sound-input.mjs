@@ -1,14 +1,12 @@
 // Private Library identifiers and credentials do not belong in the site.
-// Accept only the two original PCM masters, without renaming or resampling.
+// Accept only reviewed PCM exports, without renaming or resampling.
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 export const masters={
-  clearance:{name:'music-2.4s-c1b7cd87df31.wav',frames:115200,
-    sha:'cff8881c083bd398d45849f6034a36c8815b8960332c08c01a68c8ad212c581c'},
-  collision:{name:'music-1.2s-d85c0f6300ab.wav',frames:57600,
-    sha:'6ea6c893c715070f54c61c7c7604748dc62fb4aed7297174c699564b070da885'}
+  collision:{name:'two-pulse.wav',frames:57600,
+    sha:'c0099dd70474fa50733d18bd19731c9c237d5f94c3f26351a63ec2d3c0f286ba'}
 }
 
 export function original(directory,{name,frames,sha}){

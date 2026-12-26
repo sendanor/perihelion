@@ -6,8 +6,8 @@ import {readFileSync} from 'node:fs'
 import {masters} from '../scripts/sound-input.mjs'
 import {inventory,digest} from '../scripts/assets.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const speech=process.argv.includes('--recordings')
-assert.equal(speech,!!process.env.SOUND_INPUT)
+const recordings=process.argv.includes('--recordings')
+assert.equal(recordings,!!process.env.SOUND_INPUT)
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const names=inventory('dist')
 const bytes=readFileSync('build/impact-idle.sav','base64')
@@ -58,7 +58,7 @@ try{
     assert.equal(cached.hash,host)
     const tap=id=>page.locator('#deck [data-action="'+id+'"]').tap()
     await tap(4)
-    if(speech&&mode!=='decoder failure')await page.waitForFunction(()=>decoded===2)
+    if(recordings&&mode!=='decoder failure')await page.waitForFunction(count=>decoded===count,Object.keys(masters).length)
     if(mode==='mute'){await tap(10);await tap(10)}
     await tap(6)
     await tap(1)
@@ -66,7 +66,7 @@ try{
     await page.setViewportSize({width:568,height:320})
     await page.waitForTimeout(1400)
     const played=await page.evaluate(async()=>[await Promise.all(alerts),fallback])
-    assert.deepEqual(played,mode==='mute'?[[],0]:mode==='live'&&speech?[[masters.collision.sha],0]:[[],1])
+    assert.deepEqual(played,mode==='mute'?[[],0]:mode==='live'&&recordings?[[masters.collision.sha],0]:[[],1])
     assert.equal(await page.locator('#clearance').textContent(),'')
     assert.deepEqual(errors,[])
     console.log('PASS offline collision',mode,played,cached.size,'cache body bytes')

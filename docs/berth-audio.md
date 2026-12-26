@@ -84,7 +84,7 @@ and a mismatched reference file by digest. The asset-free four cases
 passed including mute, caption, rotation and reload. Repackaging without
 BERTH_WAV restored all 13 files of 215ced4484aa9caf byte for byte.
 
-## Paired Sound review · local branch
+## Historical paired Sound review · rejected builds only
 
 The pair is optional. Supply the two unmodified WAV files named in
 `scripts/sound-input.mjs` together in a private directory. Keep credentials,
@@ -169,3 +169,32 @@ instrument fallback. No new audio build was made.
 
 An experimental end-of-playback assertion is retained for a future
 approved recording. It is syntax-checked only.
+
+## Two-pulse collision pilot · 3b14884cc03b5564
+
+This branch accepts only the edited warning under SOUND_INPUT. The berth
+still uses the caption and instrument. Leave BERTH_WAV unset. Use the same
+game module as 62b0438a3ecfc996 and the browser setup above.
+
+```sh
+export SOUND_INPUT="$PWD/assets/sound"
+node scripts/package.mjs
+node tests/assets.mjs
+node tests/sound-input.mjs --recordings
+node tests/berth-audio-browser.mjs
+node tests/sound-warning-browser.mjs --recordings
+```
+
+Source Sound WAV music-1.2s-d85c0f6300ab.wav, SHA-256
+6ea6c893c715070f54c61c7c7604748dc62fb4aed7297174c699564b070da885.
+Keep the first and fourth pulses in place. Apply linear gain ramps at
+44–53 and 126–138 ms, then 374–384 and 487–502 ms. Zero the rest.
+No new synthesis or resampling. The edited stereo PCM16 clip has two
+distinct events at 55–125 and 385–485 ms at −43 dBFS in 5 ms windows.
+Independent listening accepted the edit as a warning.
+
+Chrome 159 offline passed four permission cases and three alert cases.
+The scheduled warning source matched the edited digest once. Mute
+scheduled neither sound, and decoder rejection used the instrument once.
+Offline response bodies totaled 1897912 bytes. Gzip including the worker
+increased from 1267354 to 1307063 bytes. No change to game.wasm.

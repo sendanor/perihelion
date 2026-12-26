@@ -5,7 +5,7 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {masters,original} from '../scripts/sound-input.mjs'
 import {digest,inventory} from '../scripts/assets.mjs'
-if(process.argv.includes('--recordings'))assert.ok(process.env.SOUND_INPUT,'Set SOUND_INPUT to the original pair')
+if(process.argv.includes('--recordings'))assert.ok(process.env.SOUND_INPUT,'Set SOUND_INPUT to reviewed recordings')
 const temp=mkdtempSync('build/sound-invalid-')
 try{
   for(const entry of Object.values(masters)){

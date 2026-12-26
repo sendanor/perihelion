@@ -12,8 +12,8 @@ const speech=process.argv.includes('--speech')
 assert(Number(mock)+Number(silent)+Number(speech)<=1)
 const withClip=mock||silent||speech
 // A scheduled source alone could be silent or from an unrelated build.
-if(speech)assert(process.env.SOUND_INPUT||process.env.BERTH_WAV,'Set BERTH_WAV to the reviewed local recording')
-const expected=process.env.SOUND_INPUT?masters.clearance.sha:speech?createHash('sha256').update(readFileSync(process.env.BERTH_WAV)).digest('hex'):null
+if(speech)assert(process.env.SOUND_INPUT?masters.clearance:process.env.BERTH_WAV,'Missing reviewed speech')
+const expected=process.env.SOUND_INPUT?masters.clearance?.sha:speech?createHash('sha256').update(readFileSync(process.env.BERTH_WAV)).digest('hex'):null
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function run(phone,muted,failed){
   const page=await browser.newPage({viewport:phone?{width:320,height:568}:{width:1280,height:720},hasTouch:phone,isMobile:phone})

@@ -32,8 +32,8 @@ export function assets(read) {
   const directory=process.env.SOUND_INPUT
   if(directory && process.env.BERTH_WAV)throw Error('Select one audio input')
   const chirps=directory ? original(directory,masters.collision) : Buffer.alloc(0)
-  const clip=directory ? original(directory,masters.clearance) : process.env.BERTH_WAV ? readFileSync(process.env.BERTH_WAV) : Buffer.alloc(0)
-  if(clip.length>512*1024)throw Error('Berth pilot exceeds 512 KiB')
+  const clip=directory && masters.clearance ? original(directory,masters.clearance) : process.env.BERTH_WAV ? readFileSync(process.env.BERTH_WAV) : Buffer.alloc(0)
+  if(!directory && clip.length>512*1024)throw Error('Berth pilot exceeds 512 KiB')
   put('host.js',rewrite('host.js',runtime.slice(0,4)).replace('__BERTH_AUDIO__',clip.toString('base64'))
     .replace('__COLLISION_AUDIO__',chirps.toString('base64')))
   put('touch.css',rewrite('touch.css',['title.png','portraits.png']))

@@ -281,8 +281,12 @@ function checkLayers(outer,versions){
 }
 assert.equal(excursionOffset(old),offset)
 checkLayers(0,[[8,6]])
+// Cool at the berth so thermal throttling cannot mask battery depletion.
+advance(1500)
 g.key(23)
-for(let i=0;i<3500&&!g.life_fault();i++)g.update(4)
+// Alternate thrust and brake near port. A fully recharged ship would
+// otherwise reach the opposite wall before the blower shuts down.
+for(let i=0;i<5200&&!g.life_fault();i++)g.update(i%20<10?4:8)
 assert.equal(g.life_fault(),1)
 checkLayers(12,[[8,8],[1040,6]])
 g.key(25)

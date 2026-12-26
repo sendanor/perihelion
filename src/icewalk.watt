@@ -53,6 +53,7 @@
   ;; Position changes are atomic. The camera alone eases between centres.
   ;; The drill spends ore on the cell shown by the last Icefall frame.
   ;; Movement remains responsive between frames, but invalidates that offer.
+  (global $ice_cost i32 (i32.const 1))
   (global $ice_drill (mut i32) (i32.const -1))
   (global $ice_ticks (mut i32) (i32.const 0))
   (global $ice_from (mut i32) (i32.const 0))
@@ -99,7 +100,7 @@
   ;; solid ice and with one ore available. Aiming never spends it.
   (func $ice_can_cut (param $cell i32) (result i32)
     (i32.and (i32.lt_u (local.get $cell) (i32.const 64))
-      (i32.and (i32.eqz (call $ice_kind (local.get $cell))) (i32.gt_u (call $ore) (i32.const 0)))))
+      (i32.and (i32.eqz (call $ice_kind (local.get $cell))) (i32.ge_u (call $ore) (global.get $ice_cost)))))
 
   ;; @param cell Obstructed tile in the attempted direction, possibly off map
   ;; @param reverse True if moving backwards, where the drill cannot reach
@@ -148,7 +149,7 @@
       (then
         (if (i32.ne (global.get $ice_drill) (local.get $cell)) (then return))
         (if (i32.eqz (call $ice_can_cut (local.get $cell))) (then return))
-        (call $use_ore (i32.const 1))
+        (call $use_ore (global.get $ice_cost))
         (call $ice_cut (global.get $foot_base) (local.get $cell))
         (global.set $cue (i32.const 4))
         (call $panel_result (global.get $success) (i32.const 7006020)) return))

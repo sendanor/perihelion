@@ -1049,7 +1049,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // The HD desktop has no DOM controls. Expose the WATT flight report
       // and its current actions without announcing every altitude change.
       const scene=screen();
-      const fullReport=scene===12 || scene===66;
+      // The End Scan action identifies a stationary Thorn report.
+      // Exclude the running orbital clock and ordinary flight telemetry.
+      if(scene===63)scanActions();
+      const fullReport=scene===12 || scene===65 || scene===66 || (scene===63 && actions.has(1221));
       if(scene===49 || fullReport){
         const report=lines().filter(r=>fullReport||r.y===56||r.y>=300).map(r=>r.t).join(' ');
         if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);

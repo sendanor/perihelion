@@ -65,6 +65,7 @@
     (call $land_realtime)
     (global.set $nav_speed (i32.const 1))
     (global.set $nav_glass (i32.const 0))
+    (global.set $thorn_window (i32.const 0))
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $nav_track) (i32.const 0)))
       (then (local.set $to (i32.const 63))))
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $duel_status) (i32.const 0)))
@@ -525,7 +526,7 @@
 
   ;; @param keys Held controls for one scheduler step. Each activity owns its clock and warp stops.
   (func $update (export "update") (param $keys i32)
-    (local $n i32) (local $old i32) (local $signal i32) (local $before i32) (local $flyingBefore i32)
+    (local $n i32) (local $old i32) (local $signal i32) (local $before i32) (local $flyingBefore i32) (local $pendingBerth i32)
     (if (i32.eq (global.get $scene) (i32.const 5))
       (then
         (local.set $keys (i32.or (local.get $keys) (i32.shr_u (i32.and (local.get $keys) (i32.const 48)) (i32.const 2))))
@@ -554,7 +555,14 @@
       (local.set $before (call $progress))
       (local.set $flyingBefore (call $flying))
       (local.set $signal (i32.load (global.get $sim_pulse)))
+      (local.set $pendingBerth (i32.eq (call $berth_status) (i32.const 1)))
       (call $step (i32.or (global.get $touch) (local.get $keys)))
+      ;; One directed permit receipt, never a restored or prebooked grant.
+      ;; A hazard in this tick takes priority over the receipt.
+      (if (local.get $pendingBerth)
+        (then
+          (if (i32.and (i32.eqz (global.get $cue)) (i32.eq (call $berth_status) (i32.const 2)))
+            (then (global.set $cue (i32.const 9))))))
       (call $alarm_tick)
       (call $voy_tick)
       (call $frontier_tick)

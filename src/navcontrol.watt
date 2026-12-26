@@ -6,6 +6,25 @@
   ;; Never enter corridor flight while an orbital transfer is active.
   (global $nav_glass (mut i32) (i32.const 0))
 
+  ;; Recomputed on demand after a velocity match. Zero closes the survey.
+  (global $thorn_window (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Seconds to the first changed illumination sample on
+  ;; Thorn's 1200-second orbit. Use the arrival epoch without advancing
+  ;; ship time or wrapping the lookahead at the u32 campaign boundary.
+  (func $thorn_scan (result i32)
+    (local $light i32) (local $sec i32) (local $t i64)
+    (local.set $light (call $nav_light))
+    (loop $sample
+      (local.set $sec (i32.add (local.get $sec) (i32.const 1)))
+      (local.set $t (i64.add (i64.extend_i32_u (call $nav_now))
+        (i64.extend_i32_u (i32.mul (local.get $sec) (i32.const 60)))))
+      (br_if $sample (i32.and (i32.lt_u (local.get $sec) (i32.const 1200))
+        (i32.eq (local.get $light) (call $nav_lit
+          (call $nav_state (i32.const 3) (local.get $t) (i32.const 0))
+          (call $nav_state (i32.const 3) (local.get $t) (i32.const 1)))))))
+    (local.get $sec))
+
   ;; @returns {i32} The view is available after ignition except
   ;; during a docking override. Keep that confirmation separate.
   (func $nav_view_allowed (result i32)
@@ -33,6 +52,7 @@
   ;; Keep the arrival receipt separate from the proposed departure. The new
   ;; route starts on coast so its reserved fuel always suffices.
   (func $nav_plan_home
+    (global.set $thorn_window (i32.const 0))
     (global.set $nav_glass (i32.const 0))
     (i32.store offset=100 (global.get $nav)
       (i32.add (i32.add (i32.const 1) (call $nav_radio)) (i32.mul (call $nav_fast) (i32.const 6))))
@@ -69,7 +89,13 @@
       (then
         (if (i32.and (call $nav_inbound) (i32.eq (local.get $id) (i32.const 1111))) (then (call $nav_close)))
         return))
-    (if (i32.eq (call $nav_target) (i32.const 3)) (then return))
+    (if (i32.eq (call $nav_target) (i32.const 3))
+      (then
+        (if (i32.eq (local.get $id) (i32.const 1220))
+          (then (global.set $thorn_window (call $thorn_scan))))
+        (if (i32.eq (local.get $id) (i32.const 1221))
+          (then (global.set $thorn_window (i32.const 0))))
+        return))
     (if (i32.eq (local.get $code) (i32.const 2))
       (then (if (i32.eq (local.get $id) (i32.const 1115)) (then (local.set $code (i32.const 3)))))
       (else

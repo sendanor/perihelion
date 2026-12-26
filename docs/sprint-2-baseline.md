@@ -128,3 +128,25 @@ Site Works available. The desktop canvas keeps its own cursor. All five
 handoffs reached the editor at the expected contact ticks (A 22158, B 22145).
 The radio and receiver comparisons, physical devices, human comprehension,
 performance and release decisions must be tracked separately from this result.
+
+## Local charging comparison
+
+The berth receipt, Thorn survey, paused reports and lander electrical bus
+were combined locally as `215ced4484aa9caf`. Its Wasm SHA-256 is
+`fb144f2aa8fefcf3e4a52ca3ee942833b154128bee6dbade5d2605f02355fab3`.
+Both compilers agreed on all six parts and the linked module (426 WATTLE
+cases). The delivery replay agreed in Node, Chrome and Wasmtime.
+
+The historical return kit stays pinned. To compare a charging build use
+`node tests/pad-baseline.mjs ROUND191_BUILD --charging` and
+`node tests/pad-handoff-browser.mjs CAPTURES --charging` against the
+unchanged historical inputs. Default strict checks retain their original
+meaning. The separate comparison rebuilds each nested checksum on a copy
+of the control with the predicted battery value. It never writes historical
+captures. All 12 approach checkpoints and five offline control handoffs
+passed, including the 127-tick final from A at 7 m (4752 to 5006).
+The original build and its Gate D study inputs remain separate.
+
+After a full recharge, flying straight until electrical failure collides
+with the destination first. The nested-save test now cools at berth and
+alternates thrust and brake near port before requesting help.

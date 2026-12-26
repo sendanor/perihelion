@@ -26,7 +26,11 @@ export function assets(read) {
   }
   put('license.txt',read('license.txt'))
   for(const name of runtime.slice(0,4))put(name,read(name))
-  put('host.js',rewrite('host.js',runtime.slice(0,4)))
+  // Optional local pilot. Include the bytes in the integrity-checked host
+  // so an offline update cannot mix a new caption with an old recording.
+  const clip=process.env.BERTH_WAV ? readFileSync(process.env.BERTH_WAV) : Buffer.alloc(0)
+  if(clip.length>512*1024)throw Error('Berth pilot exceeds 512 KiB')
+  put('host.js',rewrite('host.js',runtime.slice(0,4)).replace('__BERTH_AUDIO__',clip.toString('base64')))
   put('touch.css',rewrite('touch.css',['title.png','portraits.png']))
   const html=rewrite('index.html',['host.js','touch.css'])
   const worker=read('sw.js').toString().replace('__ASSET_DIGESTS__',JSON.stringify(integrity))

@@ -7,7 +7,10 @@ import {join} from 'node:path'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 
-const [directory,output]=process.argv.slice(2)
+import {charged} from './pad-charge.mjs'
+const charging=process.argv.includes('--charging')
+const [directory,output]=process.argv.slice(2).filter(arg=>arg!=='--charging')
+assert(!charging||!output,'Charging comparisons cannot write historical captures')
 assert(directory,'Supply the round 191 build directory')
 if(output)mkdirSync(output)
 function capture(name,bytes){
@@ -75,7 +78,7 @@ function unfinishedPort(module){
   return snapshot(g)
 }
 const prepaidPort=unfinishedPort(modules[0])
-assert.deepEqual(unfinishedPort(modules[1]),prepaidPort)
+assert.deepEqual(unfinishedPort(modules[1]),charging?new Uint8Array(charged(prepaidPort,10000)):prepaidPort)
 
 for(const [name,slot,expected,departure] of [
   ['0',0,22158,port],['1',1,22145,port],['unfinished',1,22145,prepaidPort]
@@ -87,6 +90,7 @@ for(const [name,slot,expected,departure] of [
     assert.equal(g.tower_wait(),90)
     return g
   })
+  let last=0
   const heights=[200,30,7,0]
   for(let n=0;n<=expected;n++){
     const [base,candidate]=pair
@@ -98,7 +102,9 @@ for(const [name,slot,expected,departure] of [
     if(height?Math.hypot(...state.slice(0,3))<=10000+height:stage(base)===3){
       assert.equal(stage(base),height?1:3)
       const bytes=snapshot(base)
-      assert.deepEqual(snapshot(candidate),bytes)
+      const power=Math.min(10000,4752+2*(n-last))
+      assert.deepEqual(snapshot(candidate),charging?new Uint8Array(charged(bytes,power)):bytes)
+      last=n
       capture('return-'+name+'-'+height,bytes)
       pair=modules.map(m=>open(m,bytes))
       console.log(name,height,'m',tick(base),digest(bytes))

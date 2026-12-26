@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {excursionOffset} from './save-envelope.mjs'
 import {join} from 'node:path'
 import {createRequire} from 'node:module'
+import {charged} from './pad-charge.mjs'
 import {digest,inspect} from './gate-d/protocol.mjs'
 const directory=process.argv[2]
 assert(directory,'Provide the paired capture directory')
@@ -17,6 +18,15 @@ async function run(slot,space){
     ['P4','26517b2f36f08e0e07a235090e982b05102f65c5c75b6b77d9934796afe7a145',320,568]
   const bytes=readFileSync(join(directory,'return-'+slot+'-7.sav'))
   assert.equal(digest(bytes),hash)
+  function arrival(actual){
+    if(!process.argv.includes('--charging'))return inspect(id,actual,true)
+    const control=readFileSync(join(directory,'return-'+slot+'-0.sav'))
+    const expected=inspect(id,control,true)
+    const elapsed=expected.tick-bytes.readUInt32LE(excursionOffset(bytes)+2428)
+    assert(elapsed>0)
+    assert.deepEqual(actual,charged(control,Math.min(10000,bytes.readUInt32LE(108)+2*elapsed)))
+    return expected
+  }
   const page=await browser.newPage({viewport:desktop?{width:640,height:360}:{width,height},isMobile:!desktop,hasTouch:!desktop})
   const client=await page.context().newCDPSession(page)
   const errors=[]
@@ -43,7 +53,7 @@ async function run(slot,space){
     if(desktop){
       await page.keyboard.press('Enter')
       await page.waitForFunction(()=>document.querySelector('#view canvas').getAttribute('aria-description')?.includes('LANDED'))
-      contact=inspect(id,await saved(),true)
+      contact=arrival(await saved())
       // Desktop still uses the WATT cursor. One Tab skips the inert receipt.
       await page.keyboard.press('Tab')
       await page.keyboard.press('Enter')
@@ -64,7 +74,7 @@ async function run(slot,space){
         await touch('touchStart',{id:1,x:x+w/2,y:y+h/2})
       }
       await button(938).waitFor()
-      contact=inspect(id,await saved(),true)
+      contact=arrival(await saved())
       if(space)await page.keyboard.up('Space')
       else await touch('touchEnd')
       await page.waitForTimeout(200)

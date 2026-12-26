@@ -127,6 +127,7 @@
     (call $text (i32.const 94) (i32.const 151)
       (select (i32.const 7298280) (i32.const 7332280) (call $tower_replied)) (global.get $ice)))
 
+  (data (i32.const 7332820) "POWER %\00")
   ;; Display the actual waiting interval rounded up to whole milliseconds.
   ;; The lander's clock remains frozen while the pilot reads this panel.
   (func $tower_terms
@@ -136,6 +137,11 @@
     (call $text (i32.const 156) (i32.const 170) (call $tower_name (call $tower_target)) (global.get $white))
     (call $text (i32.const 230) (i32.const 170) (i32.const 7332380) (global.get $ice))
     (call $text (i32.const 272) (i32.const 170) (call $tower_name (call $tower_below)) (global.get $white))
+    ;; Keep the flight computer readout separate from the tower reply.
+    (call $text (i32.const 374) (i32.const 170) (i32.const 7332820) (global.get $ice))
+    (call $number (i32.const 424) (i32.const 170) (i32.div_u (i32.load (global.get $sim_power)) (i32.const 100)) (global.get $white))
+    (call $text (i32.const 454) (i32.const 170) (i32.const 5374060) (; CREW ;) (global.get $ice))
+    (call $number (i32.const 490) (i32.const 170) (call $life_crew) (global.get $white))
     (call $text (i32.const 94) (i32.const 187) (i32.const 7332400) (global.get $ice))
     (call $text (i32.const 156) (i32.const 187) (call $tower_name (call $tower_permit)) (global.get $white))
     (if (local.get $wait)

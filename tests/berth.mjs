@@ -135,9 +135,13 @@ function channel(){
   assert.ok(!choices().includes(1126))
   g.touch_action(64,1126)
   act(1129)
+  g.sound() // Drain menu clicks as the browser does before the next tick.
   tick(1)
   status(2)
+  assert.equal(g.sound(),9)
+  assert.equal(g.sound(),0)
   cold()
+  assert.notEqual(g.sound(),9)
   const granted=save()
   radio()
   assert.match(transcript(),/CLEARED 120 S LEFT/)

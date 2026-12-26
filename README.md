@@ -68,6 +68,7 @@ journal and keeps you docked.
   **Request Berth** resumes flight. Wait 1.5 seconds of flight time for
   **Clear**, then press **Enter** or tap **Dock** when aligned. The permit
   lasts two minutes. You can cancel, turn away or renew an expired permit.
+  The local [berth audio pilot](docs/berth-audio.md) adds a short receipt tone and a screen-reader status when permission arrives.
 - If the tug returns you with no destination, tap **Choose target** or
   press **Tab** before engaging the autopilot. [Version 30](docs/verification.md#sites-v30)
   adds this prompt, corrects the distance on the map and keeps the
@@ -1307,3 +1308,32 @@ Use the round 191 comparison directory, including both 7 m returns.
 
 [Offline feedback checks](docs/feedback-check.md) cover receiver tuning,
 relay failures, import recovery and the keyboard handoff at touchdown.
+
+### Crew power on surface flights
+
+Open Surface Radio during descent to read ship power in whole percent and crew size.
+The bus uses the same net production as corridor flight, +2 units per tick alone
+or +1 with the Wisp crew, up to 10000. Descent and climb use their own propellant.
+No charging occurs in a paused report, on the survey map, parked or in orbit hold.
+
+Run `node tests/lander-bus.mjs --fixtures`, serve the game and run
+`node tests/lander-bus-browser.mjs` with the browser environment above.
+From a fresh delivery, return to Haven and launch for Coast. The previous
+solo charge stayed at 462 for 60 ticks. Now it reaches 582. The three-person
+case rises from 126 to 186. Landing and orbit hold remain at flight ticks
+3368 and 6348. The meter and crew were readable in eight offline Chrome 159
+phone layouts. This covers electrical continuity only. Emergency air
+consumption and hull isolation remain corridor-specific.
+
+### Thorn survey
+
+In Orbital Flight select Thorn, plot a route, burn and match velocity.
+**Scan Mouth** shows the arrival light and seconds to the next change
+of planetary shadow. It compares available ore with the number of bores
+it would pay for at Icefall. This is a remote survey. No ore moves, no
+permit is issued and there is no interior entry yet. End Scan returns
+to the contact report. Plan Home remains available.
+
+Run `node tests/orbits.mjs --thorn` to fly both routes and prepare the two
+pre-match saves. With the local build served, `node tests/thorn-browser.mjs`
+checks offline Continue, Match, Scan Mouth, rotation and a new return plan.

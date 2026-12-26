@@ -437,6 +437,9 @@
     ;; Read the incoming meridian before the first movement of an older
     ;; save. Recording it on the far side would reverse held controls.
     (call $grid_step)
+    ;; Advance the shared electrical bus only on committed 60 Hz flight
+    ;; ticks, before any interceptor drain. Forecasts never enter this path.
+    (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
     (call $tower_tick)
     (call $wx_apply (call $wx_time))
     (call $land_departure)

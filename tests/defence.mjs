@@ -93,7 +93,7 @@ function land(){
 
 for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,3000]]){
   cold(mill)
-  const power=word(108),left=Math.max(0,power-cost)
+  const power=10000,left=power-cost
   g.key(19)
   act(101,930,zone===2?932:931)
   until(()=>height()<145)
@@ -141,6 +141,9 @@ for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,300
   wing(zone,180)
   reject(4052,zone)
   const fired=snapshot(g)
+  const firedTick=word(ship+124)
+  // The crew's net generation resumes after the one-time strike.
+  const recovered=()=>Math.min(10000,left+2*(word(ship+124)-firedTick))
   for(const wait of [0,90]){
     cold(fired)
     // Well outside the fast grant envelope. Allow the same patrol to
@@ -158,7 +161,7 @@ for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,300
     }
     land()
     cold()
-    hull(left,1)
+    hull(recovered(),1)
     record(wait?0:zone)
   }
   cold(fired)
@@ -171,14 +174,14 @@ for(const [zone,x,y,cost] of [[1,56,56,3000],[2,1500,-1200,6000],[3,700,-900,300
   wing(zone,240)
   tick(10)
   wing(zone,240)
-  hull(left,1)
+  hull(recovered(),1)
   record()
   land()
   cold()
-  hull(left,1)
+  hull(recovered(),1)
   record(zone)
   tick(120)
-  hull(left,1)
+  hull(recovered(),1)
   record(zone)
 
   // A request sent on the last warning tick stands the wing down immediately.

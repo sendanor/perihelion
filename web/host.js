@@ -225,6 +225,7 @@ function unlock() {
   if (!window.AudioContext) return;
   try {
     audio ??= new AudioContext();
+    prepareClearance();
     if (audio.state === 'suspended') audio.resume().catch(() => {});
   } catch { /* Audio is optional. */ }
 }
@@ -237,7 +238,7 @@ function play(cue, volume) {
     [[988, 784, 988], 0.42, 0.5], [[82, 123, 164], 1.4, -0.3],
     [[55, 82.4, 110, 164.8, 220, 329.6], 4, 0],
     [[196, 123, 61], 0.34, -0.5], [[659, 494, 659], 0.18, 0.4],
-    [[932, 622, 932], 0.15, 0]
+    [[932, 622, 932], 0.15, 0], [[1140], 0.055, 0]
   ][cue];
   frequencies.forEach((hz, index) => {
     const start = audio.currentTime + index * 0.12;
@@ -255,14 +256,48 @@ function play(cue, volume) {
   });
 }
 
+// Only a live WATT tick may announce a new grant. No speech on Continue,
+// redrawing a panel, resuming audio or completing an asynchronous decode.
+const clearance = document.getElementById('clearance');
+const transmission = '__BERTH_AUDIO__';
+let decoding = false, prepared, voice;
+function prepareClearance() {
+  if (!audio || decoding || !transmission) return;
+  decoding = true;
+  try {
+    const bytes = Uint8Array.from(atob(transmission), c => c.charCodeAt(0));
+    audio.decodeAudioData(bytes.buffer).then(buffer => { prepared = buffer; }).catch(() => {});
+  } catch { /* The permit and caption remain available. */ }
+}
+function stopClearance() {
+  if (voice) { try { voice.stop(); } catch { /* Context closed. */ } }
+  voice = undefined;
+  if (clearance.textContent) clearance.textContent = '';
+}
+function grantClearance() {
+  clearance.textContent = 'Docking clearance granted.';
+  if (!game.volume() || audio?.state !== 'running' || !prepared?.duration) return;
+  try {
+    const gain = audio.createGain();
+    gain.gain.value = game.volume() / 4;
+    voice = audio.createBufferSource();
+    voice.buffer = prepared;
+    voice.connect(gain).connect(audio.destination);
+    voice.start();
+  } catch { voice = undefined; }
+}
+
 function outputs() {
+  if (clearance.textContent && (game.scene.value !== 1 || game.berth_status() !== 2 || document.hidden)) stopClearance();
   switch (game.request()) {
     case 1: persist(); break;
     case 2: download(); break;
     case 4: photo(); break;
     case 3: picker.value = ''; picker.click(); break;
   }
-  play(game.sound(), game.volume());
+  const cue = game.sound();
+  if (cue === 9) grantClearance();
+  play(cue, game.volume());
 }
 
 const bindings = {

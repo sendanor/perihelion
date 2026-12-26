@@ -1968,3 +1968,17 @@ For a radio failure, check the last call and the current link separately.
 A returning relay does not revive an unanswered call. Test both audio states,
 visible text and the accessibility tree. Re-tune using the phone buttons as
 well as the keyboard. An available lock still requires confirmation.
+
+In a lander power test, depart with low charge after an immediate corridor
+return. A full battery masks a missing tick. Compare charge with actual
+lander steps, including the last step of a time-accelerated batch.
+Apply interceptor drain after charging and verify no extra shot after restore.
+
+For Thorn compare the predicted first change of light against a circular
+orbit rotated from the observed position. Keep the epoch wide when adding
+lookahead seconds. Test a nonzero ore balance as well as an empty hold.
+
+For the local berth audio pilot, observe the live transition in WATT.
+A restored grant, a panel redraw and a delayed audio decode must remain
+silent. Keep the receipt tone distinct from the optional recording and
+test the caption with sound off. See docs/berth-audio.md.

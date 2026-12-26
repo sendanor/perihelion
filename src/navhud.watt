@@ -184,6 +184,23 @@
       (then (call $nav_btn (i32.const 7146072) (i32.const 1113))))
     (call $nav_btn (i32.const 7146008) (i32.const 1111)))
 
+  (data (i32.const 7147890) "SCAN MOUTH\00")
+  (data (i32.const 7147902) "END SCAN\00")
+  (data (i32.const 7147912) "SHADOW IN SEC\00")
+  (data (i32.const 7147928) "SUN IN SEC\00")
+  (data (i32.const 7147940) "ICEFALL BORES\00")
+  (data (i32.const 7147956) "HOLLOW / SURVEY ONLY / NO ENTRY\00")
+
+  ;; Compare existing ore with Icefall drilling capacity. This survey
+  ;; offers no excavation or transfer and leaves the campaign untouched.
+  (func $thorn_report
+    (call $nav_line (i32.const 144) (i32.const 7147956) (global.get $cyan))
+    (call $nav_line (i32.const 166) (select (i32.const 7146424) (i32.const 7146456) (call $nav_light)) (global.get $mint))
+    (call $nav_read (i32.const 188) (select (i32.const 7147912) (i32.const 7147928) (call $nav_light)) (global.get $thorn_window))
+    (call $nav_read (i32.const 210) (i32.const 7006860) (call $ore))
+    (call $nav_read (i32.const 232) (i32.const 7147940) (i32.div_u (call $ore) (global.get $ice_cost)))
+    (call $nav_slot (i32.const 0) (i32.const 7147902) (i32.const 1221)))
+
   ;; Render the post-match radio exchange or the uncrewed rock and expose only available actions.
   (func $nav_hail
     (local $r i32)
@@ -192,9 +209,14 @@
     (call $nav_read (i32.const 122) (i32.const 7147608) (i32.sub (i32.load offset=20 (global.get $nav)) (call $nav_fuel)))
     (if (i32.eq (call $nav_target) (i32.const 3))
       (then
-        (call $nav_line (i32.const 144) (i32.const 7147032) (global.get $cyan))
-        (call $nav_line (i32.const 166) (i32.const 7147064) (global.get $white))
-        (call $nav_btn (i32.const 7145976) (i32.const 1110)) return))
+        (call $nav_btn (i32.const 7145976) (i32.const 1110))
+        (if (global.get $thorn_window)
+          (then (call $thorn_report))
+          (else
+            (call $nav_line (i32.const 144) (i32.const 7147032) (global.get $cyan))
+            (call $nav_line (i32.const 166) (i32.const 7147064) (global.get $white))
+            (call $nav_slot (i32.const 0) (i32.const 7147890) (i32.const 1220))))
+        return))
     (call $nav_line (i32.const 144) (i32.const 7147256) (global.get $ice))
     (if (i32.or (i32.eq (global.get $warning) (i32.const 1116)) (i32.gt_u (local.get $r) (i32.const 3)))
       (then (call $nav_line (i32.const 166)

@@ -162,9 +162,20 @@ async function pilot(phone){
       return
     }
     if(process.argv.includes('--defence')){
-      const defence=async()=>{
+      const defence=async field=>{
         const bytes=Buffer.from(await saved(),'base64')
         const word=n=>bytes.readUInt32LE(bytes.length-4100+n)
+        // The wing fixture starts with a full bus at age one. Count only
+        // actual lander ticks after the shot, even across a paused report.
+        if(field){
+          const start=readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+field+'.sav'))
+          assert.equal(start.readUInt32LE(start.length-4100+4048),1)
+          assert.equal(start.readUInt32LE(108),10000)
+          const after=word(2428)-start.readUInt32LE(start.length-4100+2428)-179
+          assert(after>=0)
+          assert.equal(bytes.readUInt32LE(108),Math.min(10000,(field==='cape'?4000:7000)+2*after))
+          return {damage:word(3592),citations:word(4032)}
+        }
         return {charge:bytes.readUInt32LE(108),damage:word(3592),citations:word(4032)}
       }
       const initial=field=>readFileSync(resolve(process.env.SAVE_DIR||'build','wing-'+field+'.sav')).readUInt32LE(108)
@@ -184,7 +195,7 @@ async function pilot(phone){
         assert.equal(await saved(),paused)
         await key('Escape')
         await shots()
-        assert.deepEqual(await defence(),{charge:Math.max(0,initial('cape')-6000),damage:1,citations:0})
+        assert.deepEqual(await defence('cape'),{damage:1,citations:0})
         await snap('wing-keyboard-hit')
         console.log('PASS keyboard radio freezes pursuit and resumes into one hit offline')
         return
@@ -218,7 +229,7 @@ async function pilot(phone){
         await page.locator('.focus-view').tap()
         await page.waitForSelector('#shell:not(.scenic)')
         await layout('wing-hit-'+width)
-        assert.deepEqual(await defence(),{charge:Math.max(0,initial(field)-(pair?6000:3000)),damage:1,citations:0})
+        assert.deepEqual(await defence(field),{damage:1,citations:0})
         await open(pair?'wing-haven':'wing-kestrel',1)
         await button(1124).tap()
         await button(1128).tap()

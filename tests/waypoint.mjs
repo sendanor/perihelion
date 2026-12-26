@@ -613,7 +613,8 @@ for(const site of [1,2]){
   act(1201)
   for(let i=0;i<8000&&height()>55;i++)g.update(0)
   assert.equal(g.tower_below(),site)
-  const power=word(108),funds=g.funds()
+  const power=word(108),funds=g.funds(),startTick=tick(g)
+  assert.equal(power,10000)
   for(const id of [1131,1136,1137])act(id)
   assert.equal(g.tower_permit(),0)
   assert.equal(automatic(g),0)
@@ -636,7 +637,7 @@ for(const site of [1,2]){
   assert.equal(g.tower_breach(),site)
   assert.equal(g.tower_strikes(),1)
   assert.equal(g.funds(),funds-1)
-  assert.equal(word(108),hit)
+  assert.equal(word(108),Math.min(10000,hit+2*(tick(g)-startTick-180)))
 }
 console.log('PASS two manual free-pin finals with pursuit, one salvo and one citation each')
 

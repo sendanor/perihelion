@@ -3,7 +3,7 @@
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 let g=fresh()
@@ -232,6 +232,8 @@ function leg(fast,back){
   const residual=Math.hypot(end[0]-predicted[0],end[1]-predicted[1])
   assert.ok(residual<=1.34)
   reject(12,4)
+  assert.ok(!frame().includes(1220))
+  if(target===3 && process.argv.includes('--thorn'))writeFileSync('build/thorn-'+fast+'.sav',save())
   act(1109)
   assert.equal(stage(),7)
   assert.equal(nav(36),0)
@@ -368,7 +370,29 @@ for(let track=1;track<=3;track++)for(const fast of [0,1]){
   if(track===3){
     reject(36,1)
     assert.match(transcript(),/NO PORT OR PERMIT REQUIRED/)
-    assert.deepEqual(frame(),[1110,1160,1112])
+    const before=save()
+    assert.deepEqual(frame(),[1110,1220,1160,1112])
+    // Independent circular path and shadow test from the observed position.
+    const [x,z]=vector(3)
+    const sun=s=>{
+      const a=s*Math.PI/600
+      const dot=.8532*(x*Math.cos(a)+z*Math.sin(a))-.246*(z*Math.cos(a)-x*Math.sin(a))
+      return dot>=0||dot*dot<=.99914724*(x*x+z*z-1e8)
+    }
+    let seconds=1
+    while(seconds<=1200 && sun(seconds)===sun(0))seconds++
+    assert.ok(seconds<1200)
+    act(1220)
+    const report=transcript()
+    assert.ok(report.includes((sun(0)?'SHADOW':'SUN')+' IN SEC '+seconds),report)
+    assert.ok(report.includes('ORE '+g.ore()+' ICEFALL BORES '+g.ore()),report)
+    act(1221,1220)
+    assert.deepEqual(save(),before)
+    resume()
+    assert.ok(frame().includes(1220))
+    act(1220)
+    assert.equal(transcript(),report)
+    assert.deepEqual(save(),before)
   }else if(!fast)radio()
   act(1110)
   assert.equal(nav(36),0)
@@ -521,3 +545,42 @@ assert.equal(nav(40),1)
 assert.equal(word(7103952),1)
 assert.equal(word(7103616),1)
 console.log('PASS orbital calls, repeated commands, warrants, reserve and corrupt saves')
+
+// Bring real quarry proceeds to the rock. A survey is neither an order
+// nor a cargo transfer, including when a home plan is withdrawn.
+resume(berth)
+act(99,101,111,114,115)
+assert.equal(g.ore(),12)
+resume()
+act(99,101,930,1100,1101,1101)
+leg(0,0)
+const haul=save()
+act(1220)
+assert.match(transcript(),/ORE 12 ICEFALL BORES 12/)
+act(1110,1111)
+assert.ok(frame().includes(1220))
+assert.deepEqual(save(),haul)
+console.log('PASS Thorn sunlight window, 12 ore retained after survey and cancelled departure')
+act(1220,1112,1)
+assert.ok(frame().includes(1220))
+assert.deepEqual(save(),haul)
+// Restart from the open scan in the same instance and fly a fresh career.
+act(1220,1112,2,13,50,15,15)
+g.key(7)
+for(let n=0;n<7500 && word(44)!==2;n++)g.update(0)
+g.key(1)
+tick(180)
+act(99,101,930,1100,1101,1101,1103)
+function flyToDecision(){
+  const s=stage()
+  act(1104)
+  for(let n=0;n<400 && stage()===s;n++)g.update(0)
+}
+flyToDecision()
+act(1105)
+flyToDecision()
+if(stage()===5){act(1108);flyToDecision()}
+act(1109)
+assert.ok(frame().includes(1220))
+assert.equal(g.ore(),0)
+console.log('PASS pause clears the overlay, new pilot reaches Thorn without a stale scan')

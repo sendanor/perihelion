@@ -24,6 +24,7 @@ before Continue and reloads the launched game offline without reseeding.
 
 ```sh
 node tests/landing.mjs --fixtures
+node tests/waypoint.mjs --fixtures
 node tests/camp.mjs --fixtures
 node tests/pin-weather.mjs
 node tests/pin-weather-browser.mjs --fly

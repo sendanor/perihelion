@@ -398,3 +398,59 @@ assert.equal(g.dispatch_level(),1)
 assert.equal(g.course_port(),1)
 assert.equal(g.course_hold(),1)
 console.log('PASS retargeting leaves the patrol on its original intercept')
+
+// AT00. A dry Jade tow leaves the pilot free to choose either port.
+for(const [x,local] of [[3900,1],[1800,3]]){
+  budget(0,0,x)
+  act(1139)
+  act(1142)
+  until(()=>g.aid_stage()===3)
+  g.key(25)
+  act(1144)
+  until(()=>g.aid_stage()===5)
+  assert.equal(g.course_next(),0)
+  const alongside=save()
+  resume(alongside)
+  g.key(25)
+  act(1145)
+  assert.equal(word(100),1500)
+  assert.equal(g.course_idle(),1)
+  const filled=save()
+  cycle(local)
+  const picked=save()
+  cycle(local^2)
+  cycle(local,true)
+  assert.deepEqual(save(),picked)
+  resume(filled)
+  cycle(local,true)
+  assert.deepEqual(save(),picked)
+  assert.equal(g.berth_status(),0)
+  g.key(7)
+  until(()=>g.dock_ready())
+  assert.equal(word(100),1284)
+  assert.equal(g.berth_status(),0)
+  if(local===1){
+    for(const offset of [64,72,148,80,88,156]){
+      resume(filled)
+      v().setFloat64(offset,real(offset)+.001,true)
+      assert.equal(g.course_next(),3,'ordinary order outside mooring '+offset)
+    }
+    for(const fuel of [1,1499,1501]){
+      resume(filled)
+      v().setUint32(100,fuel,true)
+      assert.equal(g.course_next(),3)
+    }
+    for(const stock of [1,1499]){
+      resume(alongside)
+      v().setUint32(144,word(144)+word(140)-stock,true)
+      v().setUint32(140,stock,true)
+      g.key(25)
+      act(1145)
+      resume()
+      assert.equal(word(100),stock)
+      assert.equal(word(140),0)
+      cycle(1)
+    }
+  }
+}
+console.log('PASS Jade emergency fill, local first cycle, wrap and mooring limits')

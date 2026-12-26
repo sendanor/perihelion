@@ -69,14 +69,34 @@
     (i32.or (f64.gt (local.get $fuel) (f64.const 0))
       (f64.le (call $sim_range_to (local.get $port)) (f64.const 12))))
 
+  ;; @param port Alternate approach ID in the home corridor.
+  ;; @returns {i32} One for a stationary, untargeted ship at this rescue mooring.
+  ;; A closed receipt leaves no service ID. Match the tow position in metres
+  ;; and the dry fill amount, including the last partial stock of a depot.
+  (func $course_moored (param $port i32) (result i32)
+    (local $fuel i32)
+    (if (i32.ne (i32.load (global.get $course)) (i32.const 1)) (then (return (i32.const 0))))
+    (if (call $lock_id) (then (return (i32.const 0))))
+    (if (i32.eqz (i32.load (global.get $tows))) (then (return (i32.const 0))))
+    (local.set $fuel (i32.load (global.get $sim_fuel)))
+    (if (i32.or (i32.eqz (local.get $fuel)) (i32.gt_u (local.get $fuel) (i32.const 1500))) (then (return (i32.const 0))))
+    (if (i32.lt_u (local.get $fuel) (i32.const 1500))
+      (then (if (i32.load (global.get $sim_depot)) (then (return (i32.const 0))))))
+    (i32.and (f64.eq (call $speed) (f64.const 0))
+      (i32.and (f64.eq (f64.load (global.get $sim_x)) (call $sim_port_x (local.get $port)))
+        (i32.and (f64.eq (f64.load (global.get $sim_y)) (f64.const 24))
+          (f64.eq (f64.load (global.get $sim_z)) (f64.const 0))))))
+
   ;; @returns {i32} Next viable approach, zero if the choice must stay.
   (func $course_next (export "course_next") (result i32)
     (test $no_cycle_before_departure (args) (expect 0))
     (local $next i32)
     (if (i32.eqz (call $course_switchable)) (then (return (i32.const 0))))
+    (local.set $next (i32.xor (call $course_port) (i32.const 2)))
+    (if (call $course_moored (local.get $next))
+      (then (if (call $course_viable (local.get $next)) (then (return (local.get $next))))))
     (if (i32.and (call $course_idle) (call $course_viable (call $course_port)))
       (then (return (call $course_port))))
-    (local.set $next (i32.xor (call $course_port) (i32.const 2)))
     (select (local.get $next) (i32.const 0) (call $course_viable (local.get $next))))
 
   ;; Never move the ship on selection. Preserve the active control mode

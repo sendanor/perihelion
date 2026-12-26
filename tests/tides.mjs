@@ -185,6 +185,22 @@ reject(813)
 bad(32, 1)
 rejectShift()
 const drained = save()
+// The last cut has its own date even while the buyer has not paid.
+// All three years are open. At year 255 the stored date has a zero low byte.
+for (const year of [254, 255, 256]) {
+  restore(drained)
+  g.advance(year)
+  act(813)
+  restore()
+  assert.equal(at(base + 32), year + 1, 'third cut date')
+  assert.equal(g.tides_cargo(), 2, 'unpaid filter')
+  assert.equal(g.tides_stock(), 6250, 'protected reeds in grams')
+  assert.equal(g.tides_power(), 15, 'remaining kWh in the cut year')
+  g.advance(1)
+  assert.equal(g.tides_power(), 30, 'annual allowance in kWh')
+  assert.equal(g.tides_stock(), 6250, 'reeds do not reset with power')
+}
+restore(drained)
 act(815)
 assert.equal(g.tides_power(), 30)
 act(813)

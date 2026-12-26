@@ -7,8 +7,13 @@
   ;; loading and payment for steel followed by three five-kg filter lots.
   ;; The cooperative loans one insulated box. All stock follows from dates.
   (global $tides i32 (i32.const 7101536))
+  ;; @param k Byte offset of a date in the Rill record.
+  ;; @returns {i32} The full year + 1 (1..1000), or zero for no event.
+  ;; Year 255 has stamp 256, so reading only the low byte would lose the event.
   (func $rill (param $k i32) (result i32)
     (i32.load (i32.add (global.get $tides) (local.get $k))))
+  ;; @param k Byte offset in the live record. This write marks the save dirty.
+  ;; @param date Encoded year + 1, or zero to cancel the steel load.
   (func $rill_set (param $k i32) (param $date i32)
     (i32.store (i32.add (global.get $tides) (local.get $k)) (local.get $date))
     (global.set $io (i32.const 1)))
@@ -55,8 +60,11 @@
           (i32.or (i32.eqz (local.get $d)) (i32.eq (local.get $v) (local.get $d)))))))
       (br_if $cuts (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 8))) (i32.const 40))))
     (local.get $n))
+  ;; @returns {i32} Grams of living reeds, including the protected 6250 g.
+  ;; A cut consumes stock immediately, even before delivery and payment.
   (func $tides_stock (export "tides_stock") (result i32)
     (i32.sub (i32.const 25000) (i32.mul (call $rill_count (i32.const 0)) (i32.const 6250))))
+  ;; @returns {i32} Press energy left this charter year in kWh. Each cut uses 15 of 30 kWh.
   (func $tides_power (export "tides_power") (result i32)
     (i32.mul (i32.sub (i32.const 2) (call $rill_count (i32.add (call $year) (i32.const 1)))) (i32.const 15)))
   (func $rill_next (result i32)

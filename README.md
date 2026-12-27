@@ -830,6 +830,10 @@ node tests/yard-focus-browser.mjs --opening
 node tests/yard-focus-browser.mjs --research
 node tests/yard-focus-browser.mjs --lumen
 node tests/yard-focus-browser.mjs --grant
+node tests/offer-input.mjs
+node tests/offer-browser.mjs
+node tests/offer-browser.mjs --controls
+node tests/offer-browser.mjs --burst
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs

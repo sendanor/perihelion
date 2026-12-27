@@ -6,6 +6,14 @@ On 27 December 2026 the creator gave standing Sites release approval for stable 
 
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 
+For a replacement offer, capture the original WATT meaning, then check
+the accepted command and the next drawn rows. Inspect and Send both
+use 105. Even a rejected calibration can advance the menu revision.
+Measure repeats from physical lift to the next press in CSS pixels.
+Compare the stored bytes after a held second press, cancellation and
+a third tap. Keep keyboard focus, deliberate choices and stable repeated
+commands available. See [accepted offers](docs/verification.md#accepted-offers).
+
 Check a pending file read before passing any bytes to WATT. Returning
 to the same menu can leave its scene number and the checkpoint unchanged.
 Hold one real file read, exit and reopen the menu, then finish the read.

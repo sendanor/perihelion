@@ -4944,3 +4944,61 @@ These results describe a local candidate. The last verified public
 deployment remains [v46](#sites-v46). No new deployment was made.
 Keep the next live launch and offline resume checks on both public
 origins separate from local acceptance.
+
+## Accepted offers
+
+Local input review on 27 December 2026. All times below are Helsinki
+time. Source `ae036ab` on top of `b06dc35` produces `02db8a337e668424`.
+The comparison uses the unmodified `462edf7` build above.
+
+The pass condition is one accepted command for a rapid repeat on a
+replacement offer. A distinct second gesture must still purchase exactly
+once. Check the visible native selection, WATT selection and entire
+restored checkpoint. A refusal must leave the next choice available.
+
+| Action | First accepted result | Separate second choice |
+| --- | --- | --- |
+| Kestrel Mill | Inspect the supply record, 12 ore retained | Send 4 ore, 8 remain |
+| Tidal | Send the kit, 3 spares become 1 and 6 CR remain | Fund the link once, 5 CR remain |
+| Tern | Complete the calibration, 2 CR remain | Select the 6 kg version, 1 CR remains |
+
+The stale revision check rejected the first frame's token. The next
+frame contained another valid command at the same coordinates. Inspect
+and Send even shared action 105. WATT now supplies the current meaning
+and group for a published row, and records the accepting action only
+when the corresponding state change succeeds. A declined calibration
+advances the revision without an acceptance. The pointer adapter uses
+the capture and one-use receipt design from `cae39be` on both canvas
+and native buttons. It checks the next drawn group for a new meaning.
+The guard applies below 350 ms and below 16 CSS pixels, measured from
+real lift to new press. Neither the receipt nor input history is saved.
+
+| Time | Evidence |
+| --- | --- |
+| 03.02–03.05 | Independent Chrome 159 checks reproduced all six unwanted transactions on the previous build. On a phone with a keyboard, Tern could display 2 kg while Enter bought 6 kg. |
+| 03.08 | [Three routes](../tests/offer-paths.mjs) from the 700-byte first berth at tick 4551 produced the independently pinned snapshots of 1,344, 700 and 5,444 bytes. |
+| 03.10 | The historical negative control recorded two commands in all six trials. Repeat intervals were 118.1–154.9 ms. Each save matched the intentional purchase. |
+| 03.11 | All six repeats on the candidate kept only the first result. A new press after the interval succeeded. Nine held, cancelled and keyboard trials also passed. |
+| 03.15–03.16 | All six third-tap trials stayed at the first result after a long hold or cancellation. The later deliberate purchase persisted offline. The three new startup checks preserved every runtime byte. |
+| 03.17–03.18 | The pinned WATTLE compiler reproduced all six game units and their linked bytes. The native and guest runs passed the same 61 final-unit cases. Independent review passed 34 browser cases, nine additional controls and 126 replay comparisons across 42 captured states. |
+
+For the negative control, serve the old static files on an isolated
+origin and point `GAME_WASM` to the corresponding binary. Use the
+current harness with `node tests/offer-browser.mjs --reproduce`. The
+option expects the historical two-command result. For the candidate,
+run `node tests/landing.mjs --fixtures` and the four offer checks in
+the [browser test list](../README.md). Archive staging happens only once.
+The cold reload reads the browser's own slot. [Threshold tests](../tests/offer-input.mjs)
+also exercise 349 and 350 ms, 15 and 16 pixels, refusal, stale input and
+the expiry of a delayed compatibility click. The unchanged repeated
+quarry command, movement to a new location and explicit keyboard
+choices passed in the independent control.
+
+The Wasm SHA-256 is
+`8aa5003d549943cc7faadd41900305bbadba97118adb79eeaa6e9dd8a81c0481`.
+The 13-file development manifest SHA-256 is
+`69c02377ddf02b3eaa9abca316068cdae151b93fb7a908547035003a832eddfd`.
+Source lint retained the existing 470 documentation and 90 inline test
+findings. Asset, charter, relay and relic checks passed. This is a
+scoped local review. Full R06 qualification, public deployment and
+physical-device verification remain separate.

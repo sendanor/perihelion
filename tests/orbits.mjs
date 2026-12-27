@@ -1,6 +1,6 @@
 // Fly each transfer through real controls. Verify the campaign receipts
 // independently of the continuous trajectory oracle in transfer.mjs.
-import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -43,10 +43,21 @@ function frame(){
 }
 function transcript(){
   frame()
-  return Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const p=5308416+128*i
-    return Buffer.from(g.memory.buffer,p+16,v().getUint8(p+14)).toString().trim()
-  }).join(' ')
+  const labels=textRuns(g).map(s=>s.trim())
+  // The phone stacks the text but the cockpit uses fixed glyph positions.
+  // Leave one character of space between the callsign and the reply.
+  const reply=labels.findIndex(s=>s.startsWith('TO YOU /'))
+  if(reply>=0){
+    const run=i=>5308416+128*i
+    const name=run(reply-1), message=run(reply)
+    assert.match(labels[reply-1],/^(RETURN ORBIT|NACRE|VESPER)$/)
+    assert.equal(word(name+4),word(message+4))
+    const edge=p=>word(p)+v().getUint8(p+13)*v().getUint8(p+14)
+    assert.ok(edge(name)+6<=word(message),
+      labels[reply-1]+' ends at '+edge(name)+', reply starts at '+word(message))
+    assert.ok(edge(message)<=624,'radio reply leaves the panel')
+  }
+  return labels.join(' ')
 }
 function act(...ids){
   for(const id of ids){
@@ -302,7 +313,7 @@ function radio(){
   assert.doesNotMatch(transcript(),/REQUEST A BERTH/)
   resume()
 }
-// PLAN HOME is reversible before ignition, even on a cold machine. Try
+// PLAN RETURN is reversible before ignition, even on a cold machine. Try
 // silence, reply, permission, docking and breach on both staffed tracks.
 function cancelHome(track,fast){
   const first=save()
@@ -310,7 +321,13 @@ function cancelHome(track,fast){
     resume(first)
     act(...steps)
     const receipt=save(),code=nav(36),ship=vector(4)
+    assert.match(transcript(),/PLAN RETURN/)
     act(1110)
+    const plan=transcript()
+    assert.match(plan,/RETURN ORBIT/)
+    assert.match(plan,/INBOUND/)
+    assert.match(plan,/RETURN FUEL/)
+    assert.doesNotMatch(plan,/HOME|HAVEN|KESTREL/)
     assert.equal(nav(100),1+6*fast+code)
     reject(100,13)
     reject(100,1+6*(1-fast))
@@ -328,6 +345,7 @@ function cancelHome(track,fast){
       resume()
       assert.equal(stage(),0)
       assert.match(transcript(),/BACK/)
+      assert.match(transcript(),/RETURN ORBIT/)
       act(1111)
       assert.deepEqual(save(),receipt,'Back changed the original arrival')
       assert.deepEqual(vector(4),ship)
@@ -402,6 +420,11 @@ for(let track=1;track<=3;track++)for(const fast of [0,1]){
   reject(0,0xffffff00,true)
   leg(fast,1)
   radio()
+  if(track===1 && !fast && process.argv.includes('--return-radio')){
+    assert.equal(word(0),300210)
+    assert.equal(nav(36),3)
+    writeFileSync('build/return-radio.sav',save())
+  }
   act(1111)
   assert.equal(nav(0),0)
   resume()
@@ -515,7 +538,7 @@ for(const back of [0,1]){
   assert.equal(word(100),back?0:57)
   if(!back){
     act(1110,1102)
-    assert.match(transcript(),/SWAP ROUTE FOR COAST HOME/)
+    assert.match(transcript(),/SWAP TO COAST FOR RETURN/)
     assert.ok(!frame().includes(1103))
     act(1111)
     assert.deepEqual(save(),receipt)

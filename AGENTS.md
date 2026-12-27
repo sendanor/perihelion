@@ -151,6 +151,11 @@ absolute paths, agent conversations or machine credentials.
   mooring, prior tow count and full or depot-limited emergency ration when
   testing local-first cycling. An identical state has no provenance bit.
   Never auto-select, start guidance or infer permission from a refill.
+- Keep the transfer planner’s Return Orbit (index 0 and the legacy
+  home_state API) distinct from a lane berth or a player preference.
+  The same navigation receipt can close to different lane ports. Check
+  the actual port, contract and permission, then [restore and cancel
+  the plan](docs/return-orbit.md) before comparing the final approach.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

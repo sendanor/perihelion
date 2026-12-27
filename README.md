@@ -302,9 +302,11 @@ time and fuel. Missing an early window can make the cheaper route quicker.
    records a violation and costs one available credit. A protected
    mission reserve stays intact. Armed platforms also fire. Cancelling
    incurs no penalty.
-4. Choose **Plan Home**. You can leave a platform without docking.
-   The rock needs no permit. Fly the return, arrange entry at Home
-   and choose **Close**. Survey dates and violations survive reload.
+4. Choose **Plan Return**. You can leave a platform without docking.
+   The rock needs no permit. Fly the inbound leg. Request clearance at
+   **Return Orbit**, dock and choose **Close**. This is the existing
+   planner's return point. It does not set a home or select a station.
+   Survey dates and violations survive reload.
 
 In this local trial, **Match** at Thorn unlocks **Scan Mouth**. Select
 **Tether EVA**, trim right twice and feed at 1 m/s. If you miss the rim
@@ -325,7 +327,7 @@ two-ore pallet and collect it on a later visit. At home with a full
 tank, **Find Ore** selects a stocked bay or Thorn locker when the current
 target has no cargo. Compare the cost with Next Target before Plot.
 With a leaking hull and a pallet retrieved this visit, choose **Patch
-Hull?** at the home burn window. The [staffed service](docs/orbit-crane.md#repair-with-the-retrieved-pallet)
+Hull?** at the return burn window. The [staffed service](docs/orbit-crane.md#repair-with-the-retrieved-pallet)
 uses two ore to seal the hull and refill cabin air. A normal burn keeps the cargo.
 **Keep a separate export
 before installing.** Older versions reject saves with a crane.
@@ -1264,7 +1266,7 @@ outside an unassigned berth.
 | Location | Response to an unauthorized entry |
 | --- | --- |
 | Haven in the home corridor | Cannon fire damages the hull and drains 30% of full charge |
-| Kestrel Mill, Nacre and the Home orbital platform | Ion fire drains 60% of full charge |
+| Kestrel Mill, Nacre and the orbital planner’s return point | Ion fire drains 60% of full charge |
 | Vesper | An unarmed port reports the violation |
 | Coast and remote districts on the inhabited world | One interceptor damages the hull and drains 30% |
 | Cape | Two interceptors damage the hull and drain 60% |
@@ -1756,7 +1758,7 @@ In Orbital Flight select Thorn, plot a route, burn and match velocity.
 of planetary shadow. It compares available ore with the number of bores
 it would pay for at Icefall. This is a remote survey. No ore moves, no
 permit is issued and there is no interior entry yet. End Scan returns
-to the contact report. Plan Home remains available.
+to the contact report. Plan Return remains available.
 
 Run `node tests/orbits.mjs --thorn` to fly both routes and prepare the two
 pre-match saves. With the local build served, `node tests/thorn-browser.mjs`

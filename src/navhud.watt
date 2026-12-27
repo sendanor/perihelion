@@ -7,16 +7,16 @@
   (data (i32.const 7338080) "PROGRADE / ORBIT\00")
   (data (i32.const 7338110) "MINT MARK / DIRECTION OF TRAVEL\00")
   (data (i32.const 7338150) "V TO SWITCH VIEWS   /   ESC TO PAUSE\00")
-  (data (i32.const 7338200) "PLAN HOME WITHOUT DOCKING\00")
+  (data (i32.const 7338200) "PLAN RETURN WITHOUT DOCKING\00")
   (data (i32.const 7338240) "BACK TO CONTACT\00")
   (data (i32.const 7338280) "BACK TO SITES\00")
-  (data (i32.const 7338000) "USE SWAP ROUTE FOR COAST HOME\00")
+  (data (i32.const 7338000) "SWAP TO COAST FOR RETURN\00")
   (data (i32.const 7145400) "ORBITAL PATHS\00")
   (data (i32.const 7145432) "ORBITAL FLIGHT\00")
   (data (i32.const 7145464) "NACRE\00")
   (data (i32.const 7145496) "VESPER\00")
   (data (i32.const 7145528) "THORN\00")
-  (data (i32.const 7145560) "HOME\00")
+  (data (i32.const 7145560) "RETURN ORBIT\00")
   (data (i32.const 7145592) "POWERED\00")
   (data (i32.const 7145624) "COAST\00")
   (data (i32.const 7145656) "PLOT\00")
@@ -29,7 +29,7 @@
   (data (i32.const 7145880) "REPLOT\00")
   (data (i32.const 7145912) "PROCEED\00")
   (data (i32.const 7145944) "MATCH\00")
-  (data (i32.const 7145976) "PLAN HOME\00")
+  (data (i32.const 7145976) "PLAN RETURN\00")
   (data (i32.const 7146008) "BACK\00")
   (data (i32.const 7146040) "PAUSE\00")
   (data (i32.const 7146072) "REFUEL\00")
@@ -39,7 +39,7 @@
   (data (i32.const 7146200) "FORCE DOCK\00")
   (data (i32.const 7146232) "CANCEL\00")
   (data (i32.const 7146264) "OUTBOUND\00")
-  (data (i32.const 7146296) "HOMEBOUND\00")
+  (data (i32.const 7146296) "INBOUND\00")
   (data (i32.const 7146328) "CLOCK / TICKS\00")
   (data (i32.const 7146360) "FUEL\00")
   (data (i32.const 7146392) "SIM TO BURN\00")
@@ -57,7 +57,7 @@
   (data (i32.const 7146776) "VELOCITY MATCHED\00")
   (data (i32.const 7146808) "MINT SHIP   AMBER ROUTE\00")
   (data (i32.const 7146840) "GOLD ARRIVAL   VIOLET DARK\00")
-  (data (i32.const 7146872) "HOME RESERVE\00")
+  (data (i32.const 7146872) "RETURN FUEL\00")
   (data (i32.const 7146904) "RESERVED FUEL LOW\00")
   (data (i32.const 7146936) "END OF FLIGHT CLOCK\00")
   (data (i32.const 7146968) "SURVEY TICK\00")
@@ -145,7 +145,7 @@
       (select (i32.const 316) (i32.const 284) (i32.ge_u (local.get $slot) (i32.const 3)))
       (i32.const 98) (local.get $label) (local.get $id) (i32.const 0)))
 
-  ;; @returns {i32} Label address for a body ID from home (0) through Thorn (3).
+  ;; @returns {i32} Label address for a body ID from the legacy return point (0) through Thorn (3).
   (func $nav_name (param $id i32) (result i32)
     (if (i32.eqz (local.get $id)) (then (return (i32.const 7145560))))
     (if (i32.eq (local.get $id) (i32.const 3)) (then (return (i32.const 7145528))))
@@ -223,7 +223,7 @@
   (data (i32.const 7148840) "ALIGN WITH LIT RIM\00")
   (data (i32.const 7148870) "THROAT 2 M / SUIT 1 M\00")
   (data (i32.const 7148900) "TETHER MOVING\00")
-  (data (i32.const 7148920) "REEL IN TO RETURN HOME\00")
+  (data (i32.const 7148920) "REEL IN BEFORE RETURN\00")
 
   (data (i32.const 7148950) "NOW / DAYLIGHT\00")
   (data (i32.const 7148970) "NOW / SHADOW\00")
@@ -445,7 +445,7 @@
         return))
     (if (call $crane_access)
       (then
-        ;; Keep Plan Home first so repeated Enter cannot accept a purchase.
+        ;; Keep Plan Return first so repeated Enter cannot accept a purchase.
         (call $nav_btn (i32.const 7145976) (i32.const 1110))
         (call $crane_report (call $crane_access)))
       (else
@@ -455,7 +455,7 @@
             (select (i32.const 7333180) (i32.const 7333220) (call $orbital_gun)) (global.get $orange)))
           (else (call $nav_line (i32.const 166) (i32.const 7147288) (global.get $ice))))))
     (call $nav_line (i32.const 188) (call $nav_name (call $nav_target)) (global.get $cyan))
-    (call $text (i32.const 377) (i32.const 188)
+    (call $text (i32.const 404) (i32.const 188)
       (select (i32.const 7147096) (select (i32.const 7147832) (i32.const 7147864)
         (i32.eq (local.get $r) (i32.const 2))) (i32.lt_u (local.get $r) (i32.const 2))) (global.get $cyan))
     (call $nav_read (i32.const 254) (i32.const 7147320) (i32.load offset=40 (global.get $nav)))
@@ -499,9 +499,9 @@
   (data (i32.const 7143680) "PATCH + BURN\00")
   (data (i32.const 7143700) "CANCEL\00")
   (data (i32.const 7143720) "CREW PATCH / REFILL AIR\00")
-  (data (i32.const 7143750) "COST 2 ORE / BURN FOR HOME\00")
+  (data (i32.const 7143750) "COST 2 ORE / RETURN BURN\00")
   (data (i32.const 7143790) "ORE LEFT\00")
-  (data (i32.const 7143810) "PATCH AT HOME BURN\00")
+  (data (i32.const 7143810) "PATCH AT RETURN BURN\00")
 
   ;; @param s Active stage 1..6. Show countdown and commands up to the next decision.
   (func $nav_run (param $s i32)

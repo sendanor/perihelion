@@ -16,7 +16,7 @@ and its ore. A second crane at the other platform has a separate receipt.
   offers pickup. With four ore aboard, collecting at Vesper would leave
   six, while supplying an empty Nacre bay would leave two. Next Target
   switches the estimate without spending or reserving cargo.
-- At home with a full tank, choose **Find Ore** to select a stocked
+- At the departure berth with a full tank, choose **Find Ore** to select a stocked
   destination. If fuel is low the same slot offers shore service first.
   Find Ore checks Nacre, Vesper and Thorn in order, without ranking flight
   costs. It disappears when the current target already holds cargo or no
@@ -28,14 +28,14 @@ and its ore. A second crane at the other platform has a separate receipt.
   Only the cargo is recoverable. Constructing a frame never creates a
   pickup. The locker can be used again during the same EVA.
 - Burn and match. Request permission, then Dock. A missed intercept, a radio
-  grant alone or forced docking cannot operate the crane. Plan Home remains
+  grant alone or forced docking cannot operate the crane. Plan Return remains
   available without purchasing anything.
 - Switch to Flight View to see the berth. Build the crane for 3 ore. Send
   2 Ore is a separate transaction. The platform holds one whole pallet.
   The feeder accounts for the two units at once. Neither is available on
   the ship while the pallet remains at the station.
-- Return home and fly back. Request permission and dock again. Choose
-  Take 2 Ore. One transfer is allowed per matched visit. Cancelling a home
+- Return to the departure berth and fly back. Request permission and dock again. Choose
+  Take 2 Ore. One transfer is allowed per matched visit. Cancelling a return
   plan, reloading or switching views cannot reset the transfer receipt.
   The permanent frame cannot be refunded. Build and Send occupy different
   slots so a repeat tap on Build cannot send a pallet.
@@ -132,12 +132,12 @@ destination is an asteroid locker. A deserted station remains open.
 ## Repair with the retrieved pallet
 
 A leaking pilot can use the two ore just collected at a staffed berth.
-Request clearance, Dock, Take 2 Ore, Plan Home and plot a return. At the
+Request clearance, Dock, Take 2 Ore, Plan Return and plot a return. At the
 burn window choose **Patch Hull?** to see the service and revised injection
 cost. **Cancel** returns to the decision without spending anything. An
-ordinary burn takes the ore home and leaves the hull damaged. **Patch +
+ordinary burn carries the ore back and leaves the hull damaged. **Patch +
 Burn** uses two ore, seals the active hull, refills cabin air from shore
-and commits the home leg at restored thrust. There is no credit charge.
+and commits the return leg at restored thrust. There is no credit charge.
 No service is available at the uncrewed Thorn locker.
 
 The station needs a current licensed pickup receipt. The ship still has

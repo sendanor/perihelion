@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
+import {datedSurface} from './dated-surface.mjs'
+import {inbound,outbound} from './lunar-handoff.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 const saved=g=>Buffer.from(snapshot(g))
@@ -135,8 +137,18 @@ function fly(plan,fast){
     }
     assert.equal(now(g),end)
   }
+  // Branch only at already reached 1× states. Keep the 128× replay
+  // independent and compare its full trace with the original flight.
+  const dated=!fast&&(damaged||pin===1200)
+  if(dated)transfer(entry-1)
+  const check=dated?inbound(g):null
   transfer(entry)
   assert.equal(stage(g),1)
+  if(dated){
+    check(g)
+    datedSurface(g,cold,act,once,damaged)
+  }
+  if(!fast&&!damaged&&pin===932)saveControl('cape-entry',g)
   const dv=reserve(g)
   once(g,land-entry-1)
   assert.equal(stage(g),1)
@@ -186,6 +198,7 @@ function fly(plan,fast){
   assert.equal(stage(g),11)
   assert.equal(reserve(g),remaining)
   assert.equal(memory(g)[5451144],port===1217?3:1)
+  if(dated)outbound(g,recovered)
   mark('station selected')
   const hand=cold(saved(g))
   act(hand,936)

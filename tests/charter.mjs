@@ -206,6 +206,36 @@ const f = g.funds()
 wait(210)
 assert.equal(g.funds(),f+4)
 const firstReceipt = save()
+// Buy the leased lab with eight plates reserved. Test a real cold restart
+// on either side of the transfer, then keep the research branch separate.
+{
+  const prior=g
+  reload()
+  base()
+  select(102)
+  select(140)
+  select(149)
+  const cash=g.funds()
+  const stock=()=>[word(3392),g.forge_stock(),g.funds()]
+  assert.deepEqual(stock(),[1,2,cash])
+  reload()
+  base()
+  select(102)
+  select(141)
+  assert.deepEqual(stock(),[2,2,cash-5])
+  const paid=save()
+  reload()
+  g.foundry_act(141)
+  assert.deepEqual(save(),paid)
+  assert.deepEqual(stock(),[2,2,cash-5])
+  base()
+  select(102)
+  select(150)
+  assert.deepEqual(stock(),[2,10,cash-4])
+  console.log('PASS cold lab purchase charges five once and preserves the refundable booking')
+  g=prior
+  assert.deepEqual(save(),firstReceipt)
+}
 back()
 select(102)
 select(140)

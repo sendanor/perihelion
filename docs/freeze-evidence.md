@@ -41,7 +41,7 @@ Reapply behavior and useful acceptance tests to the current game. Preserve the e
 | `codex/sunwake-sample-radius-1728` · `560b49b0a921` | Regression [FIELD05](../PLAN.md#task-field05) [087](../PLAN.md#task-087) | Test exact range, next representable distance and one-tick-short readiness. No duplicate payment. |
 | `codex/sunwake-tern-ash` · `f69f1c4c586c` | Regression [025](../PLAN.md#task-025) [024](../PLAN.md#task-024) [091](../PLAN.md#task-091) | Inspect dated evidence before seal, after payment, and at cutoff and closure. Compare eb2c3db separately. |
 | `codex/sunwake-title-save-1721` · `357b158a5c2c` | Regression [M01](../PLAN.md#task-m01) | Compare return from Observatory with an empty, unreadable and valid career. |
-| `codex/tow-quote-direct-1950` · `8c1a81d67c8c` | Regression [AT04b](../PLAN.md#task-at04b) | Compare 239, 241 and 481 ticks to the real quote and reject early changes. |
+| `codex/tow-quote-direct-1950` · `8c1a81d67c8c` | Regression [AT04b](../PLAN.md#task-at04b) | Compare actual tow times and quotes at offsets of 239, 241 and 481 metres. Reject early changes. |
 | `codex/current-xr-0639` · `a6f743ab3bfd` | Started [H03](../PLAN.md#task-h03) [H04](../PLAN.md#task-h04) | Reuse the seated single-instance and clock invariants. Require a second eye without a second update, safe loss and restoration. |
 | `codex/kite-window-1803` · `d875c7213fee` | Started [AT04a](../PLAN.md#task-at04a) [AT04b](../PLAN.md#task-at04b) | Compare quoted retry, actual reception, approach and refusal. No service on contact alone. |
 | `codex/ps4-diagnostics1316` · `b0b9f9af4b0c` | Started [H01](../PLAN.md#task-h01) [H02](../PLAN.md#task-h02) | Use real browser sampling and release tests on the current instance. No native console claim. |

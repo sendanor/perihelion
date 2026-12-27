@@ -106,7 +106,7 @@
 
   (func $boundary_act (export "boundary_act") (param $id i32)
     (local $kind i32) (local $due i32)
-    (if (call $flying) (then return))
+    (if (i32.eqz (call $charter_berth)) (then return))
     (block $done
       (if (i32.eqz (i32.load (global.get $seam))) (then
         (if (i32.ne (local.get $id) (i32.const 630)) (then return))

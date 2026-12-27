@@ -89,8 +89,20 @@ function checkEyes(g,reference) {
   leaned.splice(12,3,.12,.02,0)
   assert.equal(g.xr_eye(...xrEye(pilot,xrRelative(identity,leaned))),167936)
   assert.deepEqual(state(),before)
+  // The host drains the cue once and draws 4096 mono samples per
+  // block. Compare both following blocks with the ordinary pilot.
+  assert.equal(g.sound(),reference.sound(),'reordered eyes changed the pending cue')
+  const audio=x=>hash(bytes(x,x.music(x.scene.value,x.progress(),word(x,136)),4096*4))
+  const blocks=[audio(g),audio(g)]
+  assert.deepEqual(blocks,[audio(reference),audio(reference)])
+  assert.notEqual(blocks[0],blocks[1],'the mixer must advance')
+  assert.deepEqual(state(),before)
   for(const x of [g,reference])x.frame(0)
   assert.equal(hash(bytes(g,65536,921600)),hash(bytes(reference,65536,921600)))
+  assert.equal(g.runsDrawn.value,reference.runsDrawn.value)
+  const labels=x=>hash(bytes(x,81*65536,x.runsDrawn.value*128))
+  assert.equal(labels(g),labels(reference),'next ordinary instruments')
+  assert.deepEqual(snapshot(g),snapshot(reference))
 }
 
 for(const dated of [false,true]){
@@ -172,7 +184,7 @@ for(const dated of [false,true]){
   const reload=fresh()
   continueSave(reload,snapshot(g))
   assert.deepEqual(snapshot(reload),snapshot(g))
-  console.log('PASS tracked controller delivery, scan, two berths, stereo and cold save',dated,word(g,0))
+  console.log('PASS tracked controller delivery, scan, two berths, stereo, cue, audio blocks and cold save',dated,word(g,0))
 
   const moving=fresh()
   continueSave(moving,launch)

@@ -1,7 +1,8 @@
 // Deterministic threshold checks use an actual campaign and the host's
 // pointer adapter. Real event order is checked by offer-browser.mjs.
 import assert from 'node:assert/strict'
-import {actionIds} from './game-io.mjs'
+import {actionIds,importSave} from './game-io.mjs'
+import {reseal} from './save-envelope.mjs'
 import {offerInput} from '../web/touch.js'
 import {paths,followUps,teamPaths,beforeHandover,act,open,save,word} from './offer-paths.mjs'
 const element={isConnected:true,contains:target=>target===element}
@@ -90,6 +91,31 @@ for(const p of [...paths,...later,...teamPaths()]){
     assert.deepEqual(actionIds(review.g),[339,336,100])
     act(review.g,339)
     assert.ok(before.equals(save(review.g)),'keep command')
+
+    // The same crew can leave after Keep, never after accepting command.
+    act(review.g,337)
+    const released=save(review.g)
+    const left=open(released),led=open(paid)
+    assert.deepEqual([word(left,5128),word(left,5132)],[22,0])
+    assert.deepEqual([word(led,5128),word(led,5132)],[0,22])
+    act(led,...p.menu)
+    for(const id of [335,336,337]){
+      led.frame(0)
+      assert.ok(!actionIds(led).includes(id))
+      led.crew_act(id)
+      assert.deepEqual(save(led),paid,'retired crew command '+id)
+    }
+    // Combine the two genuine stamps in the v5 chart. The outer checksum
+    // must be valid so the crew validator sees the contradiction.
+    const both=Buffer.from(paid)
+    assert.equal(both[28],5)
+    const leave=both.length-4100+1024+8
+    assert.deepEqual([both.readUInt32LE(leave),both.readUInt32LE(leave+4)],[0,22])
+    both.writeUInt32LE(word(left,5128),leave)
+    reseal(both)
+    assert.equal(importSave(led,both),0,'conflicting release and command dates')
+    assert.deepEqual(save(led),paid,'rejected file must preserve the command')
+    console.log('PASS cold crew handover and release, retired commands and conflicting stamps')
   }
   if(name==='radius'){
     const {g,tap}=start(p)

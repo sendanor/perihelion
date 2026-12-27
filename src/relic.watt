@@ -9,7 +9,8 @@
   (global $relic_map i32 (i32.const 0x54672310))
   (func $relic_stage (export "relic_stage") (result i32) (i32.load (global.get $relic)))
   (func $relic_here (result i32)
-    (i32.and (i32.eq (call $system_id) (i32.const 2)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2))))
+    (i32.and (call $charter_berth)
+      (i32.and (i32.eq (call $system_id) (i32.const 2)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))))
   (func $relic_date (param $p i32) (param $i i32) (result i32)
     (i32.sub (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))) (i32.const 1)))
 

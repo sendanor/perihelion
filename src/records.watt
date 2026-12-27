@@ -83,7 +83,7 @@
 
   (data (i32.const 7291700) "TUG RELEASED. TAB TO PICK A TARGET.\00")
   (data (i32.const 19910) "TUG RELEASED. HULL LEAK. CHECK AIR.\00")
-  ;; TODO(061): Deferred. Preserve the pilot’s losses and liabilities through wreck recovery.
+  ;; TODO(061): Check only existing recovery authority. Deferred. Preserve the pilot’s losses and liabilities through wreck recovery.
   ;; Refill at the launch point, recall an active survey and clear thrust and
   ;; steering. Keep the original cargo and target choice. Save one tug call.
   (func $rescue

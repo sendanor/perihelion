@@ -31,7 +31,7 @@
 
   (func $direct (result i32) (i32.load (i32.const 4100)))
   (func $chart_margin (export "chart_margin") (param $fast i32) (param $scan i32) (param $extra i32) (param $loop i32) (result i32)
-    ;; TODO(089): Deferred. Show independent ship endurance alongside each gate reserve.
+    ;; TODO(089): Retain cabin air through ferry transit and resume leak charges on arrival. Deferred. Show independent ship endurance alongside each gate reserve.
     (test (args 1 0 0 0) (expect -10))
     (test (args 0 0 0 0) (expect 5))
     (test (args 1 1 0 0) (expect 6))

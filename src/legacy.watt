@@ -48,7 +48,7 @@
     (i32.eq (local.get $cells) (i32.load offset=24 (local.get $p))))
 
   (func $legacy_act (param $id i32)
-    ;; TODO(032): Deferred. Enforce each partner’s maintenance rights and withdrawal terms.
+    ;; TODO(032): Compare the live contribution and expired replacement cost. Deferred. Enforce each partner’s maintenance rights and withdrawal terms.
     (if (i32.eq (local.get $id) (i32.const 218))
       (then (global.set $legacyOpen (i32.eqz (global.get $legacyOpen))) return))
     (if (i32.eqz (global.get $legacyOpen)) (then return))

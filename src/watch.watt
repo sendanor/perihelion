@@ -29,7 +29,7 @@
     (local.set $d (i32.add (local.get $start) (local.get $delay)))
     (select (local.get $d) (i32.const 0) (i32.le_u (local.get $d) (i32.add (local.get $y) (i32.const 1)))))
   (func $watch_mail (param $design i32) (param $age i32) (result i32)
-    ;; TODO(050): Deferred. Preserve independent invention credit through delayed research exchange.
+    ;; TODO(050): Compare analysis at years six and eight after a single exposure. Deferred. Preserve independent invention credit through delayed research exchange.
     ;; The receiving station is midway between two labs four light-years apart.
     (i32.ge_u (local.get $age) (i32.add (i32.const 4) (i32.mul (i32.const 2) (local.get $design)))))
   (func $watch_valid (export "watch_valid") (param $p i32) (param $year i32) (result i32)

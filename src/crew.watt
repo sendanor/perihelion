@@ -87,7 +87,7 @@
   (global $bell_result i32 (i32.const 5164))
   (global $bell_page (mut i32) (i32.const 0))
 
-  ;; TODO(049): Deferred. Resolve each expedition partner’s withdrawal at receipt.
+  ;; TODO(049): Repeat the 2 CR order 342 across actual export and import. Deferred. Resolve each expedition partner’s withdrawal at receipt.
   ;; Route closes in the first year. A recall takes a year to arrive.
   ;; An order received at the decision boundary precedes the reroute.
   ;; Only the third-year return conveys the result and releases escrow.
@@ -132,7 +132,7 @@
         (global.set $io (i32.const 1)))))
 
   (func $bell_handover (result i32)
-    ;; TODO(009): Deferred. Transfer operating assets and surviving obligations with succession.
+    ;; TODO(009): Accept one succession stamp on restore and reject conflicting stamps. Deferred. Transfer operating assets and surviving obligations with succession.
     (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 1))
       (i32.and (i32.ge_u (call $stamp_year) (i32.add (i32.load (global.get $bell_signed)) (i32.const 20)))
         (i32.eqz (i32.or (i32.load (global.get $bell_leave)) (i32.load (global.get $bell_chair)))))))

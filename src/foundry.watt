@@ -225,7 +225,7 @@
     (if (i32.eq (local.get $way) (i32.const 5)) (then (i32.store (global.get $forge_dispute) (i32.const 1)))))
 
   (func $foundry_act (export "foundry_act") (param $id i32)
-    ;; TODO(087): Deferred. Trace one workshop order through installation on another ship.
+    ;; TODO(087): Check cold fitting at ticks 599 and 600 and pay once. Deferred. Trace one workshop order through installation on another ship.
     (local $refund i32)
     (if (i32.eqz (call $station_control)) (then return))
     (global.set $warning (i32.const 0))
@@ -255,7 +255,7 @@
         (i32.store (global.get $forge_first) (i32.const 0))
         (i32.store (global.get $forge_delay) (i32.const 0))
         (global.set $accepted_choice (local.get $id)) return))
-    ;; TODO(098): Reserve shared stock once across competing remote orders.
+    ;; TODO(098): Verify operational berth authority before spending. Protect reservations across reloads.
     (if (i32.eq (local.get $id) (i32.const 149))
       (then
         (if (i32.lt_u (call $forge_stock) (i32.const 8)) (then (call $panel_result (global.get $blocked) (i32.const 50184) (; ONLY TWO PLATES LEFT. ORDER REFUSED. ;)) return))

@@ -71,7 +71,7 @@
     (local.set $g (f64.mul (local.get $g) (local.get $g)))
     (f64.div (f64.neg (local.get $z)) (f64.mul (local.get $g) (local.get $g))))
 
-  ;; TODO(067): Deferred. Predict and test stable points in seeded fields.
+  ;; TODO(067): Test opposite signed observations at both existing centres. Deferred. Predict and test stable points in seeded fields.
   ;; The high bit of the wrapped system hash selects the weaker field.
   (func $sv_profile (param $system i32) (result i32)
     (i32.and (i32.const 1) (i32.shr_u (i32.mul (local.get $system) (i32.const 0x9e3779b9)) (i32.const 31))))

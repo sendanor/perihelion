@@ -1,6 +1,6 @@
 # Working on Sunwake Quest
 
-**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Stabilize existing play and finish the approved FL06 physical return and regressions. Keep other feature work on hold. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
+**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Finish existing playable features and approved prototypes in the Finish rows, and verify shared behavior on the same candidate. Design physical rescue of depleted excursions separately. Hold unstarted features and unapproved alternatives. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
 
 Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release.
 

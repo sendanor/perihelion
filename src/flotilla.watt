@@ -86,7 +86,7 @@
     (test $wisp_longest_season (args 3) (expect 13))
     (test $twelve_year_season (args 8) (expect 12))
     (i32.add (i32.const 10) (i32.and (call $sky_noise (local.get $key)) (i32.const 3))))
-  ;; TODO(035): Deferred. Forecast a local habitat limit and preserve the last reliable report.
+  ;; TODO(035): Compare move 782, seal 783 and no action from the same enrollment through closure. Deferred. Forecast a local habitat limit and preserve the last reliable report.
   ;; Decode a nonzero enrollment stamp and return the first year closed to Tern approaches.
   (func $ash_limit (param $stamp i32) (result i32)
     (i32.add (i32.sub (local.get $stamp) (i32.const 1)) (call $ash_span (i32.const 2))))
@@ -162,7 +162,7 @@
   ;; Return Pell's stores including delivered kits. Ark costs never draw on Pell.
   (func $sable_pell (export "sable_pell") (result i32)
     (i32.add (i32.const 50) (call $sable_bonus)))
-  ;; TODO(021): Deferred. Apply a changed local custom to trade after reunion.
+  ;; TODO(021): Compare the recorded reunion offer with and without a blackout. Keep uninformed prices private.
   ;; Both branches ring three bells. Only lending changes during a
   ;; blackout. The joint license changes practice once, from old shares.
   ;; @param pell Zero selects Ark households. Any other value selects Pell.

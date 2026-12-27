@@ -30,7 +30,7 @@
   (func $rill_open (param $year i32) (result i32)
     (i32.le_u (i32.sub (call $tides_field (local.get $year)) (i32.const 40)) (i32.const 20)))
 
-  ;; TODO(069): Deferred. Price actual alternate routes and trace the effect on hub traffic.
+  ;; TODO(069): Compare 80 and 40 kg allocation paths. Deferred. Price actual alternate routes and trace the effect on hub traffic.
   ;; Rill orders 100 kg of oxygen daily. Kestrel can supply 80 kg
   ;; at 4 plus freight, Haven 60 kg at 8 plus 2. Dispatch cheaper first.
   (func $rill_cost (param $year i32) (result i32)

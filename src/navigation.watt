@@ -139,7 +139,7 @@
   ;; skips this opportunity. Outbound waiting can always be cancelled.
   (func $nav_skip_ok (result i32)
     (i32.or (i32.eqz (call $nav_inbound)) (i32.lt_u (call $nav_now) (i32.const 0xfffb6b20))))
-  ;; TODO(020): Deferred. Replan missed connections using dated moving-port observations.
+  ;; TODO(020): Check existing dated Drift position and stale route notice. Deferred. Replan missed connections using dated moving-port observations.
   ;; The last possible miss still has its guaranteed coast home.
   (func $nav_replot_ok (param $s i32) (result i32)
     (i32.and (i32.le_u (local.get $s) (i32.const 3))

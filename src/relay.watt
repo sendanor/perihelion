@@ -11,7 +11,7 @@
   (global $tideFixed i32 (i32.const 4300))
   (global $tideLatest i32 (i32.const 4304))
 
-  ;; TODO(013): Deferred. Generate and retire local offers from current evidence and agreements.
+  ;; TODO(013): Check both origins before and after the first exposure. Deferred. Generate and retire local offers from current evidence and agreements.
   ;; TODO(083): Validate a second incident family against recorded local history.
   ;; Catalog v1. Two bits per site encode cause and proposed fix.
   ;; 00 = radio / repair, 11 = empty cell / resupply. No cell bay on Drift.

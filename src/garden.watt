@@ -101,7 +101,7 @@
     (if (i32.gt_u (local.get $new) (local.get $old)) (then (call $garden_grow (i32.const 1800)))))
   (func $garden_tick (export "garden_tick") (call $garden_grow (i32.const 1)))
 
-  ;; TODO(028): Deferred. Reuse habitat rooms while checking access for each species.
+  ;; TODO(028): Check Iris denied dry 729 and admitted by wet 730. Deferred. Reuse habitat rooms while checking access for each species.
   ;; Dock to lab via the dry gallery (4+3) or flooded well (2+2).
   ;; The dry turnstile is too small for a phase crest or wet mantle.
   ;; The loan suit takes five extra minutes to tune without phase sense.

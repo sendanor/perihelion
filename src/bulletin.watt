@@ -67,7 +67,7 @@
     (if (i32.eq (call $system_id) (i32.const 3)) (then (return (i32.const 1))))
     (select (i32.const 0) (i32.const -1) (call $at_mill)))
   (func $press_offer (export "press_offer") (result i32)
-    ;; TODO(031): Deferred. Price later offers from received rights, demand and delivery dates.
+    ;; TODO(031): Check one sale at each existing buyer. Deferred. Price later offers from received rights, demand and delivery dates.
     (local $here i32) (local $v i32)
     (local.set $here (call $press_port))
     (if (i32.lt_s (local.get $here) (i32.const 0)) (then (return (i32.const 0))))

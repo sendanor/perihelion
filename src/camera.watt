@@ -103,7 +103,7 @@
       (f32.demote_f64 (f64.add (f64.mul (local.get $u) (local.get $u)) (f64.mul (local.get $v) (local.get $v))))))
 
   ;; TODO(M02): Follow moving destinations and installations from different bearings.
-  ;; TODO(H04): Study. Verify stereo projection and unchanged flight before timing real headset trials.
+  ;; TODO(H04): Verify two stationary eyes on one berth pose. Require real headset timing before moving stereo.
   ;; Stay in the pilot seat at all legacy story berths. Only explicit
   ;; Photo Mode requests their exterior view. Other system berths retain
   ;; their current camera until their coordinate boundaries are reviewed.

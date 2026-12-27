@@ -226,7 +226,7 @@
     (i32.store offset=12 (global.get $bug) (i32.const 0))
     (i32.store offset=16 (global.get $bug) (i32.const 0))
     (i32.store offset=24 (global.get $bug) (i32.const 0)))
-  ;; TODO(FIELD07): Deferred. Keep instrument failures separate from transfer of driving authority.
+  ;; TODO(FIELD07): Reject a sample while the rover is moving after restore. Deferred. Keep instrument failures separate from transfer of driving authority.
   ;; Brake and select the goal cell. Start waypoint (1) or crew (2) steering from the current cell.
   ;; If the route fails, leave the rover stopped in manual mode and warn the pilot.
   (func $bug_order (param $mode i32) (param $goal i32)
@@ -274,7 +274,7 @@
   (func $bug_lab (param $p i32) (result i32)
     (if (call $surface_lab (local.get $p)) (then (return (i32.const 1))))
     (i32.or (call $deep_lab (local.get $p) (i32.const 0)) (call $deep_lab (local.get $p) (i32.const 1))))
-  ;; TODO(FIELD05): Deferred. Reconcile physical samples and received readings without duplicate credit.
+  ;; TODO(FIELD05): Compare the exact sample radius and lab completion tick. Preserve one receipt after a cold unload.
   ;; Within 7 m of an untouched crystal, mark the core aboard, select the ship and request a save.
   ;; Ignore repeated or out-of-range attempts.
   (func $bug_collect

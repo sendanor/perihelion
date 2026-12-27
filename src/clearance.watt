@@ -307,7 +307,7 @@
 
   ;; TODO(F01d): Decision. Measure actionable warning time without changing flight.
   ;; TODO(WX03): Replay one forecast and front throughout a cross-world journey.
-  ;; TODO(FIELD02): Deferred. Compare route exposure and loaded departure before committing.
+  ;; TODO(FIELD02): Compare snow and clear departures from the same reserve. Deferred. Compare route exposure and loaded departure before committing.
   ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @param start Elapsed ticks before ignition, including any orbital coast.
   ;; @returns {i32} Time to safe contact in ticks, or zero for an unsafe route.

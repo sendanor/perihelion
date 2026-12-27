@@ -13,7 +13,7 @@
   (func $relic_date (param $p i32) (param $i i32) (result i32)
     (i32.sub (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))) (i32.const 1)))
 
-  ;; TODO(010): Deferred. Carry verified device knowledge to another mission.
+  ;; TODO(010): Keep the Pell reference and reject unsupported transmissions. Deferred. Carry verified device knowledge to another mission.
   ;; Adapter v1 accepts one optical word. Three Gray-coded bits encode
   ;; eighths of a turn. A narrow vane saturates at phase 4.
   (func $relic_phase (export "relic_phase") (param $rom i32) (param $port i32) (param $bits i32) (param $kg i32) (result i32)
@@ -29,7 +29,7 @@
     (if (i32.eq (local.get $kg) (i32.const 2)) (then (return (call $clamp (local.get $v) (i32.const 0) (i32.const 4)))))
     (select (local.get $v) (i32.const -1) (i32.eq (local.get $kg) (i32.const 6))))
 
-  ;; TODO(030): Deferred. Check adapter budgets and fallback on a second asset.
+  ;; TODO(030): Compare 2 kg and 6 kg equipment fits and reject overload. Deferred. Check adapter budgets and fallback on a second asset.
   ;; Independent power and heat checks in kW. Receiver 20/15, adapter 5/5.
   (func $relic_fit (export "relic_fit") (param $load i32) (param $heat i32) (result i32)
     (test (args 60 50) (expect 1))
@@ -48,7 +48,7 @@
     (i32.add (call $relic_date (local.get $p) (i32.const 5))
       (select (i32.const 6) (i32.add (i32.const 2) (i32.mul (call $relic_used (local.get $p) (i32.const 0)) (i32.const 2))) (i32.eq (local.get $s) (i32.const 5)))))
   (func $relic_stock (param $p i32) (result i32)
-    ;; TODO(024): Deferred. Tie replacement stocks to actual deliveries and repair demand.
+    ;; TODO(024): Cross the two Tern windows, keep the old measurement and reject repair with no spare. Deferred. Tie replacement stocks to actual deliveries and repair demand.
     (i32.sub (i32.sub (i32.const 10) (i32.load offset=52 (local.get $p)))
       (i32.mul (i32.const 2) (call $clamp (i32.sub (i32.load (local.get $p)) (i32.const 6)) (i32.const 0) (i32.const 4)))))
 
@@ -114,7 +114,7 @@
         (call $message (i32.const 5530000)))))
   (func $relic_act (export "relic_act") (param $id i32)
     ;; TODO(016): Enforce separate inherited program rights across crews and eras.
-    ;; TODO(051): Deferred. Fit a recovered replacement part and resume the interrupted job.
+    ;; TODO(051): Check isolation and repair after an actual delay. Deferred. Fit a recovered replacement part and resume the interrupted job.
     ;; TODO(CIV04): Deferred. Keep custody, copying rights and loan availability independent.
     (local $s i32) (local $answer i32)
     (if (i32.eqz (call $relic_here)) (then return))

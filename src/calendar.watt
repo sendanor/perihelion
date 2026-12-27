@@ -26,7 +26,7 @@
   (func $cal_limit (param $pledge i32) (result i32)
     (select (i32.const 110) (i32.const 50) (local.get $pledge)))
 
-  ;; TODO(005): Deferred. Derive a second settlement’s service dates from actual supply.
+  ;; TODO(005): Verify grant and lapse at their dated boundaries. Deferred. Derive a second settlement’s service dates from actual supply.
   ;; TODO(091): Preserve ordered service events through jumps and mid-save replay.
   ;; Both grants arrive before the first possible stop, so the final
   ;; interval balance is exact. Do not iterate over empty years.

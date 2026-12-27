@@ -111,7 +111,7 @@
     (i32.store offset=44 (global.get $chorus) (i32.const 35))
     (i32.store offset=48 (global.get $chorus) (i32.const 25)))
 
-  ;; TODO(075): Deferred. Keep a single allocation through copying and succession.
+  ;; TODO(075): Check the hearing dates and require one 100-credit allocation. Deferred. Keep a single allocation through copying and succession.
   ;; Tala gets 40 CR, Lio assigns the other 60 between two vaults. Spending
   ;; occurs at the station on receipt. Receipt of accounts is a later event.
   (func $chorus_debit (export "chorus_debit") (param $site i32) (param $age i32) (result i32)

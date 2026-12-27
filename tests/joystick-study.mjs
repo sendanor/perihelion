@@ -10,7 +10,7 @@ g.boot(0)
 for(const key of [1,1,1,1,7]){g.frame(0);g.key(key)}
 assert.equal(word(44),1)
 assert.equal(word(48),2)
-// TODO(H02): Verify calibration, saved bindings and replay on a real flight stick.
+// TODO(H02): Restore centre, dead zone, inversion and bindings. Repeat with a physical stick.
 function sample(pad,profile) {
   const valid=pad?.connected && profile &&
     [profile.x,profile.y].every(i=>Number.isFinite(pad.axes[i]))

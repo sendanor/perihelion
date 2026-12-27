@@ -5085,3 +5085,149 @@ The 13 active files of `431551bb72568a24` give manifest SHA-256
 Native and guest builds linked identically from all six game units.
 The 73 final-unit test results matched byte for byte. The scoped
 review covers these files and leaves publication separate.
+
+## Combined offer and flight checks · 27 December 2026
+
+The local candidate is `69a1d2c`, build `431551bb72568a24`. It includes
+the eight offer paths above and the previous freight, 3D surface,
+exit and save safeguards. Its source tree is
+`7245c84c3f0cb374d11445081fb2d68ecf22c2ab73d56b0f56f6bb0232136ab9`.
+The separate tow forecast remains outside this candidate.
+
+At 03.43 Helsinki time a clean checkout started with no build products.
+The pinned `c710564` compiler files matched their recorded digests.
+`npm run lint:source` passed against the recorded baseline. Of 154
+modules, 87 were clean. There were 470 missing contracts and 90
+missing inline tests. With both compiler cache overrides unset,
+`SUNWAKE_CACHE=0 npm test` finished at 03.53 in 9 min 38.591 s.
+All 132 commands completed with exit status zero. The log contains
+2,063 PASS lines, including checks that reject deliberately broken
+rules. The manifest covers 56 build products and a separate list
+covers all 149 saves.
+
+On a new WATTLE disk all six game units and all six ledger units
+matched the native outputs. Linking each set reproduced the respective
+binary. The guest suite passed 73 checks. Each of v46 and the local
+`f039be4` compared 149 saves in both directions. Each comparison
+rejected 596 truncated or altered files without replacing the open
+career. The old grid was tested separately. The ten physical route
+checkpoints matched in both save bytes and the full 640 × 360 view.
+
+At 03.54 the release script used the archived public v46 files.
+The 17 files include four retained for updates. The initial game
+resources total 1,637,304 bytes with per-file gzip at level 9.
+The local ZIP was reopened, checked for extra entries and verified
+against all 17 digests.
+
+| Item | SHA-256 |
+| --- | --- |
+| Full test log | `5789770d64fe5955981af32cae09b13f4a7761f1a580d9cbdc6e2cc30202a395` |
+| Native product list | `32a060a8ab95471a0abe5c1a035be7405062e044af4fe5017cc9d0f4dddd781e` |
+| Save list | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| Ledger | `481d7e8200db730e8d5d7cda6b34b9f226a907bf501174af4b70f18fc9a14f2b` |
+| Distribution list from `sha256sum dist/*` | `e2861dcdd1aef96743d56915d146a97f6a0e5bd93d6036fd3ae6a57600b2cf15` |
+| Local ZIP | `bca47045a54c508b7ea5c04c6b95e27bbfb4a0befd0de7deb7161ee868d3add4` |
+
+### Returning to Haven on the combined build
+
+The frozen package served all 17 files locally. With scripts disabled
+`tests/sharing.mjs` checked metadata, the license, crawler files and
+both social images. With scripts enabled the share payload contained
+only the title and canonical URL on phone and desktop.
+
+At 03.59, Chrome 159.0.8154.112 at 1280 × 720 loaded a clean profile,
+waited for the worker and reloaded offline. Four separate Enter presses
+chose a career and pilot, accepted and left. Guidance and double time
+were explicit. After transfer at Kestrel the three cell counts were
+0, 5 and 0, then 0, 0 and 5 when the mill began running.
+
+| Action or reading | Simulation tick | X in metres | Speed in m/s | Available CR |
+| --- | ---: | ---: | ---: | ---: |
+| Open the freight offer, then inspect Cancel and Undock | 4602 for both | 5600 | 0 | 2 |
+| Undock and wait for 1.5 s | 4704 | 5600 | 0 | 2 |
+| Turn manually to 132° | 4833 | 5600 | 0 | 2 |
+| Request guidance with F | 5392 | 5349.75 | 54.80 | 2 |
+| Choose double time with T | 6496 | 3496 | 120 | 2 |
+| Coast manually with C | 6588 | 3312 | 120 | 2 |
+| Request guidance again and read the booked approach | 8446 | 199.47 | 43.84 | 2 |
+| Dock at Haven | 8975 | 0 | 0 | 5 |
+| Continue offline in a fresh page | 9003 | 0 | 0 | 5 |
+
+The preview changed neither the clock nor the save. Undocking preserved
+the camera, heading, fuel, speed and position. Coasting restored normal
+time and held fuel at 8,663 units. The last two readings both had one
+settled shipment. The paused save SHA-256 was
+`ddbb29e58bfc1d718804262e9e180aa152ed1edb77b66ec0a02252a091049918`.
+Separately, both pilots completed the uninterrupted guided return in
+4,109 ticks. Their mid-flight cold loads paid once at arrival.
+
+For the near rock, keep X = 3,008 m, Y = Z = 0, heading 180° and tick
+6,447 fixed in each local route. In v44, Haven and Echo shared all
+690 depth samples in the selected patch at 312.76–325.27 m.
+The new build kept all 690 for Haven and zero at that depth for Echo.
+This tests local scenery. A shared physical intersystem frame remains
+outside the scope of the comparison.
+
+### Independent review of the combined package
+
+At 04.02 the independent local review accepted the same 17 files
+and checked all 56 build products, 149 saves, the guest links and
+the 73 guest results. Chrome 159 passed three rollout and eleven
+update scenarios, plus 32 separate checks with 54 image digests.
+These included upgrade from v46, the obsolete grid backup, pilot
+choice, freight departure, pinned exits, 3D surface travel, Wisp
+and replacement offers. The measurements used independent copies
+of the package and browser profiles.
+
+One extra check originally timed out waiting for an immediate refund.
+The test had just reserved plates at the exact refund position.
+Two controls separated the effects. After reservation 149, an
+unaffordable 146 left the original protection intact. A tap at 53.8 ms
+did not release the plates. A new press at 446 ms restored the
+original save exactly. Starting from a cold reservation instead,
+146 issued no receipt. Release 150 and trial 147 then succeeded at
+32 and 20.7 ms. The available credits went from 1 to 2 to 0.
+Separate timing and distance controls covered 349.99 and 350 ms
+and the 16 CSS pixel boundary.
+
+At 04.07 an independent adapter check replayed eight input sequences
+on 18 recorded states. All 144 checks included a cold load. The
+sequences included two pointers, a reused pointer number, cancellation
+and delayed or ambiguous clicks. Six deliberately incorrect handlers
+failed the controls. This was a synthetic check against the actual game
+binary, separate from the Chrome runs.
+
+### Final flight and offer controls
+
+The original three offer paths passed 21 more Chrome cases and the
+loan, Seam and sensor paths passed 14. With the 17 crew and workshop
+cases on the same active files, all seven invocations of
+`tests/offer-browser.mjs` covered 52 cases. The controls included
+fresh intentional choices, a held second touch and a third tap after
+release or cancellation. The first-berth test passed ten combinations
+of pilot and layout. The four home and five story departures each
+passed both the repeated input and held Undock tests. Moving focus to
+Cancel before releasing a held Undock left the ship at the berth.
+
+In a new archive, generate the story berths with
+`node tests/corridor-preview.mjs --fixtures` and the contact with
+`node tests/lock.mjs --fixtures`. The first story and PIPER attempts
+stopped for these missing inputs. Both passed after generating the
+fixtures. The three helm modes covered ten viewport crops, mixed
+holds, release, fullscreen exit, focus loss, rotation, polar port
+labels and PIPER visibility. At 04.10 the original 149 save digests
+and all distribution digests still matched. The extracted ZIP also
+served the same 17 files with the expected HTML, JavaScript and
+WebAssembly content types.
+
+### Release status
+
+The combined package passed local review. At 04.10 the existing
+public Site still reported [v46](#sites-v46) at both addresses.
+The available Sites authentication method requires a write credential
+in the terminal input. Automatic approval review disallowed this
+transfer. No new source sync or deployment took place. Keep the
+package and its manifest together. When an approved credential-free
+terminal workflow is available, check the predecessor again before
+publishing. Verify the resulting deployment, anonymous launch and
+offline resume at both addresses. These live checks remain open.

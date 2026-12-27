@@ -25,6 +25,12 @@ actual new rows, the year-19 refusal and the final chair date. Compare
 the final booking as well as the balance after a refund. Switching the
 trial colour can leave the same balance. See [crew consent](docs/verification.md#workshop-refunds-and-crew-consent).
 
+Test a refused purchase from two initial states. Immediately after
+reserving plates, the original press still protects the replacement
+refund. Reload an already reserved save to remove that earlier press.
+Only the second setup isolates whether the refusal itself blocked a
+valid refund. See [the two timing controls](docs/verification.md#independent-review-of-the-combined-package).
+
 Check a pending file read before passing any bytes to WATT. Returning
 to the same menu can leave its scene number and the checkpoint unchanged.
 Hold one real file read, exit and reopen the menu, then finish the read.

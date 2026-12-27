@@ -769,6 +769,9 @@ node tests/replay.mjs --browser
 node tests/campaign.mjs --browser
 node tests/browser.mjs
 node tests/helm-browser.mjs
+node tests/helm-browser.mjs --pole
+node tests/lock.mjs --fixtures
+node tests/helm-browser.mjs --piper
 node tests/compass-browser.mjs
 node tests/manual.mjs
 node tests/expedition.mjs --outbound

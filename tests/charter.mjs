@@ -45,9 +45,10 @@ const select = id=>{
   }
   assert.fail('No action '+id+' scene '+g.scene.value+' found '+choices)
 }
-const finishFlight = port=>{
+const arrivalBudget=7500
+const finishFlight = (port,remaining=arrivalBudget)=>{
   reload()
-  for(let i=0;i<7500 && word(44)!==port;i++) step(1)
+  for(let i=0;i<remaining && word(44)!==port;i++) step(1)
   assert.equal(word(44),port)
 }
 function freightToHaven(){
@@ -317,6 +318,8 @@ assert.deepEqual(reading(),[0,0,0,pay])
 // Retain the original flight's tick-600 resume before surveying.
 step(600)
 reload()
+// The survey and the final approach share the original post-reload budget.
+let remaining=arrivalBudget
 let charge,heat
 const crossing=14669 // First in-band tick in the v49 Kestrel departure.
 for(let tick=word(0);tick<crossing;tick++){
@@ -325,7 +328,9 @@ for(let tick=word(0);tick<crossing;tick++){
   assert.equal(g.funds(),pay,'no payment before the crossing')
   charge=word(108)
   heat=word(104)
+  assert.ok(remaining>0)
   step(1)
+  remaining--
 }
 assert.deepEqual([word(0),midpointBin()],[crossing,200])
 assert.equal(word(44),3)
@@ -335,10 +340,12 @@ const pulse=word(136)
 assert.equal(word(108),Math.min(10000,charge+2)-4*pulse-1000)
 assert.equal(word(104),Math.max(0,heat-3)+5*pulse+500)
 reopenCareer()
+assert.ok(remaining>0)
 step(1)
+remaining--
 assert.ok(Math.abs(midpointBin())<=200)
 assert.deepEqual(reading(),[3,1,21,pay+2])
-finishFlight(0)
+finishFlight(0,remaining)
 assert.equal(g.funds(),pay+5)
 assert.equal(word(3428),1)
 console.log('PASS cold assembly 599 to 600, one powered compass and one 2 CR reading before freight')

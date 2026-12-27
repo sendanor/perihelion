@@ -51,12 +51,47 @@ try{
       await button(1144).click({trial:true})
       const focus=id=>page.waitForFunction(id=>document.activeElement.matches('#deck [data-action="'+id+'"]:focus-visible'),id)
       const before=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+      // M01. Rotation replaces the paused radio panel. Neither the old
+      // Space release nor the first fresh key can resume flight or pay.
+      const quote=await note.textContent()
+      await page.evaluate(()=>{
+        window.maydayClicks=[]
+        document.addEventListener('click',event=>{
+          const id=event.target.closest('#deck button[data-action]')?.dataset.action
+          if(id)window.maydayClicks.push(id)
+        },true)
+      })
+      const rotate=async(id,width,height)=>{
+        await focus(id)
+        const previous=await button(id).elementHandle()
+        await page.keyboard.down('Space')
+        await page.setViewportSize({width,height})
+        await page.waitForFunction(old=>!old.isConnected,previous)
+        await previous.dispose()
+        await page.keyboard.up('Space')
+        assert.ok(await page.evaluate(()=>document.activeElement===document.body))
+        await page.keyboard.press('Enter')
+        await focus(1140)
+        assert.deepEqual(await page.evaluate(()=>window.maydayClicks),[])
+        assert.equal(await note.textContent(),quote)
+        assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),before)
+      }
+      const selectRepair=async()=>{
+        await page.keyboard.press('Tab')
+        await focus(1143)
+        await page.keyboard.press('ArrowRight')
+        await focus(1144)
+      }
       await page.keyboard.press('Tab')
       await focus(1140)
-      await page.keyboard.press('Tab')
-      await focus(1143)
-      await page.keyboard.press('ArrowRight')
-      await focus(1144)
+      for(const [width,height] of [[568,320],[320,568],[844,390],[390,844]]){
+        if(width>height)await rotate(1140,width,height)
+        else {
+          await selectRepair()
+          await rotate(1144,width,height)
+        }
+      }
+      await selectRepair()
       // Moving away before releasing Space must cancel consent.
       await page.keyboard.down('Space')
       await page.keyboard.press('ArrowLeft')

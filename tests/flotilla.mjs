@@ -99,13 +99,17 @@ const branch = radio => {
   resume(base)
   key(19)
   select(108)
+  const origin=terms()
+  assert.ok(origin.includes('THEIR ANCESTORS SPLIT ONE ARCHIVE BETWEEN TWO HULLS.'))
+  assert.ok(origin.includes('BOTH STILL RING THREE BELLS AT THE CHANGE OF WATCH.'))
   act(radio?781:780)
+  customs(radio,80,80)
   assert.deepEqual(shares(),[80,80])
   reject(780)
   reject(782)
   visit(2,true)
   assert.equal(word(ark+8),1)
-  assert.deepEqual(shares(),radio?[80,80]:[20,80])
+  customs(radio,radio?80:20,80)
   assert.equal(g.sable_stores(),70)
 }
 // Preserve v47's exact first Wisp payments, including the original
@@ -122,6 +126,39 @@ const terms = () => {
   assert.deepEqual(save(),before)
   return rows
 }
+// The pilot knows both registries before Wisp receives a trade offer.
+function customs(radio,arkRate,pellRate) {
+  const panel=terms()
+  const bells=panel.indexOf('BOTH WATCHES   /   BELLS')
+  const loans=panel.indexOf('MAP LENDERS %      ARK          PELL')
+  assert.ok(bells>=0 && loans>=0)
+  const linked=word(ark+20)===1
+  assert.deepEqual(panel.slice(bells+1,bells+3),['3',radio?'RADIO OPEN':linked?'MAP ROUTE OPEN':'RADIO DARK'])
+  assert.deepEqual(panel.slice(loans+1,loans+3),[String(arkRate),String(pellRate)])
+  assert.deepEqual(shares(),[arkRate,pellRate])
+  assert.deepEqual([...record().slice(9,13)],[48,6,4,3])
+  return panel
+}
+// Start with the same actual pre-vote berth. The alternative delivers
+// a proposal for 1 CR but confers no map rights, even in receipt year.
+function refuseMergerSale(radio) {
+  const before=save()
+  const balance=g.funds()
+  customs(radio,radio?80:20,80)
+  act(785)
+  assert.equal(g.funds(),balance+1)
+  home()
+  visit(3,true)
+  assert.equal(g.year(),6)
+  resume(save())
+  const rows=customs(radio,radio?80:20,80)
+  assert.doesNotMatch(rows.join(' '),/WISP|KITS PER HULL/)
+  assert.equal(canDeliver(),false)
+  reject(786)
+  assert.deepEqual([word(ark+32),g.sable_stores(),g.sable_pell()],[0,34,50])
+  resume(before)
+  key(1)
+}
 function inTransit() {
   const rows=terms()
   const due=rows.indexOf('WISP RECEIVES THE LICENSE IN YEAR')
@@ -133,7 +170,9 @@ function inTransit() {
 }
 function firstTrade(radio) {
   const council=save()
-  assert.equal(g.year(),4)
+  assert.deepEqual([g.year(),word(ark+20),word(ark+24)],[4,1,4])
+  const rates=radio?[80,80]:[32,74]
+  customs(radio,...rates)
   inTransit()
   home()
   assert.equal(g.year(),5)
@@ -173,13 +212,22 @@ function firstTrade(radio) {
   select(619)
   select(621)
   assert.ok(terms().includes(custom))
+  const offer=customs(radio,...rates)
+  assert.ok(offer.includes('DELIVER TO WISP   /   2 CR AND 5 KITS PER HULL'))
+  assert.deepEqual([word(ark+32),g.sable_stores(),g.sable_pell()],[0,34,50])
   const funds=g.funds()
   select(786)
   assert.deepEqual([g.funds(),word(ark+32),g.sable_stores(),g.sable_pell()],[funds+2,6,39,55])
   assert.equal(hash(),radio?'8b00f9ff9b5f60460f9ca0c71b57526866da2a031cd5b23d79bdffea76093553':
     'bf06cd372b196758b8ae740573e197c3c0f9f31970559a4d179f08f75d707cf4')
+  const paid=hash()
+  reject(786)
   resume(save())
-  assert.ok(terms().includes(custom))
+  const received=customs(radio,...rates)
+  assert.ok(received.includes(custom))
+  assert.ok(received.includes('WISP PAID. BOTH HULLS RECEIVED FIVE KITS IN YEAR'))
+  assert.deepEqual([g.funds(),g.sable_stores(),g.sable_pell()],[funds+2,39,55])
+  console.log('PASS Sable',radio?'radio':'blackout',rates.join('/'),custom,paid)
   assert.equal(canDeliver(),false)
   reject(786)
   resume(council)
@@ -212,6 +260,7 @@ assert.equal(g.sable_stores(),34)
 assert.deepEqual(months(),[36,18])
 const reunion=save()
 const wallet=g.funds()
+refuseMergerSale(false)
 act(784)
 assert.equal(g.funds(),wallet+3)
 assert.deepEqual(shares(),[32,74])
@@ -261,7 +310,10 @@ reject(783) // Radio took one of the two spare credits.
 act(782)
 home()
 visit(1)
+refuseMergerSale(true)
+const radioWallet=g.funds()
 act(784)
+assert.equal(g.funds(),radioWallet+3)
 assert.deepEqual(shares(),[80,80])
 firstTrade(true)
 branch(false)

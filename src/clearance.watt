@@ -44,23 +44,37 @@
     (global.set $clear_out (f64.min (global.get $clear_out) (f64.max (local.get $a) (local.get $b))))
     (f64.le (global.get $clear_in) (global.get $clear_out)))
 
+  ;; Per-draw scratch for the highest solid surface under the gear, in metres
+  ;; above the flight datum. The collision sweep never reads this result.
+  (global $clear_top (mut f64) (f64.const 0))
+
   ;; The original two fields use world X and Y as horizontal coordinates.
-  (func $clear_hit (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
-    (call $clear_box (f64.load (global.get $clear_prev)) (f64.load offset=8 (global.get $clear_prev))
+  (func $clear_hit (param $measure i32) (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
+    (call $clear_box (local.get $measure) (f64.load (global.get $clear_prev)) (f64.load offset=8 (global.get $clear_prev))
       (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
       (local.get $x) (local.get $y) (local.get $half) (local.get $roof)))
 
   ;; Sweep the landing gear between two local points, using the current
   ;; height interval. All dimensions are metres including the roof height.
-  ;; Resets clear_in/out to [0,1] and writes the clipped times. Contact
-  ;; at either end counts. The caller supplies clear_h and clear_dh.
-  (func $clear_box (param $ax f64) (param $ay f64) (param $bx f64) (param $by f64)
+  ;; A measurement visits only the current footprint and keeps searching for
+  ;; a higher surface. A live or forecast sweep clips [0,1] and stops on contact.
+  ;; The sweep includes both endpoints. Its caller supplies clear_h and clear_dh.
+  (func $clear_box (param $measure i32) (param $ax f64) (param $ay f64) (param $bx f64) (param $by f64)
     (param $x f64) (param $y f64) (param $half f64) (param $roof f64) (result i32)
+    (local $width f64) (local $depth f64)
+    (local.set $width (f64.add (f64.const 3.5) (local.get $half)))
+    (local.set $depth (f64.add (f64.const 2.8) (local.get $half)))
+    (if (local.get $measure)
+      (then
+        (if (i32.and (f64.le (f64.abs (f64.sub (local.get $x) (local.get $bx))) (local.get $width))
+                     (f64.le (f64.abs (f64.sub (local.get $y) (local.get $by))) (local.get $depth)))
+          (then (global.set $clear_top (f64.max (global.get $clear_top) (local.get $roof)))))
+        (return (i32.const 0))))
     (global.set $clear_in (f64.const 0))
     (global.set $clear_out (f64.const 1))
-    (if (i32.eqz (call $clear_span (local.get $ax) (local.get $bx) (local.get $x) (f64.add (f64.const 3.5) (local.get $half))))
+    (if (i32.eqz (call $clear_span (local.get $ax) (local.get $bx) (local.get $x) (local.get $width)))
       (then (return (i32.const 0))))
-    (if (i32.eqz (call $clear_span (local.get $ay) (local.get $by) (local.get $y) (f64.add (f64.const 2.8) (local.get $half))))
+    (if (i32.eqz (call $clear_span (local.get $ay) (local.get $by) (local.get $y) (local.get $depth)))
       (then (return (i32.const 0))))
     ;; 1 cm clearance covers chord error at the maximum imported speed.
     (f64.le (f64.add (global.get $clear_h) (f64.mul (global.get $clear_dh)
@@ -69,7 +83,7 @@
 
   ;; Test only the rock exclusions that own a physical model. Use the
   ;; same 5 m half-width and 3.9 m top as the original field formations.
-  (func $clear_rocks (param $p i32) (param $ax f32) (param $ay f32)
+  (func $clear_rocks (param $measure i32) (param $p i32) (param $ax f32) (param $ay f32)
     (param $bx f32) (param $by f32) (result i32)
     (local $t i32) (local $u f32) (local $v f32)
     (loop $plots
@@ -79,7 +93,7 @@
           local.set $v local.set $u drop
           (if (call $rock_visible (local.get $p) (local.get $u) (local.get $v))
             (then
-              (if (call $clear_box (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
+              (if (call $clear_box (local.get $measure) (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
                     (f64.promote_f32 (local.get $bx)) (f64.promote_f32 (local.get $by))
                     (f64.promote_f32 (local.get $u)) (f64.promote_f32 (local.get $v))
                     (f64.const 5) (f64.const 3.9))
@@ -90,7 +104,7 @@
   ;; Project both step endpoints onto a logged outpost. D4 is a landing
   ;; surface. Return a cause address for a visible rock or completed room,
   ;; zero for an open path. Forecast and live steps share these bounds.
-  (func $clear_camp (param $p i32) (result i32)
+  (func $clear_camp (param $measure i32) (param $p i32) (result i32)
     (local $n i32) (local $t i32) (local $k i32) (local $pin i32)
     (local $u f32) (local $v f32)
     (local $ax f32) (local $ay f32) (local $bx f32) (local $by f32) (local $z f32)
@@ -100,10 +114,12 @@
     (call $camp_relative (global.get $position) (i32.const 27) (local.get $pin))
     local.set $z local.set $by local.set $bx
     (if (f32.lt (local.get $z) (f32.const 9900)) (then (return (i32.const 0))))
-    (call $camp_relative (global.get $clear_prev) (i32.const 27) (local.get $pin))
-    drop local.set $ay local.set $ax
+    (if (i32.eqz (local.get $measure))
+      (then
+        (call $camp_relative (global.get $clear_prev) (i32.const 27) (local.get $pin))
+        drop local.set $ay local.set $ax))
     (if (i32.load8_u offset=400 (local.get $p))
-      (then (if (call $clear_rocks (local.get $p) (local.get $ax) (local.get $ay) (local.get $bx) (local.get $by))
+      (then (if (call $clear_rocks (local.get $measure) (local.get $p) (local.get $ax) (local.get $ay) (local.get $bx) (local.get $by))
         (then (return (i32.const 7148100))))))
     (if (i32.le_u (local.get $n) (i32.const 1)) (then (return (i32.const 0))))
     (loop $pieces
@@ -114,7 +130,7 @@
           (local.set $k (i32.load8_u (i32.add (local.get $p) (local.get $t))))
           (call $camp_plot (local.get $t))
           local.set $v local.set $u
-          (if (call $clear_box
+          (if (call $clear_box (local.get $measure)
             (f64.promote_f32 (local.get $ax)) (f64.promote_f32 (local.get $ay))
             (f64.promote_f32 (local.get $bx)) (f64.promote_f32 (local.get $by))
             (f64.promote_f32 (local.get $u)) (f64.promote_f32 (local.get $v))
@@ -126,17 +142,17 @@
 
   ;; Check the original field obstacles and completed works. Return the
   ;; rescue message address on impact or zero for an unobstructed step.
-  (func $clear_site (param $site i32) (param $east f64) (param $north f64) (result i32)
+  (func $clear_site (param $measure i32) (param $site i32) (param $east f64) (param $north f64) (result i32)
     (local $i i32) (local $t i32) (local $k i32) (local $x f64) (local $y f64)
-    (if (call $clear_hit (f64.add (local.get $east) (f64.const 8))
+    (if (call $clear_hit (local.get $measure) (f64.add (local.get $east) (f64.const 8))
           (f64.sub (local.get $north) (f64.const 8)) (f64.const 0.7) (f64.const 7))
       (then (return (i32.const 7148050))))
-    (if (call $clear_hit (f64.add (local.get $east) (f64.const 168))
+    (if (call $clear_hit (local.get $measure) (f64.add (local.get $east) (f64.const 168))
           (f64.add (local.get $north) (call $land_vein (local.get $site))) (f64.const 2.2)
           (select (f64.const 1.75) (f64.const 3.93) (i32.load8_u offset=362 (local.get $site))))
       (then (return (i32.const 7148250))))
     (if (i32.eq (local.get $site) (i32.const 7102560))
-      (then (if (call $clear_hit (f64.const 74) (f64.const 50) (f64.const 4.2) (f64.const 4.6))
+      (then (if (call $clear_hit (local.get $measure) (f64.const 74) (f64.const 50) (f64.const 4.2) (f64.const 4.6))
         (then (return (i32.const 7148300))))))
     ;; First visit the 64 terrain flags, then the completed build prefix.
     ;; Completed order index 0 begins at 298 = 234 + 64.
@@ -144,7 +160,12 @@
       (if (i32.lt_u (local.get $i) (i32.const 64))
         (then
           (local.set $t (local.get $i))
-          (local.set $k (i32.mul (i32.const 6) (i32.load8_u offset=64 (i32.add (local.get $site) (local.get $t))))))
+          ;; A first chart preview precedes land_init. Read the same fixed
+          ;; outcrops without initialising a site or recording a discovery.
+          (local.set $k (i32.mul (i32.const 6)
+            (if (result i32) (i32.load (i32.const 7102432))
+              (then (i32.load8_u offset=64 (i32.add (local.get $site) (local.get $t))))
+              (else (call $land_basalt (i32.eq (local.get $site) (i32.const 7103072)) (local.get $t)))))))
         (else
           (local.set $t (i32.load8_u offset=234 (i32.add (local.get $site) (local.get $i))))
           (local.set $k (i32.load8_u (i32.add (local.get $site) (local.get $t))))))
@@ -156,17 +177,17 @@
             (i32.sub (i32.mul (i32.shr_u (local.get $t) (i32.const 3)) (i32.const 16)) (i32.const 56)))))
           (if (i32.eq (local.get $k) (i32.const 6))
             (then
-              (if (call $clear_hit (local.get $x) (local.get $y) (f64.const 5) (f64.const 3.9))
+              (if (call $clear_hit (local.get $measure) (local.get $x) (local.get $y) (f64.const 5) (f64.const 3.9))
                 (then (return (i32.const 7148100)))))
             (else
               (if (i32.lt_u (local.get $k) (i32.const 3))
                 (then
-                  (if (call $clear_hit (local.get $x) (local.get $y) (f64.const 8) (f64.const 0.8))
+                  (if (call $clear_hit (local.get $measure) (local.get $x) (local.get $y) (f64.const 8) (f64.const 0.8))
                     (then (return (i32.const 7148150)))))
                 (else
                   (if (i32.or
-                      (call $clear_hit (local.get $x) (local.get $y) (f64.const 7.1) (f64.const 4.7))
-                      (call $clear_hit (local.get $x) (local.get $y) (f64.const 4)
+                      (call $clear_hit (local.get $measure) (local.get $x) (local.get $y) (f64.const 7.1) (f64.const 4.7))
+                      (call $clear_hit (local.get $measure) (local.get $x) (local.get $y) (f64.const 4)
                         (select (f64.const 5.9) (f64.const 5.7) (i32.eq (local.get $k) (i32.const 5)))))
                     (then (return (i32.const 7148150))))))))))
       (br_if $plots (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1)))
@@ -193,6 +214,27 @@
         (call $planet_noise (f32.mul (local.get $x) (f32.const 0.19)) (f32.mul (local.get $y) (f32.const 0.19))))
       (f32.const 150)))
 
+  ;; @param measure Zero for a swept collision, one to sample the highest
+  ;; roof under the current footprint without advancing or predicting flight.
+  ;; @returns First collision cause, or zero when clear or measuring.
+  (func $clear_obstacles (param $measure i32) (result i32)
+    (local $hit i32)
+    (local.set $hit (call $clear_camp (local.get $measure) (global.get $camps)))
+    (if (local.get $hit) (then (return (local.get $hit))))
+    (local.set $hit (call $clear_camp (local.get $measure) (call $camp_at (global.get $camps) (i32.const 2))))
+    (if (local.get $hit) (then (return (local.get $hit))))
+    (if (i32.eqz (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))) (then (return (i32.const 0))))
+    (if (result i32) (f64.gt (f64.load (global.get $position)) (f64.const 770))
+      (then (call $clear_site (local.get $measure) (i32.const 7103072) (f64.const 1500) (f64.const -1200)))
+      (else (call $clear_site (local.get $measure) (i32.const 7102560) (f64.const 56) (f64.const 56)))))
+
+  ;; @returns Solid height under the gear in metres above datum. The view's
+  ;; distant skyline, texture relief and sweep margin have no contact height.
+  (func $clear_below (result f64)
+    (global.set $clear_top (f64.const 0))
+    (if (i32.eqz (call $wisp)) (then (drop (call $clear_obstacles (i32.const 1)))))
+    (global.get $clear_top))
+
   ;; Check the entire last step and water under the gear at contact.
   ;; Return zero for safe travel or the cause used by forecast and rescue.
   (func $land_hazard (result i32)
@@ -207,16 +249,8 @@
     (global.set $clear_dh (f64.sub (local.get $h) (global.get $clear_h)))
     (if (f64.le (f64.min (local.get $h) (global.get $clear_h)) (f64.const 7.01))
       (then
-        (local.set $hit (call $clear_camp (global.get $camps)))
-        (if (local.get $hit) (then (return (local.get $hit))))
-        (local.set $hit (call $clear_camp (call $camp_at (global.get $camps) (i32.const 2))))
-        (if (local.get $hit) (then (return (local.get $hit))))
-        (if (f64.gt (f64.load offset=16 (global.get $position)) (f64.const 0))
-          (then
-            (local.set $hit (if (result i32) (f64.gt (f64.load (global.get $position)) (f64.const 770))
-              (then (call $clear_site (i32.const 7103072) (f64.const 1500) (f64.const -1200)))
-              (else (call $clear_site (i32.const 7102560) (f64.const 56) (f64.const 56)))))
-            (if (local.get $hit) (then (return (local.get $hit))))))))
+        (local.set $hit (call $clear_obstacles (i32.const 0)))
+        (if (local.get $hit) (then (return (local.get $hit))))))
     (if (i32.load (global.get $contact))
       (then
         (call $land_prepare)

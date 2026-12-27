@@ -352,6 +352,60 @@ console.log('PASS parked free pin weather, unchanged reserve, clear/snow/clear a
 // guesses. Only the two XYZ triples and the covering checksum may change.
 const markers=()=>new Float64Array(g.memory.buffer,7102304+208,6).slice()
 const separation=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+// A first chart has no saved Coast terrain yet. The centre of tile 56 is
+// (84,112) m. The 5 m basalt outcrop under the gear rejects one aim point.
+// Its eastern neighbour crosses the same ridge in flight and lands beyond it.
+function firstRidge(){
+  chart()
+  const before=snapshot(g),empty=bases(),observed=markers()
+  assert.match(tap(157,166),/NO SAFE PATH/)
+  assert(!actionIds(g).includes(1201))
+  assert(actionIds(g).includes(1202))
+  g.touch_action(48,1201)
+  assert.equal(g.scene.value,48)
+  assert.match(tap(158,166),/FREE PIN.*AUTO LAND/)
+  assert.deepEqual(bases(),empty,'preview must not create the terrain')
+  assert.deepEqual(snapshot(g),before)
+  const pin=new Float64Array(g.memory.buffer,7338960,3).slice()
+  act(1201)
+  assert.equal(bases()[64+56],1)
+  let crossing=false,edges=0
+  for(let n=0;n<6000&&stage(g)===1;n++){
+    g.update(0)
+    const [x,y,z,vx,vy,vz]=flight(g)
+    // The swept gear extends 3.5 m east and 2.8 m north of the centre.
+    const over=Math.abs(x-84)<=8.5&&Math.abs(y-112)<=7.8
+    if(over===crossing)continue
+    crossing=over
+    edges++
+    const r=Math.hypot(x,y,z),down=-(x*vx+y*vy+z*vz)/r
+    const saved=snapshot(g)
+    for(const cold of [false,true]){
+      if(cold)load(saved,1)
+      assert.match(frame(),/FREE PIN/)
+      const runs=textRuns(g)
+      const value=label=>{
+        assert(runs.includes(label),label)
+        return Number(runs[runs.indexOf(label)+1])
+      }
+      assert.equal(value('ALT M'),Math.round(r-10000))
+      assert(Math.abs(value('DOWN M/S')-down)<0.051)
+      assert.equal(runs.includes('AGL M'),over)
+      if(over)assert.equal(value('AGL M'),Math.round(r-10000-3.9))
+      assert.deepEqual(flight(g).slice(6,9),pin)
+      assert.deepEqual(snapshot(g),saved)
+    }
+  }
+  assert.equal(edges,2)
+  assert.equal(stage(g),3)
+  assert(separation(flight(g).slice(0,3),pin)<0.1)
+  load(snapshot(g))
+  assert.match(frame(),/LOG SITE A/)
+  assert.deepEqual(markers(),observed,'touchdown alone must not log a survey')
+  console.log('PASS first chart rejects basalt, cold overflight separates altitude, gear clearance and descent rate')
+}
+firstRidge()
+
 function logHere(slot){
   const before=snapshot(g),p=flight(g).slice(0,3)
   const target=flight(g).slice(6,9)
@@ -396,7 +450,19 @@ function selectLog(save,id,touch){
   liftLayout()
   assert.deepEqual(snapshot(g),before)
 }
-function approachSurvey(){
+function approachSurvey(label,pixel){
+  const pin=new Float64Array(g.memory.buffer,7338960,3).slice()
+  const records=markers(),before=snapshot(g)
+  // Rotate a logged footprint and an unlogged neighbouring point out of
+  // sight and back. The near-side arm must not shine through the planet.
+  assert(marked(pixel,170))
+  for(const visible of [false,true]){
+    for(let i=0;i<4;i++)g.key(27)
+    frame()
+    assert.equal(marked(visible?pixel:308-pixel,170),visible)
+    assert.deepEqual(new Float64Array(g.memory.buffer,7338960,3),pin)
+    assert.deepEqual(snapshot(g),before)
+  }
   act(1201)
   assert.equal(g.tower_wait(),90)
   assert.equal(g.tower_target(),3)
@@ -407,9 +473,18 @@ function approachSurvey(){
   advance(wait-90)
   assert.equal(automatic(g),1)
   load(snapshot(g),1)
+  const entry=snapshot(g)
+  for(const wide of [1,0]){
+    g.tall_landing.value=wide
+    assert.match(frame(),label)
+    assert.deepEqual(flight(g).slice(6,9),pin)
+    assert.deepEqual(snapshot(g),entry,'a change of scale cannot log a site')
+  }
   for(let n=0;n<8000&&stage(g)===1;n++)g.update(0)
   assert.equal(stage(g),3)
   assert.equal(g.tower_strikes(),0)
+  assert.deepEqual(flight(g).slice(6,9),pin)
+  assert.deepEqual(markers(),records,'only Log Site may add a survey')
   return flight(g).slice(0,3)
 }
 load(firstCamp)
@@ -421,14 +496,14 @@ climbHome()
 const overA=snapshot(g)
 selectLog(overA,1206,0)
 assert.deepEqual(snapshot(g),overA)
-const missA=separation(approachSurvey(),firstSite)
+const missA=separation(approachSurvey(/SURVEY A/,154),firstSite)
 assert(missA<0.1)
 assert.match(frame(),/AT SITE A/)
 load(overA)
 act(1181)
 selectLog(snapshot(g),1206,1)
 assert.match(tap(153,170),/FREE PIN/) // one pixel west on the recentered chart
-approachSurvey()
+approachSurvey(/FREE PIN/,153)
 recordTouchdown('log-b')
 const secondSite=logHere(1)
 const gap=separation(firstSite,secondSite)
@@ -465,12 +540,12 @@ for(const axis of [0,1,2]){
 }
 if(process.argv.includes('--fixtures'))writeFileSync('build/patch-pair.sav',pairPort)
 selectLog(pairPort,1207,1)
-const missB=separation(approachSurvey(),secondSite)
+const missB=separation(approachSurvey(/SURVEY B/,154),secondSite)
 assert(missB<0.1)
 assert.match(frame(),/AT SITE B/)
 selectLog(pairPort,1206,0)
 tap(156,170)
-approachSurvey()
+approachSurvey(/FREE PIN/,156)
 assert.match(frame(),/LOG FULL/)
 act(1208)
 assert.deepEqual(markers(),twoSites)

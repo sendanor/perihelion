@@ -10,6 +10,7 @@
   (data (i32.const 7144120) "UP M/S\00")
   (data (i32.const 7144140) "TRACK M/S\00")
   (data (i32.const 7144160) "RANGE M\00")
+  (data (i32.const 7144180) "AGL M\00")
   (data (i32.const 7144200) "LIFT   /   R\00")
   (data (i32.const 7144250) "DESCEND   /   Q\00")
   (data (i32.const 7144300) "FORWARD   /   W\00")
@@ -215,13 +216,22 @@
 
   (func $air_glass (param $up i32) (param $hand i32)
     (local $r f64) (local $h f64) (local $vr f64) (local $vt f64) (local $eye f64)
-    (local $cue i32)
+    (local $cue i32) (local $roof f64) (local $gap f64)
     (local.set $r (call $length (global.get $position)))
     (local.set $h (f64.sub (local.get $r) (f64.const 10000)))
     (if (i32.eqz (i32.load (global.get $contact)))
       (then (local.set $vr (call $pilot_radial)) (local.set $vt (call $pilot_speed))))
     (call $panel (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 46))
     (call $land_gauge (i32.const 16) (i32.const 7121400) (local.get $h))
+    ;; Keep datum altitude and radial speed independent. A raised footprint
+    ;; also needs the actual gap under the gear, in tenths near contact.
+    (local.set $roof (call $clear_below))
+    (if (f64.gt (local.get $roof) (f64.const 0))
+      (then
+        (local.set $gap (f64.max (f64.const 0) (f64.sub (local.get $h) (local.get $roof))))
+        (if (f64.lt (local.get $gap) (f64.const 10))
+          (then (call $air_rate (i32.const 66) (i32.const 7144180) (local.get $gap)))
+          (else (call $land_gauge (i32.const 66) (i32.const 7144180) (local.get $gap))))))
     (call $air_rate (i32.const 130) (select (i32.const 7144100) (i32.const 7144120) (f64.lt (local.get $vr) (f64.const 0))) (local.get $vr))
     (call $air_rate (i32.const 252) (i32.const 7144140) (local.get $vt))
     (call $land_gauge (i32.const 380) (i32.const 7121700) (f64.load (global.get $reserve)))

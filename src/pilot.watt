@@ -5,6 +5,7 @@
   ;; +132 is shared with the stowed rover. Only ascent reads it as
   ;; a launch switch. 0 guided (including v21), 1 manual, 2 gear locked.
   (global $launch_mode i32 (i32.const 7102436))
+  ;; TODO(FIELD01): Follow the observed pin and a gap through touchdown. Check cold terrain clearance separately from radial speed.
   ;; @returns {f64} Signed lander speed in m/s along the outward surface normal.
   (func $pilot_radial (result f64)
     (f64.div (call $descent_dot (global.get $position) (global.get $velocity))
@@ -15,7 +16,6 @@
       (call $descent_dot (global.get $velocity) (global.get $velocity))
       (call $sq (call $pilot_radial))))))
 
-  ;; TODO(FIELD01): Carry the observed pin and true terrain clearance through descent.
   ;; p = (r * vt)^2 / mu. Eccentricity components in the local frame
   ;; are p/r - 1 and -r * vt * vr / mu. Reject an ellipse that looks
   ;; circular at the apoapsis but whose next pass enters the atmosphere.

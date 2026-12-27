@@ -51,6 +51,14 @@
       (then (i32.store offset=4 (global.get $tower_log) (i32.const 0))))
     (i32.const 1))
 
+  ;; @param east Coast 0 or Cape 1.
+  ;; @param tile Zero-based row-major terrain cell, 0 to 63.
+  ;; @returns One for a fixed outcrop, including before the first flight creates a site record.
+  (func $land_basalt (param $east i32) (param $tile i32) (result i32)
+    (i32.or
+      (i32.eq (local.get $tile) (select (i32.const 8) (i32.const 13) (local.get $east)))
+      (i32.eq (local.get $tile) (select (i32.const 47) (i32.const 56) (local.get $east)))))
+
   ;; A survey grid extends east from each flight beacon. Two outcrops
   ;; interrupt the gentle incline. Never trust a save's terrain when
   ;; deciding if a structure can stand there.
@@ -67,9 +75,7 @@
           (then (return (i32.const 0))))))
       (if (i32.lt_u (local.get $i) (i32.const 64))
         (then
-          (local.set $h (i32.or
-            (i32.eq (local.get $i) (select (i32.const 8) (i32.const 13) (local.get $east)))
-            (i32.eq (local.get $i) (select (i32.const 47) (i32.const 56) (local.get $east)))))
+          (local.set $h (call $land_basalt (local.get $east) (local.get $i)))
           (local.set $a (i32.add (local.get $p) (local.get $i)))
           (if (local.get $write)
             (then (i32.store8 offset=64 (local.get $a) (local.get $h)))

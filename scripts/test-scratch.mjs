@@ -14,8 +14,9 @@ const stat = path => lstatSync(path, {bigint:true, throwIfNoEntry:false})
 const privateDir = s => s?.isDirectory() && (uid === undefined ||
   (s.uid === BigInt(uid) && (s.mode & 0o077n) === 0n))
 const same = (s,t) => s && t && s.dev === t.dev && s.ino === t.ino
-const signature = (path,s,work) =>
-  ['Sunwake test v1',basename(path),s.dev,s.ino,work.dev,work.ino,''].join('\n')
+const ownerPrefix = (path,s,device) =>
+  ['Sunwake test v1',basename(path),s.dev,s.ino,device,''].join('\n')
+const signature = (path,s,work) => ownerPrefix(path,s,work.dev) + work.ino + '\n'
 const openDir = path => openSync(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW)
 const lock = fd => process.platform === 'linux' &&
   spawnSync('flock', ['-n', '3'], {stdio:['ignore','ignore','pipe',fd]}).status === 0
@@ -35,15 +36,27 @@ function dispose(path, original, locked) {
     const stamp = stat(marker)
     const work = join(path,'work')
     const data = stat(work)
-    if (!privateDir(data)) return
-    const expected = signature(path,dir,data)
     if (!stamp?.isFile() || stamp.nlink !== 1n || stamp.uid !== dir.uid ||
-        stamp.size !== BigInt(expected.length) || readFileSync(marker,'utf8') !== expected) return
-    if (!same(data,stat(work)) || !same(dir,stat(path)) ||
-        readdirSync(path).some(name => name !== 'work' && name !== filename)) return
-    // Never follow symlinks inside the payload. Remove the marker last so
-    // an interrupted cleanup can be finished on a later invocation.
-    rmSync(work,{recursive:true})
+        !same(dir,stat(path))) return
+    const names = readdirSync(path)
+    if (data) {
+      if (!privateDir(data) || names.some(name => name !== 'work' && name !== filename)) return
+      const expected = signature(path,dir,data)
+      if (stamp.size !== BigInt(expected.length) || readFileSync(marker,'utf8') !== expected ||
+          !same(data,stat(work))) return
+      rmSync(work,{recursive:true})
+    } else {
+      // A hard kill after removing work can leave just the marker. Verify
+      // the original run identity and device. Never recurse in this case.
+      if (names.length !== 1 || names[0] !== filename) return
+      const maxInode = (1n << 64n) - 1n
+      const prefix = ownerPrefix(path,dir,dir.dev)
+      if (stamp.size > BigInt(prefix.length + String(maxInode).length + 1)) return
+      const text = readFileSync(marker,'utf8')
+      const tail = text.slice(prefix.length)
+      if (!text.startsWith(prefix) || !/^[1-9][0-9]*\n$/.test(tail) || BigInt(tail)>maxInode) return
+    }
+    if (!same(dir,stat(path)) || !same(stamp,stat(marker))) return
     unlinkSync(marker)
     rmdirSync(path)
   } finally { closeSync(fd) }

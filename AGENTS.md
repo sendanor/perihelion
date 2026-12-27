@@ -6,7 +6,75 @@ Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator au
 
 On 27 December 2026 the creator gave standing Sites release approval for stable Sunwake Quest versions. Publish the newest stable playable version to the existing public Site as soon as its R06 checks and independent QA pass. Keep both origins and the public audience. If publication is blocked, retain the verified package and report the blocker. This approval leaves the implementation gates and the restriction on pushing the main Git remote in place.
 
+For station guidance, preserve the [last recoverable tick](docs/station-rejoin.md) and its immediate successor. Check both steering and braking against the same thrust limit. Verify the physical contact surface and manual release separately from the cue. A patrol and an impact can occupy the same warning strip. Check that the warning text fits beside the radio at 568 × 320. A button can still pass a centre hit test while the line below its label is clipped. Compare the whole flight panel on the first frame after a rebound. Waiting for the next 32 ms sample can hide a stale time and speed.
+
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
+
+Closing Mayday can retain a 72-byte stock record. Test both a fresh
+channel and a completed fuel order before descent. Use a paid citation
+at an inactive berth as a negative control. Its outcome is 72 bytes
+after the inbound flag and must never qualify the ship for air debt.
+Compare the staged input before repacking the active flight.
+
+For a replacement offer, capture the original WATT meaning, then check
+the accepted command and the next drawn rows. Inspect and Send both
+use 105. Even a rejected calibration can advance the menu revision.
+Measure repeats from physical lift to the next press in CSS pixels.
+Compare the stored bytes after a held second press, cancellation and
+a third tap. Keep keyboard focus, deliberate choices and stable repeated
+commands available. See [accepted offers](docs/verification.md#accepted-offers).
+
+Use the live offer key to authorize input. A family number only groups
+related commands. At zero credits, the Seam still has a field selector
+but no probe order. Check that the selector can be used twice, and that
+ordering a probe cannot also advance the charter to the report date.
+
+Review Terms at Wisp changes only the page. A changed save is therefore
+insufficient evidence for a new offer. Check the original receipt, the
+actual new rows, the year-19 refusal and the final chair date. Compare
+the final booking as well as the balance after a refund. Switching the
+trial colour can leave the same balance. See [crew consent](docs/verification.md#workshop-refunds-and-crew-consent).
+
+Test a refused purchase from two initial states. Immediately after
+reserving plates, the original press still protects the replacement
+refund. Reload an already reserved save to remove that earlier press.
+Only the second setup isolates whether the refusal itself blocked a
+valid refund. See [the two timing controls](docs/verification.md#independent-review-of-the-combined-package).
+
+Check a pending file read before passing any bytes to WATT. Returning
+to the same menu can leave its scene number and the checkpoint unchanged.
+Hold one real file read, exit and reopen the menu, then finish the read.
+Verify the paused export and reload separately. See `tests/import-order-browser.mjs`.
+
+Bind pending choices to the buttons that own them. Moving Back out of a
+scrolling list also moves it outside the list's focus listener. Hold an
+order, focus the pinned return and release. Check the visible focus,
+unspent balance and exact cold save. Phone titles hide the canvas, so
+verify WATT's unreadable-save warning on the visible page as well.
+
+At 568 × 320, exercise the upper edge of Thrust and the upper right of left
+Roll with Repeating Pulse and a save warning together. A centre tap missed
+the overlap on Roll. Verify the input recipient and the fuel or bank
+change. For two tabs, check the exported approach and the saved receipt
+separately before replaying either. Both can end with the same balance.
+
+When a signal panel closes, compare the next press at the old coordinates
+with a new press elsewhere. Read the autopilot mode at the third press
+and compare the saved flight to one decision at the same tick. A single
+frame of bank or braking can cancel guidance for the entire approach.
+
+Check Tab from the page itself after replacing a menu. The journal
+preview and the native button must indicate the same choice. Avoid
+returning a Set deletion from a DOM keyup handler. An unheld key can
+return false and cancel the browser's Space activation. Include a
+held key whose first repeat lands on the newly focused button.
+
+At Restart, keep an existing delivery in the slot. Hold the second
+contact for half a second and tap again just after release. Also test
+pointer cancellation. A timer that starts at press can already have
+expired by the time the third tap lands. Check the original file after
+a cold load and exercise a deliberate new pilot choice separately.
+From Settings, keep focus on the same action when its value changes.
 
 Sunwake Quest is the game. Perihelion is the project and recipe name. Echoes of the Ring
 is the first playable journey. This repository is a public demonstration of
@@ -85,6 +153,22 @@ absolute paths, agent conversations or machine credentials.
   mooring, prior tow count and full or depot-limited emergency ration when
   testing local-first cycling. An identical state has no provenance bit.
   Never auto-select, start guidance or infer permission from a refill.
+- Keep both surface pins on the same solid moon. The ringed giant and
+  the two moving stations need distinct identities. Compare one tick in
+  the [nearest known common frame](docs/system-frames-v2.md). Never
+  substitute lane arrival ports 0 and 2 for approach legs 3 and 1, or
+  use the planner’s index 0 as a destination in the physical resolver.
+- Compare the first manual and guided arrival writes before another tick.
+  Use the [charter arrival cases](docs/charter-arrival.md) in both directions.
+  Running the entire frontier update on a button press would age unrelated
+  services. Keep the date already stored on an old approach.
+- Keep the transfer planner’s Return Orbit (index 0 and the legacy
+  home_state API) distinct from a lane berth or a player preference.
+  The same navigation receipt can close to different lane ports. Check
+  the actual port, contract and permission, then [restore and cancel
+  the plan](docs/return-orbit.md) before comparing the final approach.
+  Compare the displayed return total against both actual impulse debits.
+  A zero extra reserve on the final leg does not make that leg free.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.
@@ -2193,6 +2277,13 @@ job actually finishes and check the single charge. A quiet later tap must
 still open the intended view. Keep the saved work age separate from total
 flight time since transmission when validating a restored receipt.
 
+Take Fuel at a tow mooring closes the report immediately. Test the left
+quarter of its button in portrait and the right edge in landscape. The
+same point can become Map or Log. Record the actual press times and check
+the cockpit, local fuel, depot and reopened report after going offline.
+A third tap can turn autopilot or time acceleration back off. Check the
+live mode and speed multiplier before that tap as well as after the burst.
+
 ### Restoring a tow near new geometry
 
 A valid active tow can start between ribs that were decorative when the
@@ -2201,3 +2292,161 @@ previous Wasm as V45_WASM for tests/tow-station.mjs and resume each tick
 on both sides. Check speed and clearance before the first normal step.
 In v46 Jade can back away if neither radial exit is clear. Leave deliberate
 cancel available and verify its unchanged velocity separately.
+
+### Freight handoff at Kestrel
+
+Compare the camera basis and eye as well as the six motion values and tick.
+A berthed exterior shot and an instant heading change made a stationary ship
+look like a different arrival. Retain the seat through selection and release.
+Test both the second and third freight rows before confirming. A second tap
+at the left edge of the undock button can reach Autopilot on a 320 px deck.
+Measure pointer starts and the delayed release separately. A click guard
+alone misses controls that start steering on pointer down. Inspect the same
+asteroid at a fixed tick from several positions before changing scenery.
+
+### Local flight landmarks · 2026-12-26
+
+Compare the reciprocal depth buffer at the same tick, eye and heading.
+A different sky or destination label can hide an identical nearby field.
+Check both directions at known metre positions and reload an unmodified
+flight. Keep the system and passage in the fragment address, independent
+of controls and time. See [the three survey points](docs/verification.md#local-ring-landmarks--2026-12-26).
+
+### A local save shared by two tabs
+
+Compare the actual slot again at each write. Different paused purchases
+can have the same tick. Test a stale title, a paused session, a return
+from Observatory and an export after a failed write. Withhold notifications
+in the two-tab test as well. Loading new bytes can clear the action table
+on the first press. Keep Continue usable only if the pilot could see it.
+
+### A menu that changes under a finger
+
+Compare focus on the large phone button with the small canvas cursor and
+the saved result. Use real Tab and Shift+Tab. Tab on the final button can
+leave the page. Test the same physical position after a choice disappears,
+including on the desktop hit table. Check the first purchase on its own
+before testing the follow-up with enough credit to buy both.
+
+Check a held touch when the first key only changes focus. In Ship
+Design, first verify that the price actually changes on the second
+key. A retired Build press must stay retired through a change back to
+the first quote. In the register, test moving focus to Cancel before
+lifting a finger from Transfer. Check the ship and both balances cold.
+
+In the Kite workshop, training at 320 × 568 wraps the next heading.
+Measure the physical lift and next press as well as the click. A lift
+at y=289 can click at y=284 before the following price moves down.
+Check the 15 and 16 pixel separations against the actual receipt.
+
+Test the seam between a radio warning and its confirmation. On a
+phone, the centers are far apart but the gap is only 7 CSS pixels.
+Compare Back, Request, a deliberate breach and a cancelled hold on
+the same approach. For Contracts, scroll Ship Design all the way
+down before repeating the tap. Check the service and encounter
+after a cold restart, including the unarmed control.
+
+On the first delivery, measure the facing edges of Accept and Undock.
+Two centers can be far apart while a 10 px drift still launches a ship.
+Keep the original coordinates when retesting a layout fix. Chrome can
+move a click towards a nearby button. Compare the next pointerdown with
+the preceding pointerup and record the click coordinate separately.
+Watch for a download event as well as a changed screen. At Kestrel the
+second tap can export a save without leaving the berth. Verify the
+processing save and let the furnace finish after an offline restart.
+
+### First frame
+
+The WATT title action table is empty until the first frame. To test
+readiness, stall the first drawing callback, observe the loading text
+and send the first menu key as soon as the text disappears. A later
+screenshot of an ordinary startup cannot establish when input was ready.
+
+### Verify the chosen action after a phone layout change
+
+Use the real berth checkpoint and the same commands as the player.
+Compare the focus of the native button, the large highlighted choice,
+the small WATT preview and a cold read of the saved career. A changed
+preview can coexist with an unchanged phone button. In Lumen Dock
+the first Tab and Enter must confirm Convert 3 Docks. A second
+selection must make New Spine visible before confirmation.
+
+Test consecutive actions at the same coordinates. Preserve rapid
+construction and a sequence of ordinary days. When the day button
+turns into a tanker order, let the pilot see the new terms and require
+a distinct press. Check the first and last receipts and the interval
+from the actual lift to the next press. Keep Back available.
+
+Check the focused rectangle as well as a screenshot. At 320 × 568
+the 44-pixel Build button extended to y = 568.0625. Scrolling another
+20 pixels produced the same 6,424 button pixels. A small bottom
+scroll inset kept the full box within the viewport and preserved
+the strict visibility check.
+
+### Check the first screen after a transition
+
+A key or pointer event can refresh an idle title. After a second tab
+saves, inspect Continue and the old-save warning on return from Guide
+or Settings before pressing anything else. Compare Pause export with
+the old local copy and cold Continue with the newer shared slot.
+
+A refusal can leave every button label unchanged. For example, try a
+four-credit Kite fit with two credits. Wait for a new WATT site revision
+and a populated action table, then check the focused button, visible
+outline, cursor and unchanged save. Reuse the original action order
+before Back moves into the pinned strip. On a phone title the first
+Enter only focuses Continue. Verify it before the second press.
+
+### Cold passage input · 2026-12-27 EET
+
+Test the interval before the first update. Waiting for one animation
+frame can hide a save-destroying undock. Use tests/passage-restore.mjs
+and its browser companion. Rejoin the saved activity before accepting
+input, retain the first scheduler step, and compare the final bytes
+with uninterrupted travel. Keep new purchases independent of restore
+timing. Pair live unpack with imported before returning to browser input.
+
+For passage captions keep the fitted 16:9 picture inside an explicit
+grid track. On an 844 × 390 phone an intrinsic grid row moved the
+instrument edge by 7.53 CSS pixels. Compare the rendered edge and the
+first moving row after rotation. Use the current WATT text every paint.
+An 80 ms briefing cache can miss the visible clock transition.
+
+### Coasting with a failed drive · 2026-12-27 EET
+
+Test the advice at the instant air runs out. Yaw changes the view and
+the indicated bearing even if it cannot change the path to impact.
+Check the collision tick, remaining fuel and velocity alongside the
+instruction. Compare the next possible capture using unrounded speed
+and all three fractional angles. At Wisp, one extra tick of guidance
+before braking changed 1.92 m/s to just above 2 m/s. A full bottle
+after a tow can still be leaking. For patrols test both yaw and pitch.
+The turn that clears the police can leave the ship in Navy reach.
+
+### Orbit acquisition · 27 December 2026
+
+Compare the saved state immediately before automatic hold with a manual
+coast from the same tick. A terminal return from guidance can spend time
+without moving. Check the first held state and one more free step to
+distinguish a missing 1.86 m drift from a signed zero in the burn vector.
+Keep old holds unchanged. Derive new contact ticks from the stage change,
+never from a range rounded to zero. A scheduled pass and its manually
+timed twin must still have identical touchdown bytes.
+
+### Berth commands · 27 December 2026
+
+Test both the displayed command and the exported WATT operation. A
+remembered lane berth survives a transfer. For a refit, compare opposite
+orders at the same burn tick. Verify the tank debit, mass, receipt,
+write request and cold reload. Never reject a paid contract just because
+the ship is now in flight. Payment before departure can yield the same
+saved state as an illicit midflight call.
+
+### Relative motion · 27 December 2026
+
+Keep planet, moon, station, berth and contract IDs distinct. The same
+world system does not imply a shared origin or clock. Compare the full
+signed tick and active craft before computing relative velocity. Test
+partial overlap of otherwise valid sample headers in both directions.
+For a moving socket, check the sign of angular transport with a numerical
+derivative. A measurement alone cannot authorize capture.

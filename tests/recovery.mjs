@@ -56,7 +56,8 @@ for(const [field,value] of [[2612,0],[2616,4],[2636,1],[2648,3],[2652,1],[2652,2
   rejectField(field,value)
 for(let i=1;i<=2;i++) {
   enter()
-  enter(1)
+  enter(1) // Select freight at Kestrel.
+  enter(1) // Confirm before saving and reloading the departure.
   load()
   fly(0)
   assert.equal(word(2700),i)
@@ -65,11 +66,13 @@ for(let i=1;i<=2;i++) {
   tick(120)
   assert.equal(word(2700),i)
   enter()
-  enter(1)
+  enter(1) // Select Kestrel.
+  enter(1) // Explicit undock.
   fly(2)
 }
 enter()
-enter()
+enter() // Select Echo.
+enter(1) // Explicit undock.
 fly(0)
 enter()
 enter()
@@ -93,7 +96,8 @@ assert.equal(word(2632),0)
 load()
 fly(2)
 enter()
-enter()
+enter() // Select Echo.
+enter(1) // Explicit undock.
 fly(0)
 enter()
 enter()

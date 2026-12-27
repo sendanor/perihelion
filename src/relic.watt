@@ -131,6 +131,7 @@
         (local.set $answer (call $relic_phase (i32.load offset=44 (global.get $relic)) (i32.const 1) (i32.const 6) (i32.const 6)))
         (if (i32.ne (local.get $answer) (i32.sub (local.get $id) (i32.const 459))) (then (global.set $warning (i32.const 5530200)) return))
         (memory.copy (i32.const 7216) (i32.const 7212) (i32.const 4))
+        (global.set $accepted_choice (local.get $id))
         (call $relic_record) return))
     (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.le_u (i32.sub (local.get $id) (i32.const 464)) (i32.const 1)))
       (then

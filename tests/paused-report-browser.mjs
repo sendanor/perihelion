@@ -85,7 +85,7 @@ async function run(name,tower){
       assert.match(done,/SHIP ORE 11 .*BAY 2 ORE/)
       assert.match(done,/SENT 2 ORE .*VISIT COMPLETE/)
       assert.doesNotMatch(done,/SEND 2 ORE|TAKE 2 ORE/)
-      await choose('PLAN HOME')
+      await choose('PLAN RETURN')
       await wait(/SWAP ROUTE/)
       assert.doesNotMatch(await description(),/SENT 2 ORE|CRANE|VISIT COMPLETE/)
       assert.deepEqual(errors,[])

@@ -1,6 +1,7 @@
 // Compare an actual ascent and scheduled return to a separate manual pilot.
 // Use only the game controls for successful journeys. Synthetic states below
 // isolate unavailable passes and rejection of forged countdowns.
+import {integratedHold} from './orbit-fixture.mjs'
 import assert from 'node:assert/strict'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {automatic,flight,stage,tick} from './lander-state.mjs'
@@ -108,7 +109,11 @@ export function overflight(fresh,climb,cape,reference){
   assert.equal(tick(g),begin+delay+1,'1x at ignition')
   advance(1499)
   load(snapshot(g))
-  advance((cape?4695:4847)-1500)
+  const arrival=cape?integratedHold.cape:integratedHold.coast
+  advance(arrival.steps-1501)
+  assert.equal(stage(g),1)
+  advance(1)
+  assert.equal(tick(g),arrival.contact)
   assert.equal(stage(g),3)
   g.frame(200)
   assert.equal(g.padX.value,0,'touchdown clears marker')
@@ -177,7 +182,7 @@ export function overflight(fresh,climb,cape,reference){
     act(931)
     assert.equal(automatic(g),1)
     assert.equal(g.pass_left(),0)
-    advance(4847)
+    advance(integratedHold.coast.steps)
     assert.deepEqual(snapshot(g),reference,'immediate burn from live orbit')
     // A valid but exhausted save cannot authorize a burn on stale advice.
     load(order)

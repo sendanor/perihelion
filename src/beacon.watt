@@ -175,6 +175,7 @@
         (if (i32.or (local.get $start) (i32.gt_u (call $year) (i32.const 985))) (then return))
         (call $earn (i32.const 4))
         (i32.store offset=32 (global.get $linnet) (call $stamp_year))
+        (global.set $accepted_choice (local.get $id))
         (call $linnet_commit) return))
     (if (i32.eq (local.get $id) (i32.const 433))
       (then

@@ -1,5 +1,6 @@
 // A reference journey for Survey Sites. Begin on a real ascent, never
 // synthesise an orbit or copy a guidance target into the flight state.
+import {integratedHold,orbitFixture} from './orbit-fixture.mjs'
 import {overflight} from './overflight.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
@@ -29,6 +30,7 @@ export function reentry(fresh,climb){
     load(climb)
     for(let i=0;i<2350;i++)g.update(0)
     assert.equal(stage(g),4)
+    assert.equal(orbitFixture(snapshot(g)),integratedHold)
     if(!cape&&!restore&&process.argv.includes('--fixtures'))writeFileSync('build/land-reentry.sav',snapshot(g))
     if(restore)load(snapshot(g))
     const start=tick(g),reserve=flight(g)[12]
@@ -75,7 +77,8 @@ export function reentry(fresh,climb){
     act(control)
     assert.equal(automatic(g),1)
     assert.equal(flight(g)[6],cape?1500:56)
-    const descent=cape?4695:4847
+    const arrival=cape?integratedHold.cape:integratedHold.coast
+    const descent=arrival.steps
     for(let i=0;i<descent;i++){
       assert.equal(stage(g),1)
       if(restore&&i===1500)load(snapshot(g))
@@ -83,10 +86,11 @@ export function reentry(fresh,climb){
     }
     assert.equal(stage(g),3)
     assert.equal(tick(g),start+coast+descent)
+    assert.equal(tick(g),arrival.contact)
     // The rover expedition advances the atmosphere. A light mist reaches
     // Cape before touchdown while Coast is still clear on the earlier pass.
     assert.equal(g.wx_kind(),cape?1:0)
-    assert.equal(Math.round(flight(g)[12]*1000),cape?112152:109961)
+    assert.equal(Math.round(flight(g)[12]*1000),arrival.reserveMilli)
     return snapshot(g)
   }
   for(const cape of [false,true]){

@@ -37,7 +37,7 @@ try{
         const state=await page.evaluate(()=>{
           const shown=s=>document.querySelector(s)
           const fields=Array.from(document.querySelectorAll('.readings div'))
-          const clipped=Array.from(document.querySelectorAll('.readings,.notice,#patrol,.readings button,.brake,.notice button')).filter(el=>{
+          const clipped=Array.from(document.querySelectorAll('.readings,.notice,#patrol,.instruments,.gauges,.angles,.life-support,.readings button,.brake,.notice button')).filter(el=>{
             const r=el.getBoundingClientRect()
             if(!r.width)return false
             const badHit=el.tagName==='BUTTON' && (r.width<44 || r.height<44 ||
@@ -52,7 +52,7 @@ try{
         const object=name==='traffic'?'IBIS 01':
           (name==='haven'||name.startsWith('wing-'))?'HAVEN STATION':'KESTREL MILL'
         assert.ok(state.bearing.includes(object),name+' '+mode+' '+width+' '+state.bearing)
-        assert.match(state.bearing,name==='traffic'?/TURN \+ THRUST/:/BRAKE OR TURN/)
+        assert.match(state.bearing,name==='traffic'?/TURN \+ THRUST/:/BRAKE \/ TURN\+THRUST/)
         assert.match(state.time,/impact\s*\d{1,2}\.\ds/i)
         await page.locator('.focus-view').tap()
       }

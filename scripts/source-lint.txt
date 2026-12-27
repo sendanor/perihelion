@@ -14,7 +14,7 @@ src/calendar.watt NO_INLINE_TEST $calendar_valid $service
 src/camera.watt MISSING_DOC $backdrop
 src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
-src/charter.watt MISSING_DOC $can_land $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
+src/charter.watt MISSING_DOC $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
 src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
@@ -34,7 +34,7 @@ src/drift.watt MISSING_DOC $dr_active $dr_alarm $dr_dot $dr_note $dr_valid_date 
 src/drift.watt NO_INLINE_TEST $drift_valid
 src/echo.watt MISSING_DOC $deep_lab $echo_power
 src/echo.watt NO_INLINE_TEST $deep_lab
-src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_draw $fit_offer $fit_ready $fit_valid
+src/fitters.watt MISSING_DOC $fit_act $fit_arrive $fit_offer $fit_ready $fit_valid
 src/flareview.watt MISSING_DOC $flare_draw $flare_trace
 src/flotilla.watt NO_INLINE_TEST $flotilla_valid $sable_dim $sable_leg $sable_lending $sable_months $sable_pell $sable_stores
 src/footprint.watt MISSING_DOC $foot_limit
@@ -54,7 +54,7 @@ src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
 src/instruments.watt MISSING_DOC $guidance
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
 src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
-src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_draw $legacy_note $legacy_valid $tram_cells
+src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_note $legacy_valid $tram_cells
 src/legacy.watt NO_INLINE_TEST $beacon_on $tram_cells
 src/manifest.watt NO_INLINE_TEST $unpack
 src/models.watt MISSING_DOC $model_axes $model_plus $model_random
@@ -77,8 +77,6 @@ src/relay.watt MISSING_DOC $relay_act $relay_draw $relay_gap $relay_homecoming $
 src/relay.watt NO_INLINE_TEST $relay_valid
 src/relic.watt MISSING_DOC $relic_act $relic_button $relic_date $relic_draw $relic_expiry $relic_here $relic_line $relic_page $relic_record $relic_stage $relic_stock $relic_tick $relic_time $relic_valid $relic_view $relic_wave
 src/relic.watt NO_INLINE_TEST $relic_stage $relic_valid
-src/rover.watt MISSING_DOC $rover_draw $rv_dx $rv_dy $rv_here $rv_home $rv_key $rv_note $rv_option $rv_turns $rv_view
-src/rover.watt NO_INLINE_TEST $rover_valid $rv_filters $rv_flux $rv_reserve
 src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line $lens_port $lens_read $lens_ready $lens_rim $lens_x $sight_act $sight_draw $sight_tick $sight_valid
 src/sight.watt NO_INLINE_TEST $sight_valid
 src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_act $signals_draw $signals_tick $signals_time
@@ -95,7 +93,7 @@ src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_sto
 src/traces.watt MISSING_DOC $trace_observe
 src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id
-src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_fly $voy_reset $voy_tick
+src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_reset $voy_tick
 src/voyage.watt NO_INLINE_TEST $resume $snapshot
 src/watch.watt MISSING_DOC $watch_act $watch_age $watch_cancel $watch_claim $watch_date $watch_draw $watch_length $watch_mail $watch_note $watch_owner $watch_read $watch_team $watch_tick $watch_time $watch_valid $watch_wait
 src/watch.watt NO_INLINE_TEST $watch_valid

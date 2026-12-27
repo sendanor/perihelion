@@ -99,14 +99,17 @@
     (local $here i32) (local $there i32) (local $survey i32) (local $v f64)
     (if (i32.or (call $flying) (i32.load (global.get $veilTimer))) (then return))
     (if (i32.eqz (i32.load (global.get $charter))) (then return))
-    (global.set $io (i32.const 1))
+    ;; Viewing a role does not execute a station transaction.
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 750)) (i32.const 1))
-      (then (i32.store (global.get $trader_role) (i32.sub (local.get $id) (i32.const 750))) return))
-    (if (i32.eqz (call $at_home_port)) (then return))
+      (then
+        (i32.store (global.get $trader_role) (i32.sub (local.get $id) (i32.const 750)))
+        (global.set $io (i32.const 1)) return))
+    (if (i32.eqz (call $berth_available)) (then return))
+    (global.set $io (i32.const 1))
     (local.set $survey (i32.load (global.get $rail_survey)))
     ;; Both launches use the regular home freight, resupply, and docking
     ;; path. Only the station's magnetic rail supplies an initial impulse.
-    (if (i32.eq (local.get $id) (i32.const 757)) (then (call $voy_fly (i32.const 0)) return))
+    (if (i32.eq (local.get $id) (i32.const 757)) (then (call $voy_depart (i32.const 0) (i32.const 1)) return))
     (if (i32.eq (local.get $id) (i32.const 758))
       (then
         (if (i32.eqz (call $rail_ready)) (then return))

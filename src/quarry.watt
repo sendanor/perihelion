@@ -194,6 +194,7 @@
     (i32.or (i32.lt_u (call $site) (i32.const 2)) (call $quarry_access (i32.and (call $site) (i32.const 1)))))
   (func $quarry_act (export "quarry_act") (param $id i32)
     (local $s i32) (local $row i32) (local $power i32) (local $n i32)
+    (if (i32.eqz (call $station_control)) (then return))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 110)) (i32.const 4))
       (then (i32.store (i32.const 3264) (i32.sub (local.get $id) (i32.const 110))) return))
     (local.set $s (call $site))

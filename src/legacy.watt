@@ -95,6 +95,10 @@
     (call $text (i32.const 338) (local.get $y) (local.get $ptr) (global.get $ice)))
   (func $legacy_action (param $y i32) (param $ptr i32) (param $id i32)
     (call $button (i32.const 338) (local.get $y) (i32.const 282) (local.get $ptr) (local.get $id) (i32.const 0)))
+  ;; @param now Presentation clock in ms for the district animation.
+  ;; Read the live ledger and the optional pinned skyline, without spending.
+  ;; Keep the supplier below the light's former hitbox. Funding the light
+  ;; must not expose another purchase at the same pointer coordinates.
   (func $legacy_draw (param $now i32)
     (local $pin i32)
     (local.set $pin (i32.load (global.get $marked)))
@@ -135,13 +139,13 @@
             (call $number (i32.const 534) (i32.const 220) (i32.sub (i32.load (global.get $backup)) (i32.const 1)) (global.get $cyan))
             (call $legacy_note (i32.const 242) (i32.const 5580950)))
           (else (if (i32.ge_u (call $funds) (select (i32.const 1) (i32.const 3) (call $beacon_on)))
-            (then (call $legacy_action (i32.const 226) (select (i32.const 5580800) (i32.const 5580850) (call $beacon_on)) (i32.const 222)))
+            (then (call $legacy_action (i32.const 242) (select (i32.const 5580800) (i32.const 5580850) (call $beacon_on)) (i32.const 222)))
             (else (call $legacy_note (i32.const 231) (i32.const 5581050)))))))
       (else
         (call $legacy_note (i32.const 184) (i32.const 5580550))
         (call $legacy_note (i32.const 201) (i32.const 5580600))
         (if (i32.ge_u (call $funds) (i32.const 2))
-          (then (call $legacy_action (i32.const 226) (i32.const 5580750) (i32.const 221)))
+          (then (call $legacy_action (i32.const 214) (i32.const 5580750) (i32.const 221)))
           (else (call $legacy_note (i32.const 231) (i32.const 5581050))))))
     (call $legacy_action (i32.const 270) (i32.const 5581000) (i32.const 218)))
 )

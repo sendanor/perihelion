@@ -50,6 +50,7 @@ try {
   await tap(100) // Frontier → berth
   await tap(15)
   await tap(53)
+  await tap(84)
   await tap(16)
   await tap(19)
   await page.locator('#patrol.alert').waitFor({timeout:45000})

@@ -389,7 +389,7 @@ function patchTrip(founder,ore){
   act(1115)
   blocked(1235)
   trade(1233,ore+2)
-  assert.match(transcript(),/PATCH AT HOME BURN/)
+  assert.match(transcript(),/PATCH AT RETURN BURN/)
   const stock=record(port),repairs=word(7103836)
   act(1110,1103)
   if(stage()===1)fly()

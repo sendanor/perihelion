@@ -39,17 +39,29 @@ async function journey(service,viewport,evade=false) {
       const ext=p=>word(bytes.length-4100+p)
       const s={tick:word(0),port:word(44),pilot:word(48),role:ext(3612),wanted:ext(3616),
         duel:ext(3648),launch:ext(3932),phase:ext(3936),law:ext(3940),route:ext(3944)}
-      if(expected.launch===0 && (s.phase===1 || s.phase===2 || document.querySelector('#patrol.alert')))
-        throw Error('A second patrol arrived on the same leg')
+      // The collision clock and the patrol share the same alert strip.
+      // Keep checking both the saved pursuit and the live patrol range,
+      // including while a higher priority warning occupies the strip.
+      if(expected.launch===0){
+        const meters=document.querySelectorAll('.readings div')
+        const range=meters[3]?.textContent.startsWith('Patrol m')
+        const impact=meters[2]?.textContent.startsWith('Impact')
+        const strip=document.querySelector('#patrol.alert')
+        if(s.phase===1 || s.phase===2 || range ||
+           (strip && (!impact || /POLICE|NAVY/.test(strip.textContent))))
+          return {unexpectedPatrol:true,...s}
+      }
       return s.tick>=minTick && Object.entries(expected).every(([k,v])=>s[k]===v) && s
     },[expected,minTick],{polling:100,timeout:55000})
-    return state.jsonValue()
+    const current=await state.jsonValue()
+    if(current.unexpectedPatrol)throw Error('A second patrol arrived on the same leg')
+    return current
   }
   const warning=async()=>{
     await mode('flight')
     const patrol=page.locator('#patrol.alert[role=status]').filter({hasText:new RegExp(service,'i')})
     await patrol.waitFor()
-    assert.match(await patrol.innerText(),police?/160 m.*thrust/i:/240 m.*thrust/i)
+    assert.match(await patrol.innerText(),police?/160 m.*turn then thrust/i:/240 m.*pitch then thrust/i)
     const range=page.locator('.readings div').nth(3)
     assert.match(await range.textContent(),/Patrol m\d+/)
     assert.ok(await range.evaluate(el=>el.clientWidth>=el.scrollWidth),'range fits in the header')
@@ -79,6 +91,10 @@ async function journey(service,viewport,evade=false) {
     assert.ok(launch>0)
     if(mobile)await warning()
     if(evade) {
+      // Negative control. The real first warning must fail a request
+      // for a clear leg before we try the same check after evasion.
+      await assert.rejects(saved({launch:0}),/A second patrol arrived/)
+      console.log('PASS active patrol rejected by post-evasion check')
       // Pitch out of the scan cone, then burn above the lane. The game
       // automatically releases time compression on the launch warning.
       const input=await page.context().newCDPSession(page)
@@ -93,7 +109,11 @@ async function journey(service,viewport,evade=false) {
       await page.waitForFunction(()=>/Pitch -([7-9]\d)°/.test(document.querySelector('.angles')?.textContent),null,{timeout:3500})
       await touch('touchEnd')
       await touch('touchStart',await center('.thrust'))
-      await page.waitForTimeout(8200)
+      // A separate control uses the 6.5 s burn from intercept.mjs.
+      // Keep the longer browser maneuver as the default challenge.
+      const duration=process.argv.includes('--short-burn')?6500:8200
+      console.log('Manual burn request in ms',duration)
+      await page.waitForTimeout(duration)
       await touch('touchEnd')
       await snap('burn')
       await action(16).tap()
@@ -154,6 +174,14 @@ async function journey(service,viewport,evade=false) {
     assert.deepEqual(errors,[])
     console.log('PASS',tag,'offline warning, surrender, resumed guidance and single arrival',dock.port)
   } catch(error) {
+    if(evade)console.error('Evasion endpoint',await page.evaluate(()=>{
+      const buf=Uint8Array.from(atob(localStorage.getItem('sunwake.flight')),c=>c.charCodeAt(0))
+      const read=new DataView(buf.buffer)
+      const u=p=>read.getUint32(p,true)
+      return {tick:u(0),mode:u(48),port:u(44),dispatch:u(buf.length-4100+3936),
+        position:[64,72,148].map(i=>read.getFloat64(i,true)),
+        velocity:[80,88,156].map(i=>read.getFloat64(i,true))}
+    }).catch(()=>null))
     await snap('failure').catch(()=>{})
     throw error
   } finally {await page.close()}

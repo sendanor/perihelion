@@ -1,8 +1,9 @@
-import { touchDeck } from './touch.js';
-let deck;
+import { touchDeck, offerInput } from './touch.js';
+let deck, offers;
 // The module owns all simulation, controls, UI, drawing and save validation.
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
+const saveAlert = document.querySelector('#save-alert');
 const screen = canvas.getContext('2d', { alpha: false });
 const picker = document.querySelector('input[type=file]');
 const asset = path => new URL(path, import.meta.url);
@@ -77,6 +78,10 @@ function showCredits() {
   if (credits.hidden === visible) credits.hidden = !visible;
 }
 const slot = 'sunwake.flight';
+// Exact bytes observed by this tab. The tick alone cannot distinguish
+// two different purchases made while the simulation is stopped.
+let checkpoint = null;
+let unreadableLocal = null;
 // Accessibility settings belong to this browser, not to an exported career.
 const preferencesSlot = 'sunwake.preferences.v1';
 let lastPreferences;
@@ -108,6 +113,23 @@ function compositeGeometry(width) {
   screen.drawImage(sheet, 0, 80);
 }
 
+// The desktop title, cockpit and Pause menu paint their own warnings.
+// Also expose the WATT text when the phone replaces the entire canvas.
+let lastNotice = 0;
+function showSaveNotice() {
+  const failed = game.storageError.value;
+  const scene = game.scene.value;
+  if (!failed && !lastNotice && scene !== 0) return;
+  const address = game.save_notice(failed, scene);
+  if (address !== lastNotice) {
+    const bytes = new Uint8Array(game.memory.buffer);
+    saveAlert.textContent = address ? decoder.decode(bytes.subarray(address, bytes.indexOf(0, address))) : '';
+    lastNotice = address;
+  }
+  const painted = !game.touchUI.value && (scene === 1 || scene === 2 || (scene === 0 && !failed));
+  saveAlert.classList.toggle('banner', !!address && !painted);
+}
+
 function present() {
   if (!hd) return screen.putImageData(pixels, 0, 0);
   layer.putImageData(pixels, 0, 0);
@@ -121,7 +143,7 @@ function present() {
     const scale = labels[i+12], pitch = labels[i+13], count = labels[i+14];
     if (!count || (game.touchUI.value && labels[i+15])) continue;
     const x = words[i/4]*2, y = words[i/4+1]*2;
-    // On touch this cue is already in the responsive flight strip.
+    // On touch these cues have dedicated, uncropped text.
     if (game.touchUI.value && (
       (y === 570 && (game.scene.value === 49 || game.scene.value === 56)) ||
       (y === 112 && game.scene.value === 49)
@@ -131,6 +153,7 @@ function present() {
       : scale === 2 ? '700 38px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
     screen.letterSpacing = (scale === 4 ? 4 : scale === 2 ? 1 : Math.max(0, 2*pitch-11)) + 'px';
     const text = decoder.decode(labels.subarray(i+16, i+16+count));
+    if (lastNotice && game.touchUI.value && text === saveAlert.textContent) continue;
     screen.fillText(text, x, y + (scale === 4 ? 51 : 14 * scale), pitch * count * 2);
   }
 }
@@ -154,6 +177,28 @@ function restore(bytes) {
   return game.unpack(bytes.length);
 }
 
+function restoreLocal(raw) {
+  if (!raw || raw.length > Math.ceil(staging.length / 3) * 4) return 0;
+  try { return restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0))); }
+  catch { return 0; }
+}
+
+// Only an idle title may take a newer checkpoint automatically. A paused
+// game or a failed local write may hold the player's only current copy.
+function adoptAtTitle(raw) {
+  if (game.scene.value || game.storageError.value || raw === checkpoint || !restoreLocal(raw)) return false;
+  checkpoint = raw;
+  unreadableLocal = null;
+  game.boot(1);
+  return true;
+}
+
+function refreshTitle() {
+  if (game.scene.value || game.storageError.value) return;
+  try { adoptAtTitle(localStorage.getItem(slot)); }
+  catch { /* Storage access can be disabled. Keep the loaded flight. */ }
+}
+
 function restorePreferences() {
   try {
     const stored = localStorage.getItem(preferencesSlot);
@@ -173,7 +218,25 @@ function rememberPreferences() {
 function persist() {
   const data = staging.subarray(0, game.pack());
   try {
-    localStorage.setItem(slot, btoa(String.fromCharCode(...data)));
+    const next = btoa(String.fromCharCode(...data));
+    const current = localStorage.getItem(slot);
+    // Read again at the write, even if a background tab never received
+    // the storage event. Never silently replace a divergent flight.
+    if (current !== checkpoint && current !== next) {
+      // Back from the Observatory can request an unchanged title save.
+      if (next === checkpoint && adoptAtTitle(current)) return;
+      game.storage(2);
+      return;
+    }
+    // Archive an unreadable initial checkpoint before replacing it. The
+    // divergent-write guard above still owns the live slot. If the archive
+    // fails, leave the original slot untouched and show the save warning.
+    if (unreadableLocal !== null) {
+      localStorage.setItem(slot + '.unreadable.' + Date.now(), unreadableLocal);
+      unreadableLocal = null;
+    }
+    localStorage.setItem(slot, next);
+    checkpoint = next;
   } catch {
     game.storage(0);
     return;
@@ -204,12 +267,31 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
+// A read belongs to one opening of the picker in one uninterrupted menu.
+// Check ownership before unpacking. Even a failed import changes WATT UI.
+let pendingImport, settingsConflict = false;
 picker.onchange = async () => {
+  const request = pendingImport;
   const file = picker.files[0];
-  let valid = 0;
+  if (!request || !file) return;
+  let bytes;
   try {
-    if (file && file.size <= staging.length) valid = restore(new Uint8Array(await file.arrayBuffer()));
+    if (file.size <= staging.length) bytes = new Uint8Array(await file.arrayBuffer());
   } catch { /* A read error leaves the active flight untouched. */ }
+  if (pendingImport !== request || game.scene.value !== request.scene) return;
+  pendingImport = undefined;
+  // An older read must not replace the exportable copy on a storage conflict.
+  try {
+    if (localStorage.getItem(slot) !== checkpoint) {
+      // Settings may have no flight to export. Wait until WATT returns
+      // to the title or Pause before choosing how to handle the conflict.
+      if (request.scene === 4) settingsConflict = true;
+      else game.storage(2);
+      return;
+    }
+  } catch { /* Imports still work in memory without browser storage. */ }
+  settingsConflict = false;
+  const valid = bytes ? restore(bytes) : 0;
   game.imported(valid);
   if (valid) persist();
 };
@@ -313,11 +395,18 @@ function transmit(clip, volume) {
   } catch { return false; }
 }
 
+let wasTitle = true;
 function outputs() {
+  const scene = game.scene.value;
+  if (pendingImport && pendingImport.scene !== scene) pendingImport = undefined;
+  if (settingsConflict && scene !== 4) {
+    settingsConflict = false;
+    if (scene || game.storageError.value) game.storage(2);
+  }
   // Only settings controls change these bits; leave the flight hot path alone.
-  if (game.scene.value === 4) rememberPreferences();
+  if (scene === 4) rememberPreferences();
   const volume = game.volume();
-  const inactive = game.scene.value !== 1 || document.hidden;
+  const inactive = scene !== 1 || document.hidden;
   if (inactive || !volume) silence(warning);
   if (clearance.textContent && (inactive || game.berth_status() !== 2)) {
     silence(tower);
@@ -328,8 +417,16 @@ function outputs() {
     case 1: persist(); break;
     case 2: download(); break;
     case 4: photo(); break;
-    case 3: picker.value = ''; picker.click(); break;
+    case 3:
+      pendingImport = {scene};
+      picker.value = '';
+      picker.click();
+      break;
   }
+  // Storage events received inside a menu cannot replace a live flight.
+  // Read once on return, after any save request has reported conflicts.
+  if (!scene && !wasTitle) refreshTitle();
+  wasTitle = scene === 0;
   const cue = game.sound();
   if (cue === 9) {
     clearance.textContent = 'Docking clearance granted.';
@@ -354,6 +451,7 @@ function release() {
   held.clear();
   tapped = 0;
   deck?.release();
+  offers?.reset();
   game?.pointer(0, 0, 3);
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
@@ -372,6 +470,15 @@ function keyboardAxes() {
 }
 
 function bind() {
+  window.addEventListener('storage', e => {
+    if (e.key === slot || e.key === null) refreshTitle();
+  });
+  // A suspended document may resume before a queued storage event.
+  window.addEventListener('pageshow', refreshTitle);
+  window.addEventListener('focus', refreshTitle);
+  document.addEventListener('pointerdown', refreshTitle, true);
+  document.addEventListener('keydown', refreshTitle, true);
+  document.addEventListener('click', refreshTitle, true);
   // Native chart controls may be replaced during rotation or mode changes.
   // Remember only actual native focus, not the canvas's logical selection.
   let chartFocus;
@@ -411,10 +518,10 @@ function bind() {
       (same || controls[event.shiftKey?controls.length-1:0])?.focus();
       return;
     }
-    // On touch displays orbital and Mayday commands are native buttons. After a
-    // panel replacement, the first activation only restores visible focus.
-    // Never let a hidden canvas selection authorize a trade.
-    if (game.touchUI.value && [63,66].includes(game.scene.value) &&
+    // On touch displays the first key after a panel change selects a
+    // visible button. The canvas cursor cannot authorize sharing,
+    // undocking or a service while the native controls have no focus.
+    if (game.touchUI.value && ([63,66].includes(game.scene.value) || deck?.decision()) &&
         !event.ctrlKey && !event.altKey && !event.metaKey) {
       const step = {ArrowUp:-1, ArrowLeft:-1, KeyW:-1, KeyA:-1,
         ArrowDown:1, ArrowRight:1, KeyS:1, KeyD:1}[event.code];
@@ -423,6 +530,9 @@ function bind() {
         if (event.repeat) return;
         const buttons = [...document.querySelectorAll(`#shell[data-page="${game.scene.value}"] #deck button[data-action]:enabled`)]
           .filter(b => b.getClientRects().length);
+        // Pinned Back is first in the layout but last in the WATT menu.
+        // Keep the first key aligned with the highlighted quote.
+        if (buttons[0]?.closest('.panel-return')) buttons.push(buttons.shift());
         const index = buttons.indexOf(document.activeElement);
         const delta = step || (event.shiftKey && event.code === 'Tab' ? -1 : 1);
         const n = buttons.length;
@@ -455,9 +565,18 @@ function bind() {
     if (!steerable()) release();
     outputs();
   };
-  window.onkeyup = event => held.delete(event.code);
+  // Returning false here cancels the native Space click on a button
+  // whose keydown correctly bypassed the flight controls.
+  window.onkeyup = event => { held.delete(event.code); };
   window.onblur = release;
   canvas.oncontextmenu = event => event.preventDefault();
+  const logical = event => {
+    const r=canvas.getBoundingClientRect();
+    return [Math.floor(640*(event.clientX-r.left)/r.width),Math.floor(360*(event.clientY-r.top)/r.height)];
+  };
+  canvas.onclick = event => {
+    if(event.detail && offers.click(canvas,game.action_at(...logical(event)),event))outputs();
+  };
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {
     if (deck?.steer(event)) return;
     if (!event.isPrimary) return;
@@ -468,9 +587,12 @@ function bind() {
       unlock();
       canvas.setPointerCapture(event.pointerId);
     }
-    const rect = canvas.getBoundingClientRect();
-    game.pointer(Math.floor(640 * (event.clientX - rect.left) / rect.width),
-                 Math.floor(360 * (event.clientY - rect.top) / rect.height), state);
+    const [x,y]=logical(event);
+    // Only a published offer waits for its physical release. Continuous
+    // steering, drag and ordinary menu input keep their existing timing.
+    if(state===1 && offers.down(canvas,game.action_at(x,y),event))return;
+    if(state>=2)offers.up(canvas,game.action_at(x,y),event);
+    game.pointer(x,y,state);
     outputs();
   };
   canvas.addEventListener('lostpointercapture', event => {
@@ -508,9 +630,14 @@ function draw(now) {
     streamScore();
     if (!deck || deck.due(now)) {
       game.frame(now);
+      offers.publish();
       deck?.render();
+      showSaveNotice();
       showCredits();
       if (!deck?.hidden()) present();
+      // The first frame supplies the title actions and the touch buttons.
+      // Removing the loading notice earlier can lose the first menu key.
+      if (!status.hidden) status.hidden = true;
     }
   }
   requestAnimationFrame(draw);
@@ -536,18 +663,21 @@ async function start() {
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {
-    const raw = localStorage.getItem(slot);
-    if (raw && raw.length <= Math.ceil(staging.length / 3) * 4)
-      valid = restore(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
+    checkpoint = localStorage.getItem(slot);
+    valid = restoreLocal(checkpoint);
+    if (checkpoint !== null && !valid) {
+      unreadableLocal = checkpoint;
+      valid = -1;
+    }
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
   restorePreferences();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
-  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
+  offers = offerInput(game);
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes,offers);
   bind();
-  status.hidden = true;
   requestAnimationFrame(draw);
 }
 

@@ -217,6 +217,17 @@ intercept. The radio pauses flight while you decide.
   you, choose **Pause → Rescue Tug**. The tug refills the air bottle
   and tank. You still need to seal the hull.
 
+At Wisp, turning with the drive off changes where you look. Your ship
+keeps drifting along its original path. If your approach is already slow
+enough, you can still line up and dock. Wait for **Ready**. A speed
+display of 2 m/s can hide a small excess. See the [flight advice
+checks](docs/drive-advice.md).
+
+After a long sideways burn, release your controls before re-engaging
+guidance. To avoid a collision manually, brake or turn and **apply
+thrust**. Turning alone leaves your drift unchanged. See the [station
+approach checks](docs/station-rejoin.md) and [locally tested build](docs/verification.md#station-return-checks).
+
 A full bottle lasts 180 seconds alone or 60 seconds with both specialists.
 A working recycler refills it gradually. A dock replenishes it immediately.
 These rules apply to corridor flight. The separate lander and orbital
@@ -272,6 +283,10 @@ the lane. Request clearance before entering the regular dock.
 
 For an offline check, run `node tests/mayday.mjs --fixtures` followed by
 `node tests/emergency-berth-browser.mjs` against the local game server.
+Use `node tests/radio-exit-browser.mjs` to check rapid taps when leaving
+Mayday. Return to manual flight at normal speed. Open the map or log,
+engage autopilot or change speed only with a deliberate press. After
+**Take Fuel**, reload offline and verify the single transfer.
 
 ## Orbital flight
 
@@ -279,6 +294,10 @@ In [v28](docs/verification.md#sites-v28), after the first delivery, open **Front
 Choose **Next Target** to visit Nacre, Vesper or the uncrewed rock Thorn.
 **Swap Route** compares a coast with a powered flight. Check the arrival
 time and fuel. Missing an early window can make the cheaper route quicker.
+On the outbound plan, **Return Reserve** is the extra fuel you need to
+keep for a coasting return. On the inbound plan, **Return Total** is the
+selected burn plus capture. For example, a Cutter coasting back from
+Nacre needs 31 + 32 = 63 units. Planning or cancelling spends none.
 
 ![Cutter plotting a transfer to Nacre](docs/orbit.png)
 
@@ -292,9 +311,11 @@ time and fuel. Missing an early window can make the cheaper route quicker.
    records a violation and costs one available credit. A protected
    mission reserve stays intact. Armed platforms also fire. Cancelling
    incurs no penalty.
-4. Choose **Plan Home**. You can leave a platform without docking.
-   The rock needs no permit. Fly the return, arrange entry at Home
-   and choose **Close**. Survey dates and violations survive reload.
+4. Choose **Plan Return**. You can leave a platform without docking.
+   The rock needs no permit. Fly the inbound leg. Request clearance at
+   **Return Orbit**, dock and choose **Close**. This is the existing
+   planner's return point. It does not set a home or select a station.
+   Survey dates and violations survive reload.
 
 In this local trial, **Match** at Thorn unlocks **Scan Mouth**. Select
 **Tether EVA**, trim right twice and feed at 1 m/s. If you miss the rim
@@ -315,7 +336,7 @@ two-ore pallet and collect it on a later visit. At home with a full
 tank, **Find Ore** selects a stocked bay or Thorn locker when the current
 target has no cargo. Compare the cost with Next Target before Plot.
 With a leaking hull and a pallet retrieved this visit, choose **Patch
-Hull?** at the home burn window. The [staffed service](docs/orbit-crane.md#repair-with-the-retrieved-pallet)
+Hull?** at the return burn window. The [staffed service](docs/orbit-crane.md#repair-with-the-retrieved-pallet)
 uses two ore to seal the hull and refill cabin air. A normal burn keeps the cargo.
 **Keep a separate export
 before installing.** Older versions reject saves with a crane.
@@ -329,6 +350,14 @@ A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
 climb, transfer and tether motion. Watch the seconds remaining. **Cabin
 Empty / Suit Air** means the crew is on suits. You can still return home.
 Shore air restores the reserve. Repair the hull separately before departing.
+A completed fuel delivery can leave a [rescue stock record](docs/cabin-stock.md)
+in your save after the radio closes. A later descent must preserve both
+that record and the cabin reading.
+
+If you resume a [Veil ferry or Lyra crossing](docs/passage-restore.md),
+the trip continues immediately. The phone display shows the arrival
+year on the ferry. On the Lyra crossing it shows world years and ship
+seconds side by side. Flight controls return on arrival.
 
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,
@@ -343,7 +372,10 @@ Player-built orbital stations and full multi-body flight are in development.
 
 ## Play by touch
 
-Choose **New Flight**, pick a pilot, tap **Accept delivery**, then **Undock**.
+Choose **New Flight**, pick a pilot and tap **Accept delivery** on the left.
+Your ship stays docked at Haven with five cells aboard. Tap **Undock** on
+the right when ready. The ship stays at rest until you give it thrust
+or engage guidance.
 Drag the stick or the sky while holding **Thrust** or **Brake** with your
 other thumb. Tap **Autopilot** to let the ship fly and dock. Steer to take
 over. Rotate to landscape for the eclipse, or use **Wide** in portrait.
@@ -385,6 +417,35 @@ At Kestrel press **Enter** to transfer the cells. Stay for the furnace restart.
 Press **Enter** to open the flight journal. Take freight home for the
 independent courier ending or follow the signal to Echo.
 
+**Freight to Haven** opens the offer while you remain docked at Kestrel.
+Choose **Undock to Haven** to take the load. With a keyboard, move down
+from **Cancel** and press **Enter**. You are still at the amber lights
+of Kestrel, facing its hatch. Haven is 5,600 m behind you. Turn to 180°,
+thrust, coast and brake for the blue lights at Haven, or deliberately
+choose **Autopilot** (**F**). This scheduled run includes clearance.
+Dock at Haven to receive 3 credits.
+
+Routes to Echo, back to Kestrel and onward from Lyra Gate to Meridian
+also show the current berth and distance before you leave. You can
+cancel without changing your flight. After undocking, steer and use
+thrust or select **Autopilot** to begin the trip.
+
+On a phone paired with a keyboard, press **Tab** to focus the first
+visible decision. At Kestrel this is **Cancel**. Press **Tab** again
+to select **Undock to Haven**, then **Enter** or **Space** to leave.
+After a scan the first choice keeps the report private. Check the
+white outline before sharing a report with Kestrel.
+
+On the berth and landing radios, the first **Tab** highlights **Back**.
+The radio keeps the flight paused while you choose. Read the outlined
+button before pressing **Enter** or **Space**, especially after
+**No Permit** or **Release Permit**.
+
+At the shipyard, check the outline and price before pressing Enter.
+Tab starts on **Escort** in Contracts and on **Cancel** when you offer
+a ship for sale. In Ship Design you can press Enter again on the same
+part to cycle its options. **Build** is a separate choice.
+
 | Control | Action |
 | --- | --- |
 | W / S | Thrust / brake |
@@ -409,7 +470,7 @@ Manual docking needs range ≤12 m and relative speed ≤2 m/s. Level the ship
 within 10° and align to 0° outbound or 180° inbound. Use **F** to recover
 a bad approach. The pause menu offers a rescue tug if you run out of fuel.
 The tug returns you to the start of the leg and recalls an active survey.
-Traffic and rocks are scenery. Each route uses a local co-orbiting frame.
+Avoid passing ships and station structures. Each route uses a local co-orbiting frame.
 
 ## Approaching Meridian
 
@@ -459,9 +520,23 @@ Settings include a plain delivery without the signal, volume and ambient motion.
 Volume and Ambient Motion choices stay in the current browser across offline
 reopens. They are separate from career saves and are not shared across addresses
 or devices. If storage is unavailable, the choices apply to the current session.
-Progress saves in this browser. Export from pause before clearing storage or
-switching devices. A valid import replaces the active flight. On localhost or
-HTTPS, allow a full first load for offline caching. A host or embedded browser
+Progress saves in this browser. Export from Pause before clearing storage or
+switching devices. If **Local save failed** appears, keep the tab open and
+choose **Pause → Export Save**. The download contains the current flight.
+The browser can still hold an older flight. The warning clears when a local
+write succeeds. If the warning appears at the main menu, choose **Continue**
+before opening Pause to export. A valid import replaces the active flight.
+Stay in Settings or Pause until the file opens. Leaving the menu or
+opening another file picker cancels the previous read.
+
+Play in one tab at a time. Two tabs at the same address share one local
+save. An idle title can pick up a newer flight before **Continue**.
+If you see **Save changed** in a running or paused game, export your flight
+before reloading. The other tab's checkpoint stays in the browser. Use
+**Continue** after reloading to pick up that checkpoint.
+
+On localhost or HTTPS, allow a full first load for offline caching.
+A host or embedded browser
 may restrict workers, storage, downloads or offline access. Look for **Offline
 ready** on the title screen. Original v2 saves continue as Mara. Exported v3
 saves include your pilot, steering, observations, passage and satellite state.
@@ -581,6 +656,91 @@ for an existing module, `--prune` checks that file individually. The list
 is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
 
+Run `node tests/startup-browser.mjs` on the local server. On a normal
+and delayed first frame, check that the title can take input when the
+loading notice disappears. Check the first key on HD and Classic and
+the first touch in both orientations after an offline restart.
+
+Run `node tests/initial-berth.mjs` for both pilots at Haven. On the local
+server, run `node tests/initial-berth-browser.mjs` for mouse and touch
+repeats and `node tests/cargo-repeat-browser.mjs` for the edges of
+Accept and Undock, transfer, cold resume and the furnace restart.
+Use `--gap` to isolate the 568 × 320 Chrome tap adjustment.
+Run `node tests/first-contract-browser.mjs` for Guide and controls.
+
+Run `node tests/pilot-continuity.mjs` for both pilots and a complete
+manual return. `node tests/freight-parallax.mjs` compares the same belt
+fragment and planet at a fixed tick. On the local server, run
+`node tests/freight-browser.mjs` for repeated touches across the offer
+and departure, then a deliberate autopilot command.
+Generate actual story berths with `node tests/corridor-preview.mjs --fixtures`
+and exercise the five other departures with
+`node tests/freight-browser.mjs --routes`. Repeat both browser checks with
+`--hold` to move focus to Cancel before releasing a held Undock button.
+
+Run `node tests/charter-exit-browser.mjs` after the landing fixtures.
+Run `node tests/charter-focus-browser.mjs` against the same server to
+compare the focused phone button, WATT cursor and saved decision. This
+walks the ordinary Charter lists, including their pinned returns. Use
+`node tests/globes-browser.mjs` for the separate globe controls.
+With `FIELD_ROVER_CONTROL` set to the last public Wasm that supports
+the old grid, run `node tests/invalid-title-browser.mjs`. Check the
+unreadable-save warning, blocked backup and offline restart.
+
+Generate the save warning controls with `node tests/haven-wings.mjs --fixtures`,
+`node tests/landing.mjs --fixtures` and `node tests/orbit-crane.mjs --fixtures`.
+Run `node tests/save-warning-browser.mjs` against the local server. It denies
+flight writes in isolated offline profiles, checks the previous slot and
+exported bytes, then restores writes and reloads the updated flight.
+Use the same fixtures with `node tests/tab-recovery-browser.mjs` to test two
+offline tabs at the same address. Check the idle title, an active site and
+Pause before and after the other tab saves a sample or a crane order.
+Repeat with `--missed` to withhold storage and focus notifications.
+After generating the landing, shipyard and fitter fixtures, run
+`node tests/import-order-browser.mjs`. It delays one real file read
+and also checks ordinary menu returns with no import pending.
+Verify that returning to the same menu, continuing the flight, choosing
+another file or saving in a second tab cannot revive a stale import.
+Check the in-memory flight, the export and a cold offline reload.
+When another tab saves during Guide or Settings, check Continue and
+the warning immediately on return, before any new key or tap.
+Run `node tests/flight-tabs-browser.mjs` to pause one approach while another
+tab delivers the same freight. Check the paid receipt after a cold start
+and replay the exported approach separately. For a short landscape phone,
+run `node tests/mayday.mjs --fixtures` followed by
+`node tests/save-helm-browser.mjs`. Tap the upper edges of Roll and Thrust
+with a live signal. Compare an ordinary save with a refused write.
+
+Run `node tests/pulse-repeat-browser.mjs` to exercise the signal controls
+on a guided first delivery. Repeat a press where the choice just vanished,
+check the flight against a single decision and resume the save through
+docking. A fresh press on the flight controls must still take over.
+
+Run `node tests/choice-focus-browser.mjs` to check a keyboard on the
+touch deck. Compare the journal and the active button, then check the
+saved survey decision after a rotation and a cold start.
+Use `--journal` for the Kestrel list and the Lark trigger sheet alone.
+At Kestrel, Tab once to preview Echo or three times to return to the
+berth. Shift+Tab from the unfocused list highlights Free Flight.
+Press Enter or Space separately to confirm the visible choice.
+
+Run `node tests/menu-focus-browser.mjs` and `node tests/restart-browser.mjs`
+for the title, pause, guide, settings, rescue and pilot controls.
+Check that Tab highlights the button that Enter will use. Confirm a
+rescue only when you want to return to the departure point. To keep
+your current career before starting a new one, choose **Export Save**.
+
+For Site Works, generate the unfinished camp with
+`node tests/camp.mjs --fixtures`, then run
+`node tests/refund-focus-browser.mjs`. Compare Keep Building, a full
+refund and removal of the last unpaid plot.
+
+For the district clock and Return Log use the berth from
+`node tests/landing.mjs --fixtures`. Run `node tests/calendar-input-browser.mjs`
+and `node tests/harbor-input-browser.mjs`. Compare cancelling a wait with
+confirming it. Pinning a skyline is free. Check the balance after each
+separate payment and again after an offline restart.
+
 Run `node tests/course.mjs --fixtures` and `node tests/landing.mjs --fixtures`
 before `node tests/course-browser.mjs` to check keyboard and touch diversion,
 fuel refusal and offline return on the local server. Add `--timing` to
@@ -592,6 +752,10 @@ Generate the extra approach saves with `node tests/lock.mjs --fixtures`,
 Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 `node tests/collision-browser.mjs` against the local server. The desktop
 flight uses real elapsed time and can take several minutes.
+Run `node tests/alarm-frame-browser.mjs` to check the first phone frame
+after a rebound. It uses two old Kestrel approaches, a 17 or 32 ms interval
+and an ordinary offline reload of each impact checkpoint. See the
+[local results and scope](docs/verification.md#phone-contact-follow-up).
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and
@@ -650,6 +814,9 @@ node tests/replay.mjs --browser
 node tests/campaign.mjs --browser
 node tests/browser.mjs
 node tests/helm-browser.mjs
+node tests/helm-browser.mjs --pole
+node tests/lock.mjs --fixtures
+node tests/helm-browser.mjs --piper
 node tests/compass-browser.mjs
 node tests/manual.mjs
 node tests/expedition.mjs --outbound
@@ -678,6 +845,7 @@ node tests/freeflight.mjs --fixtures
 node tests/landing-browser.mjs
 node tests/tower.mjs --fixtures
 node tests/tower-browser.mjs
+node tests/radio-choice-browser.mjs
 node tests/defence.mjs --fixtures
 node tests/tower-browser.mjs --defence
 node tests/beacons.mjs --browser
@@ -702,8 +870,22 @@ node tests/customs.mjs --fixtures
 node tests/customs-browser.mjs
 node tests/register.mjs --fixtures
 node tests/fitters.mjs --fixtures
+node tests/fitter-browser.mjs
 node tests/register-browser.mjs --mouse --edges
 node tests/register-keys.mjs
+node tests/yard-focus-browser.mjs
+node tests/yard-focus-browser.mjs --opening
+node tests/yard-focus-browser.mjs --research
+node tests/yard-focus-browser.mjs --lumen
+node tests/yard-focus-browser.mjs --grant
+node tests/offer-input.mjs
+node tests/offer-browser.mjs
+node tests/offer-browser.mjs --controls
+node tests/offer-browser.mjs --burst
+node tests/offer-browser.mjs --follow-ups
+node tests/offer-browser.mjs --follow-ups --controls
+node tests/offer-browser.mjs --teams
+node tests/offer-browser.mjs --teams --controls
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs
@@ -1094,7 +1276,7 @@ outside an unassigned berth.
 | Location | Response to an unauthorized entry |
 | --- | --- |
 | Haven in the home corridor | Cannon fire damages the hull and drains 30% of full charge |
-| Kestrel Mill, Nacre and the Home orbital platform | Ion fire drains 60% of full charge |
+| Kestrel Mill, Nacre and the orbital planner’s return point | Ion fire drains 60% of full charge |
 | Vesper | An unarmed port reports the violation |
 | Coast and remote districts on the inhabited world | One interceptor damages the hull and drains 30% |
 | Cape | Two interceptors damage the hull and drain 60% |
@@ -1222,7 +1404,12 @@ alternatives and explains how to release a booking or resupply a workshop.
 
 ## Take the rover out
 
-Choose **Drive rover** after landing. A blue crystal glows beyond the plots.
+In **Survey Sites**, choose **Land / Drive Rover** and fly the actual descent. Choose **Drive Rover** only after touchdown. A blue crystal glows beyond the plots.
+
+The [old grid journey](docs/fieldwork-continuity.md) has been retired.
+Careers containing its records cannot continue in this version. Keep an
+export of that career. When you start a new flight, the game first
+backs up the unreadable local save in this browser.
 
 - Steer with A and D, drive with W and reverse with S. On a phone use
   the stick and **Drive** or **Reverse**. Turn toward the triangle above
@@ -1249,18 +1436,27 @@ See the [layout and tests](docs/surface.md).
 The white lander's cargo hatch has a cyan indicator and an amber threshold.
 The speed shown after touchdown is the contact speed. The ship is stationary.
 
-## On the ground and in the shipyard
+## Research and the shipyard
 
-Claim Coast under **Survey sites**. Select **Deploy rover**. Follow the bearing
-with the arrows or WASD, press Enter to record a signal, and drive back for
-analysis. Tab selects a different action. Cutting a core pays more. Check
-the vent after a few years to see the cost. The ridge holds a layered ruin.
-The community under the ice has its own rules about drilling.
+The old stepped survey activity has been removed. Coast and Cape crystal
+expeditions take place in the actual 3D terrain. The vent ecology, under-ice
+community and Ridge archaeology expeditions remain planned until they have
+a real physical location and interactions. The Ridge Hall can still be
+observed remotely; a permit does not prove a ground sample.
 
-These older survey missions still leave from a berth. You can also commission a lab
+A save containing the former stepped-fieldwork record cannot be continued
+in this version. Starting a new flight leaves a backup of the unreadable
+local save in browser storage.
+
+You can also commission a lab
 in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
 staffed observatory in **The Reach → Long Baseline**. Underground rooms are available through **Base Ops** at the two surveyed sites.
 Orbital construction remains on the [roadmap](PLAN.md).
+
+On a phone with a keyboard, Tab highlights the first Lumen project.
+Use the arrows to change the selection and Enter or Space to agree.
+You can repeat a build step or a work day. If the water runs out,
+check the tanker fee and tap again after reading the new offer.
 
 In **Shipyard** you can change the Peregrine's drive and fairings.
 On a phone, check the [Build button](docs/workshop-quote.png) for
@@ -1297,6 +1493,11 @@ Kite** if an inspection is due. Further Kite arrivals automatically use one
 patch each. With no patches, pay 1 CR or return at 70% thrust. A Rook can
 always get free service.
 
+Each workshop order has its own price. On the touch layout, the first
+key selects a visible control. Check the outline before you press Enter.
+At the shipyard **Inspect Kite** restores full thrust for 1 CR.
+**Sell Kite Fairing** removes the equipment and refunds 2 CR.
+
 ### Flight contracts
 
 After delivering the catalyst, open **Frontier (B) → Shipyard → Build Ship / Contracts**.
@@ -1307,6 +1508,7 @@ For boost with a shield and tether, fit a Manta. Tap **Build** to pay.
 If you change a part during a press, wait for the new quote and tap
 again. You can still spin the preview without changing the order.
 **Contracts** uses the installed parts and discards any unbuilt changes.
+Open the list first, then choose a mission or service with a separate tap.
 
 ![Manta in the shipyard](docs/shipyard.png)
 
@@ -1423,6 +1625,11 @@ by `node tests/ports-browser.mjs`. For HD screenshots of the first leg,
 run `node tests/vistas.mjs`. This compares desktop and landscape phone
 viewports and turns down motion and sound in the phone run.
 
+In the development build, each passage has its own nearby ring fragments.
+Look back on a return flight to recognise them from the other side. The
+distant stars change direction with the camera. Their distance makes a
+station-to-station flight too short for visible parallax.
+
 To compare the skies on the same journey, run `node tests/campaign.mjs --vistas`
 then `node tests/vistas.mjs --systems`. The latter imports the resulting
 saves into Chrome through Settings and Pause. It checks that Lyra's star
@@ -1527,6 +1734,33 @@ The bus uses the same net production as corridor flight, +2 units per tick alone
 or +1 with the Wisp crew, up to 10000. Descent and climb use their own propellant.
 No charging occurs in a paused report, on the survey map, parked or in orbit hold.
 
+The last guided ascent tick coasts under gravity before the orbit hold
+begins. It consumes no additional propellant. Restoring an existing hold
+keeps the original position and velocity. A new ascent can consequently
+reach a later landing one tick earlier than a trip resumed from an older
+hold. See the [ascent checks](docs/orbit-entry.md).
+
+Coast and Cape share one solid moon of the ringed giant. Haven and
+Kestrel Mill have distinct orbits in the same system. The [system
+frame design](docs/system-frames-v1.md) records which parts are
+implemented. The existing planner's return point does not designate a
+home or identify a station. A continuous flight from surface orbit to
+a lane berth remains open.
+
+The [moving-frame check](docs/system-frames-v2.md) compares position
+and velocity through a hierarchy of rotating and translating frames at
+one observation tick. It rejects a missing path between the moon and
+a station. Only local observations have authoritative inputs today.
+
+On the Haven and Kestrel Mill lane, manual docking records the charter
+report at the same instant as assisted docking. Parcel delivery remains
+a separate choice. See the [arrival checks](docs/charter-arrival.md).
+
+Close the orbital planner before using the station workshops. A saved
+departure berth does not allow refits, courier payments or other station
+orders while the ship is descending or transferring. See the
+[service checks and remaining return gap](docs/berth-authority-probe.md).
+
 Run `node tests/lander-bus.mjs --fixtures`, serve the game and run
 `node tests/lander-bus-browser.mjs` with the browser environment above.
 From a fresh delivery, return to Haven and launch for Coast. The previous
@@ -1543,7 +1777,7 @@ In Orbital Flight select Thorn, plot a route, burn and match velocity.
 of planetary shadow. It compares available ore with the number of bores
 it would pay for at Icefall. This is a remote survey. No ore moves, no
 permit is issued and there is no interior entry yet. End Scan returns
-to the contact report. Plan Home remains available.
+to the contact report. Plan Return remains available.
 
 Run `node tests/orbits.mjs --thorn` to fly both routes and prepare the two
 pre-match saves. With the local build served, `node tests/thorn-browser.mjs`

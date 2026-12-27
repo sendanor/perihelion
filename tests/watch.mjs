@@ -139,6 +139,7 @@ for (const [site, fee, duration] of [[1, 2, 720], [2, 1, 480], [3, 0, 240]]) {
   restore()
   g.key(1)
   select(53) // Kestrel freight to Haven
+  select(84) // Undock
   g.key(7)
   refuse(883)
   until(() => at(4) === duration - 1)

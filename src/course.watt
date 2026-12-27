@@ -33,15 +33,28 @@
   (func $course_switchable (export "course_switchable") (result i32)
     (i32.and (call $flying) (i32.and (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))
       (i32.eqz (i32.or (call $system_id) (i32.load (global.get $voy_sector)))))))
-  ;; @returns {i32} Free launch requires a home berth and no landing, transfer or encounter.
-  (func $course_available (result i32)
-    (i32.and (call $at_home_port)
-      (i32.eqz (i32.or (call $landing) (i32.or (call $nav_track) (call $duel_status))))))
+  ;; @returns {i32} One while the corridor owns movement and docking.
+  ;; The archived lane pose survives a crossing, sortie, orbital plan
+  ;; and encounter. None of these modes may launch the ship a second time.
+  (func $lane_control (result i32)
+    (i32.eqz (i32.or (call $pending_passage)
+      (i32.or (call $landing) (i32.or (call $nav_track) (call $duel_status))))))
+
+  ;; @returns {i32} Local station access, independent of delivery progress.
+  ;; The four charter panels share this check with their direct operations.
+  (func $station_control (result i32)
+    (i32.and (call $lane_control) (i32.eqz (i32.or (call $flying) (call $system_id)))))
+
+  ;; @returns {i32} Station commands that also need the completed delivery.
+  ;; Keep pre-burn quotes stable until the player closes the planner.
+  ;; Arrival effects and the planner's own operations have separate rules.
+  (func $berth_available (result i32)
+    (i32.and (call $lane_control) (call $at_home_port)))
 
   ;; Both stations are stationary in the lane frame. Launch at zero
   ;; relative velocity, with the current fuel and no shipping order.
   (func $course_depart
-    (if (i32.eqz (call $course_available)) (then return))
+    (if (i32.eqz (call $berth_available)) (then return))
     (call $frontier_init)
     (i32.store (global.get $voy_sector) (i32.const 0))
     (call $sim_action)

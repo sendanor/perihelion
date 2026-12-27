@@ -58,6 +58,58 @@ const hot = render(0,5100,1,0,4)
 const lab = render(2,5100,1)
 assert.ok(difference(cold,hot) > 1000, 'the furnaces ignite after delivery')
 assert.ok(difference(cold,lab) > 10000, 'telescope arrays replace furnaces')
+// Flight deck at rest. Look down each local tunnel with ambient motion
+// stopped and no labels. The bright guides must identify the berth even
+// before turning towards the other end of the lane.
+const guides = (x,dir) => {
+  const rgba=render(0,x,dir,0,4,4551)
+  const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,rgba.byteLength/4)
+  return [0xffffc84d,0xff76c4ff].map(colour=>pixels.filter(p=>p===colour).length)
+}
+const [havenBlue,havenAmber]=guides(0,-1)
+const [millBlue,millAmber]=guides(5600,1)
+assert.ok(havenBlue>2000 && millBlue===0,'Haven blue guides')
+assert.ok(millAmber>5000 && havenAmber===0,'Kestrel paired amber guides')
+
+// Fixed survey points in metres in the Haven, Echo and Meridian frames.
+// Check the near face rather than sky colour, station style or HUD text.
+// Each lane must have its own rock, visible from both ends of that lane.
+const landmarks = [
+  [2187.68, 341.92, 23.61, 32],
+  [2194.45, -276.34, 61.92, 25],
+  [3473.72, 128.63, 4.31, 46],
+]
+const depth = new Float32Array(memory.buffer,2097152,640*360)
+for(const [lane,[x,y,z,reach]] of landmarks.entries()){
+  for(const direction of [1,-1]){
+    const spans=[]
+    for(const range of [1740,930,600]){
+      const col=Math.round(320+320*direction*y/range)
+      const row=Math.round(158+320*z/range)
+      const distance=u=>1/depth[640*row+u]
+      const onRock=u=>Math.abs(distance(u)-range)<reach
+      const probe=(sector,tick)=>{
+        render(sector,x-direction*range,direction,tick,4)
+        const front=distance(col)
+        assert.ok(front>range-reach && front<range,'missing rock in sector '+sector)
+        let left=col,right=col
+        while(onRock(left-1))left--
+        while(onRock(right+1))right++
+        return [front,left,right]
+      }
+      const sample=probe(lane,6447)
+      for(const other of landmarks.keys()){
+        if(other===lane)continue
+        render(other,x-direction*range,direction,6447,4)
+        assert.ok(!onRock(col),'same rock in sectors '+lane+' and '+other)
+      }
+      assert.deepEqual(probe(lane,6447+600),sample,'rock moved on revisit')
+      spans.push(sample[2]-sample[1]+1)
+    }
+    assert.ok(spans[0]<spans[1] && spans[1]<spans[2],'approaching fragment must grow')
+  }
+}
+console.log('PASS three distinct fragment fields from both directions, stable on revisit')
 for (let sector=0; sector<3; sector++) {
   for (const x of [-60,-1,0,1,5599,5600,5625]) render(sector,x,x>100 ? 1 : -1,900)
 }

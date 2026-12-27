@@ -2275,6 +2275,38 @@ reproduced the final state exactly. Campaign transfer, preview, collision
 and save integration are pending. The playable chart still assumes one
 primary body.
 
+## Returning to flight from Mayday
+
+The local candidate `f6a15a8` uses build `309b9c14f64feb8b`. The WATT
+game and both Sound recordings match the frozen `f039be4` package.
+Only the touch module and the three files naming changed assets differ.
+With v46 as predecessor, the 16-file manifest has SHA-256
+`39e3d09f32e04eef12887b5a475a9c915cd6e3a9ceeef2b91a2c9a3bf638223c`.
+
+Run `node tests/mayday.mjs --fixtures`, serve the game and run
+`node tests/radio-exit-browser.mjs`. Seed one flight in a new browser
+profile. Check the bytes before Continue and use normal persistence on
+the next reload. The first flight is a real launch with five cells.
+Mist reaches the ship before End Call. The two Jade fixtures come from
+completed tows with an empty tank.
+
+| First action | Chrome 159 offline control on `f039be4` | Corrected result |
+| --- | --- | --- |
+| Return to Flight at 320×568 | A second press at (48,480) after 166.8 ms started autopilot. A third stopped it with 9,988 fuel remaining. | Manual throughout, 10,000 fuel |
+| Send Mayday at 390×844 | Map interrupted the call display | Call pending in flight |
+| End Call or Close Report | Time reached 2× and a third tap restored 1× | Both stayed at 1× |
+| Take Fuel at 320 or 390 wide | Map opened | One transfer, still in flight |
+| Take Fuel at 568 or 844 wide | Log opened | One transfer, still in flight |
+
+The test captured the state before the third tap as well as after it.
+All eight controls reproduced the unwanted action. All eight corrected
+runs accepted a later tap at the same spot after 450 ms of quiet. The
+four refills moved 1,500 units from depot to tank exactly once, with
+no second offer after offline reload. The 350 ms and 16 CSS pixel
+limits use the existing freight rule. Next Ship stays in the panel.
+The same build passed four freight departures, eight service acceptance
+checks and keyboard and touch refuelling at both ports.
+
 ## Mayday radio experiment
 
 [Radio path](../src/radiopath.watt) tests one body at a time against the
@@ -3653,3 +3685,1876 @@ layouts and desktop, including conditional warnings of 0.1 and 0.2 s.
 The existing link-loss hint can still recommend recovery during a short
 signal gap after a responder has started flying. This is separate from
 the conditional warning. These are local results, not live verification.
+
+## Home freight handoff
+
+The archived public v44 package `857ce045f83182ec` at `3765df1` reproduced
+the report. The live game had advanced, so the exact earlier deployment was
+served locally. Both pilots accepted the first five cells at Haven. The
+scheduled flight reached Kestrel at tick 4371 and processing ended at 4551.
+The journal command **Freight to Haven** immediately released the ship,
+switched heading from 0° to 180° and moved the camera from (4500, −305, −285)
+to (5600, 0, 0) m. Ship position stayed at (5600, 0, 0), speed zero,
+warp 1×. On a separate Chrome 159 offline flight at 844×390 the outbound
+warp was 2× and arrival reset it to 1×. After selection the ship stayed
+at Kestrel through tick 4876. An explicit guided return took 4109 simulation
+steps. Arrival paid three credits once.
+
+[Flight checks](../tests/pilot-continuity.mjs) compare both pilots, a
+cancelled offer, an expired input, the pilot camera, real manual rotation,
+thrust, coasting, braking and capture. The scheduled run checks the position
+integral and payout on every tick, then restores from tick 2048 of the
+return. The magnetic rail remains a distinct launch with initial velocity.
+[Touch checks](../tests/freight-browser.mjs) replay physical bursts on
+320×568, 568×320, 390×844 and 844×390. In the first revision `32d8d1b`,
+another tap 174 ms after undocking at (43, 484) on the 320 px deck started
+guidance. On build `e4cb5ae5d8fc0d63`, three taps at each control left the
+ship stationary with the same attitude, fuel and camera until a separate
+autopilot command. Both choices fit before scrolling.
+
+[Fixed-time projection](../tests/freight-parallax.mjs) uses explicit
+test poses, separately from the unedited flight. At tick 4551 facing
+180°, moving from X 5600 through 4320 and 3400 to 2800 m, the same
+fragment spans 3, 5, 8 and 17 pixels. Its front depth falls from 3396
+to 591 m. At heading 0° the giant's limb on row 80 shifts from column
+377 to 381 across the lane. The original home-lane sky already had
+parallax. Keep the rocks and distant sky deterministic. These observations
+cover the home corridor. They do not establish continuous world transforms
+across the Echo, Meridian or interstellar passages.
+
+### Freight handoff verification · 2026-12-26
+
+This is a local R06 result for `823f4247295e284800f66b5bdbe7d06bf824a392d5c6721c798011d4d8a01470`.
+The base is the public v46 game with its verification records. The separate
+Mayday branch is outside this package. The build identifier is
+`e4cb5ae5d8fc0d63`. These checks do not establish a public deployment.
+
+- With pinned WATT `c710564`, `SUNWAKE_CACHE=0 npm test` finished all
+  126 commands with exit 0 in 9m25.447s. The log contains 1,970 PASS lines.
+  All 56 artifacts matched the frozen manifest. Source lint covered 155
+  modules without new findings. All six C3 units and their independent
+  link matched the native Wasm
+  `827cc680f7c0fa78148b5bd469f744cf7b6b4c6720fcbd4459b1e5bdeb63361d`.
+- Packaging with the approved two Sound masters and v46 as predecessor
+  gave 16 files. The SHA-256 of the sorted `sha256sum dist/*` listing was
+  `330a52d78eddacc1d45f73cbd24ad60ed7f45e29be4dfc3706db76c3da66f522`.
+  An independent archive reproduced all 16. The v46 update checks covered
+  two open tabs, incomplete and mismatched dependencies, and offline restart.
+- Both readers reproduced all 149 v46 saves. Truncated and corrupted
+  controls were rejected without replacing the open career. Two v46
+  profiles also crossed versions in both directions at 11 stages each.
+  The scheduled return paid nothing on step 4108 and exactly 3 CR on 4109.
+- Independent offline Chrome runs with Iris on touch and Mara on keyboard
+  kept the ship berthed on repeated selection. The two 48 px actions fit
+  on a 568×320 phone through rotation. After undocking, the previous
+  heading and camera held until deliberate controls. The completed saves
+  at ticks 8842 and 8901 resumed with 5 CR available.
+- A separate 1280×720 offline Chrome 159 run from a new career selected
+  the offer at tick 4603. At 4707 the ship was still at X 5600 m, 0 m/s,
+  heading 0°. D turned the ship to 132° in place. F started assistance.
+  After C, coasting at −120 m/s kept velocity and fuel constant. F resumed
+  the approach. At 199 m from Haven the payment was still pending.
+  The ship was docked at X 0 with 5 CR available by tick 8973. An offline
+  reopen preserved both the paused bytes and the one paid delivery.
+
+A separate control found reused debris between different passage frames.
+Haven and Echo reached identical positions and headings at nine matched
+times. All 20,724 sampled foreground depths in the selected areas agreed,
+despite the different sky. This is separate from movement within the home
+corridor and remains outside this frozen build's fix.
+
+### Local ring landmarks · 2026-12-26
+
+`823f424` passed the home freight checks. It still drew the same
+256 fragments in each of three local coordinate frames. The sky used the
+passage, but the near field used only the system and an index from 0 to 255.
+`bc42aba` reserves separate index ranges for the other two passages. There
+is no clock, camera or target in that address. The home field, approach
+clearance, motion, mission and save data are unchanged.
+
+Run `node tests/models.mjs` with a game Wasm path to compare versions.
+The old build failed on a shared rock in sectors 0 and 1. In the new build
+a ray through each surveyed centre hit a near face only in the expected
+sector. At 1,740, 930 and 600 m, the occupied scanline spans were as follows.
+
+| Passage | Centre in local metres (X, Y, Z) | Looking along +X (px) | Looking along −X (px) |
+| --- | --- | --- | --- |
+| Haven to Kestrel | 2187.68, 341.92, 23.61 | 6 / 12 / 20 | 6 / 11 / 17 |
+| Echo to Kestrel | 2194.45, −276.34, 61.92 | 5 / 9 / 14 | 3 / 9 / 15 |
+| Lyra to Meridian | 3473.72, 128.63, 4.31 | 8 / 15 / 24 | 8 / 15 / 24 |
+
+After 600 steps the same view reproduced the same front depth and edges.
+A separate classic and HD comparison covered 140 poses, seven positions
+and both directions. All 84 home, Pell and Wisp colour and depth pairs
+matched the control. In the two changed passages 40 pairs changed while
+looking into the belt, and all 16 looking away remained identical.
+
+Independent checks used 36 original flight saves. At matched points the
+two comparisons of nearby geometry went from 20,724 and 26,123 identical
+depth samples to zero. The nine home images were unchanged. The central
+40 px radius matched at 44 approach samples from 1,640 m through capture.
+`node tests/campaign.mjs --vistas` retained all four campaign outcomes.
+Chrome 159 loaded the resulting checkpoints with
+`node tests/vistas.mjs --systems` at 1280×720 and 844×390. The four
+offline freight touch tests passed. These checks cover fixed landmarks
+within passages. Global coordinates across passages, selectable fragments
+and dynamics of individual rocks remain separate questions.
+
+## B06 local write failure
+
+Local follow-up `6da3904` on top of the frozen Haven candidate `f039be4`.
+Build `3b5477a64f7dcabf` has Wasm SHA-256
+`bf72abe06ecaba54ab4c0dae4aa57c8bda9d1faab824a6a6cafb4644552e5886`.
+This was a targeted check in an isolated worktree. The Haven package and
+the public game were unchanged.
+
+The original Pause screen offered no failed-write notice. In a 568×320
+cockpit the touch crop hid all 24 sampled points of the warning. Collecting
+a crystal and ordering a crane could also leave a failed checkpoint silent.
+In each case the old slot survived and Export Save still held the new state.
+The host now exposes the current WATT notice as an accessible alert. A
+dedicated row keeps the text outside touch controls and the collision strip.
+The desktop cockpit and Pause retain canvas text.
+
+On the first revision (`0b7f2a0`), a sunlit Haven panel lowered the median
+contrast of 1,355 sampled cockpit glyph pixels to 2.57:1. The regression
+in `tests/ui.mjs` failed with the exposed panel. The dark backing now
+covers all 1,944 tested background pixels. Independent Chrome checks on
+the same approach measured 11.89:1 for all 1,355 core pixels and 10.02:1
+on Pause.
+
+* Native WATT `c710564` rebuilt the changed unit with five cache hits.
+  The guest compiler rebuilt all six units in a fresh disk. All units,
+  both links and the 54 test results for unit 5 matched. Source lint,
+  `tests/ui.mjs`, `tests/assets.mjs` and 12 Haven wing tracks passed.
+  The offline set and worker used 1,632,894 gzip bytes.
+* Both readers preserved 149 previous saves byte for byte after a failed
+  write and a successful retry. One changed checksum and one truncation
+  per file per reader gave 596 rejections without changing the active save.
+* Run `tests/haven-wings.mjs`, `tests/landing.mjs` and
+  `tests/orbit-crane.mjs` with `node` and `--fixtures`. Serve the build
+  and run `node tests/save-warning-browser.mjs`. Chrome 159 passed nine
+  offline cases with 568×320 and 390×844 rotated both ways and desktop
+  1280×720. The test seeds each flight once, denies only writes to
+  `sunwake.flight` and checks the actual download. The 484-byte approach
+  and both 9,540-byte exports matched the refused writes. Export kept
+  the warning and previous slot. A successful local checkpoint cleared
+  the warning. An ordinary offline reload restored the crystal and the
+  crane order with nine ore. All four freight touch checks also passed.
+* Independent checks covered an accepted import followed by a failed
+  write, a rejected import, export, the final visibility change and cold
+  recovery. A stale title in another tab could still overwrite progress
+  on the older build. That is a separate successful-write conflict.
+
+## B06 stale tabs
+
+The local candidate `ec30d20` uses build `ffb992639e23c1fd` and Wasm
+`1a0fc70b5b5bd41a4e4002933f74d4612fcf67bb4eca49c425c010231490f1d7`.
+Use the two site fixtures from the preceding section. Run
+`node tests/tab-recovery-browser.mjs` with the local server and Chrome.
+The first tab loads the fixture once. Both tabs then use the same offline
+origin and the ordinary browser save slot.
+
+| First tab | Second tab checkpoints and closes | Expected first tab |
+| --- | --- | --- |
+| Title | Collect the crystal or order the crane | Continue with the new state |
+| Driving or at the crane | Same actions | Keep the current flight, refuse a stale write and allow file export |
+| Paused | Same actions | Resume the original session, export it and preserve the other tab's checkpoint |
+
+On `6da3904` all six phone cases lost progress after a real storage event.
+Opening Pause in the older tab changed one crystal back to zero or returned
+ore from 9 to 12 and removed the crane order. On `96fca08` all six passed
+on phones and six more passed at 1280×720. The exported active files loaded
+with their original values. Each offline reload opened the newer state.
+
+Independent checks also reproduced the loss in archived v46. Returning
+from the Observatory could write stale bytes even without Continue. On
+`96fca08`, the idle title picked up the newer checkpoint when the other
+tab saved before or during the visit. The save stayed intact, but the
+conflict alert appeared twice in the phone report and accessibility tree.
+At 320 CSS pixels it occupied 48 pixels in a 24-pixel row. The focused
+`--notice` run failed in all four cases. On `ec30d20`, each Pause page
+showed one complete row before and after the download. The deck excludes
+the current WATT notice by its actual text, including both error types.
+
+The host compares the exact local value observed by the tab with the value
+just before writing. A stopped clock can span several transactions, so a
+tick comparison is insufficient. Only an idle title with no failed write
+can adopt a changed checkpoint after WATT validates it. The game retains
+its existing save format and one slot per origin. These checks cover writes
+that finish in sequence. There is no lock spanning a simultaneous read
+and write in different processes.
+
+### Delayed notification and the first Continue press
+
+The two-tab check also accepts `--missed`. It counts real storage events
+while preventing the game from receiving storage and window focus events.
+On `ec30d20` both active and paused games protected the second tab's save,
+but both idle phone titles lost the first Continue tap. Unpack cleared
+the action table between the press and the next render. The same issue
+occurred with Enter in `tests/ui.mjs`.
+
+On `b131b0b`, a title already showing Continue rebuilds that menu on
+refresh before processing the input. If Continue is new, the previous
+New Flight press cannot activate it. A failed write at the title now
+says to continue before exporting. A 320×568 independent test returned
+to the title with 9 ore in memory and 7 saved by another tab. The export
+kept 9 and the offline restart loaded 7. A separate title showing 12 ore
+in memory loaded 9 with a single tap despite both notifications being
+withheld. Chrome 159 passed 12 cases with notifications and 12 with
+both withheld, including keyboard input on the desktop.
+
+The revised local build is `9c630d4069e36265` with Wasm
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+The six WATTLE units from the pinned C3 compiler matched the native
+units and linked to this Wasm. The final unit passed the same 58
+named checks in both runtimes. All 149 saved flights from `f039be4`
+round-tripped byte for byte in both directions. Truncation and a changed
+checksum produced 596 rejections without modifying the loaded flight.
+Both pilots still needed to launch the Haven freight explicitly. A cold
+mid-flight restore preserved the 4,109-tick journey and its single payment.
+
+For the local upgrade test, package the candidate with archived v46
+(`11000a7556c80f41`) as the previous distribution. The offline set and
+worker totalled 1,633,559 gzip bytes. A missing dependency and six wrong
+HTTP 200 responses failed installation. The complete worker waited for
+both tabs, kept the delivery and an unrelated cache, then allowed two
+offline starts. Chrome 159 and Node 24.24.0 matched the reference state
+and event hashes at tick 120,000. These are local compatibility checks.
+
+One desktop run stalled on the title after the loader disappeared. The
+test could send Enter before the first frame drew a Continue control.
+Both offline tests now wait for the real action before pressing Enter
+once. All 37 checks passed on repeat, including the 24 two-tab cases,
+nine failed-write and recovery cases, and four Haven launch checks. The
+three crane cases returned to the title with writes still refused before
+exporting. Neither the restored crane order nor the collected sample was
+lost. The two-tab change was still local at this stage. The following
+section records the subsequent combined regression.
+
+## B06 freight receipts and the flight deck
+
+The local combined build at `2f15e08` was `ff4c985414d6840f`. With
+the pinned c710564 toolchain and both original recordings, a clean
+`SUNWAKE_CACHE=0 npm test` finished in 9 min 36.613 s with exit 0.
+The 126 commands logged 1,987 PASS lines. All 56 recorded outputs
+verified. The six native units and six C3 units independently linked
+to the same Wasm as `b131b0b`. Both readers accepted all 149 prior
+checkpoints byte for byte and rejected each truncated or damaged copy
+without changing the active career. The previous distribution was v46.
+The 17-file manifest digest was
+`26e33b45379ef1abd9da7204abe09e1a95d5f2ae78e22a03f1839cecf91c014c`.
+
+### Two flights, one paid receipt
+
+Run `node tests/flight-tabs-browser.mjs` with the local server. Take the
+first job, fly out, deliver the five cells, select Haven, undock and
+explicitly engage guidance. After 3,870 return ticks, stage that real
+approach once. Pause tab A. Continue in tab B on the same origin and
+wait until the freight is paid. Pause and close B. Resume A briefly,
+pause, export its own flight and reload offline.
+
+| Chrome 159 offline | First pilot, 320 × 568 | Second pilot, 568 × 320 |
+| --- | --- | --- |
+| v46 archived copy, stale checkpoint | tick 8,463, 2 CR | tick 8,460, 2 CR |
+| `f039be4` stale checkpoint | tick 8,465, 2 CR | tick 8,460, 2 CR |
+| `678ec30` preserved checkpoint | tick 8,668, 5 CR | tick 8,668, 5 CR |
+
+Both controls lost the newer receipt. In the corrected run, both saved
+receipts survived byte for byte, and both exports contained A's moving
+ship and 2 CR. Each file replayed for another 400 ticks ended with
+one payment and 5 CR. Check the bytes before replay. Comparing only the
+final balances would miss the rollback. This tests ordered writes.
+The storage read and write are separate calls with no atomic lock.
+
+In another test B declined Jade's fuel while A took it. A's export had
+1,500 units in the tank and 84,913 left in the depot. B's saved game
+still had zero and 86,413. Four phone orientations kept both choices,
+including repeated presses after closing the report. An independent
+trial also confirmed that an older Jade tab could export its own flight
+after a failed write while a newer Mist call remained on disk.
+
+### Signal and warning together
+
+Generate `berth-3900.sav` with `node tests/mayday.mjs --fixtures`.
+Run `node tests/save-helm-browser.mjs` against the local server. Take
+Jade's fuel with the optional signal available. Each trial starts with
+a fresh profile. Only the flight write is denied in the failure cases.
+At 568 × 320 with the 24 px save alert, Repeating Pulse covered 11 px
+of the top edge of Thrust and part of left Roll on `2f15e08`. Tapping
+5 px inside either button opened the signal and left fuel and bank
+unchanged. A tap at the centre of Roll gave a false pass.
+
+`678ec30` changes the short landscape layout only while the alert is
+visible. The signal now clears those buttons by 4 px and the stick clears
+the view controls by 6 px. Targets remained at least 44 × 44 px. Thrust
+used one unit and left Roll changed the bank angle from
+0° to 359°. Without a warning the original gaps stayed 9 and 9.8125 px.
+An independent run checked the signal itself, both phone rotations and
+640 × 320. In four held-input runs, including two fingers and a keyboard
+with touch, a failed write at tick 1,800 left all 22 sampled states equal
+to a separate replay. Release and cancellation ended the hold normally.
+Chrome also passed the ten helm crops, nine failed-write cases and four
+alert layout cases.
+
+The local package `205733cd7ade524b` had 1,633,777 gzip bytes for the
+offline set and worker. The v46 upgrade archive had 17 files, digest
+`842960b8c987837331b130b1cd2669599e967509ee36285e0486e204db5f67ff`.
+Run `node tests/rollout.mjs` with the previous dist, then set
+`PRIOR_DIST` to that directory for `node tests/update.mjs`. The repaired
+worker waited for both tabs and preserved the delivery, the unrelated
+cache and two offline starts. The 503, 404 and eight incorrect HTTP 200
+responses failed installation, including the previous active touch script
+and stylesheet. The three-file legacy fixture retains its original scope.
+With `node tests/replay.mjs --browser --firefox`, Chrome 159, Firefox 157
+and Node 24.24.0 matched the reference state and event hashes at tick
+120,000 after reload at 30,000 and warp changes at 60,000 and 90,000.
+These later checks cover the layout and test changes. The full regression
+above belongs to `2f15e08`. Neither local package was deployed.
+
+### Repeated signal decisions
+
+Use Chrome 159 offline with `node tests/pulse-repeat-browser.mjs`. Start
+each pilot from the title, engage guidance and save at tick 1,801. Resume
+once, open the optional signal and choose Decide Later, Dismiss, Keep
+Private, Share or Return. Tap twice more at the same point and measure
+the actual press times. On `678ec30`, eight of nine sequences disengaged
+guidance. The ninth dismissed the receipt for a deliberate Share.
+
+An independent first delivery started with 180 ticks of thrust and 30
+of coasting before engaging guidance. At tick 1,797 the pilot opened
+the report. One Decide Later led to docking at tick 4,397. On v46 and
+`678ec30`, a second press at (406, 182) or (489, 182) on a 568 × 320 phone
+hit Roll or Brake. Without further steering the ship struck the station
+at tick 3,619 or 3,620. Power fell from 10,000 to 2,000. The hazard
+warning had appeared 600 ticks before impact.
+
+`b015f09` handles a repeated physical press on the replacement control
+within 16 CSS pixels and 350 ms of the previous press. Both thresholds
+are exclusive. A held second contact stays suppressed through release.
+On 320 × 568, 568 × 320, 390 × 844 and 844 × 390 all nine sequences
+kept the intended decision. The first run measured 18 intervals of
+146.9–212.6 ms. The paused saves matched a single decision at the same
+tick, byte for byte. Fresh instances reached Kestrel with five cells.
+A new press after a pause took control. An independent check confirmed
+that a separate immediate thrust input worked, as did a later roll
+or brake. Scan and the rules for disclosure are unchanged.
+
+The separate clean worktree at `b015f09` passed source lint against
+the current baseline. On Node 24.24.0 with WATT `c710564` and both
+verified recordings, `SUNWAKE_CACHE=0 npm test` finished all 126 commands
+in 9 min 13.130 s with exit 0. The output contained 1,987 PASS lines.
+All 43 Wasm files from `2f15e08` and the 149 saves from v46 and
+`f039be4` matched exactly. Recompile all six units in an empty WATTLE
+disk with the pinned C3 compiler. The units, linked game and 58 guest
+checks matched. For each predecessor, both readers restored all 149
+saves and rejected 596 damaged or truncated imports without changing
+the active career. The guest and native game SHA-256 was
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+
+The local v46 upgrade package was `07a42c414a3b8c88` with 1,633,872
+gzip bytes for the offline set and worker. The 17-file manifest
+(`sha256sum dist/* | sha256sum`) matched the independent package at
+`f076cebccbf20b0161b58be49052e1122637974728f9fa85baa2b87e88d54e66`.
+The local upgrade waited for both old tabs, retained the exact delivery
+and opened twice offline. The previous game survived a missing binary,
+a missing dependency and eight mixed-version HTTP 200 responses. Chrome
+159, Firefox 157 and Node 24.24.0 matched the reference state and event
+hashes at tick 120,000. These checks cover the local package only.
+
+The 15 Chrome runs on that package logged 86 PASS lines. They included
+the nine pulse sequences, both Mayday exit and service tests, four
+freight selections, two paid flights with stale tabs, the short-screen
+hazard and signal tests, rover and works repeats, chart and crane focus,
+emergency fuel, refused writes, two sets of tab recovery checks and the
+mixed-input helm. Separate hybrid keyboard controls exposed a remaining
+defect. On a touch device, Tab after Scan could move the canvas cursor
+without moving focus to a visible button. Enter could then share the
+report. In the freight confirmation, the large Cancel button could
+stay highlighted while the smaller journal selected Undock. A second
+test must verify the visible choice before activating it.
+
+### Signal and freight focus
+
+On a phone layout with a hardware keyboard, start a delivery, scan the
+first signal and press Tab with focus on the page. In `b015f09`, the
+invisible canvas selection moved to Share. The large buttons and
+accessibility tree did not change. Enter shared the observation with
+Kestrel, changing the private record from 3 to 4. A cold read confirmed
+that choice. At the freight offer, the small canvas selected Undock
+while the large orange button still said Cancel. Enter changed the
+flight from berthed to manually released. The ship remained at rest.
+On an explicitly focused native button, Space instead did nothing.
+
+In `3005f27`, the first key restores visible focus to the current
+panel. The native button and the two-choice journal highlight move
+together. A release only activates a button after a new press there.
+On the first attempt 18 of 20 checks passed. Holding Space through a
+focus change could still activate Cancel. Preventing the key repeat
+from arming a fresh target fixed both failures. A deliberate Space
+held on Undock still produces exactly one activation.
+
+Run `node tests/choice-focus-browser.mjs` after building and serving
+the game. Chrome 159 offline passed 20 of 20 checks across both pilots
+and 320 × 568, 568 × 320, 390 × 844 and 844 × 390. The same script
+failed all 20 visibility checks on the control. Tests covered a second
+press after cancellation, explicit undocking from rest, private and
+shared reports, postponement, rotation during a held Space, cold
+restoration and reverse traversal. The gameplay binary is unchanged.
+
+An independent run on build `3fe9589ee996315a` confirmed five signal
+cases, six freight cases and six Space controls. Moving focus before
+releasing a key did not arm a replacement button in the signal,
+journal, orbital or Mayday controls. A new held key shared or
+undocked once. After a rotation, Shift+Tab could highlight the last
+button without activating it. These are emulated viewports.
+
+### Restart and review focus
+
+At a completed first delivery, the restart question and the pilot
+portraits replaced the canvas on the touch layout. On the v46 control,
+two Tab presses moved the hidden selection to Start New Flight.
+The picture and accessibility tree stayed the same. Enter twice started
+Mara's flight. A cold read showed Mara's 412-byte first flight where Iris's
+700-byte delivery record had been. The same issue reproduced on `3005f27`.
+
+At 568 × 320, three taps at (132, 220) selected New Flight,
+Start New Flight and Mara in that order. On the v46 control the taps
+were 327 and 169 ms apart. At 320 × 568, 390 × 844 and 844 × 390
+an intentional confirmation followed by one rapid tap selected a
+pilot. A new launch writes the slot immediately.
+
+In `3a979ec` the first Tab focuses Cancel. The second visibly
+selects Export Save. The file matches the local checkpoint. An
+activation held while changing panels cannot pick a pilot. During
+a touch burst the new confirmation or portrait ignores a press
+within 16 CSS pixels and 350 ms of the previous release. Cancel,
+Export and Back remain available. A later deliberate tap still
+works at the same point.
+
+Chrome 159 offline passed all eight restart checks at the four sizes.
+The old build failed all eight. Separate cold reloads after the bursts
+kept all 700 bytes and all five delivered cells in four of four cases.
+The desktop flight simulation and file format are unchanged.
+
+The first burst guard used the press time. In a separate control,
+a second finger contact lasted 486–500 ms, then a quick third press
+chose a pilot within 143–150 ms of release. This still replaced the
+old file in both orientations. `ec95fd7` restarts that interval at
+lift or cancellation. The expanded `tests/restart-browser.mjs` passed
+eight of eight against six on the first revision. A separate set of
+four held presses kept all four careers. An independent run on build
+`d23fac2887efcad5` passed ten cases including both cancellations,
+a late repeat and immediate input at another point.
+
+### Site Works review keys
+
+Use the original `camp-unfinished.sav` from `tests/camp.mjs --fixtures`.
+It has two paid modules and 120 ticks left on the first. Open Site Works
+and Review Work. The review freezes construction. In both v46 and
+`3005f27`, Tab and Enter could refund three ore while the picture and
+accessibility tree stayed unchanged after Tab. A new order began at
+120 ticks and lost the progress of the old one.
+
+`0c3631b` routes arrow and keyboard choices through the visible
+review buttons. The normal editor still uses W to select the next
+plot. Chrome 159 offline passed 12 of 12 checks in
+`tests/refund-focus-browser.mjs`. The control failed all 12.
+Keep Building retained nine ore and the paid queue. A deliberate
+refund restored twelve ore. Undo Last removed just the third,
+unpaid plot. A separate reader checked the final saved bytes after
+suspension. These checks cover emulated phone layouts.
+
+### Title, pause, settings and rescue
+
+With the touch deck visible, the title and pause screens hid the
+canvas selection. At the title, Tab left Continue highlighted, yet
+Enter opened Restart. In Settings, the same keys changed ambient
+motion while Audio stayed highlighted. At the rescue question a
+single Tab and Enter called a tug. The guided flight returned to
+its departure point with a full tank. This is a separate action from
+the freight offer. Compare v46 at tick 1821 on a 568 × 320 screen.
+Before and after Tab the pictures were identical.
+
+Run `node tests/menu-focus-browser.mjs` with the served package.
+In `c9ebe29`, the first Tab selected Cancel. The ship continued under
+guidance without spending a tow. Reverse traversal explicitly selected
+Request Tow and Space returned the ship to its launch point once.
+The test checked five units of cargo and one tow after a cold read.
+The audio and motion controls kept focus while their labels changed.
+Chrome 159 passed 12 of 12 offline checks at the four phone sizes,
+compared with zero on `ec95fd7`.
+
+An independent run at tick 1821 confirmed that Cancel continued the
+approach. The two measured positions were 2268 and 2270 metres along the
+route. A deliberate Request Tow returned to the origin and restored once.
+Audio cycles through Off, Low, Medium and High. Two steps from Medium
+mute it.
+
+### Combined phone keyboard and touch checks
+
+The local candidate `c9ebe29` uses build `6ff770bc5fec8a4a`.
+The last public control was v46, build `11000a7556c80f41`.
+This candidate includes the local Haven, save, radio and input
+corrections. It has no publication decision.
+
+On 26 December 2026 a clean Git worktree with compiler `c710564` and
+the two original recordings ran `npm run lint:source` and
+`SUNWAKE_CACHE=0 npm test`. The latter completed in 10m9.214s with
+exit 0, all 126 commands and 1,987 PASS lines. The source baseline
+held at 155 modules, 87 clean, 483 missing documentation entries and
+94 missing inline tests. The 43 Wasm files matched the preceding
+save and input build. WATTLE compiled six identical game units with
+the pinned C3, passed all 58 tests in game-5 and linked to
+`2e0be35816ea7ad33517c8ad64a67c0dbb0bb2bf9cb7ec3bd1a90dda8fbea4d5`.
+
+The 149 save fixtures matched v46. With v46 and then `f039be4` as
+the other reader, import and repacking preserved every file in both
+directions. In each comparison all 596 truncated or altered imports
+failed without changing the open career. Verification also covered
+the saved state after a failed write, a conflict notice and a retry.
+
+| SHA-256 input | Digest |
+| --- | --- |
+| Test log | `8d488510523d7297ca32b482a29fdc3116bcd3a91adac504631cf4253823a3f0` |
+| 56 build files | `d860f029643a977ce54b206140c9b7e018647d42bb865a8d22ad91a936911292` |
+| 149 saves | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| 17 packaged files against v46 | `c7931db9527548b915e5c51ed874da34ad851650b0dc25ac3e8b882641ee8308` |
+
+Recreate the manifests from the worktree root with
+`sha256sum build/*.wasm dist/*` and `sha256sum build/*.sav`.
+In the separate Git archive with the public predecessor supplied to
+`scripts/package.mjs`, use `sha256sum dist/*`. Hash each manifest again.
+The offline set and worker total 1,634,734 bytes with level 9 gzip.
+An independent archive produced all 17 matching files.
+
+The packaged game completed a local v46 upgrade. Both old tabs kept
+working until the last close. Two offline starts returned the exact
+last save. A 503, a missing dependency and eight wrong HTTP 200 responses
+were refused, including both old touch assets. The repaired update
+kept an unrelated cache. A separate rollout reproduced both offline
+opens. The 120,000-tick replay matched the fixture state and event
+hashes on Node 24.24.0, Chrome 159 and Firefox 157.
+
+Run the browser scripts from the packaged Git archive with the saved
+fixtures and the life, mayday and haven-wings fixtures. For each name
+below run `node tests/NAME-browser.mjs`, adding `--missed` for the
+second tab-recovery run. Use a fresh profile each time.
+
+| Chrome 159 offline scripts | PASS lines |
+| --- | --- |
+| menu-focus, restart, refund-focus, choice-focus | 12, 8, 12, 20 |
+| first-contract, preferences, pulse-repeat, radio-exit | 2, 2, 9, 8 |
+| freight, flight-tabs, save-helm, aid-repeat | 4, 2, 4, 8 |
+| rover-repeat, refund-repeat, chart-focus, crane-focus | 4, 4, 1, 4 |
+| emergency-berth, save-warning, tab-recovery, tab-recovery --missed, helm | 4, 9, 12, 12, 1 |
+
+All 21 runs finished successfully with 142 PASS lines in total.
+The first attempt at the desktop preferences test timed out waiting
+for the settings text after offline reload. A separate trace found
+the expected audio and motion labels on all 16 reloads. The same
+unmodified test then passed. This does not identify the cause of the
+original timeout. In both v46 and this game, sending the first key
+before the title frame creates its actions drops that key. The same
+three Down presses and Enter can then open the Observatory.
+
+An independent offline check confirmed Audio Off and Motion Off
+through a cold start in both 320 × 568 and 568 × 320. In the idle,
+paused and failed-write cases, the first tab retained its export
+alongside the newer career on disk. A three-tap Mayday request did
+not open the map. This covers sequential writes. The check and the
+write to browser storage are still separate operations.
+
+The desktop keyboard flight started offline in a fresh Chrome 159
+profile. Enter transferred five cells at Kestrel. All five were consumed
+by tick 4591. Selecting the Haven offer left the clock at 4611 and the
+ship at X = 5600 m. A separate departure left the camera, fuel and
+heading unchanged at tick 4715. Holding D turned to 132 degrees at rest.
+F engaged guidance, T increased the tick rate and C allowed a coast at
+−120 m/s. The tank reading held while X fell to 3324 m. After F resumed
+guidance, the balance was still 2 CR at 199.47 m and −43.84 m/s.
+By tick 8990 the ship was stationary at Haven with 5 CR and one freight
+receipt. Pause, close, reopen offline and Continue preserved the file
+and the 5 CR balance. The saved file had SHA-256
+`e3c93d3d3f2a82479e68c5f3ebb4f69fe2d236489e4933338e97be47481f0f30`.
+
+A separate calendar check found that the phone could still show
+Cancel while the small canvas selected Confirm. A repeat at +2 Y
+could advance from year 38 to year 40 in one gesture. This issue also
+reproduced in v46. The checks above do not establish calendar safety,
+physical device results or a public update.
+
+### District clock and Return Log
+
+Local source `92ccd0d`, build `5c40ce6d66461543`. Use the 700-byte
+`land-berth.sav` from the landing fixtures, SHA-256
+`97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8`.
+In separate Chrome 159 profiles, install the package, disconnect and
+check the file before Continue. Use Frontier and the district clock.
+Reload normally after each decision.
+
+| Input | Previous local build `6ff770bc5fec8a4a` | Corrected local build |
+| --- | --- | --- |
+| Offer to wait 50 years or pledge 2 CR, then Tab | Cancel stayed orange while the small canvas selected Confirm | The whole proposal and date appear next to a focused Cancel. Enter cancels with the previous file intact. |
+| Repeat +2 Y in year 38 | The second press advanced to year 40, closing the pledge window | Year 38 and 12 cells until explicit confirmation, then year 40 and 10 cells |
+| Return Log, Tab, Enter with 5 CR | The orange Pin Skyline button had no keyboard focus. The light cost 2 CR. | Pin Skyline has focus and leaves 5 CR |
+| Repeat Pin Skyline or Co-fund in place | The next payment went through | Pinning is free. Co-funding leaves 3 of 5 CR. A fresh supplier decision leaves 2 CR. |
+| Double-click the center of the desktop funding button | The second click signed the supplier too | The two 282 × 22 regions start at y = 214 and 242, leaving six virtual pixels between them |
+
+`tests/calendar-input-browser.mjs` covered 320 × 568, 568 × 320,
+390 × 844 and 844 × 390. All twelve cases failed on the old package.
+The new one passed all twelve, including a held Space with a focus
+change, a deliberate second press and an ordinary offline reload.
+The old +2 Y repeats arrived 166–176 ms after release.
+`tests/harbor-input-browser.mjs` covered eight touch cases, three
+keyboard cases and one desktop mouse case. The old package failed all
+twelve before the first separate supplier decision. The new one passed
+all twelve after correcting the keyboard test to move back from the
+last button with Shift+Tab. Forward Tab can move to browser controls.
+
+The ordinary district and charter tests retained both supplier prices,
+shutdown, the freight bonus and the pinned skyline. Only game unit 1
+changed from the preceding six native units. The linked Wasm has
+SHA-256 `31446b640a3c8649946d5a9ee2afa06a8308b1145d573725c27c38d9554eb6ef`.
+The source check removed only the resolved documentation finding for
+`$legacy_draw`.
+
+Independent checks on `92ccd0d` covered 20 offline decisions and 18
+unchanged files from `c9ebe29`. Repeats at 151 and 163 ms left the year
+at 38. Confirming separately produced the same year 40 as two annual
+steps. The two desktop funding clicks at (477, 226) left 3 of 5 CR.
+Selecting the supplier at (477, 252) left 2. At years 11, 12 and 13,
+the separate supplier costs were 1, 3 and 3 CR respectively.
+
+### First delivery controls
+
+On Chrome 159 offline, a rapid repeat of Accept could also release the
+ship. The archived v46 interface and `92ccd0d` reused the same point.
+The pilot still had five cells, zero speed and a full tank. An idle
+ship therefore concealed the difference. Compare the berth and velocity
+after six ticks of thrust, then load the saved flight in a new instance.
+A moored ship stays still. A released ship reaches 0.5 m/s and moves
+0.025 m. The trip to Kestrel still requires flight.
+
+`tests/initial-berth.mjs` presses the actual desktop rectangle on both
+pilots. It tries a second press before redraw and after zero, eleven or
+45 ticks. All eight old cases launched. The separate rectangles and the
+check for a retired WATT frame keep the new ship docked. From the loaded
+checkpoint both explicit mouse departure and keyboard departure give the
+same bytes. Six hundred idle ticks after departure leave the ship at rest.
+
+The first fix in `e2e9648` passed ten center and departure cases across
+four phone orientations and 1280 × 720, but missed two touch transitions.
+`tests/cargo-repeat-browser.mjs` measures the time from the first click to
+the next press. The old build failed all eight trials at 161–182 ms.
+
+| Action | Before | Expected result |
+| --- | --- | --- |
+| Accept near its right edge, then move 10 CSS pixels right | Undock at all four sizes | Five cells aboard, still docked, including after reload |
+| Transfer twice, 320 × 568 | Unexpected save download, no scene change | No download |
+| Transfer twice, 390 × 844, 568 × 320 or 844 × 390 | Pause opened while processing | Stay in the berth with five cells at the mill |
+
+The two home controls now have at least 16 CSS pixels between their
+facing edges. A nearby repeated press during the first contract has
+to match the changed phase to be filtered. The guard uses the existing
+limits of less than 16 CSS pixels and less than 350 ms. All eight
+cases passed. After pausing on purpose, a new document read the same
+saved bytes offline. The mill consumed all five cells once. The path
+does not edit a saved state, force a tick or start guidance on loading.
+
+### Title readiness
+
+Chrome 159, offline reload, `node tests/startup-browser.mjs`.
+The title should accept a menu choice as soon as the loading notice
+disappears. Both with a regular draw and with only the first draw held,
+`af58149` removed the notice with zero WATT actions at 1280 × 720
+(HD and Classic) and zero visible touch actions at 320 × 568 and
+568 × 320. In the delayed desktop case, the first Down key disappeared.
+Two more Down keys and Enter opened Observatory rather than Settings.
+The touch test waited for a button, so only the readiness check failed
+there. This test does not identify the cause of an earlier timeout.
+
+Keep the notice until WATT has drawn the first frame and the touch
+controls have been built. All four cases now pass in both timing
+conditions. The title advertised four WATT actions and, on phones,
+six DOM buttons. Settings opened in every case and no flight was
+written. The separate preferences test retained Audio Off and Motion
+Off and passed the denied-storage comparison.
+
+### Touch adjustment at Haven
+
+The eight relative positions above passed on `af58149`, but a separate
+replay of the original absolute coordinates still launched the ship.
+Increasing the gap alone did not prevent it. On Chrome 159 at 568 × 320,
+the finger lifted at (469, 206). The browser moved the click to (459, 206).
+The next press at (479, 206) was 10 CSS pixels from the lift and 20
+from the click. On `25cbcf8` that was enough to launch with five cells.
+
+Run `node tests/cargo-repeat-browser.mjs --gap` on a local server.
+The first delivery now compares the next press with the matching physical
+release when available. The old 174 ms pair launched. The new 163 ms pair
+stayed docked, including after offline reload. A separate press on Undock
+still worked. The game rules and save format are unchanged.
+
+### Checks on the combined input and cargo candidate
+
+The separate local revision `addd889` built `0292b06d11b3265c`. Production
+remains at Sites v46. The alpha includes the earlier Haven return,
+recovery, calendar and keyboard changes. It is separate from the
+16-file Haven candidate `f039be4`.
+
+* Node 24, pinned WATT `c710564`, both original WAV files. Source lint
+  kept the baseline at 155 modules, 87 clean, 482 missing documentation
+  and 94 missing inline tests. One clean `SUNWAKE_CACHE=0 npm test` finished
+  all 127 commands in 9m30.805s, exit 0. The log had 1,995 PASS lines.
+* All 56 outputs checked. Native and C3 agreed on all six production
+  units, the linked Wasm `4a2f48215eea6ee3daa9c7123713e75581d4a19c387c6e7157856da4ad4c0a2e`
+  and the six extra test units. WATTLE ran 58 cases from unit 5.
+* A comparison with `c9ebe29` first flagged ledger-4. The compact
+  compiler input balances units by size. The 119-byte air_rate function
+  moved from ledger-5 to ledger-4, leaving a stub in the old unit.
+  Its bytes did not change. Independent decoding found only stationView,
+  legacy_draw and pointer changed. Both test links produced
+  `ac0dbd3f6d2d234df01912164c1ae8063c5b70a00f4d5742799f9c1e2a2e2163`.
+* All 149 v46 fixtures matched. Cross-reading the new files against
+  v46 and separately against `f039be4` preserved every byte in both
+  directions. Each reader rejected 149 truncated files and 149 files
+  with a wrong checksum without changing its prior active flight.
+* Independent packaging from Git with v46 as predecessor matched
+  all 17 files. The SHA-256 of `sha256sum dist/*` was
+  `dae687544af2148e7bd56c3b1f7da6e10967574288732a18ea60a646fff4d20d`.
+  Gzipped active assets plus worker took 1,635,658 bytes. Independent
+  Chrome tests passed three rollout checks and eleven update checks.
+  The four delayed first draws exposed working controls when the loading
+  notice disappeared.
+
+### Workshop, register and contracts
+
+Use a keyboard with Chrome's touch layout. Generate the saves with
+`node tests/shipyard.mjs --fixtures` and `node tests/register.mjs --fixtures`.
+Run `node tests/yard-focus-browser.mjs` on a local server. The first Tab
+enters the actual controls. Pressing Enter or Space uses the outlined
+button. The workshop quote must scroll fully into view before purchase.
+The markup and focus routing belong to the browser. WATT supplies the
+actions, prices, balances and contract effects.
+
+On `addd889`, Continue to Frontier, the shipyard and Ship Design from
+the saved berth. After each of the following touch paths, keyboard focus
+was on the document body. The WATT cursor could change inside a clipped
+or entirely hidden view. The large buttons stayed in place.
+
+| Path | Old result | New first visible choice or outcome |
+| --- | --- | --- |
+| Select Hull or Mount, Tab five times, Enter | Built the draft. Landscape spent 2 CR and 3 ore. Portrait spent 1 CR and 1 ore. | Paint. All 3 CR and 12 ore retained |
+| Proposed keel, two Tabs, Enter | Bought a hull for 4 CR and 6 ore | Back. All 8 CR and 29 ore retained |
+| Open Transfer, Tab, Enter | Sold the second hull for 3 CR | Cancel. Both hulls retained |
+| Armed ship, Contracts, Tab, Enter | Started a raid | Escort highlighted, then escort started |
+| Same board, Tab twice | Enter then joined the police | Raid highlighted. One more Tab selects Join Police |
+
+At 320 × 568, 568 × 320, 390 × 844 and 844 × 390, verify that the
+focused choice has a visible outline, fits and accepts an input at its
+centre. Compare explicit Build, Transfer, Escort, Raid and Join Police
+against direct commands in a separate Wasm instance at the same berth
+tick. Reload offline without staging the save again. The sale control
+needs dark text on the amber focus background. Moving to Cancel while
+holding Space must not complete the sale.
+
+The first local fix stopped the invisible command. It also exposed
+a mixed input problem. In the old held-quote exercise, pressing Enter
+now highlighted Hull, leaving the Cutter quote at 1 CR and 1 ore.
+Lifting the finger bought it. The failing assertion said “Manta”,
+but the saved configuration was 64, the ion-equipped Cutter. Inspect
+the quote and the purchased parts separately. With an actual change
+to Manta the price is 3 CR and 4 ore. Return to Cutter and back to
+Manta while holding Build. Neither the old quote nor its replacement
+may commit on release. The test also checks that changing focus
+before a purchase retires the held press while a normal deliberate
+tap still works.
+
+Run `node tests/shipyard-browser.mjs --offers` and
+`node tests/register-browser.mjs --mouse --edges` for the touch paths
+after preparing the fitter fixture. The separate desktop checks are
+`node tests/shipyard-keys.mjs` and `node tests/register-keys.mjs`.
+
+A mixed-input control at 568 × 320 initially kept the receipt intact
+but focused a different weapon on release. The keyboard moved the view
+by 29 CSS pixels from scrollTop 156 to 127 between the press on Build
+and the lift. The browser then dispatched a mouse click to Mount.
+On the retired touch only, cancelling the compatibility click at
+touchend left Hull selected. The other fifteen held controls retained
+their selected choices as well. A fresh tap can still build or transfer.
+
+Local build `307797706fc4dae4` passed the 40 Chrome 159 offline
+checks. Independent review repeated the 29 px scroll and confirmed
+the visible and accessible focus on Hull. The 1,344-byte career stayed
+identical. Independent controls included cancelled touches and deliberate
+commission, transfer and raid. The game Wasm matched `addd889`.
+
+### Kite workshop and fairing controls
+
+At Haven, test the Kite with the Kestrel manual, 6 CR, 30 ore,
+no patches and inspection due. The shipyard offers a 1 CR service
+and a 2 CR refund for selling the fairing. These are different orders.
+An inspection restores full thrust. Selling the fairing removes it. Check the actual debit and the installed equipment.
+
+* Run `node tests/fitters.mjs --fixtures` to earn `fit-haven.sav` and
+  compare four cold receipts from the same starting flight. The pointer
+  check in that test repeats the original click on the previous hit table,
+  after a redraw and after another 500 ms. Verify the following price
+  remains available at its own position.
+* Run `node tests/fitter-browser.mjs` for repeated clicks, touch, long
+  second presses and cancelled touches. Stage the file once at
+  document start, verify it before Continue and use normal persistence
+  on the offline reload. Compare a separate direct command at the same
+  berth tick with the full saved state.
+* Run `node tests/yard-focus-browser.mjs --refit` after also preparing
+  the register and shipyard fixtures. Verify the first key visibly
+  selects a button. Holding a quote while moving to a different button
+  cannot accept it on release. Check the refund separately from paid
+  service and test an unaffordable Kite against a Rook that fits in
+  the remaining budget.
+
+The same 9,540-byte career on `cc35efe`, `addd889` and v46 put all four
+paid actions at the same desktop coordinates. Repeated clicks at
+(173, 326) could train a fitter, build the jig, make two patches and
+use one for immediate service. The browser comparison against
+`cc35efe` failed all 11 original checks. Nine cases charged another
+order and two left the workshop. The separate keyboard and held-touch
+comparison failed all 24 cases. At the first service prompt, Tab then
+Enter sold the fairing for 2 CR, leaving 8 CR. The visible large button
+had offered inspection for 1 CR.
+
+The new rows use y=282 and y=315 in the 640 by 360 hit table.
+A byte comparison with `addd889` identified a single changed function,
+`fit_draw`, at index 711 of 2,009. All other Wasm sections matched.
+The input fix uses the same phone repeat limits as first freight.
+Keyboard input, a different position and a fresh press remain available.
+
+The first candidate `deb2fe760fe9d1ea` passed the centre tests but
+failed the physical edge. Chrome adjusted the click from y=289 to
+y=284 on a 320 × 568 phone. The following touch at y=304 arrived
+within 15 CSS pixels of the lift, but 20 pixels from the click.
+It spent 3 ore on a jig. At `22971813bd990340` the same gesture
+150 ms apart retained 30 ore. A separate 16 px press 145 ms later
+in the paired control purchased the jig. The 13 offline mouse and
+touch checks and all 24 keyboard or mixed-input checks passed.
+
+The approach to the bench had a separate problem. At the bottom of
+Kite Workshop, a touch at y=222 followed by another at y=230 bought
+training on the 568 × 320 screen. With a trained crew on 844 × 390
+the second touch bought a jig. The delays from lift to press on
+`22971813bd990340` were 187 and 144 ms. Both extra orders persisted.
+
+At `adfa9fd832ad67f1`, both 8 px repeats kept the opening save
+byte-identical through offline reload. The delays were 184 and
+148 ms. All 15 cases in `tests/fitter-browser.mjs` passed, including
+the separate 16 px press and intentional later purchases. The
+Kestrel notice check now verifies the manual receipt twice before
+an intentional return. The old script tapped Back at the point where
+it had just requested the manual. The repeat stayed at the receipt.
+All four phone sizes and the desktop notice control passed.
+The same package passed all six register checks with `--edges --mouse`
+and all 24 shipyard and workshop focus checks with `--refit`.
+
+## Radio confirmations and contract entry
+
+The local comparison used Chrome 159 offline on two portrait and
+two landscape phone layouts. The current game and the control
+`e117846` used the same `ca3c9099` Wasm. Run
+`node tests/radio-choice-browser.mjs` after packaging. The test
+flies to Kestrel, transfers five cells, resumes from the actual
+berth and flies three branches. The Haven approach stops in
+alignment without clearance. Coast and Cape start with their
+respective permits 200 steps into a guided descent.
+
+On the control, No Permit followed by three Tabs and Enter
+forced docking. The large Request Berth button remained highlighted.
+The ship lost power, took one hull fault and paid one credit.
+With a surface permit, Tab and Enter on the warning released
+the filing and stopped guidance. No large button had keyboard
+focus in these cases. There was also a distinct touch path.
+In both 320 × 568 and 568 × 320, a second press 15 CSS pixels
+from the first crossed the gap and confirmed all four warnings.
+
+In `1c579664bf46a64e`, all 48 offline cases passed. The first
+Tab selected Back. Three Tabs on the berth warning selected
+Request Berth. Arrow Up could still select Force Dock, now
+outlined before activation. Focus changes left the paused clocks
+and stored career untouched. The test also covered a change of
+selection during a held touch and rotation during a held key.
+All eight 15 px repeats retained the warning. The paired 16 px
+presses and a later deliberate confirmation still worked.
+Each outcome matched a separate Wasm replay to the same tick
+and survived an ordinary offline reload.
+
+Run `node tests/yard-focus-browser.mjs --opening` with the register,
+shipyard and fitter fixtures. After scrolling Ship Design, the
+Contracts button can occupy the position of Raid at (458, 241)
+on 568 × 320 or Enlist in Navy at (682, 311) on 844 × 390.
+On the control, four rapid sequences committed a second choice,
+including a long hold and a cancelled hold followed by a tap.
+The unarmed pilot could not raid. The new package passed all
+five checks. A later choice still produced the exact encounter
+or service record, checked again after a cold start.
+
+## Local release check · 27 December 2026
+
+Build `1c579664bf46a64e` fixes unintended departures and orders,
+keeps the active choice visible during keyboard and touch changes,
+and warns before older tabs can replace a newer save. The flight
+view keeps the departure attitude during ordinary freight selection.
+Nearby rocks now depend on the passage as well as the system.
+The home route retains its original field. There is no save migration.
+
+| Item | SHA-256 |
+| --- | --- |
+| Source commit | `82ac4295576c41073c5ef1cda9dd1ab6a6224881d1777e99080682527e6bd2ef` |
+| Source tree | `1c435123cb3301efb39e765d845dab452e8e59fee1632ea6a0a42133e7964d22` |
+| WATT c710564 tool manifest | `8550448a85b3a8625e3cd685ae208ea1b69b9333ba1549cd843e630b9f7c9a7a` |
+| Game | `ca3c909977fc4232db972aebe901bd0b5ccb82b69b916c06682487768f9858bb` |
+| Test ledger | `2fe94110850eddcb149ac0295b561837c6d3cee3b93308db385fd42e5268792d` |
+| Full log | `092ce2026207e881386c560df93b95d8a76cc4da2d702a8b6ad09e58fb865a78` |
+| 56 build outputs | `769c702e9f132ebf4a23082af183928b3d0b2023fc1c4baee22ee03fb503e768` |
+| 149 saves | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| Public v46 input manifest | `988ba5d57dae53b2585cf06a98a1cea356dd33876f7e58d69e967d5d207d0a55` |
+| Packaged 17 files | `6656cebdcccbb902e5a2191ed35d78a40b99218cd32168eaf3868e92796b8eea` |
+
+On a clean checkout with Node 24.24.0, verify the pinned compiler
+and two approved recordings, run `npm run lint:source`, then run
+`SUNWAKE_CACHE=0 npm test`. The 127 commands exited successfully in
+10 min 25.615 s with 2,008 PASS lines. The source lint baseline still
+contains 481 missing contracts and 94 inline test gaps across 155
+modules. Use `sha256sum build/*.wasm dist/*` immediately after the
+suite for the 56 outputs and `sha256sum build/*.sav` for saves.
+
+WATTLE C3 matched the six game and six ledger units and both
+relinked binaries. All 58 guest checks passed. Compared with
+`addd889`, only `fit_draw` at function 711 changed in either
+binary. Its body grew from 248 to 257 bytes.
+
+Both directions of the save comparison with v46 passed for every
+file, including conflict and retry displays. A damaged last byte
+and a missing last byte each failed without replacing the active
+career. This gave 596 rejections across the two readers. The same
+comparison passed separately against `f039be4`.
+
+Package from the clean source archive with the checked game,
+approved recordings and the verified v46 dist as predecessor.
+The manifest is the digest of `sha256sum dist/*`. The compressed
+offline set and worker took 1,636,270 bytes. Independent local QA
+matched all 17 files, both links, the save comparisons, the v46
+upgrade, four startup checks and 26 targeted offline tests for
+radio, contracts and shipyard actions.
+
+Chrome 159.0.8154.112 offline, 1280 × 720, fresh keyboard career.
+After the five-cell delivery, selection and the freight preview
+both showed tick 4605. Explicit Undock left the ship motionless
+at X = 5,600 m at tick 4708. D turned it to 132° without moving
+the ship. F started assistance. At tick 6578 after C, the pilot
+coasted at 120 m/s, X = 3,332 m, with unchanged fuel and velocity.
+After re-engaging guidance, the balance was still 2 CR at 199.47 m.
+At tick 8975 the ship was stationary at Haven with 5 CR and one
+completed trip. A new offline page read the identical paused save
+and resumed the same paid flight. Node 24, Chrome 159 and Firefox
+157 independently passed the 120,000-tick replay fixture.
+
+This was a local checkpoint. The public deployment remained v46.
+The later Research Works keyboard check reproduced an older issue
+on this build as well. Keyboard navigation could select a different
+lab agreement from the one highlighted on the phone.
+
+## Flight, surface and input integration · 27 December 2026
+
+Local candidate `9c5bbda791271d1f` combines the tested freight and
+storage changes with the ordinary journal departures, physical rover
+journeys, visible return controls, Wisp retargeting and title warning.
+It also protects a newer choice when a file import finishes late.
+
+| Input or product | SHA-256 |
+| --- | --- |
+| Source commit | `d92dc20b0e24c1dc05d46a50583ca2e8ce37ddeb811eed9c4a5e135b05ca27e0` |
+| Source tree | `edab6537a5af59d56d328c2de17905ac88118278ae8e5f7e1fefb825ef8fdcf6` |
+| Pinned WATT c710564 manifest | `8550448a85b3a8625e3cd685ae208ea1b69b9333ba1549cd843e630b9f7c9a7a` |
+| 418,745-byte game | `04a22fa707ce01b564dcb9382f76deec83f74f47419b6edff6e5e6c4c4929e92` |
+| Ledger | `8835b95c13c9d57f118154255f0af23cca50aa3468b5c0460057fe73727c3bf1` |
+| Test log | `3391b5b3241332d1ed2e6015dc72541e9d8431867b919364f276b17c7ae7d04e` |
+| 56 build and browser products | `f11f66c925984fea0a4d30f4ab8eddb5f26eb76af4fac6fae49c9cbbd2481c0e` |
+| 149 saves | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| 13 current dist files | `29a9e24f6e7d675c4408392ff3b4f1a815c30b7e40427a17e1442fb86f19581c` |
+| Verified v46 predecessor | `988ba5d57dae53b2585cf06a98a1cea356dd33876f7e58d69e967d5d207d0a55` |
+| 17 packaged dist files | `b398db331c8594a85dd649d8c0ef953d576accce5c45fc45ae21a028609483b4` |
+
+From a clean source tree without build products, run `npm run lint:source`
+and `SUNWAKE_CACHE=0 npm test` with the pinned compiler. Node 24.24.0
+passed all 131 commands in 9 min 17.404 s. The log contained 2,015 PASS
+lines. Lint matched the tracked allowances. It still reports 470 missing
+contracts and 90 missing inline test entries in 154 modules. A clean
+WATTLE disk reproduced each of the six game and six ledger units,
+both links and 58 named game checks. Use both approved sound inputs
+and the verified v46 dist when packaging the source archive. The
+manifest hashes are over the output of `sha256sum dist/*` in each
+package. The active offline set and worker took 1,635,236 gzip bytes.
+
+Compare all 149 pinned v46 saves in both directions. Each matched
+exactly. Flipping the last byte or truncating the save produced 596
+rejections across both readers, each preserving the active career.
+The same comparison passed independently against `f039be4`.
+These 149 controls contain no retired grid record. Run `tests/rover.mjs`
+with `FIELD_ROVER_CONTROL` pointing to the v46 Wasm and
+`FIELD_ROVER_FIXTURES` to its pinned saves. A real old grid journey
+was rejected. Ten physical Coast and Cape checkpoints reproduced every
+save byte and every 640 × 360 RGBA pixel. The 92 retired bytes remain
+reserved. No conversion, replacement reward or alternative world was added.
+
+In the integrated layout Back is pinned above the list. Hold an order,
+navigate to Back, then lift. The button moved outside the former focus
+listener, so pending input now belongs to each real button. Another
+failure on `7ec90fa` left Cancel highlighted during a held Undock and
+launched on release. The common decision handling now retires that
+press. Use `tests/freight-browser.mjs --hold` with and without
+`--routes` for the four home layouts and five story departures.
+The entry regression for the Kite workshop now measures the new position
+of action 1050. At y = 222 the preceding Inspect action occupies the
+old test point. Verify the actual pointer targets 1050 and 1052 or 1053
+eight pixels apart before asserting that opening the shop costs nothing.
+
+### Player changes and compatibility
+
+Selecting freight now previews the job at Kestrel. Cancel keeps the
+ship at its berth. Choose **Undock to Haven** to release, then steer
+and apply thrust or press **F** for guided flight. The return job
+reserves a berth. The other station awards the three credits on arrival.
+Nearby fragments use stable placements for each passage.
+
+**Land / Drive Rover** now uses the 3D terrain on Coast and Cape.
+The stepped fieldwork activity is retired. A career containing its
+old grid record cannot continue in this version. Keep an export from
+the older version. The game must preserve an unreadable local save
+before replacing it. The browser backup is local to the same origin
+and profile. It does not convert an old grid visit into a 3D journey.
+
+Return controls stay available above long lists. Choosing another
+action while holding a confirmation cancels the old press. A save
+failure leaves the current flight available for export. Use one tab
+for play. If another tab saves a different flight, export your own
+copy before reloading.
+
+### Save file choice and completion order
+
+Use `node tests/import-order-browser.mjs` after the landing, shipyard
+and fitter fixture generators. Load the starting file only on first
+navigation. Leave the service worker in control while offline and allow
+normal persistence on every reload. The test pauses completion of
+`File.arrayBuffer()` after the browser has read an actual file. It does
+not edit the file, the Wasm instance or the simulation clock.
+
+On `4e398d6` one unopposed slow read restored the intended pilot.
+Five older reads also resumed the unwanted ship after the pilot had
+made another choice. One example started at Settings with a 700-byte
+berth save, selected a 9,540-byte ship with 30 ore, then exited,
+continued the original flight and paused. Delivering the older result
+left Pause and loaded the 30-ore ship. Choosing a 24-ore ship while
+the first read was pending also lost that choice.
+
+Each picker opening now owns one import. Leaving its menu retires it,
+even if the pilot returns to the same menu or the file bytes have not
+changed. The browser checks the request and the current storage slot
+before it hands bytes to WATT. A superseded failure cannot display a
+warning on a newer choice. WATT still validates the bytes. A new
+selection can still deliberately replace the current flight.
+
+A first fix in `2caaaf5` passed the six original controls. When an
+idle tab read a file in Settings and another tab saved a pilot, the
+first fix could ask for a Continue action that was unavailable. The
+local copy in the other tab survived. In `d92dc20` WATT determines
+where Back leads. On return to an idle title the browser checks for
+a newer valid flight. On return to Pause it keeps the original
+in-memory flight available for export and warns about the conflict.
+Exercise both ways back from Settings. Check a blank title, an
+unreadable checkpoint with its exact backup and a valid earlier
+checkpoint. A new picker with a truncated file must also cancel the
+older read. These checks cover ordered interactions. They do not prove
+a lock across truly simultaneous browser processes.
+
+### Return to Haven from a clean browser profile
+
+Use Chrome 159.0.8154.112 offline at 1280 × 720, a fresh local profile,
+the default founder and a normal keyboard. Deliver the five cells, transfer
+them and wait for production. From Kestrel use the journal to select
+Freight to Haven and confirm the explicit departure. On this run the
+journal and preview both reported tick 4604. The preview left the save
+unchanged. At tick 4707 the controls showed manual flight. The ship
+was stationary at (5600, 0, 0) m. The 12 camera values, attitude, fuel
+and free balance matched the docked view.
+
+Hold D to turn, then release and press F. Use T to choose double speed
+in the belt. Press C to coast, then F to resume guidance. The table
+records observations before capture. The simulator continues during
+capture and these numbers are not a scripted timetable.
+
+| Observation | Ship tick | X, m | Speed, m/s | Heading | Free credits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Preview | 4604 | 5600 | 0 | 0° | 2 |
+| Manual turn | 4835 | 5600 | 0 | 132° | 2 |
+| Acceleration | 5392 | 5349.75 | 54.80 | 180° | 2 |
+| Belt | 6496 | 3496 | 120 | 180° | 2 |
+| Coasting | 6581 | 3326 | 120 | 180° | 2 |
+| Approach | 7782 | 978.95 | 97.02 | 180° | 2 |
+| Final | 8446 | 199.47 | 43.84 | 180° | 2 |
+| Docked | 8975 | 0 | 0 | 180° | 5 |
+| Offline Continue | 9006 | 0 | 0 | 180° | 5 |
+
+A separate unchanged save at Pause had SHA-256
+`54a8ba9a45775772b7ef20828d0b6d4156bee8e419dbae041ddc4812dca126e8`.
+Close the page, reopen from the service worker and compare the stored
+bytes before Continue. Check one paid delivery afterwards. Separately,
+`node tests/replay.mjs --browser --firefox` matched both reference
+digests at tick 120000 in Node 24, Chrome 159 and Firefox 157.
+
+For the matched flight comparison use the Haven and Echo checkpoints
+at ship tick 6447, X = 3,008 m, Y = Z = 0 m, heading 180°. Read each
+save in v44 and in the candidate. Verify the 12 camera values and
+the save before and after the frame. Count depth samples between
+312 and 326 m at columns 497–530, rows 125–156 inclusive.
+The v44 views shared all 690 samples. Haven kept all 690. Echo kept
+none there. The fixed-time parallax control at tick 4551 measured
+3, 5, 8 and 17 pixels across the home fragment at X = 5,600, 4,320,
+3,400 and 2,800 m. The distant limb moved from column 377 to 381
+when looking the other way across the full route. These measurements
+describe the current local frames. A common frame for separate sectors
+and a continuous transition from a berth to lander orbit remain open.
+
+### Independent local checks and limits
+
+A separate package reconstruction matched the 17 files, both module
+links and the 149 reference saves. Independent offline Chrome 159
+checks passed 34 cases with 48 image comparisons, three rollout checks
+and eleven update checks. Two existing v46 tabs could finish before
+the new worker took over. Interrupted and incorrect downloads left
+the previous version usable. The old 240 and 243 control saved a
+real grid excursion in v46. The new warning survived startup and
+backing out of pilot selection. Replacing the career archived the
+original bytes once. Verification covered the charter exit at 930,
+a held Undock, pinned Back, coastal rover return and Wisp on both
+sides of the planet. On one untimed startup the first status read
+Online only. Both repeated offline launches showed Offline ready
+without input and the original stored bytes were unchanged.
+
+Additional checks on the same local package passed ten file ordering
+cases, five title layouts, 28 research cases, both stale freight tabs
+and 48 radio choices. These checks do not certify every menu. A
+subsequent keyboard test at 320 × 568 measured Build action 1016
+at y = 524.0625 to 568.0625, missing the strict viewport bound.
+The price text ended at 561.0625. Separately, in Lumen, Tab could
+highlight New Spine in the preview while the phone still highlighted
+Convert 3 Docks. Enter saved the former. Keep these cases as follow-up
+controls on the combined layout.
+
+This archive was checked locally. Public v46 remains the last
+verified deployment. No deployment, hardware benchmark, novice trial
+or simultaneous cross-process storage guarantee follows from these runs.
+
+## Lumen Dock and workshop focus
+
+27 December 2026. Local candidate `0b9eb42234c4f854` built from `462edf7`.
+
+**Player change.** On phones with a keyboard, choosing a Lumen Dock
+project highlights the matching button and drawing. To commission
+New Spine, move to its button before pressing Enter or Space.
+Returning to Back while holding an offer cancels the press.
+Consecutive build steps and ordinary work days still accept repeat
+taps. Once the controls change, give the next offer a distinct tap.
+
+**Controls.** Use the 700-byte berth from `tests/landing.mjs --fixtures`
+with SHA-256 `97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8`.
+In Chrome 159 offline, continue and use 99, 108, 294, 295. With v46
+and `d92dc20` at 320 × 568, Tab moved the preview to New Spine.
+The large native button still highlighted Convert 3 Docks. Enter
+saved a 105-unit, 24-day project despite the visible 60-unit, 15-day
+choice. After the change, Tab reaches the first native button.
+Test with `node tests/yard-focus-browser.mjs --lumen`. Inspect the
+actual WATT action, the visible focused button and the cold save.
+Hold 401, focus the pinned Back control, release and verify that
+the grant remains unspent.
+
+With the same starting save, choose 400, three 402 steps, 403 and
+three 406 steps. The day-four SHA-256 before letting the berth clock
+advance is `190f073a21d6583c92b1df3d930e36dcd208f20f8db5b0cdf8cd1511e602e033`.
+After reopening the menu the next 406 exhausts the water. In
+`af862d2` another tap in that spot automatically hired the tanker.
+The day-six flag persisted through a restart. The immediate credit
+balance was unchanged, but the eventual fee was two credits.
+Compare the final payout with the ice supply option at the same
+compute setting.
+
+Use `node tests/yard-focus-browser.mjs --grant` with the normal
+service worker controlling the page. Eight negative controls on
+`af862d2` advanced to the wrong action. They covered 400 to 402,
+402 to 403 and 406 to 407. Four rapid repeats of the unchanged
+402 and 406 commands worked. The new host uses the same press
+handling as other offers, leaving the choice and pricing to WATT.
+Check both an immediate repeat and a later deliberate order, then
+reload offline and compare the entire saved file.
+
+### Local release evidence
+
+| Check | Result |
+| --- | --- |
+| Source revision | `462edf7d5b4e51167dc6ff2820d28b541027849aed577a21b93a92d8c8423c83` |
+| Tree | `b4324bcb1f86ab76d8b94dc4613ccf6ae54c77223f45fd2616bbef5a848b917c` |
+| Uncached log | `457242b60d4f8fd8408569a76a58c69169645ad796a4e87c23e79e8af3f62006` |
+| 56 files | `24f2bf09a053e02d00e32657333e63959ce9877252076af6e9418dd305e2c5c7` |
+| 13 active files | `6e7cbda03346d023c604e80bed05e6b55cdf76f10525f4b7f062b2054cfd2139` |
+| v46 plus current, 17 files | `4905629a0b02566bae676a94039464666bc90b3d12a311f40afc6d074e61f295` |
+
+With the same WATT c710564 inputs as the preceding check, a fresh
+`SUNWAKE_CACHE=0 npm test` on Node 24.24.0 completed all 131 commands
+in 9 min 19.137 s, with 2,015 PASS lines. The tracked lint allowances
+were unchanged. All 43 Wasm outputs and 149 saves matched `d92dc20`.
+Only the browser input and layout source changed in the game.
+
+The clean WATTLE run reproduced six game and six ledger units,
+both linked binaries and the 58 named checks. Reading all 149 saves
+in both directions with v46 passed. Each reader rejected both a
+short file and a changed checksum for every save, leaving the active
+career intact. The same test also passed with `f039be4` as a separate
+control. Ten physical Coast and Cape checkpoints retained the full
+frame and save. In the matched v44 flight at tick 6447, all 690
+near-field samples remained on the Haven route and none appeared
+in the same depth band on the Echo route.
+
+The v46-compatible package contains the current 13 files and four
+prior dependencies. The active offline set and worker take 1,635,397
+bytes compressed with gzip. The local ZIP contains only the 17 verified
+files under `dist/`. Its SHA-256 is
+`506dcffe0d2a42b519242cf92eef704eeb00d820a5ea439a91f05fc2bc219697`.
+
+Independent review confirmed the 610 source files, 56 product and
+149 save checksums, both WATTLE links and the complete distribution.
+Chrome 159.0.8154.112 ran 29 cases, 48 image checks, three rollout
+cases and eleven update cases. The v46 save survived closing two
+tabs and two offline launches. Other controls covered the retired
+grid backup, delayed imports, launch and pilot holds, the pinned
+exit, action 930, Coast, Wisp and both poles. The 320 × 568 Build
+button measured 44 px high and ended at 564.0625. Lumen's two
+visible decisions each restored the expected project. Four separate
+tap sequences on the same runtime files included a held tanker tap,
+a repeated work day and a deliberate order. All twelve cases in
+`--grant` passed. The day button advanced to day five and stopped
+on the tanker quote until a distinct press.
+
+An additional fresh offline keyboard flight reached Kestrel and
+consumed all five cells. At tick 4603 the ship stayed
+berthed throughout the preview. Neither the save nor the clock
+changed. At tick 4705 after release the ship was still stationary at
+X = 5,600 m with the same camera and heading. A manual turn
+reached 132° at tick 4834. Guidance then accelerated
+the ship and the pilot chose double speed. Manual coast restored
+normal time. At tick 6580 the ship was at X = 3,324 m and moving
+at 120 m/s. At tick 8444 it still had 2 CR at 199.47 m. At tick
+8973 it had docked at X = 0 with 5 CR. A fresh offline page read
+the same save before Continue, with one delivery afterwards.
+The paused save SHA-256 was
+`dc6466e2f4b72dbf6bb5d99c4ea25e0d8c8de40e23d4704af756c1d15796faae`.
+
+On the frozen dist, both founders passed the ten first-berth
+repeat checks across desktop and phone layouts. The three
+`tests/helm-browser.mjs` modes checked ten display crops, steering
+during a held keyboard command, touch release, fullscreen exit, blur,
+rotation, polar port labels and PIPER brackets.
+
+These results describe a local candidate. The last verified public
+deployment remains [v46](#sites-v46). No new deployment was made.
+Keep the next live launch and offline resume checks on both public
+origins separate from local acceptance.
+
+## Accepted offers
+
+Local input review on 27 December 2026. All times below are Helsinki
+time. Source `ae036ab` on top of `b06dc35` produces `02db8a337e668424`.
+The comparison uses the unmodified `462edf7` build above.
+
+The pass condition is one accepted command for a rapid repeat on a
+replacement offer. A distinct second gesture must still purchase exactly
+once. Check the visible native selection, WATT selection and entire
+restored checkpoint. A refusal must leave the next choice available.
+
+| Action | First accepted result | Separate second choice |
+| --- | --- | --- |
+| Kestrel Mill | Inspect the supply record, 12 ore retained | Send 4 ore, 8 remain |
+| Tidal | Send the kit, 3 spares become 1 and 6 CR remain | Fund the link once, 5 CR remain |
+| Tern | Complete the calibration, 2 CR remain | Select the 6 kg version, 1 CR remains |
+
+The stale revision check rejected the first frame's token. The next
+frame contained another valid command at the same coordinates. Inspect
+and Send even shared action 105. WATT now supplies the current meaning
+and group for a published row, and records the accepting action only
+when the corresponding state change succeeds. A declined calibration
+advances the revision without an acceptance. The pointer adapter uses
+the capture and one-use receipt design from `cae39be` on both canvas
+and native buttons. It checks the next drawn group for a new meaning.
+The guard applies below 350 ms and below 16 CSS pixels, measured from
+real lift to new press. Neither the receipt nor input history is saved.
+
+| Time | Evidence |
+| --- | --- |
+| 03.02–03.05 | Independent Chrome 159 checks reproduced all six unwanted transactions on the previous build. On a phone with a keyboard, Tern could display 2 kg while Enter bought 6 kg. |
+| 03.08 | [Three routes](../tests/offer-paths.mjs) from the 700-byte first berth at tick 4551 produced the independently pinned snapshots of 1,344, 700 and 5,444 bytes. |
+| 03.10 | The historical negative control recorded two commands in all six trials. Repeat intervals were 118.1–154.9 ms. Each save matched the intentional purchase. |
+| 03.11 | All six repeats on the candidate kept only the first result. A new press after the interval succeeded. Nine held, cancelled and keyboard trials also passed. |
+| 03.15–03.16 | All six third-tap trials stayed at the first result after a long hold or cancellation. The later deliberate purchase persisted offline. The three new startup checks preserved every runtime byte. |
+| 03.17–03.18 | The pinned WATTLE compiler reproduced all six game units and their linked bytes. The native and guest runs passed the same 61 final-unit cases. Independent review passed 34 browser cases, nine additional controls and 126 replay comparisons across 42 captured states. |
+
+For the negative control, serve the old static files on an isolated
+origin and point `GAME_WASM` to the corresponding binary. Use the
+current harness with `node tests/offer-browser.mjs --reproduce`. The
+option expects the historical two-command result. For the candidate,
+run `node tests/landing.mjs --fixtures` and the four offer checks in
+the [browser test list](../README.md). Archive staging happens only once.
+The cold reload reads the browser's own slot. [Threshold tests](../tests/offer-input.mjs)
+also exercise 349 and 350 ms, 15 and 16 pixels, refusal, stale input and
+the expiry of a delayed compatibility click. The unchanged repeated
+quarry command, movement to a new location and explicit keyboard
+choices passed in the independent control.
+
+The Wasm SHA-256 is
+`8aa5003d549943cc7faadd41900305bbadba97118adb79eeaa6e9dd8a81c0481`.
+The 13-file development manifest SHA-256 is
+`69c02377ddf02b3eaa9abca316068cdae151b93fb7a908547035003a832eddfd`.
+Source lint retained the existing 470 documentation and 90 inline test
+findings. Asset, charter, relay and relic checks passed. This is a
+scoped local review. Full R06 qualification, public deployment and
+physical-device verification remain separate.
+
+## Loans, optics and the Seam
+
+The pilot can take a loan without immediately paying it back, test a
+model without buying its sensor, and order a probe without also waiting
+years for the result. Inspect the live offer, the granted action and
+the whole offline checkpoint. A separate command must still work.
+
+On 27 December 2026, Chrome 159 ran these checks in isolated profiles.
+Times below are Helsinki time. The starting point is the 700-byte first
+berth in [the offer routes](../tests/offer-paths.mjs). No balances were
+edited. Compare against `ae036ab` using its own Wasm and static files,
+with `--reproduce --follow-ups` on [the browser check](../tests/offer-browser.mjs).
+Use `--follow-ups` and then `--follow-ups --controls` on the new build.
+
+| Time | Measured result |
+| --- | --- |
+| 03.23 | Independent Seam checks on `462edf7` and `ae036ab` reproduced the unintended 2 CR shortcut, two-year wait and 5 to 10 m field switch. All 16 offline states matched the commands actually sent. |
+| 03.28 | Seven repeats 119–163 ms after release committed both choices on `ae036ab`. The real desktop note and repayment were 10 CSS pixels apart at the tested edges. The phone used the same point. |
+| 03.31 | Pinned native and guest compilers produced six identical units and a byte-identical link. Both ran all 67 tests in the last unit. Source lint stayed at 470 missing contracts and 90 inline test gaps. The asset, boundary, beacon, archive, charter, relay and relic checks passed. |
+| 03.34 | On `3d49cf5`, seven repeats left only the first result. Each later press worked once. Seven controls covered long holds, cancellation, a third tap and native keyboard choices. All 14 cold reloads matched. |
+
+The note changed 2 to 6 CR and only deliberate repayment left 1.
+The straight-line test overlapped the sensor on desktop and the
+curve test overlapped it on the phone. Either should leave the last
+credit available. The archive cold start at year 5 has SHA-256
+`e44ca95d4e44719145fe931c7c14a596eec7a5ffdee53277582c9b8fc04fc034`.
+The probe time check initially started immediately after tuning, with
+the tuning receipt still live. The revised setup starts cold from the
+same independently reproduced field checkpoint. At zero credits, both
+probe orders stay unavailable. Two presses 50 ms apart on the same
+field switch still toggle it twice. The threshold check covers ten
+paths including the previous three offers.
+
+Local development build `49839c55a00d5e7e` at
+`3d49cf5916865ce9ec73251b75ac5489294bd717c61552c0746ce187afed6407`.
+Game SHA-256 `169b9a3109c700866cf79096b96da98ff159bcf47589a1a1a16fb4345f91c64f`.
+The 13-file manifest SHA-256 is
+`da08ccf85f19f3ec396f4bf976e2ced4b6f96c11206f0d932232aba2605d84e6`.
+The host input code is unchanged. The public version remains 46.
+
+At 03.37 the independent review of `3d49cf5` passed all 30 offline
+Chrome 159 checks. They included ten Seam runs, four pairs at the
+15 and 16 pixel boundary, three keyboard choices, three activations
+without pointer input and all 30 cold reads. The earlier purchase
+checks and eight paths through the new choices also matched.
+
+## Workshop refunds and crew consent
+
+A cancelled trial must remain cancelled. A refund or reservation must
+not trigger its inverse. Neither keeping a record private nor sending
+the readings releases the team. Reviewing a change of command must
+leave command with the pilot until a separate confirmation.
+
+Start with `node tests/landing.mjs --fixtures`. The [offer paths](../tests/offer-paths.mjs)
+fly the return freight route, open the free bench, book a trial or
+reserve eight plates. The crew path hires the team and flies to Wisp.
+Advancing the charter before departure gives separate years 1, 19 and
+21. These states match three independently derived 5,444-byte saves.
+
+| Helsinki time, 27 December 2026 | Evidence |
+| --- | --- |
+| 03.34 | On `3d49cf5`, cancellation at desktop x 840, y 292 or 320 left 6 CR, then a repeat booked the opposite trial and left 4. At y 512, reservation and release exchanged places. The phone repeated cancellation at 320 × 568 and reservation at 568 × 320. |
+| 03.37 | On `ae036ab`, seven independent repeats and holds released a crew or transferred command. At year 21, review followed by a repeat at (860, 402) appointed Nia. The private record at (860, 316) dismissed both specialists at year 1. Two deliberate controls worked. |
+| 03.40 | On `3d49cf5`, all ten cases in `node tests/offer-browser.mjs --teams --reproduce` committed a second choice within 117–155 ms. The tested game and the service worker came from that build. Reload used normal persistence. |
+| 03.41 | The new build passed those ten cases with `--teams`. Adding `--controls` passed seven more including a held second press, cancellation, a third tap and keyboard confirmation. After the repeat, a fresh choice still worked and the offline bytes matched the direct command. |
+| 03.43 | The independent copy passed 29 of 29 offline browser checks, including short and long presses, cancellation, 15 and 16 pixel edges, keeping command and all seven direct routes. Checkpoints matched before Continue and after replaying the measured steps. |
+
+WATT records the accepted change of page for Review Terms even though
+it changes no save bytes. Opening those terms offers Keep Command first.
+A year-19 snapshot cannot open or accept a handover. The two-credit
+trial is unavailable at one credit. That refusal sets no receipt, and
+releasing the plates allows a distinct order. The [input checks](../tests/offer-input.mjs)
+now run after the first real berth in `npm test`.
+
+The source revision is
+`69a1d2cf993bc6629f5afaca97832994fdb1fa0fdad234db9e4eb0ca6ab1acfd`.
+Game SHA-256 `1e1d49770652ccd0d889fd05501d3fed38573d51280cfb7b10d6274a9419b3f8`.
+The 13 active files of `431551bb72568a24` give manifest SHA-256
+`c13d044a7bca7c6f9de33ebe99d59dd9e7d94f4b9a0bf45fd76f9fb2f80e0f4e`.
+Native and guest builds linked identically from all six game units.
+The 73 final-unit test results matched byte for byte. The scoped
+review covers these files and leaves publication separate.
+
+## Combined offer and flight checks · 27 December 2026
+
+The local candidate is `69a1d2c`, build `431551bb72568a24`. It includes
+the eight offer paths above and the previous freight, 3D surface,
+exit and save safeguards. Its source tree is
+`7245c84c3f0cb374d11445081fb2d68ecf22c2ab73d56b0f56f6bb0232136ab9`.
+The separate tow forecast remains outside this candidate.
+
+At 03.43 Helsinki time a clean checkout started with no build products.
+The pinned `c710564` compiler files matched their recorded digests.
+`npm run lint:source` passed against the recorded baseline. Of 154
+modules, 87 were clean. There were 470 missing contracts and 90
+missing inline tests. With both compiler cache overrides unset,
+`SUNWAKE_CACHE=0 npm test` finished at 03.53 in 9 min 38.591 s.
+All 132 commands completed with exit status zero. The log contains
+2,063 PASS lines, including checks that reject deliberately broken
+rules. The manifest covers 56 build products and a separate list
+covers all 149 saves.
+
+On a new WATTLE disk all six game units and all six ledger units
+matched the native outputs. Linking each set reproduced the respective
+binary. The guest suite passed 73 checks. Each of v46 and the local
+`f039be4` compared 149 saves in both directions. Each comparison
+rejected 596 truncated or altered files without replacing the open
+career. The old grid was tested separately. The ten physical route
+checkpoints matched in both save bytes and the full 640 × 360 view.
+
+At 03.54 the release script used the archived public v46 files.
+The 17 files include four retained for updates. The initial game
+resources total 1,637,304 bytes with per-file gzip at level 9.
+The local ZIP was reopened, checked for extra entries and verified
+against all 17 digests.
+
+| Item | SHA-256 |
+| --- | --- |
+| Full test log | `5789770d64fe5955981af32cae09b13f4a7761f1a580d9cbdc6e2cc30202a395` |
+| Native product list | `32a060a8ab95471a0abe5c1a035be7405062e044af4fe5017cc9d0f4dddd781e` |
+| Save list | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| Ledger | `481d7e8200db730e8d5d7cda6b34b9f226a907bf501174af4b70f18fc9a14f2b` |
+| Distribution list from `sha256sum dist/*` | `e2861dcdd1aef96743d56915d146a97f6a0e5bd93d6036fd3ae6a57600b2cf15` |
+| Local ZIP | `bca47045a54c508b7ea5c04c6b95e27bbfb4a0befd0de7deb7161ee868d3add4` |
+
+### Returning to Haven on the combined build
+
+The frozen package served all 17 files locally. With scripts disabled
+`tests/sharing.mjs` checked metadata, the license, crawler files and
+both social images. With scripts enabled the share payload contained
+only the title and canonical URL on phone and desktop.
+
+At 03.59, Chrome 159.0.8154.112 at 1280 × 720 loaded a clean profile,
+waited for the worker and reloaded offline. Four separate Enter presses
+chose a career and pilot, accepted and left. Guidance and double time
+were explicit. After transfer at Kestrel the three cell counts were
+0, 5 and 0, then 0, 0 and 5 when the mill began running.
+
+| Action or reading | Simulation tick | X in metres | Speed in m/s | Available CR |
+| --- | ---: | ---: | ---: | ---: |
+| Open the freight offer, then inspect Cancel and Undock | 4602 for both | 5600 | 0 | 2 |
+| Undock and wait for 1.5 s | 4704 | 5600 | 0 | 2 |
+| Turn manually to 132° | 4833 | 5600 | 0 | 2 |
+| Request guidance with F | 5392 | 5349.75 | 54.80 | 2 |
+| Choose double time with T | 6496 | 3496 | 120 | 2 |
+| Coast manually with C | 6588 | 3312 | 120 | 2 |
+| Request guidance again and read the booked approach | 8446 | 199.47 | 43.84 | 2 |
+| Dock at Haven | 8975 | 0 | 0 | 5 |
+| Continue offline in a fresh page | 9003 | 0 | 0 | 5 |
+
+The preview changed neither the clock nor the save. Undocking preserved
+the camera, heading, fuel, speed and position. Coasting restored normal
+time and held fuel at 8,663 units. The last two readings both had one
+settled shipment. The paused save SHA-256 was
+`ddbb29e58bfc1d718804262e9e180aa152ed1edb77b66ec0a02252a091049918`.
+Separately, both pilots completed the uninterrupted guided return in
+4,109 ticks. Their mid-flight cold loads paid once at arrival.
+
+For the near rock, keep X = 3,008 m, Y = Z = 0, heading 180° and tick
+6,447 fixed in each local route. In v44, Haven and Echo shared all
+690 depth samples in the selected patch at 312.76–325.27 m.
+The new build kept all 690 for Haven and zero at that depth for Echo.
+This tests local scenery. A shared physical intersystem frame remains
+outside the scope of the comparison.
+
+### Independent review of the combined package
+
+At 04.02 the independent local review accepted the same 17 files
+and checked all 56 build products, 149 saves, the guest links and
+the 73 guest results. Chrome 159 passed three rollout and eleven
+update scenarios, plus 32 separate checks with 54 image digests.
+These included upgrade from v46, the obsolete grid backup, pilot
+choice, freight departure, pinned exits, 3D surface travel, Wisp
+and replacement offers. The measurements used independent copies
+of the package and browser profiles.
+
+One extra check originally timed out waiting for an immediate refund.
+The test had just reserved plates at the exact refund position.
+Two controls separated the effects. After reservation 149, an
+unaffordable 146 left the original protection intact. A tap at 53.8 ms
+did not release the plates. A new press at 446 ms restored the
+original save exactly. Starting from a cold reservation instead,
+146 issued no receipt. Release 150 and trial 147 then succeeded at
+32 and 20.7 ms. The available credits went from 1 to 2 to 0.
+Separate timing and distance controls covered 349.99 and 350 ms
+and the 16 CSS pixel boundary.
+
+At 04.07 an independent adapter check replayed eight input sequences
+on 18 recorded states. All 144 checks included a cold load. The
+sequences included two pointers, a reused pointer number, cancellation
+and delayed or ambiguous clicks. Six deliberately incorrect handlers
+failed the controls. This was a synthetic check against the actual game
+binary, separate from the Chrome runs.
+
+### Final flight and offer controls
+
+The original three offer paths passed 21 more Chrome cases and the
+loan, Seam and sensor paths passed 14. With the 17 crew and workshop
+cases on the same active files, all seven invocations of
+`tests/offer-browser.mjs` covered 52 cases. The controls included
+fresh intentional choices, a held second touch and a third tap after
+release or cancellation. The first-berth test passed ten combinations
+of pilot and layout. The four home and five story departures each
+passed both the repeated input and held Undock tests. Moving focus to
+Cancel before releasing a held Undock left the ship at the berth.
+
+In a new archive, generate the story berths with
+`node tests/corridor-preview.mjs --fixtures` and the contact with
+`node tests/lock.mjs --fixtures`. The first story and PIPER attempts
+stopped for these missing inputs. Both passed after generating the
+fixtures. The three helm modes covered ten viewport crops, mixed
+holds, release, fullscreen exit, focus loss, rotation, polar port
+labels and PIPER visibility. At 04.10 the original 149 save digests
+and all distribution digests still matched. The extracted ZIP also
+served the same 17 files with the expected HTML, JavaScript and
+WebAssembly content types.
+
+### Release status
+
+The combined package passed local review. At 04.10 the existing
+public Site still reported [v46](#sites-v46) at both addresses.
+The available Sites authentication method requires a write credential
+in the terminal input. Automatic approval review disallowed this
+transfer. No new source sync or deployment took place. Keep the
+package and its manifest together. When an approved credential-free
+terminal workflow is available, check the predecessor again before
+publishing. Verify the resulting deployment, anonymous launch and
+offline resume at both addresses. These live checks remain open.
+
+## Charter selection and title refresh · 27 December 2026
+
+The acceptance criterion for mobile lists is agreement between the
+visible control, keyboard focus, WATT cursor and the action reflected in
+the saved game. A refused order must leave both the funds and the focused
+row unchanged. The globe pages must keep their own rotation keys.
+
+For recovery, an idle title must pick up a newer valid career before the
+next input, even when the update occurred in Guide or Settings. A paused
+career and an unsaved local change must remain available for export.
+All times below are Helsinki time.
+
+### Input and recovery controls
+
+Use the landing, shipyard, fitter, wing and crane fixtures in the
+[README](../README.md). Serve the candidate on the local game URL with
+Chrome and Playwright as described there. The starting berth is a real
+700-byte flight at tick 4551. Seed it once, verify it before Continue and
+reopen the stored result offline. For a moving ship compare the checkpoint
+at the same simulation tick, including the save on suspension.
+
+| Time | Measured result |
+| --- | --- |
+| 04.13–04.20 | On `69a1d2c`, enter Frontier, The Veil and The Reach via 99, 108, 619, then choose 620, 621 or 624. A single Tab kept the large highlight on 751, 780 or 880. Enter instead took 757, 781 or 881. There were six independent reproductions across 320 × 568 and 568 × 320. |
+| 04.20–04.21 | A peer saved while the original tab was in Guide or Settings. Before a further key, Continue was missing on two ordinary returns and a third returned 0 ore instead of 24. A separate set found five stale titles. A paused export remained correct. |
+| 04.24 | A first fix, `cffc79bf7d61ba14`, failed the rejected Kite purchase test. After declining a four-credit fit with two credits available, WATT had returned to action 840 while the same native 844 button was focused. All 9,540 saved bytes and the list were unchanged. |
+| 04.25 | On `74515c335bff1bbc`, all 27 ordinary lists passed the [keyboard walk](../tests/charter-focus-browser.mjs). Both choices on all three pages matched direct WATT decisions, including the departure, both one-credit choices and the two-credit alternative. The rejected Kite stayed on 844. |
+| 04.25–04.27 | All 14 [ordinary and delayed returns](../tests/import-order-browser.mjs), five obsolete-save checks, nine write-failure tests and 12 normal [two-tab checks](../tests/tab-recovery-browser.mjs) passed. The pinned exits stayed visible in four layouts, including six nested routes per layout. |
+
+### Source lineage and review
+
+The core is `0f871cc26a98a0697ee982b8a4366748cbb4fe20b4b6a16a9b34cb14617ff736`.
+The explicit departure test corrections in
+`cfca1f7e223f9ff6484573fdde6eb18ee282eba6aada9a10353661a1dc90ce6b`
+are ancestors of this revision. The refit, guild and sight scripts
+are unchanged from that child. The sibling title patch
+`9b55c7ba51b0b643a1a3cc29384462fab8d0e4e460718c89f5a8f78ee0c26f2c`
+was already applied as
+`0eec2f56ac312cf5637e245725ce97807d311d22928ce91e245bbe6a3d773b98`.
+The two outputs of `git show --pretty=format:` match byte for byte
+with SHA-256 `3bfb96703138144c8117b83ad9620c2d2c9e584b44249e662bbfee8d6001ed7b`.
+The title has one registered layout test and retains the native
+phone warning when the home canvas is hidden. No duplicate integration
+of the retired field, exit or title patches was required.
+
+The title transition in `afc9f81` reads the slot once, after processing
+any pending write. It uses the same adoption rule as storage events.
+The list changes in `ff86933` use the shared focus and held-press
+lifetime. Native focus moves the WATT cursor in its original order,
+before Back is pinned. Recheck that index when a command has changed
+the site revision but left every label and button in place. Command
+authorization and offer receipts remain in WATT.
+
+Reproduce the original keyboard fault with the pre-fix archive on
+`GAME_URL` and the matching binary and landing fixture in the test
+directory. Run `node tests/charter-focus-browser.mjs --reproduce`.
+Use the normal invocation on the candidate. Run
+`node tests/import-order-browser.mjs plain-empty plain-unreadable plain-title plain-paused-settings`
+for the ordinary menu returns. Run the entire file without arguments
+for the delayed reads as well. Repeat the two-tab suite with `--missed`.
+
+### Same menu, different state
+
+At 04.27 the desktop globe tests passed, then the phone test timed out
+at Frontier. It sent only one Enter on the touch title. That key focuses
+Continue and leaves the title open. The browser test in `8cdf0fc` stages
+the fixture at document start and verifies its bytes, the offline response
+and the actual focused Continue button before a separate Enter. The game,
+scripts and all 13 active web files are unchanged from `ff86933`.
+
+At 04.30 all 15 [globe checks](../tests/globes-browser.mjs) passed on
+desktop and four phone layouts. They exercised rotation, pointer capture,
+cancellation, direction keys and marker selection. At 04.31 all 12
+two-tab checks also passed without storage and focus notifications.
+The offer adapter retained the 349/350 ms and 15/16 px boundaries and
+allowed the next independent trial after a refused order.
+
+The independent reproductions used a different career in the second
+tab. On the old build an additional Shift key fixed all five stale
+titles. This is why the check now reads the first returned screen before
+further input. For both builds we verified 20 original screenshot digests
+and eight stored careers. The old Caravan response reduced the balance
+from two credits to one while the visible button still described the
+free choice. With the new keyboard path the first Tab and Enter keep
+both credits. Selecting the second button explicitly still costs one.
+
+### Clean combined candidate
+
+Source `8cdf0fcdf9398b5aef87ddb1e69dd0f3b4ba8ff59c3d20a688ffc5cd915d293a`
+has tree `2a9b0b7d155774b80af1c3331a9199f44c62e15418f54bc6caebc083d267bbf7`.
+The local browser build is `74515c335bff1bbc`. The combined source
+is on `codex/mobile-panel-focus`. It excludes the separate Mayday forecast.
+
+At 04.31.30 the clean checkout had no previous game or distribution.
+The README compiler pin `c710564` and all of its recorded file digests
+matched. The baseline lint check passed for 154 modules, 87 clean, with
+470 missing contracts and 90 missing inline tests still recorded.
+Unset both WATT cache directories and run `SUNWAKE_CACHE=0 npm test`.
+At 04.41.10 all 132 commands passed in 9 min 37.191 s. The log had
+2,063 PASS lines, including negative controls. Check the 56 build
+outputs separately from the 149 saves. All 44 Wasm files matched the
+previous local build. The only modified distribution components were
+the host and touch scripts, entry document and service worker.
+
+WATTLE on a separate disk compiled six game and six ledger units.
+All units and both linked outputs matched, and 73 guest tests passed.
+Each of v46 and `f039be4` preserved 149 valid saves in both directions
+and rejected 596 corrupt or truncated imports without clobbering the
+active session. Ten 640 × 360 physical route frames and saves matched.
+Both founders completed the guided freight return in 4,109 ticks, with
+one payment. This checks local flight continuity, leaving a common
+coordinate system across sectors open.
+
+At 04.42.35 `npm run release -- "$PREVIOUS_DIST"` used the verified
+v46 archive. Active resources compressed to 1,637,508 bytes by summing
+per-file gzip at level 9. Four extra files support the upgrade. The
+reopened static ZIP contains exactly 17 files, all verified.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Test log including duration | `389a81b65d5abfa35c07b38bf4faf550ff4a1f35b5f6a868c376d23edf603551` |
+| Build product list | `9c1180dbd345504545f7659b98e4e2066d3843f4203bb19f256716431d68548a` |
+| Save list | `6f753187a9ffb2be00104dd6199ae6cea6c75561200c92ccce93ee9af8154992` |
+| Game | `1e1d49770652ccd0d889fd05501d3fed38573d51280cfb7b10d6274a9419b3f8` |
+| Ledger | `481d7e8200db730e8d5d7cda6b34b9f226a907bf501174af4b70f18fc9a14f2b` |
+| Guest results | `38f4c2a3c2f5c577ee13fb74245d7a97e772f29be078f299c414b42ef6856179` |
+| Active files | `68d170ff319b3768f17f9d6021cec42c26031ed073541b5fb2756497e5bbe71e` |
+| Distribution list from `sha256sum dist/*` | `e6c28a202c47defedb7e4c85b7ac631fbb1bd35f61500ede7328c0be0aaf3087` |
+| Static ZIP | `3fe090801f6b5ce86fc5f56a99cf6da80651f361de2fcfc19ff3c7c15f4eec66` |
+
+### Independent browser and archive review
+
+At 04.47 independent review of the clean release confirmed the product,
+save and distribution manifests and the guest game link. Chrome 159
+passed 32 combined checks with 54 image digests, three rollout checks
+and eleven update checks. Two existing v46 tabs and two offline opens
+preserved the flight. A damaged or incomplete update was rejected.
+The focused recovery and selection sets passed 6/6 and 17/17. An earlier
+time limit had stopped the last 320 × 568 trial before pressing Space.
+The repeat on the final copy selected 881, spent one credit and restored
+the same save. These groups overlap and are reported separately.
+
+At 04.48 independent extraction of the ZIP verified all 17 names, CRCs,
+file contents and the manifest, with 5,406,133 uncompressed bytes.
+At 04.49 the owner finished a Chrome 159.0.8154.112 keyboard flight on
+the same package. The first delivery used all five cells. At tick 4603
+the offer kept the save unchanged and showed Cancel and Undock. Release
+preserved position at 5,600 m, zero velocity, heading, camera and fuel.
+Holding D turned the ship before F started assistance. After switching
+to double speed with T, C returned to manual flight. The ship coasted
+at 120 m/s without fuel loss. F resumed guidance. At 199.47 m the
+available balance was still two credits. The docked sample at tick 8972 showed
+five available credits and one delivery. The journal includes the ten
+credits reserved for the laboratory and gate travel on this flight. After Pause, a new page opened from the
+offline worker with the same stored bytes and kept the single payment.
+The decoded checkpoint SHA-256 was
+`8eddca20d66a7071e10d961ebf144a8b177e7dc94b057ceb635c9949f3c6ef23`.
+
+### Local handoff
+
+The owner repeated the 27-list walk, the six decisions and the refused
+purchase on the frozen package. The three offer control groups passed
+9, 7 and 7 checks. Run `node tests/offer-browser.mjs --controls`,
+then repeat with `--follow-ups` and with `--teams` separately. The
+local distribution and static share metadata also passed. All 17 files
+matched the manifest after the browser closed at 04.50.52.
+
+This is an independently accepted local combination. It has not been
+merged into the separate Mayday revision on develop. Public v46 remains
+in place. Publication requires an approved Sites write path. Retain the
+existing audience and both origins, verify the current predecessor and
+the 17-file manifest again, and publish only the static game. Confirm a
+successful deployment, anonymous launch and offline resume on both URLs
+before claiming a public update. Device timing and novice outcomes are
+still open.
+
+## Station return checks
+
+27 December 2026, Helsinki time. The frozen local source is
+`7e0d077fc58f12f25e74d76aca9a3107e115484fd3f5ba2f0001dc26d5e1346b`,
+build `e03d0b14cd50fb10`. The branch includes the journal focus fix,
+[service history and air](cabin-stock.md), [cold passage restoration](passage-restore.md),
+phone passage captions, [drive advice](drive-advice.md) and
+[station guidance](station-rejoin.md). The optional headset and time
+experiments are separate.
+
+### Reproduce the return
+
+After generating fixtures, use the commands in [station guidance](station-rejoin.md).
+With the old 3da70e9 game selected by GAME_WASM the extended run must fail
+at 129 of 210 Kestrel arrivals. The new game reached the berth 210 times.
+The registered six cases additionally check actual impulses and movement.
+The flight from C11026 docked at C13128. Loading at C11027, C12251 or
+C12814 produced the same packed result as uninterrupted guidance, SHA-256
+`2162f1ede02204859674a7a3d1d0903187497cc5323292e5c5e96a99404975e8`.
+Loading the old trajectory one tick later than C13026 still causes real
+contact. The old C13027 input must never be treated as an instant capture.
+
+In Chrome 159 the original 8200 ms manual burn escaped the Navy and
+returned under guidance with the warrant intact. That run used the same
+game bytes before the final phone CSS adjustment. The landscape radio
+cut 5 CSS pixels off the longer Haven warning at 568 × 320. The final
+layout passed all 64 muted checks across eight approaches, four viewports
+and both control modes. Inspect the panel and every reading as well as
+the button centres. A real line of clipped text can leave all button
+targets reachable. The nine forced save failures also passed export,
+recovery and cold resume on the flight, surface and crane screens.
+
+### Local package
+
+Run `npm run lint:source`, then `SUNWAKE_CACHE=0 npm test` with the
+pinned compiler `c710564fdb2ca4af1f598f79a3cc5d83f8eaa2e1132dafed2114f3ee3c9c9753`.
+The fresh run finished at 08.41.54 in 9 min 40.523 s. The sequence
+contained 136 commands and emitted 2076 PASS lines. All 156 fixtures
+matched their reference bytes. The two 149-save reader comparisons
+each checked both directions and rejected 596 corrupt or shortened
+files without replacing the active save. These groups overlap.
+Both guest links matched their native outputs, all six components
+per link and 73 embedded guest checks. Source lint retained 470 missing
+documentation and 90 missing inline test diagnostics in the baseline.
+
+| Material | SHA-256 |
+| --- | --- |
+| Game, 420034 bytes | `c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897` |
+| Test ledger | `0dd4dfdf575c57a1b02c3146832c01eba4e4b0c9014785d804890eaf23e47f9e` |
+| Manifest of 56 outputs | `c2ce8b25fb52bfd4541926191d0d89c744e3798aa4a138aaf1fe88be1c961a5f` |
+| Manifest of 156 saves | `4f010b81b0edb743cd62f0840847c8cfba6cc25c7e61ad5701b2f896f7a1e148` |
+| Static v46 upgrade manifest | `818853f8d236ee48ca1ef3c91fde805e3afb9ff9f6fb23ef95f50ceb02c3b9d8` |
+| Static ZIP, 17 files, 5409750 bytes unpacked | `e120e8b6c108a70ea921c0e8f8265955e13ad5eb106cc9107d7ed04a8c06a35c` |
+
+Use `npm run release -- <verified-v46-dist>` and compare
+`sha256sum dist/* | sha256sum` with the upgrade manifest above.
+Paths in the archive start at the site root. The static package was
+rebuilt from the frozen source and verified at 08.43.18.
+
+From 08.45.10 to 08.47.21, Chrome 159.0.8154.112 ran the packaged
+game offline with keyboard input. Kestrel consumed five cells.
+The freight preview kept C4603 and the save unchanged. Undock kept
+XYZ, velocity, camera, attitude and fuel. Turning under manual control
+did not move the hull. Coasting at 120 m/s spent no fuel. At 199.47 m
+from Haven there were still two credits and no receipt. The docked
+sample at C8974 had five credits and one receipt. A fresh worker-served
+page kept the exact checkpoint, SHA-256
+`11b19c6e0fe73e59a54ae658ab96a0fb44625792034985306ade5e77c7784d51`,
+and Continue kept a single payment. Frame timing affects sample ticks.
+
+### Scope and follow-up
+
+The independent comparison verified 519 source files, 56 product digests,
+156 saves, both links and the actual static archive. A separate 390 × 844
+run exposed a stale first-frame instrument reading after contact at C12942.
+The engine predicted 4.4 s until the next impact but the phone could still
+show 0.1 s until its 32 ms refresh. A second run allowing that refresh
+showed 4.4 s with identical flight and checkpoint data. Keep the timing
+case separate from the solver result and retest the first displayed frame.
+
+This frozen package is local. The distinct Mayday work on develop remains
+separate. Neither the local return nor the orbit experiments establish a
+physical landing-to-berth handoff. No public deployment or live acceptance
+is recorded here. Keep v46 and both origins until an approved Sites path
+and the complete release checks are available.
+
+## Phone contact follow-up
+
+Local source `42631ba2121b57a85544ba70f0be19bbe5ed6a0b8179b890d12900259665645b`
+builds `da2b9725a5294c9f`. The direct parent 6e72aee documents the
+[station return](#station-return-checks). Since 7e0d077, the only
+runtime source change is in web/touch.js. All game and ledger source,
+build scripts and package.json are unchanged. Reuse the pinned game
+`c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897`
+for this host comparison. This section does not claim another full run.
+
+- 08.49, Chrome 159 on the 7e0d077 upgrade. The independent run exited 1
+  with 8 of 9 groups and 23 of 24 cases passing. At C12942 the engine
+  reported the next impact in 4.4 s while the phone still showed 0.1 s
+  and speed 21 instead of 15 m/s. Waiting for the next instrument sample
+  hid the problem. A running clock showed one stale callback in both
+  reproductions, 16.1 and 15.8 ms. Saved bytes did not change.
+- 08.56, [first-frame controls](station-rejoin.md#first-frame-after-impact).
+  The earlier host failed the four 17 ms cases and passed the four 32 ms
+  controls. The new host passed all eight, including removal of the old
+  alert at C13041. Engine checkpoints matched the browser and cold read.
+  Independent initial C12942 checks passed three times. The flight panel
+  now refreshes on a changed WATT warning, without a second physics clock.
+- 08.59, local v46 upgrade. The three rollout controls and eleven recovery
+  checks passed. Both old tabs closed before activation, the delivery save
+  survived and the new game opened twice offline. The asset graph, 18
+  offer checks, both Veil invocations and free flight also passed. The
+  Wisp orbit fixture matched the clean reference.
+- 09.00, independent archive comparison. All 17 paths, sizes, CRCs and
+  bytes matched an independent assembly of 13 current assets plus four
+  earlier dependencies. The archive contains 5410433 bytes uncompressed.
+- 09.03, independent replay of the failed approach group on this exact
+  ZIP. All four passed with unchanged assertions on 320, 568, 390 and
+  844 px wide screens. The 390 case showed 4.4 s immediately, with all
+  four saved outcomes intact on reopen. The other eight groups were not
+  repeated on this host. Keep full release approval and live checks open.
+
+| File set | SHA-256 |
+| --- | --- |
+| Active manifest | `ebb803dfb1b7cee9f0c000ad42a2cf97d5d65f2a3ab2b1bd8171e449b2ef4f16` |
+| Upgrade manifest | `5eb4be597cd59baff310282b55d226ed670fbfea7d2b9a70b9ac97983ca9c9c1` |
+| Local test ZIP | `3bb6b0a84b8b0599b431d4bb27781e1c2486cff8cedc1fe1803d4e0f1dfb341f` |

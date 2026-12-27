@@ -71,7 +71,8 @@ const pilot = origin => {
   refuse(550)
   refuse(551)
   enter()
-  enter()
+  enter() // Select Echo.
+  enter(1) // Explicit undock.
   fly(0)
   enter()
   enter()
@@ -90,7 +91,8 @@ const pilot = origin => {
   enter()
   tick(420)
   enter()
-  enter()
+  enter() // Select Meridian.
+  enter(1) // Explicit undock.
   fly(2)
   enter()
   enter()
@@ -200,11 +202,13 @@ function staleOffer(sampled,origin){
   assert.equal(word(44),0)
   key(1)
   choose(60)
+  choose(84)
   fly(2)
   assert.equal(g.funds(),money[0])
   key(1)
   assert.match(show(),/FREIGHT TO HAVEN.*\+3 CR/)
   choose(53)
+  choose(84)
   assert.deepEqual([word(52),word(2664),g.funds(),word(2700)],[0,1,money[0],money[4]])
   assert.match(show(),/CARGO 1/)
   const laden=save()
@@ -283,7 +287,8 @@ for(const origin of [0,1]) {
   assert.equal(word(4296),0)
   reload()
   enter()
-  enter(1) // freight home still pays and samples the repeater en route
+  enter(1) // Select freight home.
+  enter(1) // Undock and sample the repeater en route.
   fly(0)
   assert.equal(g.funds(),cash+2)
   assert.equal(word(4296),2)

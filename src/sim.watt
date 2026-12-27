@@ -178,17 +178,23 @@
   (func $sim_aligned (param $delta i32) (param $extra i32) (result i32)
     (i32.le_u (i32.add (i32.sub (i32.shl (local.get $delta) (i32.const 10)) (i32.load (local.get $extra))) (i32.const 10240)) (i32.const 20480)))
 
+  ;; @returns {i32} First barrier to physical capture. 1 means no selected
+  ;; port or outside its zone, 2 excess speed, 3 misalignment, 0 ready.
+  ;; A clear approach grants no radio permission. Never round for display here.
+  (func $dock_barrier (result i32)
+    (if (call $course_idle) (then (return (i32.const 1))))
+    (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 1))))
+    (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 2))))
+    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 3))))
+    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 3))))
+    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
+      (then (return (i32.const 3))))
+    i32.const 0)
+
   ;; Instruments, manual and automatic capture share the same envelope.
   (func $dock_ready (export "dock_ready") (result i32)
     (test $stationary_outside_capture (args) (expect 0))
-    (if (call $course_idle) (then (return (i32.const 0))))
-    (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 0))))
-    (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
-      (then (return (i32.const 0))))
-    i32.const 1)
+    (i32.eqz (call $dock_barrier)))
 
   ;; TODO(AUD06): Deferred. Trigger separate structural cues for coupling, service and release.
   ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
@@ -222,8 +228,13 @@
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 2))
       (then (call $sim_event (i32.const 3)))))
 
+  ;; Legacy context retains departure-axis alignment for existing routes.
+  (func $sim_action (call $sim_action_with_heading (i32.const 0)))
+
   ;; Accept, launch, dock, transfer, then allow repeat trips without new cargo.
-  (func $sim_action
+  ;; @param preserve One for an explicitly selected pilot-controlled departure
+  ;; which keeps the actual docked heading until a subsequent steering tick.
+  (func $sim_action_with_heading (param $preserve i32)
     (local $phase i32) (local $port i32)
     (local.set $phase (i32.load (global.get $sim_phase)))
     (local.set $port (i32.load (global.get $sim_port)))
@@ -248,13 +259,15 @@
         (i32.store (global.get $sim_phase) (i32.const 2))
         (call $sim_event (i32.const 2))))
     (call $steer_clear)
-    (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))
+    (if (i32.eqz (local.get $preserve))
+      (then (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))))
     (i32.store (global.get $sim_port) (i32.add (local.get $port) (i32.const 1))))
 
   ;; One edge-triggered pilot command. The observation path cannot alter stock.
   (func $command (export "command") (param $id i32)
     (local $pulse i32) (local $want i32)
-    (if (i32.eq (local.get $id) (i32.const 1)) (then (call $sim_action) (return)))
+    (if (i32.eq (local.get $id) (i32.const 1))
+      (then (if (call $lane_control) (then (call $sim_action))) return))
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 2)) (i32.const 2))
       (then
         (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
@@ -541,10 +554,51 @@
     (call $steer_pair (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch))) local.set $cp local.set $sp
     (call $sim_drive (f64.mul (local.get $cy) (local.get $cp)) (f64.mul (local.get $sy) (local.get $cp)) (local.get $sp)))
 
+  ;; @returns {f64} Closest approach in metres on the current velocity ray.
+  ;; Use present range below the HUD speed floor or for a receding target.
+  (func $sim_miss (result f64)
+    (local $dx f64) (local $dy f64) (local $dz f64) (local $vz f64) (local $vx f64) (local $vy f64) (local $time f64) (local $v f64)
+    (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
+    (local.set $dy (f64.neg (f64.load (global.get $sim_y))))
+    (local.set $dz (f64.neg (f64.load (global.get $sim_z))))
+    (local.set $vz (f64.load (global.get $sim_vz)))
+    (local.set $vx (f64.load (global.get $sim_vx)))
+    (local.set $vy (f64.load (global.get $sim_vy)))
+    (local.set $v (call $speed))
+    (if (f64.gt (local.get $v) (f64.const 0.01))
+      (then (local.set $time (f64.max (f64.const 0)
+        (f64.div (f64.add (f64.mul (local.get $dx) (local.get $vx)) (f64.add (f64.mul (local.get $dy) (local.get $vy)) (f64.mul (local.get $dz) (local.get $vz))))
+          (f64.mul (local.get $v) (local.get $v)))))))
+    (call $sim_length
+      (f64.sub (local.get $dx) (f64.mul (local.get $vx) (local.get $time)))
+      (f64.sub (local.get $dy) (f64.mul (local.get $vy) (local.get $time)))
+      (f64.sub (local.get $dz) (f64.mul (local.get $vz) (local.get $time)))))
+
+  ;; @param range Straight-line berth distance in metres.
+  ;; @param miss Unrounded closest approach along the velocity ray, in metres.
+  ;; @returns {f64} Cruise distance budget. On a closing leg reserve one
+  ;; metre per metre of miss outside capture. Opening and stationary legs
+  ;; have no future closest approach and retain the full steering request.
+  (func $sim_approach (param $range f64) (param $miss f64) (result f64)
+    (if (f64.ge (local.get $miss) (local.get $range)) (then (return (local.get $range))))
+    (f64.sub (local.get $range) (f64.max (f64.const 0) (f64.sub (local.get $miss) (f64.const 12)))))
+
+  ;; @param dx Signed metres to the selected port.
+  ;; @param vx Current axial speed in m/s.
+  ;; @param port Approach ID, 1 for Kestrel or 3 for Haven.
+  ;; @returns {f64} Axial aim offset. After an overshoot, arrest motion
+  ;; along the tunnel while centring before commanding the return.
+  (func $sim_axial (param $dx f64) (param $vx f64) (param $port i32) (result f64)
+    (select (f64.const 0) (local.get $dx)
+      (select
+        (i32.and (f64.lt (local.get $dx) (f64.const 0)) (f64.gt (local.get $vx) (f64.const 0)))
+        (i32.and (f64.gt (local.get $dx) (f64.const 0)) (f64.lt (local.get $vx) (f64.const 0)))
+        (i32.eq (local.get $port) (i32.const 1)))))
+
   ;; Vectoring thrusters allow braking while facing the port. Any direct
   ;; control immediately releases velocity match and automatic guidance.
   (func $sim_fly (param $keys i32)
-    (local $pilot i32)
+    (local $pilot i32) (local $dx f64) (local $r f64) (local $budget f64)
     (local $vx f64) (local $vy f64) (local $vz f64) (local $ratio f64) (local $match f64)
     (local.set $vx (f64.load (global.get $sim_vx)))
     (local.set $vy (f64.load (global.get $sim_vy)))
@@ -558,8 +612,14 @@
         (call $sim_steer (local.get $keys) (local.get $pilot))
         (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
           (then
-            (local.set $ratio (f64.div (call $sim_cruise (call $range) (call $sim_braking))
-                (f64.max (call $range) (f64.const 1))))))
+            (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
+            (local.set $r (call $range))
+            (local.set $budget (local.get $r))
+            (if (call $course_switchable) (then
+              (local.set $budget (call $sim_approach (local.get $r) (call $sim_miss)))
+              (local.set $dx (call $sim_axial (local.get $dx) (local.get $vx) (call $course_port)))))
+            (local.set $ratio (f64.div (call $sim_cruise (local.get $budget) (call $sim_braking))
+                (f64.max (local.get $r) (f64.const 1))))))
         ;; Match velocity follows the locked passage along the corridor.
         ;; Brake has already dropped mode 1 and still targets zero.
         (if (i32.and (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1))
@@ -569,7 +629,7 @@
           (then
             (call $sim_drive
               (f64.sub (f64.add (local.get $match)
-                (f64.mul (local.get $ratio) (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))) (local.get $vx))
+                (f64.mul (local.get $ratio) (local.get $dx))) (local.get $vx))
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
           (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))))

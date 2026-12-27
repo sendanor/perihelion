@@ -28,7 +28,7 @@ export function veilMarginRuns(runs) {
   });
 }
 
-export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
+export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, offers) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
   const words=new Int32Array(bytes.buffer);
@@ -42,6 +42,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
   let shownSite, shownEpoch, traffic, life, air, loop, drives;
+  let cursorIndex=-1;
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
@@ -63,14 +64,77 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   const sitePage=s=>s===50 || s===60 || s===62;
-  // Return, rover and work-review transitions can replace a control under a thumb.
+  // Freight, return, rover and work-review transitions can replace a control under a thumb.
   // Ignore a second tap on the replaced control, never a keyboard action.
   const replacement=new Map([[1236,1160],[1237,1235],[971,970],[970,971],[960,950]]);
+  // A return button can move outside the list. Keep the pending gesture
+  // on the actual element and let retired panels be collected.
+  const pendingChoices=new WeakMap();
   let lastRelease;
-  const nearbyRepeat=(e,prior)=>e.detail && prior && e.timeStamp-prior.at<350 &&
+  const nearbyPress=(e,prior)=>prior && e.timeStamp-prior.at<350 &&
     Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<16;
+  const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
+  // Only guard a quote when a different action has replaced it.
+  // Radio Back and a rejected order remain available immediately.
+  const lumenAction=id=>id>=400 && id<=411;
+  function replacedOrder(id,target) {
+    if(!id || actions.has(id))return false;
+    // Consecutive build steps and days can share a button. A changed
+    // offer, including the tanker on day five, needs its own press.
+    if(lumenAction(id))return screen()===29 && lumenAction(target);
+    if(id===1128)return screen()===64 && target===1130;
+    if(id===1136)return screen()===65 && target===1137;
+    if(id===1018)return screen()===57 && target>=1020 && target<=1024;
+    return screen()===59;
+  }
+  // An undock or a report exit can put a live control under the finger.
+  // Stop a repeat at the press, even if its click arrives after 350 ms.
+  let transitionTap;
+  shell.addEventListener('pointerdown',e=>{
+    if(transitionTap===e.pointerId)transitionTap=undefined;
+    if(!active || !nearbyPress(e,lastRelease))return;
+    // Freight reveals Undock. Share replaces its own upper edge with
+    // Return. Neither second choice should inherit a burst of taps.
+    // New Flight, confirmation and a pilot portrait can share one point.
+    // Keep Cancel, Export and Back available even during a repeated press.
+    const action=e.target.closest('button')?.dataset.action;
+    const restart=lastRelease.restart && (screen()===6 && action==='13' ||
+      screen()===9 && (action==='50' || action==='51'));
+    // At the district clock a wait can put Confirm where +2 Y just was.
+    // Pinning the skyline can expose a sequence of two purchases there.
+    const calendar=lastRelease.calendar && screen()===20;
+    // At the first two berths a new control can appear under a lifted
+    // finger. Only protect the actual change of phase, including takeoff.
+    const cargo=lastRelease.cargo && screen()===1 && word(40)===lastRelease.cargo;
+    const replaced=restart || calendar || cargo || lastRelease.panelExit ||
+      replacedOrder(lastRelease.order,Number(action)) ||
+      lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
+    if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
+    transitionTap=e.pointerId;
+    lastRelease.at=e.timeStamp;
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
+  // A suppressed press can outlast the burst interval. Measure the next
+  // protected tap from lift-off, including a cancelled hold.
+  function finishTransition(e){
+    if(transitionTap!==e.pointerId)return;
+    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo ||
+      lastRelease?.panelExit || lastRelease?.order)lastRelease.at=e.timeStamp;
+    if(e.type==='pointercancel')transitionTap=undefined;
+  }
+  shell.addEventListener('pointerup',finishTransition,true);
+  shell.addEventListener('pointercancel',finishTransition,true);
+  shell.addEventListener('click',e=>{
+    if(!e.detail || transitionTap===undefined || (e.pointerId!=null && e.pointerId!==transitionTap))return;
+    transitionTap=undefined;
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
   function command(id,label,cls='') {
     const s=screen();
+    const order=(s===22 && id===1050 || s===29 && lumenAction(id) || s===59 && id>=1051 && id<=1055 ||
+      s===55 && id===1018 || s===64 && id===1128 || s===65 && id===1136) ? id : 0;
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
@@ -85,12 +149,24 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // Keyboard and assistive activation have zero click detail.
       const source=e.detail ? pressed && (e.pointerId==null || pressed.id===e.pointerId) && pressed
         : space??revision();
+      pendingChoices.delete(b);
       pressed=space=undefined;
       if(!source || (addressed && source.address!==game.berth_epoch.value))return;
+      if(source.movedTo){
+        // A compatibility click can refocus the released button.
+        // Respect the newer choice without activating either control.
+        if(document.activeElement===b && source.movedTo.isConnected)source.movedTo.focus();
+        return;
+      }
       const prior=lastRelease;
+      const panelExit=!!b.closest('.panel-return');
       const rover=s===51 && id===971;
       const unload=rover && b.textContent==='UNLOAD';
       if(nearbyRepeat(e,prior)){
+        // A pinned return can reflow directly onto a different command
+        // on the parent screen, even Free flight on a narrow berth.
+        // Another touch at the retired return position is not consent.
+        if(prior.panelExit){prior.at=e.timeStamp;return;}
         if(prior.next===id){
           // Keep Building returns to the editor, with Add occupying the
           // old slot. A rapid burst must not place an unintended module.
@@ -105,17 +181,62 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
           return;
         }
       }
-      const service=s===66 && id===1144;
-      lastRelease=e.detail && (replacement.has(id) || unload || service)
-        ? {next:replacement.get(id),unload,service,at:e.timeStamp,x:e.clientX,y:e.clientY}
+      const freight=s===10 && [53,54,60,68,84].includes(id);
+      // WATT owns the phase change. Accept, Undock and Transfer all use
+      // 15, with the flight deck, Pause or Export replacing the old button.
+      const cargo=s===1 && id===15 && word(40)<3 && !game.system_id()?word(40)+1:0;
+      // Next Ship (1141) stays in the report and may be pressed again.
+      const flightExit=cargo===2 || s===66 && [1140,1142,1143,1144,1145].includes(id) ||
+        s===7 && [1,23,25].includes(id);
+      const shared=s===7 && id===24;
+      const restart=(s===0 || s===2) && id===2 || s===6 && id===13;
+      const calendar=s===20 && id>=210 && id<=222;
+      // Chrome can snap a tap in the gap to a button's edge. Compare
+      // the next physical press with the actual lift, not that click.
+      const point=(cargo || order || panelExit || freight) && source.lift || e;
+      lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || order || panelExit)
+        ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,order,panelExit,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
+      if(e.detail && source.offer){
+        offers.click(b,id,e);
+        return;
+      }
       game.site_touch(s,id,source.menu);
     },cls);
-    b.onpointerdown=e=>{pressed={id:e.pointerId,...revision()}};
-    b.onpointercancel=()=>{pressed=undefined};
+    // Every menu with a native decision shares the same focus lifetime.
+    // In particular, selecting Cancel must retire a held Undock.
+    const guardChoice=decision();
+    b.onpointerdown=e=>{
+      pressed={id:e.pointerId,...revision(),offer:offers.down(b,id,e)};
+      if(guardChoice)pendingChoices.set(b,pressed);
+    };
+    b.onpointerup=e=>{
+      if(pressed?.offer)offers.up(b,id,e);
+      if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
+    };
+    b.onpointercancel=e=>{
+      if(pressed?.offer)offers.up(b,id,e);
+      pendingChoices.delete(b);
+      pressed=undefined;
+    };
+    // Choosing another control retires the held quote or clearance
+    // even if the first keystroke only moved focus to Cancel or Back.
+    if(guardChoice){
+      // Focusing the new choice can scroll an unrelated part under
+      // the finger. Suppress the compatibility click at its source.
+      b.addEventListener('touchend',e=>{
+        if(pressed?.movedTo){
+          e.preventDefault();
+          pendingChoices.delete(b);
+          pressed=undefined;
+        }
+      },{passive:false});
+    }
     b.onkeydown=e=>{
       if(e.code==='Space'){
-        if(s===63 || s===66)e.preventDefault();
+        // A held key can repeat on the button that just received focus.
+        // Only a new press on that button may arm a native release.
+        if(e.repeat || s===63 || s===66)e.preventDefault();
         if(!e.repeat)space=revision();
       }
       if(e.code==='Enter' && e.repeat)e.preventDefault();
@@ -132,14 +253,23 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     return b;
   }
   function shortcut(id,label,cls='') {
-    return button(label,e=>{
-      // Accept returns to flight with Log or Photo under the same thumb.
-      if(lastRelease?.service && (id===18 || id===20) && nearbyRepeat(e,lastRelease)){
+    let lift;
+    const b=button(label,e=>{
+      // Shortcuts can receive a compatibility click without a new press.
+      if((lastRelease?.panelExit || lastRelease?.flightExit && flying() && (id===18 || id===20)) && nearbyRepeat(e,lastRelease)){
         lastRelease.at=e.timeStamp;
         return;
       }
+      if(e.detail && b.closest('.panel-return')){
+        const point=lift || e;
+        lastRelease={panelExit:true,at:e.timeStamp,x:point.clientX,y:point.clientY};
+      }
+      lift=undefined;
       game.key(id);
     },cls);
+    b.onpointerup=e=>{if(b.closest('.panel-return'))lift={clientX:e.clientX,clientY:e.clientY};};
+    b.onpointercancel=()=>{lift=undefined};
+    return b;
   }
   function neutral() {
     stick=null;
@@ -339,6 +469,33 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
     return runs;
   }
+  // Both passages publish one heading followed by label/value pairs.
+  // Read the displayed row on every paint, even with reduced motion.
+  // Keep the text accessible without declaring a ticking live region.
+  const crossing=node('div','passage-readout');
+  function passageStatus(){
+    const row=lines().filter(r=>r.y===13);
+    if(row.length!==3 && row.length!==5){
+      crossing.remove();
+      return;
+    }
+    const count=(row.length-1)/2;
+    if(crossing.childElementCount!==count+1){
+      crossing.replaceChildren(node('strong',''));
+      for(let i=0;i<count;i++){
+        const pair=node('span','');
+        pair.append(node('span',''),node('b',''));
+        crossing.append(pair);
+      }
+    }
+    setText(crossing.firstChild,row[0].t);
+    for(let i=1;i<=count;i++){
+      const pair=crossing.children[i];
+      setText(pair.firstChild,row[i*2-1].t);
+      setText(pair.lastChild,row[i*2].t);
+    }
+    if(!crossing.isConnected)canvas.parentElement.append(crossing);
+  }
   function scanActions(){
     actions.clear();
     for(let i=0;i<game.actionCount.value;i++){
@@ -347,16 +504,31 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   function briefing(s,runs) {
+    // The persistent browser alert stays visible even when the report scrolls.
+    if(s===2 && game.storageError.value){
+      const notice=textAt(game.save_notice(game.storageError.value,s));
+      runs=runs.filter(r=>r.t!==notice);
+    }
     if(s===3) return 'Tap a job to accept it, then undock. Autopilot holds without clearance. Tap Radio to request a berth after changing course. Drag the sky or the stick to steer. Hold Thrust or Brake with another thumb. Tap the signal to investigate. For manual docking, slow to 2 m/s within 12 m. Level pitch and roll. Aim for 0° outbound or 180° back.';
     if(s===5) return 'Drag the moon across the sun.';
     if(s===47) return 'Drag to frame your shot. Time is paused.';
+    // Keep the actual date, available credits and all three consequences
+    // from the WATT proposal together with its buttons, outside the report.
+    if(calendarReview(s))runs=runs.filter(r=>
+      r.y===17 && (r.x<411 || r.x>=493) ||
+      r.x>=338 && [187,207,227].includes(r.y));
+    // Short landscape decks need room for both choices without scrolling.
+    // Keep the offer and its instructions. The canvas still shows the
+    // portrait, journal header and desktop shortcuts.
+    if(s===10 && actions.has(84) && window.innerHeight<400)
+      runs=runs.filter(r=>(r.y>=68 && r.y<=154) || r.t.includes('SAVE FAILED'));
     if(s===1){
       // $berth_receipt draws two panels on one row. Keep the total
       // with CITATIONS when the phone wraps the fine onto a second line.
       const receipt=runs.filter(r=>r.y===60).sort((a,b)=>a.x-b.x);
       const citation=receipt.filter(r=>r.x<370).map(r=>r.t).join('\u00a0');
       const impact=receipt.filter(r=>r.x>=370).map(r=>r.t).join(' ');
-      const report=runs.filter(r=>(r.x<354 && r.y>=90 && r.y<=205 && r.x!==236) || r.t.includes('SAVE FAILED'))
+      const report=runs.filter(r=>r.x<354 && r.y>=90 && r.y<=205 && r.x!==236)
         .map(r=>r.t.replace('AFTER LAUNCH USE F TO FLY AND DOCK FOR YOU.','TAP AUTOPILOT AFTER LAUNCH TO FLY AND DOCK.')).join('\n');
       return [citation,impact,report].filter(Boolean).join('\n');
     }
@@ -488,6 +660,34 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
   }
   const globe=s=>s===17||s===23||s===48;
+  const charterMenu=s=>(s>=16 && s<=20) || (s>=22 && s<=26) || (s>=28 && s<=46);
+  // The phone crops or hides the canvas in these menus. Its cursor must
+  // never select a different action from the visible native buttons.
+  const calendarReview=s=>s===20 && actions.has(216);
+  // The journal list, its route confirmation and the Lark editor all
+  // use the same cursor. Globe directions still rotate the surface.
+  const cursorMenu=s=>s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
+  // Move only the cursor. WATT still authorizes each activation.
+  function alignCursor(){
+    if(cursorIndex<0 || game.actionCount.value!==actions.size)return;
+    for(let n=0;n<actions.size && cursorIndex!==game.actionFocus.value;n++)game.key(12);
+  }
+  const clearance=s=>s===64 || s===65;
+  const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
+  function decision(){
+    const s=screen();
+    // Keep arrows and WASD available to the plot editor outside review.
+    return s===0 || s===9 || cursorMenu(s) || s===57 || s===59 || clearance(s) || dialog(s) ||
+      (s===50 && actions.has(960));
+  }
+  function pinReturn(back,label){
+    if(label)setText(back,label);
+    back.classList.remove('primary');
+    const exit=node('div','panel-return');
+    exit.append(back);
+    deck.prepend(exit);
+    return exit;
+  }
   function buildPanel(s) {
     note=node('div','brief');
     controls=node('div','choices');
@@ -522,9 +722,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       // The trailing B in a survey name is part of the name.
       const label=id===1206||id===1207?title:id===1067?caption(title).replace(/ m$/i,'\u00a0m'):id===1068?'Build':id===1182?caption(title).replace(/ T$/,''):id===1120?'Free flight':id===20?'Map':id===1190?'Contacts':
         s===1 && id===15 && actions.has(1120)?'Flight journal':caption(title);
-      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?id===110+game.site():s===48||s===23?false:
+      const primary=s===66?id===1142:s===65?id===1134:s===64?id===1126:sitePage(s)||s===61?false:s===58?[1041,1042,1045].includes(id):s===55?id===1016:s===57?id===1020:s===1?[15,99].includes(id):s===47?id===1:s===17?[930,110+game.site()].includes(id):s===48||s===23?false:
         s!==9 && !controls.childElementCount && ![2,6,15].includes(s);
       const b=command(id,label,primary?'primary':'');
+      if(s===1 && id===15 && word(44)===0 && word(40)<2){
+        const loaded=word(40)===1;
+        b.classList.add(loaded?'depart':'accept');
+        controls.append(node('span','moored',loaded?'Docked at Haven':'Docked'));
+      }
       if(s===23 && (id===299 || id===625)){
         b.style.whiteSpace='pre-line';
         setText(b,title);
@@ -545,6 +750,31 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         b.append(node('small','',id===50?'Freight guild · Frequency':'Shoal navigators · Phase'));
       }
       controls.append(b);
+    }
+    if(s===9)controls.append(shortcut(2,'Back','back'));
+    if(decision()){
+      controls.classList.add('decision');
+      const buttons=[...controls.children];
+      const select=target=>{
+        const index=buttons.indexOf(target);
+        if(index<0)return;
+        for(const b of buttons){
+          const press=pendingChoices.get(b);
+          if(press && b!==target)press.movedTo=target;
+          b.classList.toggle('primary',b===target);
+        }
+        if(cursorMenu(s) && screen()===s && actions.size===buttons.length){
+          cursorIndex=index;
+          alignCursor();
+        }
+      };
+      // Neither pilot is selected until the player focuses a portrait.
+      // Keep Request prominent during ordinary radio traffic. A
+      // warning starts on Back, never the irreversible confirmation.
+      if(s!==9 && (!clearance(s) || actions.has(1130) || actions.has(1137)))select(buttons[0]);
+      // Capture WATT's original order before pinReturn moves Back.
+      // Focus on the pinned button retires a held purchase as well.
+      for(const b of buttons)b.addEventListener('focus',()=>select(b));
     }
     if(s===62){
       // Both orientations crop the sides of the scene. Preserve the actual
@@ -600,7 +830,6 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       }
       if(s===48)controls.append(shortcut(17,'Centre','centre-globe'));
     }
-    if(s===9)controls.append(shortcut(2,'Back','back'));
     if(s===47)controls.append(shortcut(16,'Roll left'),shortcut(17,'Roll right'));
     if(s===1){
       // Keep both ways to leave a berth on the first row.
@@ -611,16 +840,28 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       if(!actions.has(80))controls.append(shortcut(18,'Ship record'));
       controls.append(shortcut(20,'Photo mode'));
     }
-    if(s>=16 && s<=46 && !actions.has(100) && s!==27)controls.append(shortcut(2,'Back'));
-    if(s>=16 && s<=46 && s!==27){
+    if(calendarReview(s) && !actions.has(100))controls.append(shortcut(2,'Back'));
+    if(charterMenu(s) && !calendarReview(s)){
+      // Keep the existing return action outside the scrolling action
+      // list and report. On a short phone, even a closed charter report
+      // can otherwise put the last button below the fold.
+      const back=controls.querySelector('[data-action="100"]')||shortcut(2,'Back');
+      const exit=pinReturn(back,s===16?'Back to ship':null);
       // Long reports remain available at phone text size without displacing actions.
       const detail=node('details','report');
       detail.append(node('summary','',globe(s)?'Drag globe · Report':'Read full report'),note);
       if(globe(s)){
         const bar=node('div','globe-bar');
         bar.append(detail,shortcut(17,'Centre','centre-globe'));
-        deck.prepend(bar);
-      }else deck.prepend(detail);
+        exit.after(bar);
+      }else exit.after(detail);
+    }
+    // Long loadout and contract lists also hid their existing return
+    // controls on short screens. Keep the actual WATT action, not an
+    // unconditional escape or a second button.
+    if(s===55 || s===57){
+      const back=controls.querySelector('[data-action="'+(s===55?1019:1029)+'"]');
+      if(back)pinReturn(back,s===55?'Back to shipyard':'Back to ship design');
     }
   }
   function buildPad(){
@@ -944,8 +1185,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const pell=game.system_id()===1;
     const heading=node('h2','',pell?'Pell contacts':'Ship contacts');
     heading.append(node('span','','Paused'));
-    const help=node('p','',pell?
-      (game.life_fault()===4?'Track only. + means moving away.':'Tap to track. Use Match for speed. + means moving away.'):
+    const blocked=!!game.drive_warning();
+    const help=node('p','',blocked?'Track only. + means moving away.':
+      pell?'Tap to track. Use Match for speed. + means moving away.':
       'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
     const list=node('div','lane-list'), footer=node('div','lane-tools');
     const current=game.lock_lane();
@@ -962,7 +1204,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
-        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || game.life_fault()===4?'Track only':'Out of reach')),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || blocked?'Track only':'Out of reach')),
         node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }
@@ -1094,7 +1336,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
     advice.classList.toggle('alert',level>0 || impact);
     const origin=['','COAST ','CAPE '][word(7103952)];
-    const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
+    // The WATT patrol strip owns both the stand-off distance and any
+    // drive restriction. Never add a thrust command to a suit warning.
+    const alert=level?origin+(level===2?'NAVY · ':'POLICE · ')+
+      (status||'').split(/ +\/ +/).reverse().join(' · '):'';
     // Translate only the desktop shortcut, never replace refusal messages.
     const tip=extra?msg:idle && status?.startsWith('TUG RELEASED')?'Tug released · Tap target arrow':
       idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
@@ -1105,7 +1350,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     const trackingHint=tracking && !game.aid_stage() && !extra?
       targetDirection[game.lock_turn.value]+'\n'+
         (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':
-          game.system_id()===1?(isolated?'Track only':'Use Match'):'Out of reach'):hint;
+          game.drive_warning()?'Track only':game.system_id()===1?'Use Match':'Out of reach'):hint;
     // Replace only the generic steering prompt. Leave radio, emergency,
     // refusal and hazard messages in control of their existing strip.
     const turn=game.lock_turn.value;
@@ -1120,6 +1365,20 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     }
     if(event)setText(task.firstChild,caption(actions.get(event)));
   }
+  // A rebound can replace a countdown or remove it between ordinary
+  // telemetry samples. Present all four WATT fields from the same frame.
+  let alarmTime=-1,alarmName,alarmBearing,alarmAction;
+  function alarmChanged(){
+    const t=game.alarm_time.value;
+    if(t<0 && alarmTime<0)return false;
+    const name=game.alarm_name.value,bearing=game.alarm_bearing.value,action=game.alarm_action.value;
+    const changed=t!==alarmTime || name!==alarmName || bearing!==alarmBearing || action!==alarmAction;
+    alarmTime=t;
+    alarmName=name;
+    alarmBearing=bearing;
+    alarmAction=action;
+    return changed;
+  }
   function render(){
     const feedbackChanged=panelFeedback();
     if(!active){
@@ -1128,7 +1387,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       const scene=screen();
       // Next Target, Plan Home and End Scan identify stationary reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
-      if(scene===63 || scene===48 || scene===66 || scene===23)scanActions();
+      const menuExit=charterMenu(scene)?100:scene===55?1019:scene===57?1029:0;
+      if(scene===63 || scene===48 || scene===66 || menuExit)scanActions();
       const iceLog=scene===23 && actions.has(299);
       const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
       const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
@@ -1154,26 +1414,38 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         }
         if(!report)canvas.removeAttribute('aria-description');
         else if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
+      }else if(menuExit && actions.has(menuExit)){
+        // The desktop control is drawn by WATT. Expose its actual label
+        // and the verified keyboard route without inventing another action.
+        const title=lines().find(r=>r.y===13)?.t;
+        const report=(title?title+' · ':'')+caption(actions.get(menuExit))+' · Press Escape to return.';
+        if(canvas.getAttribute('aria-description')!==report)canvas.setAttribute('aria-description',report);
       }else if(canvas.hasAttribute('aria-description'))canvas.removeAttribute('aria-description');
       return;
     }
     const s=screen();
+    scanActions();
     mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
-      s===11||s===27?'passage':s===2||s===3||s===4||s===6||s===7||s===15?'dialog':'panel';
-    scanActions();
+      s===11||s===27?'passage':dialog(s)?'dialog':'panel';
     const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     let reading;
     if(changed){
       const prev=shell.dataset.page;
+      // Settings and workshop parts replace their own labels. Keep
+      // keyboard focus on the same option, never on a purchase or on
+      // a replacement panel after navigation or rotation.
+      const option=last && (s===4 || s===55) && prev===String(s) &&
+        deck.querySelector('button[data-action]:focus-visible')?.dataset.action;
       // A phone resize invalidates the layout even on the same paused
       // page. Restore a deliberately opened report only in that case.
       // Actual scene changes must start with a fresh, closed report.
       const report=!last && prev===String(s) && deck.querySelector('details.report[open]');
       if(report)reading={top:deck.scrollTop,focused:report.firstChild===document.activeElement};
       release();
+      cursorIndex=-1;
       if(deck.contains(feedback) && !sitePage(s))shell.append(feedback);
       deck.replaceChildren();
       shell.dataset.mode=mode;
@@ -1181,6 +1453,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
         (s===48 && game.system_id()===3?' Wisp ice. Tap the surface or mark the centre. No permit needed.':s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        mode==='passage'?'Sunwake Quest.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':
         s===62?'Icefall gallery. Orange marks your position, white the exit and mint a store.':
@@ -1193,15 +1466,22 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
+      if(mode!=='passage')crossing.remove();
       if(mode==='contacts')buildContacts();
       else if(mode==='flight')buildFlight();
       else if(mode==='landing')buildLanding();
       else if(mode==='duel')buildDuel();
       else buildPanel(s);
+      if(option && (s===4 || option>=1011 && option<=1015))
+        controls.querySelector('button[data-action="'+option+'"]')?.focus();
       viewTools(s,prev!==String(s) || mode==='berth');
       if(driving() || mode==='flight')compassCrop();
-      if(prev!==String(s)||mode==='berth')deck.scrollTop=0;
+      if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;
       last=key;
+    }else if(shownSite!==game.site_epoch.value){
+      // A refused purchase can reset the canvas cursor without changing
+      // a single label. The same focused button still owns the selection.
+      alignCursor();
     }
     if(landingTime){
       const title=actions.get(1180);
@@ -1236,7 +1516,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     // action list. Read it even between slower telemetry refreshes.
     const worksLines=s===50?lines():null;
     if(worksLines)setText(worksTitle,worksLines.find(r=>r.x===16&&r.y===12)?.t||'');
-    if(!changed && !helmChanged && now<readAt)return;
+    if(mode==='passage')passageStatus();
+    const newAlarm=mode==='flight' && alarmChanged();
+    if(!changed && !helmChanged && !newAlarm && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
@@ -1271,11 +1553,104 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     drawnAt=now;
     return true;
   }
-  return {render,release,steer,due,
+  return {render,release,steer,due,decision,
     flightTools:()=>active && (mode==='flight' || mode==='landing')?tools:null,
     steeringHeld,
     paused:()=>!!panorama?.open,
     hidden:()=>active && ['home','pilots','dialog','radio','contacts'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
     axes(){const value=mask|pulse|lateral;pulse=0;return value}};
+}
+
+// Pointer capture and one-use publication receipts from the input authority
+// experiment. Both native buttons and canvas use the same physical sequence.
+// The keyboard already has a separate focus lifetime in command().
+export function offerInput(game) {
+  const pointers=new Map();
+  const rows=new DataView(game.memory.buffer);
+  let pending, lastRelease;
+  const point=e=>({x:e.clientX,y:e.clientY,at:e.timeStamp});
+  const near=(a,b)=>a && b.at>=a.at && b.at-a.at<350 && Math.hypot(b.x-a.x,b.y-a.y)<16;
+  function reset(){
+    pointers.clear();
+    pending=lastRelease=undefined;
+  }
+  // A compatibility click can be delayed or omit the pointer ID. Bound
+  // completed captures independently of the shorter replacement interval.
+  function prune(at){
+    for(const [id,p] of pointers)if(p.lift && at-p.lift.at>1000)pointers.delete(id);
+  }
+  function down(element,id,e){
+    pointers.delete(e.pointerId);
+    const key=game.offer_key(id);
+    if(!key)return false;
+    if(!e.isTrusted || e.button!==0 || !Number.isInteger(e.pointerId))return true;
+    prune(e.timeStamp);
+    const group=key>>>16;
+    const blocked=lastRelease?.group===group && lastRelease.key!==key && near(lastRelease.lift,point(e));
+    pointers.set(e.pointerId,{
+      element,id,key,group,scene:game.scene.value,revision:game.site_epoch.value,
+      down:e.timeStamp,prior:blocked ? lastRelease : null
+    });
+    if(blocked)e.preventDefault();
+    return true;
+  }
+  function matches(p,element,id){
+    return p.element===element && element.isConnected && !element.disabled &&
+      p.scene===game.scene.value && p.revision===game.site_epoch.value &&
+      p.id===id && p.key===game.offer_key(id);
+  }
+  function up(element,id,e){
+    const p=pointers.get(e.pointerId);
+    if(!p || !e.isTrusted || p.lift || e.timeStamp<p.down)return;
+    const cancelled=e.type==='pointercancel';
+    const lift=point(e);
+    // A held repeat can outlive the interval. Its release may extend
+    // only the original guard, never a newer accepted operation.
+    if(p.prior && p.prior===lastRelease)lastRelease.lift=lift;
+    if(cancelled || !matches(p,element,id) ||
+       !element.contains(document.elementFromPoint(lift.x,lift.y))){
+      pointers.delete(e.pointerId);
+      return;
+    }
+    p.lift=lift;
+  }
+  function click(element,id,e){
+    if(!e.isTrusted || !(e.detail>0))return false;
+    prune(e.timeStamp);
+    let pointer=e.pointerId;
+    if(!Number.isInteger(pointer)){
+      const completed=[...pointers].filter(([,p])=>p.lift && (p.prior || p.element===element));
+      if(completed.length!==1){
+        for(const [key] of completed)pointers.delete(key);
+        return false;
+      }
+      pointer=completed[0][0];
+    }
+    const p=pointers.get(pointer);
+    pointers.delete(pointer);
+    if(!p?.lift || p.prior || e.timeStamp<p.lift.at || !matches(p,element,id))return false;
+    game.site_touch(p.scene,id,p.revision);
+    // A stale or refused command must never arm a guard. A revision
+    // change alone is insufficient. Only the accepting WATT branch sets it.
+    const revision=game.site_epoch.value;
+    pending=revision!==p.revision && game.acceptedChoice.value===id ? {...p,revision} : undefined;
+    return true;
+  }
+  function publish(){
+    const p=pending;
+    if(!p)return;
+    pending=undefined;
+    if(p.revision!==game.site_epoch.value || p.scene!==game.scene.value || game.acceptedChoice.value!==p.id)return;
+    // A committed action might leave no successor, for example when
+    // funds are exhausted. Require a different, newly drawn meaning.
+    for(let i=0;i<game.actionCount.value;i++){
+      const key=game.offer_key(rows.getUint32(10016+20*i,true));
+      if(key && (key>>>16)===p.group && key!==p.key){
+        lastRelease={group:p.group,key:p.key,lift:p.lift};
+        return;
+      }
+    }
+  }
+  return {down,up,click,publish,reset};
 }

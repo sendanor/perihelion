@@ -1,0 +1,224 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Transient measurement only. Nonzero handles name records in a
+  ;; caller-owned snapshot. No save layout or campaign map is implied.
+  (memory (export "memory") 1 1)
+  (record $Point
+    (field $id i32) (field $parent i32) (field $at i64)
+    (field $x f64) (field $y f64) (field $z f64)
+    (field $vx f64) (field $vy f64) (field $vz f64))
+  ;; Origins and derivatives in parent axes. The row-major rotation maps
+  ;; child components to parent components. Spin in parent axes, rad/s.
+  (record $Edge
+    (field $id i32) (field $parent i32) (field $at i64)
+    (field $x f64) (field $y f64) (field $z f64)
+    (field $vx f64) (field $vy f64) (field $vz f64)
+    (field $xx f64) (field $xy f64) (field $xz f64)
+    (field $yx f64) (field $yy f64) (field $yz f64)
+    (field $zx f64) (field $zy f64) (field $zz f64)
+    (field $wx f64) (field $wy f64) (field $wz f64))
+
+  ;; Transform or reject the entire six-vector together.
+  (func $unknown (result f64 f64 f64 f64 f64 f64)
+    f64.const nan f64.const nan f64.const nan
+    f64.const nan f64.const nan f64.const nan)
+
+  ;; Signed scalar product in the units of the two operands.
+  (func $dot (export "dot") (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (test $signed (args 1 2 -3 4 5 6) (expect -4))
+    (f64.add (f64.mul (local.get $a) (local.get $x))
+      (f64.add (f64.mul (local.get $b) (local.get $y)) (f64.mul (local.get $c) (local.get $z)))))
+
+  ;; Right-handed cross product for basis checks and transport velocity.
+  (func $cross (param $a f64) (param $b f64) (param $c f64)
+      (param $x f64) (param $y f64) (param $z f64) (result f64 f64 f64)
+    (f64.sub (f64.mul (local.get $b) (local.get $z)) (f64.mul (local.get $c) (local.get $y)))
+    (f64.sub (f64.mul (local.get $c) (local.get $x)) (f64.mul (local.get $a) (local.get $z)))
+    (f64.sub (f64.mul (local.get $a) (local.get $y)) (f64.mul (local.get $b) (local.get $x))))
+
+  ;; Read three adjacent doubles inside an already checked record.
+  (func $three (param $p i32) (result f64 f64 f64)
+    (f64.load (local.get $p)) (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p)))
+
+  ;; Component tolerance for dimensionless rotation basis checks.
+  (func $near (export "near") (param $a f64) (param $b f64) (result i32)
+    (test $roundoff (args 1 1.000000000000001) (expect 1))
+    (test $scale (args 1 1.0000001) (expect 0))
+    (f64.le (f64.abs (f64.sub (local.get $a) (local.get $b))) (f64.const 1e-12)))
+
+  ;; Independent unit rows X,Y with Z=X cross Y exclude reflections.
+  (func $basis (param $p i32) (result i32)
+    (local $q i32) (local $x f64) (local $y f64) (local $z f64)
+    (local.set $q (i32.add (local.get $p) (i32.const 24)))
+    (if (i32.eqz (call $near (call $dot (call $three (local.get $p)) (call $three (local.get $p))) (f64.const 1))) (then i32.const 0 return))
+    (if (i32.eqz (call $near (call $dot (call $three (local.get $q)) (call $three (local.get $q))) (f64.const 1))) (then i32.const 0 return))
+    (if (i32.eqz (call $near (call $dot (call $three (local.get $p)) (call $three (local.get $q))) (f64.const 0))) (then i32.const 0 return))
+    (call $cross (call $three (local.get $p)) (call $three (local.get $q)))
+    local.set $z local.set $y local.set $x
+    (i32.and (call $near (local.get $x) (f64.load offset=48 (local.get $p)))
+      (i32.and (call $near (local.get $y) (f64.load offset=56 (local.get $p)))
+        (call $near (local.get $z) (f64.load offset=64 (local.get $p))))))
+
+  ;; Multiply a vector by rows, or by columns for the inverse.
+  (func $rotate (param $p i32) (param $back i32) (param $x f64) (param $y f64) (param $z f64)
+      (result f64 f64 f64)
+    (if (local.get $back)
+      (then
+        (call $dot (f64.load (local.get $p)) (f64.load offset=24 (local.get $p)) (f64.load offset=48 (local.get $p)) (local.get $x) (local.get $y) (local.get $z))
+        (call $dot (f64.load offset=8 (local.get $p)) (f64.load offset=32 (local.get $p)) (f64.load offset=56 (local.get $p)) (local.get $x) (local.get $y) (local.get $z))
+        (call $dot (f64.load offset=16 (local.get $p)) (f64.load offset=40 (local.get $p)) (f64.load offset=64 (local.get $p)) (local.get $x) (local.get $y) (local.get $z))
+        return))
+    (call $dot (call $three (local.get $p)) (local.get $x) (local.get $y) (local.get $z))
+    (call $dot (call $three (i32.add (local.get $p) (i32.const 24))) (local.get $x) (local.get $y) (local.get $z))
+    (call $dot (call $three (i32.add (local.get $p) (i32.const 48))) (local.get $x) (local.get $y) (local.get $z)))
+
+  ;; Change axes with no elapsed time. Transport acts on the offset
+  ;; expressed in the parent, never on a coordinate measured from the root.
+  (func $change (param $p i32) (param $back i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (result f64 f64 f64 f64 f64 f64)
+    (local $r i32) (local $a f64) (local $b f64) (local $c f64)
+    (local.set $r (i32.add (local.get $p) (offsetof $Edge $xx)))
+    (if (local.get $back)
+      (then
+        (local.set $x (f64.sub (local.get $x) (f64.load offset=16 (local.get $p))))
+        (local.set $y (f64.sub (local.get $y) (f64.load offset=24 (local.get $p))))
+        (local.set $z (f64.sub (local.get $z) (f64.load offset=32 (local.get $p)))))
+      (else
+        (call $rotate (local.get $r) (i32.const 0) (local.get $x) (local.get $y) (local.get $z))
+        local.set $z local.set $y local.set $x
+        (call $rotate (local.get $r) (i32.const 0) (local.get $u) (local.get $v) (local.get $w))
+        local.set $w local.set $v local.set $u))
+    (call $cross (call $three (i32.add (local.get $p) (offsetof $Edge $wx))) (local.get $x) (local.get $y) (local.get $z))
+    local.set $c local.set $b local.set $a
+    (if (local.get $back)
+      (then
+        (call $rotate (local.get $r) (i32.const 1) (local.get $x) (local.get $y) (local.get $z))
+        (call $rotate (local.get $r) (i32.const 1)
+          (f64.sub (f64.sub (local.get $u) (f64.load offset=40 (local.get $p))) (local.get $a))
+          (f64.sub (f64.sub (local.get $v) (f64.load offset=48 (local.get $p))) (local.get $b))
+          (f64.sub (f64.sub (local.get $w) (f64.load offset=56 (local.get $p))) (local.get $c)))
+        return))
+    (f64.add (f64.load offset=16 (local.get $p)) (local.get $x))
+    (f64.add (f64.load offset=24 (local.get $p)) (local.get $y))
+    (f64.add (f64.load offset=32 (local.get $p)) (local.get $z))
+    (f64.add (f64.load offset=40 (local.get $p)) (f64.add (local.get $u) (local.get $a)))
+    (f64.add (f64.load offset=48 (local.get $p)) (f64.add (local.get $v) (local.get $b)))
+    (f64.add (f64.load offset=56 (local.get $p)) (f64.add (local.get $w) (local.get $c))))
+
+  ;; A validated parent always precedes its child. Index zero denotes
+  ;; the supplied reference frame, which has no row of its own.
+  (func $row (export "row") (param $base i32) (param $i i32) (result i32)
+    (test $first (args 0 1) (expect 0))
+    (test $stride (args 64 2) (expect 224))
+    (i32.add (local.get $base) (i32.mul (i32.sub (local.get $i) (i32.const 1)) (sizeof $Edge))))
+
+  ;; Search an already bounded prefix. Return zero for absence.
+  (func $find (param $base i32) (param $n i32) (param $id i32) (result i32)
+    (loop $search
+      (if (i32.eqz (local.get $n)) (then i32.const 0 return))
+      (if (i32.eq (i32.load (call $row (local.get $base) (local.get $n))) (local.get $id))
+        (then (return (local.get $n))))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1))) br $search)
+    unreachable)
+
+  ;; Climb the higher row index first. This visits only edges below
+  ;; the nearest common frame and avoids subtracting two large origins.
+  ;; The maximum index decreases on every recursive call.
+  (func $walk (param $base i32) (param $from i32) (param $to i32)
+      (param $x f64) (param $y f64) (param $z f64) (param $u f64) (param $v f64) (param $w f64)
+      (result f64 f64 f64 f64 f64 f64)
+    (local $p i32) (local $back i32) (local $parent i32) (local $i i32)
+    (if (i32.eq (local.get $from) (local.get $to))
+      (then local.get $x local.get $y local.get $z local.get $u local.get $v local.get $w return))
+    (local.set $back (i32.lt_u (local.get $from) (local.get $to)))
+    (local.set $i (select (local.get $to) (local.get $from) (local.get $back)))
+    (local.set $p (call $row (local.get $base) (local.get $i)))
+    (local.set $parent (call $find (local.get $base) (i32.sub (local.get $i) (i32.const 1)) (i32.load offset=4 (local.get $p))))
+    (if (local.get $back)
+      (then
+        (call $change (local.get $p) (i32.const 1)
+          (call $walk (local.get $base) (local.get $from) (local.get $parent)
+            (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $w)))
+        return))
+    (call $walk (local.get $base) (local.get $parent) (local.get $to)
+      (call $change (local.get $p) (i32.const 0)
+        (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $w))))
+
+  ;; Validate a complete point or edge, including the signed sample time.
+  (func $valid (param $p i32) (param $len i32) (param $now i64) (result i32)
+    (local $end i32)
+    (if (i64.ne (i64.load offset=8 (local.get $p)) (local.get $now)) (then i32.const 0 return))
+    (local.set $end (i32.add (local.get $p) (local.get $len)))
+    (local.set $p (i32.add (local.get $p) (offsetof $Point $x)))
+    (loop $scan
+      (if (i32.eqz (f64.lt (f64.abs (f64.load (local.get $p))) (f64.const inf))) (then i32.const 0 return))
+      (local.set $p (i32.add (local.get $p) (i32.const 8)))
+      (br_if $scan (i32.lt_u (local.get $p) (local.get $end))))
+    i32.const 1)
+
+  ;; Admit a connected, unambiguous prefix. Parent order rules out cycles.
+  (func $tree (param $base i32) (param $n i32) (param $root i32) (param $active i32) (param $now i64) (result i32)
+    (local $i i32) (local $p i32) (local $id i32) (local $parent i32)
+    (loop $next
+      (local.set $p (call $row (local.get $base) (i32.add (local.get $i) (i32.const 1))))
+      (local.set $id (i32.load (local.get $p)))
+      (local.set $parent (i32.load offset=4 (local.get $p)))
+      (if (i32.or (i32.eqz (local.get $id)) (i32.eq (local.get $id) (local.get $root))) (then i32.const 0 return))
+      (if (i32.or (i32.eq (local.get $id) (local.get $active)) (call $find (local.get $base) (local.get $i) (local.get $id)))
+        (then i32.const 0 return))
+      (if (i32.and (i32.ne (local.get $parent) (local.get $root))
+          (i32.eqz (call $find (local.get $base) (local.get $i) (local.get $parent)))) (then i32.const 0 return))
+      (if (i32.eqz (call $valid (local.get $p) (sizeof $Edge) (local.get $now))) (then i32.const 0 return))
+      (if (i32.eqz (call $basis (i32.add (local.get $p) (offsetof $Edge $xx)))) (then i32.const 0 return))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $next (i32.lt_u (local.get $i) (local.get $n))))
+    i32.const 1)
+
+  ;; Largest component magnitude, propagating overflow and NaN.
+  (func $peak (export "peak") (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (test $negative (args -3 1 2) (expect 3))
+    (f64.max (f64.abs (local.get $x)) (f64.max (f64.abs (local.get $y)) (f64.abs (local.get $z)))))
+
+  ;; @param ship Address of the active point, position in m and derivative in m/s.
+  ;; @param table Address of a disjoint, parent-first snapshot of frame edges.
+  ;; @param count Number of frames, 1..16 in this bounded measurement.
+  ;; @param root Independent origin and axes for this observation.
+  ;; @param active Expected physical craft ID.
+  ;; @param selected Explicit target frame ID, independent of the contract.
+  ;; @param now Authoritative tick for the comparison, signed 60 Hz.
+  ;; @returns Six coordinates and rates in the selected axes, or six NaNs.
+  ;; Neither array is modified. No time, fuel, control or permission changes.
+  (func $measure (export "measure") (param $ship i32) (param $table i32) (param $count i32)
+      (param $root i32) (param $active i32) (param $selected i32) (param $now i64)
+      (result f64 f64 f64 f64 f64 f64)
+    (local $size i32) (local $from i32) (local $to i32) (local $frame i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $u f64) (local $v f64) (local $w f64)
+    (if (i32.or (i64.lt_s (local.get $now) (i64.const 0))
+        (i32.gt_u (i32.sub (local.get $count) (i32.const 1)) (i32.const 15))) (then call $unknown return))
+    (if (i32.or (i32.eqz (local.get $root)) (i32.eqz (local.get $active))) (then call $unknown return))
+    (if (i32.eq (local.get $active) (local.get $root)) (then call $unknown return))
+    (local.set $size (i32.mul (local.get $count) (sizeof $Edge)))
+    (if (i32.or (i32.gt_u (local.get $ship) (i32.sub (i32.const 65536) (sizeof $Point)))
+        (i32.gt_u (local.get $table) (i32.sub (i32.const 65536) (local.get $size)))) (then call $unknown return))
+    (if (i32.and (i32.lt_u (local.get $ship) (i32.add (local.get $table) (local.get $size)))
+        (i32.lt_u (local.get $table) (i32.add (local.get $ship) (sizeof $Point)))) (then call $unknown return))
+    (if (i32.ne (i32.load (local.get $ship)) (local.get $active)) (then call $unknown return))
+    (if (i32.eqz (call $valid (local.get $ship) (sizeof $Point) (local.get $now))) (then call $unknown return))
+    (if (i32.eqz (call $tree (local.get $table) (local.get $count) (local.get $root) (local.get $active) (local.get $now)))
+      (then call $unknown return))
+    (local.set $frame (i32.load offset=4 (local.get $ship)))
+    (local.set $from (call $find (local.get $table) (local.get $count) (local.get $frame)))
+    (if (i32.and (i32.eqz (local.get $from)) (i32.ne (local.get $frame) (local.get $root))) (then call $unknown return))
+    (local.set $to (call $find (local.get $table) (local.get $count) (local.get $selected)))
+    (if (i32.eqz (local.get $to)) (then call $unknown return))
+    (call $walk (local.get $table) (local.get $from) (local.get $to)
+      (call $three (i32.add (local.get $ship) (offsetof $Point $x)))
+      (call $three (i32.add (local.get $ship) (offsetof $Point $vx))))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (if (i32.eqz (f64.lt (f64.max (call $peak (local.get $x) (local.get $y) (local.get $z))
+        (call $peak (local.get $u) (local.get $v) (local.get $w))) (f64.const inf))) (then call $unknown return))
+    local.get $x local.get $y local.get $z local.get $u local.get $v local.get $w)
+)

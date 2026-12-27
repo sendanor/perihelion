@@ -10,16 +10,29 @@
     (field $inner_version i32 offset=4)
     (field $checksum i32 offset=8))
 
-  ;; @param end First byte after the nested campaign, before the v8 suffix.
+  ;; @param end First byte of the staged v8 suffix, after optional rescue.
+  ;; @param version Version inside the air envelope, before peeling rescue.
+  ;; @returns {i32} Staged v6 extension address or zero. A closed call can
+  ;; retain a 72-byte stock record. Only locate it here. The inner codecs
+  ;; still check lengths, order, stock, campaign and checksums before promotion.
+  (func $air_campaign (param $end i32) (param $version i32) (result i32)
+    (if (i32.eq (local.get $version) (i32.const 7)) (then
+      (if (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 9324)))
+        (then (return (i32.const 0))))
+      (local.set $end (i32.sub (local.get $end) (i32.const 72)))
+      (local.set $version (i32.load offset=64 (local.get $end)))))
+    (if (i32.or (i32.ne (local.get $version) (i32.const 6))
+                (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 9252))))
+      (then (return (i32.const 0))))
+    (i32.sub (local.get $end) (i32.const 4100)))
+
+  ;; @param end First byte of the staged v8 suffix.
   ;; @param version Version inside the v8 envelope.
   ;; @returns {i32} A parked corridor ship can carry air debt only during
   ;; a surface excursion or a committed transfer, including its return plan.
-  ;; The inner decoder still validates the state, home berth and checksum.
   (func $air_excursion (param $end i32) (param $version i32) (result i32)
-    (if (i32.or (i32.ne (local.get $version) (i32.const 6))
-                (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 4100))))
+    (if (i32.eqz (local.tee $end (call $air_campaign (local.get $end) (local.get $version))))
       (then (return (i32.const 0))))
-    (local.set $end (i32.sub (local.get $end) (i32.const 4100)))
     (i32.or (i32.lt_u (i32.sub (i32.load offset=2424 (local.get $end)) (i32.const 1)) (i32.const 9))
       (i32.or (i32.eq (i32.load offset=3964 (local.get $end)) (i32.const 1))
         (i32.ge_u (i32.load offset=3968 (local.get $end)) (i32.const 4)))))
@@ -32,13 +45,9 @@
   (func $suit_valid (param $end i32) (param $version i32) (result i32)
     (if (i32.load offset=48 (global.get $file)) (then (return (i32.const 0))))
     (if (call $blower_off (i32.load offset=108 (global.get $file))) (then (return (i32.const 1))))
-    (if (i32.eq (local.get $version) (i32.const 7)) (then
-      (local.set $end (i32.sub (local.get $end) (i32.const 72)))
-      (local.set $version (i32.load offset=64 (local.get $end)))))
-    (if (i32.or (i32.ne (local.get $version) (i32.const 6))
-        (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 4100))))
+    (if (i32.eqz (local.tee $end (call $air_campaign (local.get $end) (local.get $version))))
       (then (return (i32.const 0))))
-    (i32.eq (i32.load offset=3592 (i32.sub (local.get $end) (i32.const 4100))) (i32.const 1)))
+    (i32.eq (i32.load offset=3592 (local.get $end)) (i32.const 1)))
 
   ;; @returns {i32} Campaign byte length. Only a depleted bottle needs
   ;; the v8 suffix. Preserve v3..7 and their checksums exactly underneath.

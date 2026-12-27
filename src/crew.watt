@@ -159,9 +159,14 @@
       (then
         (if (i32.or (i32.eqz (i32.load (global.get $bell_field))) (i32.load (global.get $bell_release))) (then return))
         (i32.store (global.get $bell_release) (i32.sub (local.get $id) (i32.const 332)))
-        (if (i32.eq (local.get $id) (i32.const 334)) (then (call $earn (i32.const 4)))) return))
+        (if (i32.eq (local.get $id) (i32.const 334)) (then (call $earn (i32.const 4))))
+        (global.set $accepted_choice (local.get $id)) return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 335)) (call $bell_handover))
-      (then (global.set $bell_page (i32.const 2)) return))
+      (then
+        ;; Review changes the available commands without altering the
+        ;; saved expedition. Only the next explicit decision can transfer it.
+        (global.set $bell_page (i32.const 2))
+        (global.set $accepted_choice (local.get $id)) return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 336)) (call $bell_handover))
       (then
         (if (i32.eq (global.get $bell_page) (i32.const 2))

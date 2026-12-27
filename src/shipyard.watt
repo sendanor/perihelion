@@ -327,7 +327,7 @@
           (then (if (i32.or (i32.eqz (call $at_hush)) (i32.ne (call $duel_get (i32.const 24)) (i32.const 100))) (then return))))
         (call $duel_command (local.get $id))
         (global.set $io (i32.const 1)) return))
-    (if (i32.or (i32.eqz (call $at_home_port)) (i32.eqz (i32.load (global.get $charter)))) (then return))
+    (if (i32.or (i32.eqz (call $berth_available)) (i32.eqz (i32.load (global.get $charter)))) (then return))
     (global.set $warning (i32.const 0))
     (if (i32.eq (global.get $scene) (i32.const 58)) (then (call $register_act (local.get $id)) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 55)) (i32.eq (local.get $id) (i32.const 1040))) (then (call $register_open) return))

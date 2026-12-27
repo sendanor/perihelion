@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
+import { textRuns } from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(module), [])
@@ -129,11 +130,29 @@ assert.deepEqual(rim(0,0),bright)
 assert.ok(red(52,311)>red(52,313) && red(52,313)>red(52,317))
 console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')
 
-// Preserve a real in-flight save across the title, export and failed import.
+// Preserve a settled Kestrel save across the title, export and failed import.
 // Generate it here so this suite runs independently of the patrol fixtures.
 const file=5440000
 const snapshot=g=>new Uint8Array(g.memory.buffer,file,g.pack()).slice()
 const flight=snapshot(game)
+// A suspended title can learn of a different flight during the input
+// itself. Only a Continue that was already visible can handle that input.
+for(const resume of [false,true])for(const input of ['key','tap']){
+  const title=fresh()
+  const load=()=>{
+    new Uint8Array(title.memory.buffer,file,flight.length).set(flight)
+    assert.equal(title.unpack(flight.length),1)
+    title.boot(1)
+  }
+  if(resume)load()
+  else title.boot(0)
+  title.frame(100)
+  load()
+  if(input==='key')title.key(1)
+  else title.site_touch(0,1,title.site_epoch.value)
+  assert.equal(title.scene.value,resume?1:0,'refreshed title '+input+' Continue visible='+resume)
+  assert.deepEqual(snapshot(title),flight)
+}
 for (const touch of [0,1]) {
   const pilot=fresh()
   new Uint8Array(pilot.memory.buffer,file,flight.length).set(flight)
@@ -182,6 +201,64 @@ for (const touch of [0,1]) {
   screen(3)
   pilot.key(2)
   screen(1)
+
+  // Exporting a copy cannot clear a failed local write. Only a
+  // successful checkpoint may remove the warning from the cockpit.
+  pilot.hd.value=1
+  const checkpoint=ok=>{
+    pilot.suspend()
+    screen(2)
+    assert.equal(pilot.request(),1)
+    pilot.storage(ok)
+  }
+  const pauseAlert=/LOCAL SAVE FAILED[.] USE EXPORT SAVE[.]/
+  const notice=page=>{
+    const p=pilot.save_notice(pilot.storageError.value,page)
+    if(!p)return ''
+    const b=new Uint8Array(pilot.memory.buffer)
+    return new TextDecoder().decode(b.subarray(p,b.indexOf(0,p)))
+  }
+  checkpoint(0)
+  screen(2)
+  assert.match(notice(2),pauseAlert)
+  assert.equal(notice(0),'SAVE FAILED. CONTINUE TO EXPORT.')
+  for(const s of [1,51,63])assert.equal(notice(s),'LOCAL SAVE FAILED. PAUSE AND EXPORT.')
+  assert.match(textRuns(pilot).join(' '),pauseAlert)
+  action(8,2)
+  assert.match(textRuns(pilot).join(' '),pauseAlert)
+  assert.equal(pilot.request(),2)
+  assert.equal(pilot.request(),0)
+  action(1,1)
+  assert.match(textRuns(pilot).join(' '),/SAVE FAILED.*PAUSE AND EXPORT/)
+  if(!touch){
+    // The HD compositor draws its glyphs over this region. A bright wing
+    // behind any part of the text must not erase the warning.
+    const rgba=new Uint32Array(pilot.memory.buffer,65536,640*360)
+    for(let y=48;y<=56;y++)for(let x=140;x<356;x++)
+      assert.equal(rgba[y*640+x],0xff190c06,'exposed backdrop under save warning')
+  }
+  checkpoint(1)
+  screen(2)
+  for(const s of [1,2,51,63])assert.equal(notice(s),'')
+  assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
+  action(1,1)
+  assert.doesNotMatch(textRuns(pilot).join(' '),/SAVE FAILED/)
+
+  // Another tab can change the stored flight at the same tick. The pilot
+  // still owns the live bytes and must be able to export before reloading.
+  checkpoint(2)
+  screen(2)
+  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED[.] EXPORT BEFORE RELOAD[.]/)
+  assert.equal(notice(0),'SAVE CHANGED. CONTINUE TO EXPORT.')
+  for(const s of [1,51,63])assert.equal(notice(s),'SAVE CHANGED. PAUSE TO EXPORT.')
+  action(8,2)
+  assert.equal(pilot.request(),2)
+  assert.equal(pilot.storageError.value,2)
+  action(1,1)
+  assert.match(textRuns(pilot).join(' '),/SAVE CHANGED.*PAUSE TO EXPORT/)
+  checkpoint(1)
+  screen(2)
+  assert.equal(notice(2),'')
 }
 console.log('PASS saved flight, warning, help, cancelled restart, export and both import outcomes')
 
@@ -213,13 +290,10 @@ for(let i=0;i<7500;i++)rover.update(0)
 rover.key(1)
 for(let i=0;i<180;i++)rover.update(0)
 rover.key(19)
-for(const id of [101,111,114,107]){
+for(const id of [101,111,114,930]){
   rover.frame(0)
   rover.touch_action(rover.scene.value,id)
 }
-assert.equal(rover.scene.value,21)
-rover.key(3)
-assert.equal(new DataView(rover.memory.buffer).getUint8(3301),1)
-rover.key(4)
-assert.equal(new DataView(rover.memory.buffer).getUint8(3301),0)
-console.log('PASS receiver drag limits and rover keyboard directions')
+assert.equal(rover.scene.value,48)
+assert.equal(new DataView(rover.memory.buffer).getUint32(7102424,true),0)
+console.log('PASS receiver drag limits and real rover landing chart')

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
+import {readFileSync} from 'node:fs'
 
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
@@ -21,6 +22,52 @@ const returning=[
   {departure:278121,arrival:300210,inject:31,capture:32},
   {departure:291229,arrival:311260,inject:93,capture:93}
 ]
+
+// Reopen the Nacre return from node tests/orbits.mjs --return-radio. The cockpit draws
+// the callsign and response in separate columns on a single line.
+async function desktopReply(inboundReceipt){
+  const desktop=await browser.newPage({viewport:{width:1280,height:720}})
+  desktop.setDefaultTimeout(5000)
+  try{
+    await desktop.addInitScript(receipt=>{
+      const fill=CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText=function(text,x,y,width){
+        if(text==='RETURN ORBIT')window.callsign={x,y,width}
+        if(text==='TO YOU / MOORING SECURE' && window.callsign?.y===y)
+          window.radioLine={end:window.callsign.x+window.callsign.width,start:x,right:x+width}
+        return fill.apply(this,arguments)
+      }
+      if(!sessionStorage.getItem('staged')){
+        sessionStorage.setItem('staged','1')
+        localStorage.setItem('sunwake.flight',receipt)
+      }
+    },inboundReceipt)
+    await desktop.goto(url)
+    await desktop.waitForSelector('#status',{state:'hidden'})
+    await desktop.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
+    // Activation alone does not control the first document. The
+    // worker lets prior tabs finish, so acquire control on navigation.
+    await desktop.reload()
+    await desktop.waitForSelector('#status',{state:'hidden'})
+    assert.ok(await desktop.evaluate(()=>!!navigator.serviceWorker.controller),'no active worker on second navigation')
+    await desktop.context().setOffline(true)
+    const response=await desktop.reload()
+    assert.ok(response.fromServiceWorker(),'return receipt missed offline cache')
+    await desktop.waitForSelector('#status',{state:'hidden'})
+    const stored=()=>desktop.evaluate(()=>localStorage.getItem('sunwake.flight'))
+    assert.equal(await stored(),inboundReceipt)
+    await desktop.keyboard.press('Enter')
+    const row=await desktop.waitForFunction(()=>window.radioLine,null,{timeout:3500})
+    const {end,start,right}=await row.jsonValue()
+    assert.ok(end+12<=start && right<=1248,'desktop reply overlaps the call or leaves the panel')
+    assert.equal(await stored(),inboundReceipt)
+    await desktop.screenshot({path:'build/orbit-return-radio.png'})
+    console.log('PASS offline desktop radio columns',end,start,right)
+  }catch(error){
+    await desktop.screenshot({path:'build/orbit-return-failure.png'}).catch(()=>{})
+    throw error
+  }finally{await desktop.close()}
+}
 
 async function flight(mobile){
   const viewport=mobile?{width:390,height:844}:{width:1280,height:720}
@@ -86,6 +133,18 @@ async function flight(mobile){
       await page.setViewportSize({width,height})
       await page.waitForTimeout(320)
       await checkDeck(plot)
+      if(name==='plan'){
+        const report=(await page.locator('.brief').innerText()).replace(/\s+/g,' ')
+        assert.match(report,/RETURN RESERVE 63\b/)
+      }
+      if(name==='home-plan'){
+        const report=(await page.locator('.brief').innerText()).replace(/\s+/g,' ')
+        assert.match(report,/RETURN ORBIT/)
+        assert.match(report,/INBOUND/)
+        assert.match(report,/BURN FUEL 31 CAPTURE FUEL 32 RETURN TOTAL 63\b/)
+        assert.doesNotMatch(report,/RETURN RESERVE|RETURN FUEL/)
+        assert.doesNotMatch(report,/HOME|KESTREL|HAVEN/)
+      }
       await snap(name+'-'+width)
     }
   }
@@ -200,6 +259,8 @@ async function flight(mobile){
       assert.equal(docked.breaches,0)
       assert.equal(docked.tick,matched.tick)
       assert.equal(docked.fuel,matched.fuel)
+      if(inbound)assert.match(await page.locator('.brief').innerText(),/RETURN ORBIT/)
+      else assert.equal((await control(1110).innerText()).trim().replace(/\s+/g,' '),'PLAN RETURN')
     }
     await snap(inbound?'home':'matched')
     console.log('PASS',mobile?'touch':'keyboard',inbound?'return':'outbound',matched.tick,'fuel used',start.fuel-matched.fuel)
@@ -280,6 +341,10 @@ async function flight(mobile){
   }finally{await page.close()}
 }
 try{
-  if(!process.argv.includes('--desktop'))await flight(true)
-  if(!process.argv.includes('--mobile'))await flight(false)
+  if(process.argv.includes('--return-radio')){
+    await desktopReply(readFileSync('build/return-radio.sav').toString('base64'))
+  }else{
+    if(!process.argv.includes('--desktop'))await flight(true)
+    if(!process.argv.includes('--mobile'))await flight(false)
+  }
 }finally{await browser.close()}

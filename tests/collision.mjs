@@ -148,7 +148,7 @@ assert.equal(g.sound(),0)
 assert.ok(g.margin()>0,'past the selected docking plane')
 assert.ok(!lines().includes('BRAKE MARGIN'))
 assert.ok(lines().includes('KESTREL MILL'))
-assert.ok(lines().includes('BRAKE OR TURN'))
+assert.ok(lines().includes('BRAKE / TURN+THRUST'))
 cold(free)
 setMotion(5594,0,0,15,0,0)
 for(const [yaw,pitch,roll,side] of [[0,0,0,0],[90,0,0,1],[270,0,0,2],[180,0,0,3],
@@ -374,6 +374,7 @@ cold()
 cold(mill)
 g.key(1)
 act(53)
+act(84)
 assert.equal(snapshot(g)[28],3)
 assert.equal(word(2664),1)
 const reserve=g.funds()
@@ -465,3 +466,23 @@ assert.equal(word(7103592),0)
 assert.equal(g.funds(),money-1)
 cold()
 console.log('PASS real centreline impact changes rescue pursuit and authorises no service, later repair succeeds')
+
+// Synthetic geometry, independent of the two campaign steering replays.
+// A straight velocity brake with no centring hits the lip at 32.1 m.
+// The nearly tangent pair straddles the opening/closing classification.
+for(const port of [1,3])for(const [axial,offset,vx,vy] of [
+  [30,31.9,30,0],[30,32.1,30,0],[500,0,-0.0001,8],[500,0,0.0001,8]
+]){
+  cold(home)
+  if(port===1)g.key(22)
+  assert.equal(g.course_port(),port)
+  const dir=port===1?1:-1
+  setMotion((port===1?5600:0)-dir*axial,offset,0,vx*dir,vy,0)
+  g.key(7)
+  assert.equal(word(48),2)
+  until(()=>word(48)!==2 || Boolean(g.dock_ready()))
+  assert.equal(g.dock_ready(),1)
+  assert.equal(word(44),3,'no permission granted by aiming')
+  assert.equal(word(48),2)
+}
+console.log('PASS mirrored lip and near-tangent guidance holds short of capture')

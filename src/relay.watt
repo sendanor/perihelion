@@ -99,12 +99,13 @@
         (global.set $io (i32.const 1)) (global.set $cue (i32.const 3)))))
 
   (func $relay_act (export "relay_act") (param $id i32)
-    (if (i32.eqz (i32.and (call $at_home_port) (call $relay_homecoming (global.get $voy_sector)))) (then return))
+    (if (i32.eqz (i32.and (call $berth_available) (call $relay_homecoming (global.get $voy_sector)))) (then return))
     (if (i32.or (i32.load (global.get $veilTimer)) (i32.eqz (i32.load (global.get $selection)))) (then return))
     (if (i32.eq (local.get $id) (i32.const 550))
       (then
         (if (i32.ne (i32.load (global.get $voy_spares)) (i32.const 3)) (then return))
         (i32.store (global.get $voy_spares) (i32.const 1))
+        (global.set $accepted_choice (local.get $id))
         (call $stamp (global.get $log_repair)) return))
     (if (i32.ne (i32.load (global.get $voy_spares)) (i32.const 1)) (then return))
     (if (i32.eq (local.get $id) (i32.const 551))

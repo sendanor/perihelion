@@ -105,6 +105,7 @@
   ;; Action 181 opens the calendar. Action 180 records one departure for 1 CR
   ;; only if a berth is open and the charter can pay.
   (func $convoy_act (export "convoy_act") (param $id i32)
+    (if (i32.eqz (call $station_control)) (then return))
     (if (i32.eq (local.get $id) (i32.const 181)) (then (call $frontier_open (i32.const 20)) return))
     (if (i32.or (i32.ne (local.get $id) (i32.const 180)) (i32.eqz (call $convoy_open))) (then return))
     (if (i32.eqz (call $spend (i32.const 1))) (then return))

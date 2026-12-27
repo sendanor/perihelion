@@ -55,12 +55,28 @@ async function charts(mobile){
     await page.goto(url)
     await ready()
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    await page.addInitScript(()=>{
+      const start=sessionStorage.getItem('globe-fixture')
+      if(start){
+        localStorage.setItem('sunwake.flight',start)
+        sessionStorage.removeItem('globe-fixture')
+      }
+    })
     await page.context().setOffline(true)
     for(const [scene,sx,sy] of [[17,124,239],[48,203,209],[23,151,157]]){
-      await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),berth)
-      await page.reload()
+      await page.evaluate(s=>sessionStorage.setItem('globe-fixture',s),berth)
+      assert.ok((await page.reload()).fromServiceWorker())
       await ready()
       assert(await page.evaluate(async()=>navigator.serviceWorker.controller && await fetch('/offline-probe').then(()=>false,()=>true)))
+      assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),berth)
+      if(mobile){
+        // The first activation key on a touch title selects Continue.
+        // Confirm the visible target before the separate activation.
+        await key('Enter')
+        assert.ok(await page.locator('#shell[data-page="0"] #deck [data-action="1"]')
+          .evaluate(b=>b.matches(':focus-visible.primary')))
+        assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),berth)
+      }
       await key('Enter')
       if(mobile){
         await action(99)

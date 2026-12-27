@@ -1,3 +1,14 @@
+/* A failed write gets a separate row, outside the scrolling deck and
+   collision strip. Keep the whole canvas in view for desktop panels. */
+#save-alert:not(.banner) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#save-alert.banner {
+  position:relative;z-index:3;top:env(safe-area-inset-top);width:100%;height:24px;
+  color:#ffe0ac;background:#47210c;text-align:center;pointer-events:none;
+  font:750 clamp(12px,3vw,14px)/24px system-ui,sans-serif;
+}
+body:not(.phone):has(#save-alert.banner) {grid-template-rows:24px minmax(0,1fr)}
+body:not(.phone) #save-alert.banner + #shell canvas {max-width:calc((100dvh - 24px) * 16 / 9)}
+.phone #save-alert.banner + #shell {height:calc(100dvh - 24px)}
 /* The cockpit is the viewport. Keep every game action inside the safe area. */
 body.phone {
   --gold:#ffaf58; --ice:#a6c4df; --glow:#7bf4ed;
@@ -36,6 +47,17 @@ body.phone {
 .phone .brief {font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;color:#c9deef;margin:0 auto 15px;max-width:38em}
 .phone .brief:empty {display:none}
 .phone .brief::first-line {color:var(--gold);font-weight:750;letter-spacing:.055em}
+/* Return is a normal WATT command, not a second shortcut. Pin its
+   single native button to the top of the scrollable charter deck. */
+.phone .panel-return {
+  position:sticky;top:0;z-index:2;display:grid;gap:4px;
+  margin:0 0 6px;padding:0 0 4px;background:#10273d
+}
+.phone .panel-return button {min-height:44px;padding:6px}
+.phone .panel-return button:not(.primary) {color:var(--glow);border-color:#52a7ab}
+/* Leave room for the pinned exit and for fractional scroll rounding
+   below the last keyboard-focused row on a short display. */
+.phone #deck:has(>.panel-return) {scroll-padding-block:54px 4px}
 .phone .report {margin-bottom:10px}
 .phone summary {cursor:pointer;color:var(--glow);line-height:26px}
 .phone .report .brief {margin-top:12px}
@@ -73,6 +95,8 @@ body.phone {
 .phone #shell[data-mode=dialog] #deck {background:#061020d9}
 .phone #shell[data-mode=dialog] .brief {margin:auto auto 20px;font-size:16px;max-width:480px}
 .phone #shell[data-mode=dialog] .choices {margin:0 auto auto;width:min(100%,480px)}
+.phone #shell[data-page="20"][data-mode=dialog] .brief {width:min(100%,480px)}
+.phone #shell[data-page="20"][data-mode=dialog] [data-action="100"] {grid-column:1/-1}
 .phone #shell[data-mode=berth] .choices,.phone #shell[data-mode=photo] .choices {grid-template-columns:1fr 1fr}
 .phone #shell[data-mode=berth] .primary,.phone #shell[data-mode=photo] .primary {grid-column:1/-1}
 .phone #shell[data-mode=berth] .brief {line-height:1.6}
@@ -83,6 +107,18 @@ body.phone {
 }
 .phone #shell[data-mode=berth] .choices.first-contract button {
   min-height:44px;font-size:12px;padding:4px 3px;overflow-wrap:anywhere
+}
+/* Keep the edge of Accept outside a 16 px repeat of Undock, even when
+   the last CSS pixel in the 5 px grid gap is rounded at layout time. */
+.phone #shell[data-mode=berth] .first-contract .accept {grid-area:1/1/2/3;margin-right:12px}
+.phone #shell[data-mode=berth] .first-contract .depart {grid-area:1/3/2/4}
+.phone #shell .first-contract .moored {
+  grid-area:1/3/2/4;display:flex;align-items:center;justify-content:center;gap:6px;
+  color:#9df6dc;font-size:12px;font-weight:600
+}
+.phone #shell .first-contract:has(.depart) .moored {grid-area:1/1/2/3}
+.phone #shell .first-contract .moored::before {
+  content:"";width:6px;height:6px;border-radius:50%;background:currentColor
 }
 /* Keep departure and destination controls visible even on a short screen.
    Only the report scrolls. A new target can never jump under a held thumb. */
@@ -120,8 +156,31 @@ body.phone {
   }
 }
 .phone #shell[data-mode=passage] #deck {display:none}
-.phone #shell[data-mode=passage] #view {height:100%}
-.phone #shell[data-mode=passage] canvas {max-height:100%}
+.phone #shell[data-mode=passage] #view {height:100%;container-type:size;grid-template:100% / 100%}
+.phone #shell[data-mode=passage] canvas {height:100%;max-height:100%}
+/* The upper 32 of 360 rows contain the crossing instruments. Align
+   their bottom with the fitted picture, including any letterboxing.
+   The portrait title grows into empty sky above the image. */
+.passage-readout {display:none}
+.phone #shell[data-mode=passage] .passage-readout {
+  position:absolute;inset-inline:0;pointer-events:none;
+  bottom:calc(50% + min(23.125cqw,41.11111cqh));min-height:min(5cqw,8.889cqh);
+  display:flex;align-items:center;justify-content:center;gap:3cqw;
+  background:#050b15;color:var(--ice);font-size:clamp(12px,2.4cqw,17px);
+  line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;
+}
+.passage-readout strong {color:var(--glow);letter-spacing:.04em}
+.passage-readout > span {white-space:nowrap}
+.passage-readout b {color:#fff;margin-inline-start:.45em}
+.passage-readout > span:nth-child(2):not(:last-child) b {color:var(--gold)}
+@container (aspect-ratio < 6/5) {
+  .phone #shell[data-mode=passage] .passage-readout {
+    flex-wrap:wrap;gap:10px 6cqw;padding:4px 0 15px;
+    text-align:center;font-size:clamp(14px,4cqw,18px)
+  }
+  .passage-readout strong {flex-basis:100%;font-size:clamp(17px,5cqw,22px)}
+}
+
 .phone #shell:is([data-mode=berth],[data-mode=flight]) #view {height:29%; container-type:size}
 .phone #shell:is([data-mode=berth],[data-mode=flight]) canvas {
   position:absolute; width:max(100%,275cqh); max-height:none;
@@ -233,7 +292,10 @@ body.phone {
   .phone #shell[data-mode=berth] #deck {width:48%}
   .phone #shell[data-mode=flight] {
     grid-template-areas:"read read" "view view" "note gauges" "actions actions";
-    grid-template-columns:1.1fr 1fr;grid-template-rows:50px minmax(0,1fr) 48px 54px;
+    /* Keep the same three-line alert width as 320px portrait alongside
+       the target and radio. Reserve it before an alert so thumbs stay put. */
+    grid-template-columns:minmax(min(320px,58%),1.1fr) minmax(0,1fr);
+    grid-template-rows:50px minmax(0,1fr) 48px 54px;
   }
   .phone #shell[data-mode=flight] #view {width:100%}
   /* Keep the usual aim point until the bottom of FLOW (256/360) would
@@ -256,6 +318,19 @@ body.phone {
   .phone .switches {grid-template-columns:repeat(8,1fr);padding:2px 8px 6px}
   .phone .switches button {font-size:clamp(10px,1.4vw,13px)}
   .phone .task {z-index:2}
+}
+
+/* With a save alert, 320px leaves 296px for flight. Keep a clear 52px
+   lane above the stick and two 44px axes with their 7px gap below it. */
+@media (orientation:landscape) and (max-height:340px) {
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) {
+    grid-template-rows:46px minmax(0,1fr) 48px 50px
+  }
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .switches {padding-block:2px}
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .helm {
+    height:calc(100% - 52px);padding-block:3px 2px
+  }
+  .phone #save-alert.banner + #shell[data-mode=flight]:not(.scenic) .pad {max-height:100%}
 }
 
 @media (max-width:365px) {
@@ -687,7 +762,7 @@ body:not(.phone) #copy {
 .phone #shell[data-page="22"] [data-action="1050"],
 .phone #shell[data-page="55"] [data-action="1011"],
 .phone #shell[data-page="59"] .choices button {grid-column:1/-1}
-.phone #shell[data-page="58"] [data-action="1044"] {border-color:var(--gold);color:var(--gold)}
+.phone #shell[data-page="58"] [data-action="1044"]:not(.primary) {border-color:var(--gold);color:var(--gold)}
 .phone #shell:is([data-page="22"],[data-page="55"],[data-page="58"]) #deck {scrollbar-width:thin}
 @media (orientation:portrait) and (max-height:665px) {
   .phone #shell:is([data-page="55"],[data-page="58"]) #view {width:44dvh}
@@ -1142,7 +1217,12 @@ dialog.panorama {
   .phone #shell[data-page="12"] .choices button {min-height:44px; padding:4px; font-size:12px}
 }
 
-/* Keep the keyboard choice visible inside the clipped orbital panel. */
+/* Leave room for fractional line heights when the browser scrolls
+   the next journal choice into view on a short screen. */
+.phone #shell[data-page="10"] #deck {scroll-padding-block:4px}
+/* Keep the keyboard outline inside the clipped edge of the deck. */
+.phone #deck .decision button:focus-visible,
+.phone #deck .panel-return button:focus-visible,
 .phone #shell:is([data-page="63"],[data-page="66"]) #deck button:focus-visible,
 .phone #shell:is([data-page="17"],[data-page="23"],[data-page="48"]) #deck :is(button,summary):focus-visible {
   outline:3px solid #fff;

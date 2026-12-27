@@ -104,11 +104,14 @@
 
   ;; TODO(M02): Follow moving destinations and installations from different bearings.
   ;; TODO(H04): Study. Verify stereo projection and unchanged flight before timing real headset trials.
-  ;; A berth camera shows the current port. Flight uses the pilot seat.
+  ;; Stay in the pilot seat at all legacy story berths. Only explicit
+  ;; Photo Mode requests their exterior view. Other system berths retain
+  ;; their current camera until their coordinate boundaries are reviewed.
   (func $space (param $time i32)
     (local $progress i32)
     (local.set $progress (call $progress))
-    (if (call $flying)
+    (if (i32.or (call $flying) (i32.and (i32.eq (global.get $scene) (i32.const 1))
+        (i32.eqz (call $system_id))))
       (then
         (call $fine_attitude (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))
           (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch)) (call $steer_angle (global.get $sim_roll) (global.get $steer_roll)))

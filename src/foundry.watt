@@ -227,8 +227,8 @@
   (func $foundry_act (export "foundry_act") (param $id i32)
     ;; TODO(087): Deferred. Trace one workshop order through installation on another ship.
     (local $refund i32)
+    (if (i32.eqz (call $station_control)) (then return))
     (global.set $warning (i32.const 0))
-    (if (call $flying) (then return))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 140)) (i32.const 5))
       (then (call $forge_acquire (i32.sub (local.get $id) (i32.const 139))) return))
     (if (i32.eqz (i32.load (global.get $forge_tenure))) (then return))
@@ -242,22 +242,33 @@
         (if (i32.load (global.get $forge_phase)) (then (call $panel_result (global.get $blocked) (i32.const 50154) (; TEAM BUSY. NO SECOND BOOKING. ;)) return))
         (if (i32.and (i32.load (global.get $forge_negative)) (i32.eq (local.get $id) (i32.const 146))) (then return))
         (if (call $forge_pay (call $forge_rate))
-          (then (i32.store (global.get $forge_phase) (i32.sub (local.get $id) (i32.const 145)))))
+          (then
+            (i32.store (global.get $forge_phase) (i32.sub (local.get $id) (i32.const 145)))
+            (global.set $accepted_choice (local.get $id))))
         return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 148)) (i32.lt_u (i32.sub (i32.load (global.get $forge_phase)) (i32.const 1)) (i32.const 3)))
       (then
         (local.set $refund (call $forge_rate))
         (if (i32.load (global.get $forge_first)) (then (local.set $refund (i32.sub (local.get $refund) (i32.const 1)))))
         (call $forge_refund (local.get $refund))
-        (i32.store (global.get $forge_phase) (i32.const 0)) (i32.store (global.get $forge_first) (i32.const 0)) (i32.store (global.get $forge_delay) (i32.const 0)) return))
+        (i32.store (global.get $forge_phase) (i32.const 0))
+        (i32.store (global.get $forge_first) (i32.const 0))
+        (i32.store (global.get $forge_delay) (i32.const 0))
+        (global.set $accepted_choice (local.get $id)) return))
     ;; TODO(098): Reserve shared stock once across competing remote orders.
     (if (i32.eq (local.get $id) (i32.const 149))
       (then
         (if (i32.lt_u (call $forge_stock) (i32.const 8)) (then (call $panel_result (global.get $blocked) (i32.const 50184) (; ONLY TWO PLATES LEFT. ORDER REFUSED. ;)) return))
-        (if (call $forge_pay (i32.const 1)) (then (i32.store (global.get $forge_batch) (i32.const 1))))
+        (if (call $forge_pay (i32.const 1))
+          (then
+            (i32.store (global.get $forge_batch) (i32.const 1))
+            (global.set $accepted_choice (local.get $id))))
         return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 150)) (i32.eq (i32.load (global.get $forge_batch)) (i32.const 1)))
-      (then (call $forge_refund (i32.const 1)) (i32.store (global.get $forge_batch) (i32.const 0)) return))
+      (then
+        (call $forge_refund (i32.const 1))
+        (i32.store (global.get $forge_batch) (i32.const 0))
+        (global.set $accepted_choice (local.get $id)) return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 151)) (i32.eq (i32.load (global.get $forge_phase)) (i32.const 4)))
       (then
         (if (i32.ne (i32.load (global.get $forge_batch)) (i32.const 1)) (then (call $panel_result (global.get $blocked) (i32.const 50221) (; RESERVE EIGHT PLATES FIRST. ;)) return))

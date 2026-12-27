@@ -332,6 +332,9 @@ A completed fuel delivery can leave a [rescue stock record](docs/cabin-stock.md)
 in your save after the radio closes. A later descent must preserve both
 that record and the cabin reading.
 
+If you resume a [Veil ferry or Lyra crossing](docs/passage-restore.md),
+the trip continues immediately. Flight controls return on arrival.
+
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,
 choose **Flight View** to look along your orbit and **Navigation** to

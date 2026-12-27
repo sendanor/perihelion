@@ -2373,3 +2373,12 @@ and a populated action table, then check the focused button, visible
 outline, cursor and unchanged save. Reuse the original action order
 before Back moves into the pinned strip. On a phone title the first
 Enter only focuses Continue. Verify it before the second press.
+
+### Cold passage input · 2026-12-27 EET
+
+Test the interval before the first update. Waiting for one animation
+frame can hide a save-destroying undock. Use tests/passage-restore.mjs
+and its browser companion. Rejoin the saved activity before accepting
+input, retain the first scheduler step, and compare the final bytes
+with uninterrupted travel. Keep new purchases independent of restore
+timing. Pair live unpack with imported before returning to browser input.

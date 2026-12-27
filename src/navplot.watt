@@ -42,7 +42,8 @@
     (call $nav_home (i64.extend_i32_u (local.get $tick)) (local.get $axis)))
   ;; @returns {i32} Target body ID, including zero for home on inbound legs.
   (func $nav_target (result i32) (select (i32.const 0) (call $nav_track) (call $nav_inbound)))
-  ;; TODO: Predict moon flybys with the same masses, positions and gravity as the flight model. Show closest approach and deflection.
+  ;; TODO(GR02): Fly both sides of a gravity assist and compare predicted deflection.
+  ;; Detail. Predict moon flybys with the same masses, positions and gravity as the flight model. Show closest approach and deflection.
   ;; @param p Transfer record containing track, route, direction and departure tick.
   ;; @param tick Absolute simulation tick at 60 Hz within the committed transfer.
   ;; @param axis X, Z in metres (0, 1) or Vx, Vz in metres per second (2, 3).
@@ -53,6 +54,8 @@
     (call $nav_vector (i32.load (local.get $p)) (i32.load offset=4 (local.get $p)) (i32.load offset=8 (local.get $p))
       (i64.extend_i32_u (local.get $start)) (i32.sub (local.get $tick) (local.get $start)) (local.get $axis)))
 
+  ;; TODO(F05): Predict and revisit a player-built orbital berth.
+  ;; TODO(FL06M): Resolve dated moon and station frames without a default home.
   ;; @param body 0..3 current bodies, 4 player, 5 intercept, 6 injection,
   ;; 10..42 plot samples inclusive. The planet is at the origin.
   ;; @param axis X, Z, Vx, Vz in that order.

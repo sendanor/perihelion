@@ -266,6 +266,7 @@
       (br_if $step (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4800))))
     (i32.const 0))
 
+  ;; TODO(F01e): Check both fuel forecasts against actual immediate returns.
   ;; @returns Immediate guided ascent result using actual touchdown and weather.
   ;; Recheck on the ground because waiting changes wind and the pilot can divert.
   (func $parked_return (result i32)
@@ -303,6 +304,9 @@
   (global $trial_hazard (mut i32) (i32.const 0))
   (global $trial_cost (mut f64) (f64.const 0))
 
+  ;; TODO(F01d): Decision. Measure actionable warning time without changing flight.
+  ;; TODO(WX03): Replay one forecast and front throughout a cross-world journey.
+  ;; TODO(FIELD02): Deferred. Compare route exposure and loaded departure before committing.
   ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
   ;; @param start Forecast phase at ignition, including any orbital coast.
   ;; @returns {i32} Time to safe contact in ticks, or zero for an unsafe route.

@@ -34,6 +34,7 @@
           (i32.and (i32.eqz (i32.load (global.get $voy_sector)))
             (i32.and (call $flying) (i32.eq (i32.load (global.get $sim_phase)) (i32.const 4))))))))
 
+  ;; TODO(FL05a): Preserve system, sector and passage identity across expiry and restore.
   ;; @param p Candidate course flags at v6 +4000, already checked for home
   ;; system and sector, post-delivery phase and a ship in flight.
   ;; @returns {i32} The exact passage must exist at the saved tick. No
@@ -72,6 +73,7 @@
           (i32.ne (call $lock_key) (i32.or (call $lane_id (call $lock_lane)) (i32.shl (call $system_id) (i32.const 22)))))
         (then (call $lock_release) (call $message (i32.const 7125900)))))))
 
+  ;; TODO(FL05): Select and intercept real known contacts without granting clearance.
   ;; @param id Identity that the pilot actually saw on the chart or camera.
   ;; @returns {i32} One if accepted. Acquire passively, even from a guided
   ;; approach. Keep the old control mode on repeated taps of the same ship.

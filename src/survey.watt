@@ -71,6 +71,7 @@
     (local.set $g (f64.mul (local.get $g) (local.get $g)))
     (f64.div (f64.neg (local.get $z)) (f64.mul (local.get $g) (local.get $g))))
 
+  ;; TODO(067): Deferred. Predict and test stable points in seeded fields.
   ;; The high bit of the wrapped system hash selects the weaker field.
   (func $sv_profile (param $system i32) (result i32)
     (i32.and (i32.const 1) (i32.shr_u (i32.mul (local.get $system) (i32.const 0x9e3779b9)) (i32.const 31))))
@@ -113,6 +114,7 @@
   (func $survey_force (export "survey_force") (param $z_m f64) (result f64)
     (call $survey_force_at (f64.load (global.get $sim_x)) (local.get $z_m)))
 
+  ;; TODO(X03): Decision. Compare two calibrated fictional profiles before selecting a world rule.
   ;; @param x Along-track metres at the beginning of a tick.
   ;; @param z_m Cross-track metres at that same tick.
   ;; @returns {f64} Signed acceleration in m/s², independent of live position.
@@ -199,6 +201,7 @@
     (i32.const 1))
 
   (func $survey_act (export "survey_act") (param $id i32)
+    ;; TODO(004): Require independent evidence for a new life survey.
     (if (call $flying) (then return))
     (if (i32.or (i32.eq (local.get $id) (i32.const 300)) (i32.eq (local.get $id) (i32.const 301)))
       (then

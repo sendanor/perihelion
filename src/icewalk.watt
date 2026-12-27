@@ -14,6 +14,8 @@
   ;; @returns {i32} Quarter turns counterclockwise from east. Zero outside.
   (func $ice_dir (result i32) (i32.load8_u offset=169 (global.get $position)))
 
+  ;; TODO(055): Planned fieldwork. Future site. Verify under-ice repair and launch prerequisites where the pilot can physically arrive.
+  ;; TODO(FIELD03): Deferred. Bind cave readings to the measured passage and station.
   ;; @returns {i32} Sensor state 0..4, including retrieval and payment after departure.
   (func $ice_sensor (result i32) (i32.load8_u offset=171 (global.get $position)))
 
@@ -59,6 +61,7 @@
   (global $ice_from (mut i32) (i32.const 0))
   (global $ice_turn (mut i32) (i32.const 0))
 
+  ;; TODO(ROOM01): Deferred. Verify orientation and inventory across an interrupted entry.
   ;; Brake the rover at the confirmed Coast entrance and start in cell 24.
   ;; The rover remains parked in stage 7 throughout the gallery visit.
   (func $ice_enter

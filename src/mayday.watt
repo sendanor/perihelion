@@ -92,6 +92,7 @@
     (global.set $cue (i32.const 3))
     (global.set $io (i32.const 1)))
 
+  ;; TODO(AT04): Extend consent-based rescue beyond the initial corridor.
   ;; Address one call. Capture the crew-rated reserve in seconds and
   ;; inertial coast velocity in m/s before any reply or new maneuver.
   ;; Neither the report nor its acknowledgement authorizes service.

@@ -31,6 +31,7 @@
 
   (func $direct (result i32) (i32.load (i32.const 4100)))
   (func $chart_margin (export "chart_margin") (param $fast i32) (param $scan i32) (param $extra i32) (param $loop i32) (result i32)
+    ;; TODO(089): Deferred. Show independent ship endurance alongside each gate reserve.
     (test (args 1 0 0 0) (expect -10))
     (test (args 0 0 0 0) (expect 5))
     (test (args 1 1 0 0) (expect 6))
@@ -69,6 +70,7 @@
         (return (i32.or (i32.eq (local.get $port) (i32.const 2))
           (i32.and (i32.eqz (local.get $timer)) (i32.eq (local.get $port) (i32.const 1)))))))
     (i32.and (i32.eq (local.get $port) (i32.const 2)) (i32.le_u (local.get $y) (i32.const 996))))
+  ;; TODO(001): Derive destination offers from local stock and received discoveries.
   ;; Reset preview orientation and route options for the newly selected world.
   (func $select_world (param $id i32)
     (call $globe_home)

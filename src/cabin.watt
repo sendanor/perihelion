@@ -19,6 +19,7 @@
   ;; belongs to the current input device, never to the saved flight.
   (global $life_held (mut i32) (i32.const 0))
 
+  ;; TODO(PANEL03): Deferred. Validate endurance predictions across power and heat limits.
   ;; @param keys Current helm bits before battery charging.
   ;; @returns {i32} Steering and drive commands from fresh presses only.
   ;; A held burn must not restart on the tick the blower comes back.
@@ -61,6 +62,7 @@
     (select (i32.const 4) (local.get $fault) (i32.and
       (i32.eq (global.get $life_debt) (i32.const 10800)) (i32.ne (local.get $fault) (i32.const 0)))))
 
+  ;; TODO(LS01): Carry ship time and remaining air through vehicle and habitat changes.
   ;; Settle one 60 Hz interval after impacts and authorized service.
   ;; A patch delivered on the last tick keeps the crew out of suits.
   ;; Unsupplied pilots retain steering, radio and pause recovery.

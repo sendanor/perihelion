@@ -12,6 +12,7 @@
   (global $wx_history i32 (i32.const 7102484))
   (global $wx_delay (mut i32) (i32.const 0))
 
+  ;; TODO(WX02): Date fire and lava changes only on elapsed time. Folding flight history adds none.
   ;; @param ticks Elapsed surface time. A 40-minute cycle fits in one word.
   (func $wx_add (param $ticks i32)
     (i32.store (global.get $wx_history) (i32.rem_u (i32.add

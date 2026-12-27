@@ -40,6 +40,7 @@ try {
       g.suspend()
       active=false
     }
+    // TODO(H01): Complete the delivery and reconnect safely on a physical standard pad.
     function poll(){
       const pad=navigator.getGamepads().find(p=>p?.connected && p.mapping==='standard')
       if(!pad){if(active)loss();return}
@@ -90,12 +91,14 @@ try {
 
     const device=new IWER.XRDevice(IWER.metaQuest3)
     device.installRuntime({forceInstall:true})
+    // TODO(H03): Verify controller-only delivery and tracking recovery on a seated virtual screen.
     const session=await navigator.xr.requestSession('immersive-vr')
     const gl=document.querySelector('canvas').getContext('webgl2',{xrCompatible:true})
     check(gl,'WebGL2 required for simulated XR layer')
     session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)})
     const space=await session.requestReferenceSpace('local')
     let selects=0,eyes=0,mapping,ray=false
+    // TODO(H05): Planned. Verify Quest 3 session recovery and hand input independently of tracked controllers.
     session.addEventListener('select',e=>{if(e.inputSource.handedness==='right')selects++})
     const frame=()=>new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('missing emulated XR frame')),4000)

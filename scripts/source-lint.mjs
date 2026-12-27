@@ -15,6 +15,7 @@ const lintOptions = {
   maxBuffer: 8 * 1024 * 1024 // JSON for all modules. Limit findings per file below.
 }
 
+// TODO(R09): Close outstanding WATT contracts and test every rule at its owner.
 function readModule(file) {
   const source = read(file).split('\n')
   // The compiler accepts any adjacent comment. A work item alone says

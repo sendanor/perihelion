@@ -8,6 +8,7 @@ const watt=process.env.WATT || (existsSync(sibling)?sibling:'watt')
 const disk=process.argv[2]==='--wattle'?process.argv[3]:null
 if(process.argv.length>2)assert.ok(disk,'Usage: node tests/coverage-thresholds.mjs [--wattle DISK]')
 const env={...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}
+// TODO(095): Study. Reconcile R04 critical-line gaps with a separate S01 device presentation report.
 function check(path,status,failure,total=18){
   const stdio=['ignore','pipe','pipe']
   let args=['test',path,'--coverage']

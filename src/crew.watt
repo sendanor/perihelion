@@ -87,6 +87,7 @@
   (global $bell_result i32 (i32.const 5164))
   (global $bell_page (mut i32) (i32.const 0))
 
+  ;; TODO(049): Deferred. Resolve each expedition partner’s withdrawal at receipt.
   ;; Route closes in the first year. A recall takes a year to arrive.
   ;; An order received at the decision boundary precedes the reroute.
   ;; Only the third-year return conveys the result and releases escrow.
@@ -110,6 +111,7 @@
     (if (i32.eq (local.get $code) (i32.const 4)) (then (call $earn (i32.const 5)))))
 
   (func $crew_tick (export "crew_tick")
+    ;; TODO(PANEL06): Deferred. Respect privacy, habitat needs and occupied rest slots.
     (local $x i32)
     (if (i32.or (i32.eqz (i32.load (global.get $bell_team))) (i32.load (global.get $bell_field))) (then return))
     (if (i32.or (i32.ne (call $system_id) (i32.const 3)) (i32.ne (i32.load (global.get $sim_port)) (i32.const 1))) (then return))
@@ -130,11 +132,13 @@
         (global.set $io (i32.const 1)))))
 
   (func $bell_handover (result i32)
+    ;; TODO(009): Deferred. Transfer operating assets and surviving obligations with succession.
     (i32.and (i32.eq (i32.load (global.get $bell_team)) (i32.const 1))
       (i32.and (i32.ge_u (call $stamp_year) (i32.add (i32.load (global.get $bell_signed)) (i32.const 20)))
         (i32.eqz (i32.or (i32.load (global.get $bell_leave)) (i32.load (global.get $bell_chair)))))))
 
   (func $crew_act (export "crew_act") (param $id i32)
+    ;; TODO(EP02): Deferred. Keep personal projects and refusals with their actual crew member.
     (local $v i32)
     (global.set $warning (i32.const 0))
     (if (call $flying) (then return))

@@ -93,6 +93,7 @@
       (global.get $anchor_point) (i32.const 24))
     (global.set $io (i32.const 1)))
 
+  ;; TODO(PANEL09): Distinguish remembered, reported and currently seen landmarks.
   ;; @param p Address of an occupied survey slot offered on the chart.
   ;; Rotate just the globe, then use the exact saved point for the normal
   ;; coast and landing trial. Chart centring never rounds the flight target.

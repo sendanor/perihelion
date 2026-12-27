@@ -96,6 +96,7 @@
     (call $text (i32.const 485) (i32.const 17) (i32.const 6981500) (global.get $ice))
     (call $number (i32.const 576) (i32.const 17) (call $ore) (global.get $cyan))
     (call $box (i32.const 18) (i32.const 38) (i32.const 604) (i32.const 1) (global.get $edge)))
+  ;; TODO(PANEL01): Deferred. Check slot compatibility, data age and loss of power.
   ;; Show the draft alongside its price, limits and install result.
   ;; The model is a preview until the workshop accepts a build.
   (func $rig_draw

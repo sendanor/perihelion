@@ -182,6 +182,7 @@ async function check(mobile,transfer,shortReturn=false){
     await page.close()
     return
   }
+  // TODO(M01d): Compare stowed-helm landing projections on physical phones.
   if(process.argv.includes('--wide-return')){
     if(mobile){
       await offline(page)

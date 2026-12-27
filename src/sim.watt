@@ -196,6 +196,7 @@
     (test $stationary_outside_capture (args) (expect 0))
     (i32.eqz (call $dock_barrier)))
 
+  ;; TODO(AUD06): Deferred. Trigger separate structural cues for coupling, service and release.
   ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
   ;; Outside the capture envelope the manifest and fuel remain untouched.
   ;; @param entry Guidance (0), normal command (1) or confirmed manual override (2).
@@ -632,7 +633,8 @@
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_y)))) (local.get $vy))
               (f64.sub (f64.mul (local.get $ratio) (f64.neg (f64.load (global.get $sim_z)))) (local.get $vz))))
           (else (if (i32.and (local.get $keys) (i32.const 4)) (then (call $sim_forward)))))))
-    ;; TODO: Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
+    ;; TODO(GR01): Integrate the gravity of all moving bodies at one epoch.
+    ;; Detail. Include gravity from every moving body during coasting and thrust. Account for the acceleration and rotation of the local frame.
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))
         (f64.div (call $survey_force (f64.load (global.get $sim_z))) (f64.const 60))))))

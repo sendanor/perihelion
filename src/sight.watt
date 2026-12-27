@@ -13,6 +13,7 @@
   (global $lens_miss i32 (i32.const 4172))
   (global $lens_found i32 (i32.const 4176))
 
+  ;; TODO(027): Deferred. Combine complementary observations without widening map permissions.
   ;; Optical and phase channels weight the same pair of source strengths.
   ;; Select a side contact only above 50, with five points of uncertainty.
   (func $sight_signal (export "sight_signal") (param $iris i32) (param $ridge i32) (result i32)
@@ -101,6 +102,8 @@
     (if (i32.eqz (i32.load (global.get $lens_sent))) (then (return (i32.const 0))))
     (i32.ge_u (call $year) (i32.add (i32.load (global.get $lens_sent)) (local.get $port))))
   (func $sight_act (export "sight_act") (param $id i32)
+    ;; TODO(003): Keep conflicting reports and apply their provenance to later offers.
+    ;; TODO(052): Deferred. Require returned Ridge evidence before confirming a ground finding.
     (if (i32.eqz (call $berth_available)) (then return))
     (if (i32.eq (local.get $id) (i32.const 524)) (then (i32.store (global.get $lens) (i32.const 0)) return))
     (if (i32.or (i32.load (global.get $lens)) (i32.load (global.get $lens_found))) (then return))

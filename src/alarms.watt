@@ -42,6 +42,7 @@
     (if (i32.eq (call $life_fault) (i32.const 4)) (then (return (i32.const 19720))))
     (select (i32.const 0) (i32.const 7336510) (i32.load (global.get $sim_fuel))))
 
+  ;; TODO(FL02): Match warning time and braking advice to the next physical contact.
   ;; Announce first threat and crossing three seconds once per approach.
   ;; Do not advance from rendering or sound polling. Pause retains the latch.
   (func $alarm_tick
@@ -63,6 +64,7 @@
     (call $message (i32.add (i32.const 7336530) (i32.mul (local.get $severity) (i32.const 40))))
     (global.set $cue (i32.const 6)))
 
+  ;; TODO(PANEL04): Separate failed reception, playback and display in local warnings.
   ;; @param prediction Station or traffic code in the low two bits, then
   ;; tenths to first contact. The phone reflows the same six text fields.
   (func $alarm_draw (param $prediction i32)

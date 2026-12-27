@@ -67,6 +67,7 @@
     (if (i32.eq (call $system_id) (i32.const 3)) (then (return (i32.const 1))))
     (select (i32.const 0) (i32.const -1) (call $at_mill)))
   (func $press_offer (export "press_offer") (result i32)
+    ;; TODO(031): Deferred. Price later offers from received rights, demand and delivery dates.
     (local $here i32) (local $v i32)
     (local.set $here (call $press_port))
     (if (i32.lt_s (local.get $here) (i32.const 0)) (then (return (i32.const 0))))
@@ -259,7 +260,8 @@
     (call $text (local.get $x) (i32.const 278) (select (i32.const 5540840) (i32.const 5540900) (local.get $date)) (global.get $ice))
     (if (local.get $date) (then (call $number (i32.add (local.get $x) (i32.const 39)) (i32.const 278) (local.get $date) (global.get $mint)))))
   (func $press_note (param $y i32) (param $label i32)
-    ;; TODO: Share this text placement with $relic_line if both panels keep the same column and colour.
+    ;; TODO(VIEW06): Decision. Compare relic and bulletin text geometry before sharing its renderer.
+    ;; Detail. Share this text placement with $relic_line if both panels keep the same column and colour.
     (call $text (i32.const 303) (local.get $y) (local.get $label) (global.get $white)))
   (func $press_archive (param $p i32) (param $y i32) (param $label i32)
     (local $date i32) (local $mode i32) (local $due i32) (local $got i32)

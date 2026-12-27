@@ -107,6 +107,7 @@
     (test (args 0) (expect 1))
     (call $sq (call $wind_fraction (local.get $h))))
 
+  ;; TODO(F01d.1): Decision. Review entry heating and stellar exposure against safe flights.
   ;; @param i Byte offset of X, Y or Z, respectively 0, 8 or 16.
   ;; @param fraction Wind profile at the start of the tick.
   ;; @returns {f64} Air-relative velocity component in m/s. Integrate
@@ -117,6 +118,7 @@
         (select (global.get $wind_y) (global.get $wind_z) (i32.eq (local.get $i) (i32.const 8)))
         (i32.eqz (local.get $i))))))
 
+  ;; TODO(F01d.2): Decision. Compare pressure, heat, radiation and power limits for specialist flight.
   ;; Return the environmental acceleration component for one axis.
   (func $external (param $i i32) (param $gravity f64) (param $drag f64) (param $fraction f64) (result f64)
     (f64.add (f64.mul (local.get $gravity) (f64.load (i32.add (global.get $position) (local.get $i))))

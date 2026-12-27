@@ -14,6 +14,7 @@
   (func $camp_at (param $first i32) (param $slot i32) (result i32)
     (i32.add (local.get $first) (i32.shl (i32.sub (local.get $slot) (i32.const 1)) (i32.const 9))))
 
+  ;; TODO(MAP03): Bind a completed pad to its own world, site and guidance target.
   ;; @param p A flight record with a parked ship and validated anchors.
   ;; @returns {i32} Nearest logged site, including on the far hemisphere.
   ;; A conventional landing within its own field uses the original depot.
@@ -317,6 +318,7 @@
       (call $camp_half (i32.load8_u (i32.add (local.get $p) (local.get $tile))))
       (local.get $b) (i32.const 27) (f32.const 8)))
 
+  ;; TODO(MAP03d): Match both signed surveys to flown relief and unchanged contact ticks.
   ;; Draw only the completed prefix, with D4 at the logged contact.
   ;; @param p A live survey layout. No current destination is required.
   ;; @param x Camera X in planet-centred metres.

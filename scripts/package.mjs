@@ -22,6 +22,7 @@ files.set('sw.js',worker.replaceAll('__VERSION__',id))
 
 // Only an explicit release build carries the previous HTML's dependencies.
 // Never silently use whatever happened to remain in a developer's dist/.
+// TODO(R06): Blocked. Verify the complete frozen upgrade and both public origins for every release.
 const prior=process.argv[2]
 if(process.env.npm_lifecycle_event==='release' && !prior)throw Error('Use npm run release -- /path/to/previous/dist')
 if(prior){

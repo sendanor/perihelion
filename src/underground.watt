@@ -67,6 +67,7 @@
   (data (i32.const 7056904) "BUILD BELOW A SHAFT OR CORRIDOR\00")
   (data (i32.const 7056968) "BUILD A SHAFT UNDER THE SURFACE PAD\00")
 
+  ;; TODO(F04): Require the complete cavern and asteroid return before closing F04.
   ;; Enter the active surface base at its pad with the upper shaft selected.
   ;; Opening the cutaway changes no facilities or cargo.
   (func $deep_open
@@ -114,6 +115,7 @@
     (if (i32.lt_u (call $ore) (call $deep_price)) (then (return (i32.const 7055304))))
     (i32.const 0))
 
+  ;; TODO(F04c): Check construction, access and equipment recovery in both interiors.
   ;; @param id Underground action 1061..1077. Lark can read survey snapshots.
   ;; Only the owner can place a module and only a successful placement spends ore.
   (func $deep_act (param $id i32)

@@ -294,6 +294,7 @@
   (data (i32.const 7337310) "SUITS FIRST / 3 S PATCH POSSIBLE\00")
   (data (i32.const 7337350) "NO PATCH / FINCH KIT USED\00")
 
+  ;; TODO(LS02): Compare actual responder service time to cabin exhaustion.
   ;; @param ticks Coasting ticks to contact, zero alongside.
   ;; @returns {i32} A conditional estimate assuming immediate approval.
   ;; Delivery precedes air draw. A kit on the final breath avoids isolation.

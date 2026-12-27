@@ -129,6 +129,7 @@
         (i32.store offset=4 (global.get $tower_log) (i32.sub (call $tower_wait) (i32.const 1)))
         (if (i32.eqz (call $tower_wait)) (then (global.set $io (i32.const 1)))))))
 
+  ;; TODO(AT03): Resolve entry permission at the actual touchdown location.
   ;; @param prior Stage on entry to the physics step. Called only after final
   ;; hazard and rescue resolution. No changes on preview or a return from a rover.
   (func $tower_arrive (param $prior i32)

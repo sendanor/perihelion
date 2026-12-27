@@ -112,6 +112,7 @@
       (then (return (call $course_port))))
     (select (local.get $next) (i32.const 0) (call $course_viable (local.get $next))))
 
+  ;; TODO(AT00): Change known destinations without changing the flight state.
   ;; Never move the ship on selection. Preserve the active control mode
   ;; but a guided diversion now needs a fresh docking command.
   ;; @param port Approach ID from the map or the cycle control.

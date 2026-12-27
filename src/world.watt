@@ -34,6 +34,7 @@
     (i32.add (i32.const 1) (i32.rem_u (call $sky_noise (local.get $id)) (i32.const 3))))
 
 
+  ;; TODO(019): Deferred. Predict and revisit a moving object outside named routes.
   ;; The rogue world's slow oscillation displaces it relative to the transit
   ;; gate. Navigation predicts a vertical offset in metres, positive down.
   (func $world_offset (export "world_offset") (param $id i32) (param $year i32) (result i32)

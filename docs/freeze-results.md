@@ -2,6 +2,8 @@
 
 This index preserves the order of the checklist at `00032c2a`. Follow each ID to its [open requirement](../PLAN.md) or [verified record](../CHANGELOG.md). The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
 
+See also the [focused v49 checks](#focused-v49-checks) on the same open requirements.
+
 ## Reading the evidence
 
 - The frozen local game is `5f8d2bd4ac37fcec010efe4c0fb50b9162d2f9546a7c3abc718b0aa2f0972003`. F numbers refer to lines of `gate-00032c2a/full.log` (exit 0, 2,548 PASS lines). W numbers refer to `local-web.log` in the same gate. See also its `browsers/build/owner-checks` for full browser traces. Test names abbreviate `tests/*.mjs`. They identify checks to inspect, not every optional invocation. The evidence column identifies actual runs.
@@ -151,3 +153,94 @@ draws or the 19 intervals between them. The range spans twelve cases.
 These samples cover the approach labels and redraw cost. Use the longer
 S51 samples in the release log to compare versions. Neither measures
 frame presentation on the reference Pi.
+
+## Focused v49 checks
+
+On 27 December 2026 the five tests at
+`4e0b22d530b4abb669ba2e7129dc017f4d745db37f76b6d4328f4fac4bd0bc35`
+used the existing [v49 distribution](verification.md#sites-v49). All 15
+files matched its manifest. The Node module matched the active Wasm in
+that distribution byte for byte. These checks cover six parts of the
+freeze. Their wider requirements stay open.
+
+Use Node 24.24.0 and set `GAME_WASM` to the verified
+`dist/game.6f1d4630d5fb160f.wasm`. Use a separate working directory
+for the generated fixtures. For the last check serve that distribution
+with `node scripts/serve.mjs`, set `GAME_URL` to its local root and use
+the v49 `build/life-leak.sav` and `build/life-suit.sav` from
+`node tests/life.mjs --fixtures`. Their SHA-256 prefixes are
+`450da7582f7f5802` and `1515b08718b1d4a8`. Chrome 159 ran offline
+after the initial page load with Playwright 1.66.1.
+
+| Command with exported GAME_WASM | PASS lines | Elapsed |
+| --- | ---: | ---: |
+| `node tests/charter.mjs` | 7 | 4.647 s |
+| `node tests/habitat.mjs` | 3 | 2.716 s |
+| `node tests/underground.mjs --fixtures` | 9 | 6.196 s |
+| `node tests/convoy.mjs "$GAME_WASM"` | 3 | 2.965 s |
+| `node tests/rescue-margin-browser.mjs --keyboard` | 2 | 28.465 s |
+
+All five commands exited successfully. Habitat used shell wall time.
+The other rows use process timing. The first convoy draft failed to parse
+because two helpers shared a name. The final check used distinct names.
+Review also caught an extra flight allowance in the first charter draft.
+The survey and final approach now share the original 7,500 steps after
+the 600-step checkpoint. Only the affected checks needed another run.
+
+- [087](../PLAN.md#task-087) restored one unit, two plates and three coils
+  at work tick 599. The fitting was refused. Tick 600 left two units, two
+  plates and one coil. One fitted compass consumed 1,000 power and added
+  500 heat beyond normal flight at tick 14,669. Reloading in the survey
+  band kept the single 2 CR reading separate from the 3 CR freight payment.
+  Transfer to a second ship remains outside this check.
+- [070](../PLAN.md#task-070) and [071](../PLAN.md#task-071) restored the
+  second spine stage with 16 work days used and no free materials. The
+  105-material build took 24 days. Day five exhausted the water supply.
+  One tanker delivered 300 kg. Day six used 100 kg and left 200 kg.
+  A stale shift command and a second tanker failed. At day eight the chart left a net gain of 3 CR after reload.
+  The ten-day figure at 95% recovery remains a forecast.
+- [F04](../PLAN.md#task-f04) returned to the staffed Coast shaft with
+  13 ore spent. The recorder kept its one stored ore after reload.
+  Corridor 44 touched only the lab and cost nothing on refusal. Tile 25
+  connected to corridor 26 and cost one ore. The earlier chart stayed
+  unchanged and the unsent extension stayed private. All seven generated
+  underground saves matched the original v49 files.
+- [091](../PLAN.md#task-091) dispatched freight in year 18 and sent Kio
+  in year 18 or 20. Both runs saw 30 units present but only 10 known in
+  year 22. The signed report paid 4 CR in year 23. The separate 1 CR
+  refund arrived in year 21 or alongside that payment. Annual steps,
+  ten-year waits and a cold year-20 restart matched at shared checkpoints.
+  This checks observable results, including the parked ship clock.
+- [M01](../PLAN.md#task-m01) held Space on Return to Flight or Accept Repair while
+  rotating the paused Mayday offer four times per save, covering both
+  orientations at 320 and 390 CSS pixels on the short side. Replacing
+  the panel cleared native focus. Releasing Space and pressing Enter
+  restored visible focus to action 1140 without clicking, spending,
+  resuming or changing the saved quote. A separate confirmation repaired
+  the leak in each case. This checks safe rearming in an emulated viewport.
+
+### Tracked and undated returns
+
+Independent v49 save checks for [FL06L](../PLAN.md#task-fl06l) matched
+the air cutoff at E409557 and the ignition boundary at E438857 at
+1×, 2×, 4×, 32× and 128×. [FL06N](../PLAN.md#task-fl06n) resumed the
+first outbound and inbound burns on both Peregrine and Petrel. These
+are checkpoint comparisons. The full Petrel flight remains earlier
+evidence. A prior appointment expiring during travel still needs a
+separate comparison.
+
+For [FL06P](../PLAN.md#task-fl06p), hard landings on both branches
+blocked 937, 1181 and 1215 before and after reload. Three permitted
+latches reproduced their receipts. In a separate synthetic stock test
+the main tank started at 8,500. With 1,499, 1,500 or 1,501 available
+the resulting tank and depot pairs were (9,999, 0), (10,000, 0) and
+(10,000, 1). A repeat could not claim another fill. The hull leak remained.
+
+The [older orbital route](return-orbit.md) has its own radio decision.
+At tick 300210 the restored Nacre receipt `c5f1b32701b4` already had
+180 seconds of air. Closing with 1111 produced `a41d022f9b68`, kept the
+epoch unknown and refused a stale 1215. For empty cabins the separate
+[air test](../tests/orbit-air.mjs) in v49's full run (lines 2230–2231)
+kept the debt at 10,800 through a match and cleared it after 1114,
+1115 and 1111. Neither recovery establishes a tracked station latch
+or a new timeline.

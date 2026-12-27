@@ -1,0 +1,109 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param stage Active excursion stage at L+120.
+  ;; @param target Destination code in the v10 footer, independent of the contract.
+  ;; @param authority Manual 0, terminal 1, transfer 2, aborted 3 or local 4.
+  ;; @param count Number of remaining burns, including any burn in progress.
+  ;; @returns {i32} One if the selected controller may own this intent.
+  (func $flight_plan_intent (export "flight_plan_intent")
+      (param $stage i32) (param $target i32) (param $authority i32) (param $count i32) (result i32)
+    (test $local_coast (args 1 2 4 0) (expect 1))
+    (test $local_station (args 4 1 4 0) (expect 0))
+    (test $depart (args 10 5 1 0) (expect 1))
+    (test $transfer (args 11 4 2 2) (expect 1))
+    (test $final_coast (args 11 3 2 0) (expect 1))
+    (test $missing_target (args 11 0 2 1) (expect 0))
+    (test $excess_burns (args 11 1 2 3) (expect 0))
+    (test $aborted (args 11 0 3 0) (expect 1))
+    (test $stale_burn (args 11 1 3 1) (expect 0))
+    (test $early_feedback (args 11 3 1 0) (expect 0))
+    (test $wrong_socket (args 12 2 1 0) (expect 0))
+    (test $secured_approach (args 13 3 1 0) (expect 1))
+    (local $station i32)
+    (if (i32.or (i32.gt_u (i32.sub (local.get $stage) (i32.const 1)) (i32.const 12))
+                (i32.gt_u (local.get $target) (i32.const 5))) (then (return (i32.const 0))))
+    (local.set $station (i32.or (i32.eq (local.get $target) (i32.const 1))
+                               (i32.eq (local.get $target) (i32.const 3))))
+    (if (i32.lt_u (local.get $stage) (i32.const 10))
+      (then (return (i32.and (i32.eq (local.get $authority) (i32.const 4))
+        (i32.and (i32.ge_u (local.get $target) (i32.const 2)) (i32.eqz (i32.or (local.get $station) (local.get $count))))))))
+    (if (i32.eq (local.get $authority) (i32.const 2))
+      (then (return (i32.and (i32.eq (local.get $stage) (i32.const 11))
+        (i32.and (i32.ne (local.get $target) (i32.const 0)) (i32.le_u (local.get $count) (i32.const 2)))))))
+    (if (i32.or (local.get $count) (i32.gt_u (local.get $authority) (i32.const 3))) (then (return (i32.const 0))))
+    (if (i32.ge_u (local.get $stage) (i32.const 12)) (then (return (local.get $station))))
+    (i32.or (i32.eq (local.get $stage) (i32.const 10)) (i32.ne (local.get $authority) (i32.const 1))))
+
+  ;; @param land Staged excursion L. Neither the live pin nor Wisp is a fallback.
+  ;; @param target Validated v10 destination.
+  ;; @returns {i32} One if the lunar marker and all three coordinates agree.
+  (func $flight_pin_valid (param $land i32) (param $target i32) (result i32)
+    (local $pin i32) (local $cape i32) (local $x f64) (local $y f64)
+    (local.set $pin (i32.add (local.get $land) (i32.const 48)))
+    (if (i32.eq (local.get $target) (i32.const 5))
+      (then (return (i32.and (i32.eq (i32.load offset=184 (local.get $land)) (i32.const 65537))
+                             (call $way_surface (local.get $pin))))))
+    (if (i32.load offset=184 (local.get $land)) (then (return (i32.const 0))))
+    (local.set $cape (i32.eq (local.get $target) (i32.const 4)))
+    (if (i32.eqz (i32.or (local.get $cape) (i32.eq (local.get $target) (i32.const 2))))
+      (then (return (call $land_zero (local.get $pin) (i32.add (local.get $pin) (i32.const 24))))))
+    (local.set $x (call $pin_x (local.get $cape)))
+    (local.set $y (call $pin_y (local.get $cape)))
+    (if (i32.or (f64.ne (f64.load (local.get $pin)) (local.get $x))
+                (f64.ne (f64.load offset=8 (local.get $pin)) (local.get $y))) (then (return (i32.const 0))))
+    (f64.eq (f64.load offset=16 (local.get $pin))
+      (f64.sqrt (f64.sub (f64.const 100000000) (f64.add (call $sq (local.get $x)) (call $sq (local.get $y)))))))
+
+  ;; @param p Staged ship-to-inertial quaternion followed by three rates in rad/s.
+  ;; @returns {i32} One for a unit attitude with finite rates. Match system_alignment
+  ;; grouping and tolerance of 16 binary64 spacings at one on the squared norm.
+  (func $flight_plan_pose (param $p i32) (result i32)
+    (local $norm f64)
+    (local.set $norm (f64.add
+      (f64.add (call $sq (f64.load (local.get $p))) (call $sq (f64.load offset=8 (local.get $p))))
+      (f64.add (call $sq (f64.load offset=16 (local.get $p))) (call $sq (f64.load offset=24 (local.get $p))))))
+    (i32.and (f64.le (f64.abs (f64.sub (local.get $norm) (f64.const 1))) (f64.const 3.552713678800501e-15))
+      (f64.lt (f64.max (f64.abs (f64.load offset=32 (local.get $p)))
+        (f64.max (f64.abs (f64.load offset=40 (local.get $p))) (f64.abs (f64.load offset=48 (local.get $p)))))
+        (f64.const inf))))
+
+  ;; @param footer First byte of the v10 footer. Caller verified nonzero binding,
+  ;; count and exact space before the footer for attitude and zero to two burns.
+  ;; @param land Direct address of the staged v6 excursion, including local controls.
+  ;; @returns {i32} One for a consistent plan. No writes or guidance reconstruction.
+  (func $flight_plan_valid (param $footer i32) (param $land i32) (result i32)
+    (local $stage i32) (local $target i32) (local $count i32) (local $p i32)
+    (local $after i32) (local $start i32) (local $force f64) (local $total f64)
+    (local.set $stage (i32.load offset=120 (local.get $land)))
+    (local.set $target (i32.load8_u offset=24 (local.get $footer)))
+    (local.set $count (i32.load8_u offset=27 (local.get $footer)))
+    (if (i32.eqz (call $flight_plan_intent (local.get $stage) (local.get $target)
+      (i32.load8_u offset=25 (local.get $footer)) (local.get $count))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $flight_pin_valid (local.get $land) (local.get $target))) (then (return (i32.const 0))))
+    ;; Stages 1–9 retain the lunar controller validated by land_valid.
+    (if (i32.ge_u (local.get $stage) (i32.const 10))
+      (then (if (i32.or (i32.load offset=172 (local.get $land))
+        (i32.or (i32.load offset=112 (local.get $land)) (i32.load offset=116 (local.get $land))))
+        (then (return (i32.const 0))))))
+    (local.set $p (i32.sub (local.get $footer) (i32.shl (local.get $count) (i32.const 5))))
+    (if (i32.eqz (call $flight_plan_pose (i32.sub (local.get $p) (i32.const 56)))) (then (return (i32.const 0))))
+    ;; Each [start,end) uses unsigned F ticks. Compare summed scalar impulses,
+    ;; so opposing thrust cannot cancel the cost. Heat limits apply at execution.
+    (local.set $after (i32.load offset=124 (local.get $land)))
+    (block $done (loop $burns
+      (br_if $done (i32.eq (local.get $p) (local.get $footer)))
+      (local.set $start (i32.load (local.get $p)))
+      (if (i32.lt_u (local.get $start) (local.get $after)) (then (return (i32.const 0))))
+      (local.set $after (i32.load offset=4 (local.get $p)))
+      (if (i32.ge_u (local.get $start) (local.get $after)) (then (return (i32.const 0))))
+      (local.set $force (call $length (i32.add (local.get $p) (i32.const 8))))
+      (if (i32.eqz (i32.and (f64.gt (local.get $force) (f64.const 0)) (f64.le (local.get $force) (f64.const 8))))
+        (then (return (i32.const 0))))
+      (local.set $total (f64.add (local.get $total) (f64.mul (local.get $force)
+        (f64.convert_i32_u (i32.sub (local.get $after) (local.get $start))))))
+      (local.set $p (i32.add (local.get $p) (i32.const 32)))
+      (br $burns)))
+    (f64.le (f64.div (local.get $total) (f64.const 60)) (f64.load offset=96 (local.get $land))))
+)

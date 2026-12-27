@@ -90,9 +90,9 @@ const missing = '(i64.load offset=(offsetof $Coast) (i32.const 0))'
 assert.ok(compact('(func '+missing+')').includes('i64.load offset=(offsetof $Coast)'))
 console.log('PASS named memory offsets, comments, strings and numeric immediates')
 
-// Pin the two writable ranges independently of the compactor. Check real
+// Pin the writable ranges independently of the compactor. Check real
 // bytes from the compiler at each boundary, including UTF-8 and hex escapes.
-for (const [first,after] of [[5440000,5450728],[5460000,5461024],[5636096,6240256],[7340032,9756672]]) {
+for (const [first,after] of [[5440000,5450884],[5451000,5451148],[5460000,5461024],[5636096,6240256],[7340032,9756672]]) {
   const example = `(data (i32.const ${first}) "Q")`
   const safe = `(memory (export "memory") 149)
     ;; ${example}

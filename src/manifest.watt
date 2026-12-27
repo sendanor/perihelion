@@ -210,7 +210,7 @@
   ;; @param n Staged length in bytes, at most 9696 + 1032.
   ;; @returns {i32} Promote only after nested checks, including all four
   ;; construction budgets. Restore the caller's version word even on failure.
-  (func $unpack (export "unpack") (param $n i32) (result i32)
+  (func $campaign_read (param $n i32) (result i32)
     (local $p i32) (local $inner i32) (local $ok i32)
     (if (i32.gt_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 10548)) (then (return (i32.const 0))))
     (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 9)) (then
@@ -229,4 +229,39 @@
       (if (local.get $p)
         (then (memory.copy (global.get $camps) (local.get $p) (i32.const 1024)))
         (else (memory.fill (global.get $camps) (i32.const 0) (i32.const 1024))))))
-    (local.get $ok)))
+    (local.get $ok))
+
+  ;; Exercise the entire decoder from the linked module. Pulling every
+  ;; historical validator into one inline suite exceeds the token arena.
+  ;; @param n Staged bytes. v2..v9 stay timeless. Validate the full
+  ;; envelope before the old reader reaches its first promotion.
+  ;; @returns {i32} One on complete promotion, zero with the original
+  ;; flight and the entire staging buffer preserved on rejection.
+  (func $unpack (export "unpack") (param $n i32) (result i32)
+    (local $p i32) (local $extra i32) (local $inner i32) (local $ok i32)
+    (if (i32.eqz (call $timeline_room (local.get $n)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.load offset=28 (global.get $file)) (i32.const 10))
+      (then (return (call $campaign_read (local.get $n)))))
+    (if (i32.lt_u (local.get $n) (i32.const 448)) (then (return (i32.const 0))))
+    (local.set $p (i32.add (global.get $file) (i32.sub (local.get $n) (i32.add (sizeof $Timeline) (i32.const 4)))))
+    (if (i32.ne (i32.load offset=32 (local.get $p)) (call $file_sum (i32.sub (local.get $n) (i32.const 4))))
+      (then (return (i32.const 0))))
+    (local.set $extra (call $timeline_payload (local.get $p)))
+    (if (i32.gt_u (local.get $extra) (i32.sub (local.get $n) (i32.const 448)))
+      (then (return (i32.const 0))))
+    (local.set $n (i32.sub (local.get $n) (i32.add (i32.add (sizeof $Timeline) (i32.const 4)) (local.get $extra))))
+    (local.set $inner (i32.load offset=28 (local.get $p)))
+    (global.set $timeline_footer (local.get $p))
+    (if (call $timeline_validate (i32.add (global.get $file) (local.get $n)) (local.get $inner))
+      (then
+        (i32.store offset=28 (global.get $file) (local.get $inner))
+        (local.set $ok (call $campaign_read (local.get $n)))
+        (i32.store offset=28 (global.get $file) (i32.const 10))))
+    (global.set $timeline_footer (i32.const 0))
+    (global.set $timeline_tick (i64.const -1))
+    (if (local.get $ok) (then
+      (memory.copy (global.get $timeline) (local.get $p) (i32.const 28))
+      (memory.copy (global.get $attitude_record) (i32.sub (local.get $p) (local.get $extra)) (local.get $extra))))
+    (local.get $ok))
+)

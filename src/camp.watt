@@ -359,8 +359,7 @@
 
   ;; @returns {i32} Complete staged length. A v9 trailer adds two layouts,
   ;; the previous version and a checksum only after opening a remote site.
-  (func $pack (export "pack") (result i32)
-    (test $empty_flight_envelope (args) (expect 412))
+  (func $campaign_file (result i32)
     (local $n i32) (local $p i32)
     (local.set $n (call $cabin_pack))
     (if (i32.eqz (call $camp_any (global.get $camps))) (then (return (local.get $n))))

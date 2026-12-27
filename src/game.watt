@@ -79,6 +79,7 @@
     (select (i32.const 16655) (i32.const 17531) (i32.eq (local.get $page) (i32.const 2))))
   ;; @param valid 1 after successful unpack, 0 with no local flight, -1 if local flight unreadable.
   (func $boot (export "boot") (param $valid i32)
+    (call $sync_reset)
     (global.set $unreadableSave (i32.lt_s (local.get $valid) (i32.const 0)))
     (if (i32.eq (local.get $valid) (i32.const 1))
       (then
@@ -95,6 +96,9 @@
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
     (local $passage i32)
+    (if (i32.gt_u (i32.sub (local.get $to) (i32.const 1)) (i32.const 1)) (then (call $sync_reset)))
+    (global.set $timeline_pending (i64.const 0))
+    (global.set $timeline_consent (i32.const 0))
     (call $clock_stop)
     (global.set $lock_press (i32.const 0))
     (memory.fill (global.get $blips) (i32.const 0) (i32.const 96))
@@ -128,6 +132,7 @@
       (then (global.set $ice_ticks (i32.const 0)) (global.set $ice_drill (i32.const -1)) (call $ice_texture)))
     (call $steer_release)
     (global.set $legacyOpen (i32.const 0))
+    (global.set $copy_review (i32.const 0))
     (global.set $wx_lookup (i32.const -1))
     (global.set $way_preview (i32.const 0))
     (global.set $wx_delay (i32.const 0))
@@ -152,6 +157,7 @@
 
   ;; Pause an active simulation and request a checkpoint. Do not disturb an already open menu.
   (func $pause (export "suspend")
+    (if (global.get $copy_review) (then (call $copy_panel (i32.const 0)) return))
     (if (i32.or (i32.ge_u (global.get $scene) (i32.const 49)) (i32.eq (global.get $scene) (i32.const 1)))
       (then (call $go (i32.const 2)) (global.set $io (i32.const 1)))))
 
@@ -200,6 +206,8 @@
 
   ;; Buttons carry action IDs. Keyboard shortcuts and pointer hits share this dispatch.
   (func $act (param $id i32)
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1210)) (i32.const 3))
+      (then (call $copy_choice (local.get $id)) return))
     ;; A second activation of a retired rectangle cannot confirm its
     ;; replacement before the first frame showing the new offer.
     (if (i32.and (i32.ne (global.get $site_drawn) (global.get $site_epoch))
@@ -352,6 +360,10 @@
     (if (i32.or (i32.lt_u (i32.sub (local.get $id) (i32.const 630)) (i32.const 4))
                 (i32.eq (local.get $id) (i32.const 636))) (then (return (i32.const 630))))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 667)) (i32.const 3)) (then (return (i32.const 667))))
+    ;; Reuse the offer receipt for the two deliberate copy presses.
+    ;; Cancel remains available at once, even at the previous coordinates.
+    (if (i32.or (i32.eq (local.get $id) (i32.const 1210)) (i32.eq (local.get $id) (i32.const 1212)))
+      (then (return (i32.const 1210))))
     (i32.const 0))
 
   ;; @param id Published action ID. Return zero outside a live offer.
@@ -542,6 +554,13 @@
 
   ;; @param id Logical command after host mapping. Scene bindings precede generic menu focus.
   (func $key (export "key") (param $id i32)
+    (if (global.get $copy_review)
+      (then
+        (if (i32.eq (local.get $id) (i32.const 2)) (then (call $copy_panel (i32.const 0)) return))
+        (if (i32.eq (local.get $id) (i32.const 20)) (then return))
+        ;; Keyboard focus changes also retire a held canvas confirmation.
+        (if (i32.or (i32.lt_u (i32.sub (local.get $id) (i32.const 3)) (i32.const 4))
+                    (i32.eq (local.get $id) (i32.const 12))) (then (call $site_changed)))))
     (if (i32.and (i32.eq (local.get $id) (i32.const 26))
         (i32.or (i32.eq (global.get $scene) (i32.const 1)) (i32.eq (global.get $scene) (i32.const 8))))
       (then (call $lock_action (i32.const 1190)) return))
@@ -707,7 +726,7 @@
     (global.set $nav_speed (i32.const 1))
     (call $site_changed))
 
-  ;; TODO(FL06L): Advance one common clock once per tick at every selectable rate, stopping at decisions and hazards.
+  ;; TODO(FL06L): Advance one common clock per tick at all rates, stop at hazards and restore v10 without redating old careers.
   ;; @param keys Held controls for one scheduler step. Each activity owns its clock and warp stops.
   (func $update (export "update") (param $keys i32)
     (local $rate i32) (local $epoch i32)
@@ -951,6 +970,7 @@
   (func $overlays
     (if (i32.eq (global.get $scene) (i32.const 2))
       (then
+        (if (global.get $copy_review) (then (call $copy_dialog) return))
         (call $dialog (i32.const 16585) (; FLIGHT PAUSED ;))
         ;; Export writes a separate file. Only a successful local checkpoint clears this notice.
         (if (global.get $storageError)
@@ -1009,6 +1029,8 @@
     (global.set $runsDrawn (i32.const 0))
     (global.set $film_width (i32.const 0))
     (global.set $clock (select (local.get $now) (i32.const 0) (global.get $motion)))
+    (if (global.get $copy_review)
+      (then (if (i32.eqz (call $copy_ready)) (then (call $copy_panel (i32.const 0))))))
     (global.set $site_drawn (global.get $site_epoch))
     (global.set $count (i32.const 0))
     (if (i32.eq (global.get $scene) (i32.const 69)) (then (call $lock_chart) return))

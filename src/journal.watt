@@ -508,7 +508,10 @@
   ;; table. Every page transition clears that table, including double taps.
   (func $voy_act (param $id i32)
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 50)) (i32.const 1))
-      (then (call $newFlight) (i32.store (global.get $voy_origin) (i32.sub (local.get $id) (i32.const 50))) return))
+      (then
+        (call $newFlight)
+        (i32.store (global.get $voy_origin) (i32.sub (local.get $id) (i32.const 50)))
+        (call $timeline_new) return))
     (if (i32.eq (local.get $id) (i32.const 80)) (then (call $go (i32.const 14)) return))
     (if (i32.eq (local.get $id) (i32.const 82)) (then (call $go (i32.const 15)) return))
     (if (i32.eq (local.get $id) (i32.const 83)) (then (call $rescue) return))

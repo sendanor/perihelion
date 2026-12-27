@@ -1,0 +1,59 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; A live docking event can authorize one offer to start dating a legacy
+  ;; career. Keep its station and active hull in the radio address. No save,
+  ;; clock, receipt or parked pose can reconstruct this session-only fact.
+  (global $sync_witness (mut i32) (i32.const 0))
+
+  ;; Retire the offer when the career, berth, hull or control owner changes.
+  (func $sync_reset
+    (global.set $sync_witness (i32.const 0)))
+
+  ;; @param permit Admission already resolved for this physical capture.
+  ;; @returns {i32} Station and hull address to commit with the docking, or
+  ;; zero. Both a live grant and an unchanged booking are lawful. Admission
+  ;; alone also permits off-channel legs, which cannot date this career.
+  (func $sync_capture (param $permit i32) (result i32)
+    (if (i32.or (call $timeline_active) (i32.ne (local.get $permit) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $lane_control)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $berth_permitted (call $berth_status))) (then (return (i32.const 0))))
+    (call $radio_address (call $course_port) (call $petrel)))
+
+  ;; @returns {i32} One only during the same uninterrupted lawful mooring.
+  ;; Verify the legacy socket and the exact rest state written by sim_dock.
+  ;; A caller must separately obtain consent and protect the old checkpoint.
+  (func $sync_ready (export "sync_ready") (result i32)
+    (test $no_witness_at_boot (args) (expect 0))
+    (local $port i32)
+    (if (i32.eqz (global.get $sync_witness)) (then (return (i32.const 0))))
+    (if (i32.or (call $timeline_active) (i32.load (global.get $voy_sector)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $berth_available)) (then (return (i32.const 0))))
+    ;; Secured Mill 2 maps to approach 1. Secured Haven 0 maps to 3.
+    (local.set $port (i32.xor (i32.load (global.get $sim_port)) (i32.const 3)))
+    (if (i32.ne (global.get $sync_witness) (call $radio_address (local.get $port) (call $petrel)))
+      (then (return (i32.const 0))))
+    (if (i32.or (call $lock_key) (i32.or (call $aid_stage) (call $dispatch_phase)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load (global.get $course)) (i32.load (global.get $land_clock)))
+      (then (return (i32.const 0))))
+    (if (i32.load (global.get $berth_log)) (then (return (i32.const 0))))
+    (if (i64.ne (i64.or (call $berth_stamp) (i64.load (global.get $tower_log))) (i64.const 0))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load (global.get $sim_mode)) (i32.load (global.get $sim_burn)))
+      (then (return (i32.const 0))))
+    (if (f64.ne (f64.load (global.get $sim_x)) (call $sim_port_x (local.get $port)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.load (global.get $sim_angle))
+          (select (i32.const 0) (i32.const 180) (i32.eq (local.get $port) (i32.const 1))))
+      (then (return (i32.const 0))))
+    ;; Y, Vx, Vy and Z, Vz, pitch, roll each occupy a cleared 24-byte span.
+    (if (i32.eqz (call $land_zero (global.get $sim_y) (global.get $sim_angle)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (global.get $sim_z) (i32.add (global.get $sim_z) (i32.const 24))))
+      (then (return (i32.const 0))))
+    (call $land_zero (global.get $steer_yaw) (i32.add (global.get $steer_yaw) (i32.const 24))))
+)

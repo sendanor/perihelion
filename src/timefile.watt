@@ -1,0 +1,86 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param g Start of the staged far region, following the chart.
+  ;; @returns {i32} A bound excursion owns one registered ship. Its
+  ;; nonmoving lane record may retain inventory, history and contracts.
+  (func $timeline_owner (param $g i32) (result i32)
+    (local $v i32) (local $b i32) (local $p i32)
+    (local.set $v (i32.sub (local.get $g) (i32.const 4096)))
+    (local.set $b (global.get $file))
+    (local.set $p (i32.add (local.get $g) (i32.const 2304)))
+    (if (i32.ne (i32.load offset=3780 (local.get $g))
+          (i32.sub (i32.load8_u offset=26 (global.get $timeline_footer)) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.ne (i32.load offset=128 (local.get $p)) (i32.const 1))
+          (i32.ne (i32.load offset=40 (local.get $b)) (i32.const 4)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.or (i32.load offset=44 (local.get $b)) (i32.const 2)) (i32.const 3))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load (local.get $v)) (i32.load offset=12 (local.get $v)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load (i32.sub (local.get $v) (i32.const 872)))
+          (i32.or (i32.load (i32.sub (local.get $v) (i32.const 828)))
+            (i32.load (i32.sub (local.get $v) (i32.const 808)))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.or (i32.load offset=3612 (local.get $g)) (i32.load offset=3936 (local.get $g)))
+          (i32.or (i32.load offset=3956 (local.get $g))
+            (i32.or (i32.load offset=4000 (local.get $g)) (i32.load offset=4060 (local.get $g)))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load offset=48 (local.get $b)) (i32.load offset=136 (local.get $b)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (i32.add (local.get $b) (i32.const 64))
+        (i32.add (local.get $b) (i32.const 100)))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (i32.add (local.get $b) (i32.const 148))
+        (i32.add (local.get $b) (i32.const 176)))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $land_zero (i32.sub (local.get $v) (i32.const 744))
+        (i32.sub (local.get $v) (i32.const 648)))) (then (return (i32.const 0))))
+    (call $flight_plan_valid (global.get $timeline_footer) (local.get $p)))
+
+  ;; @param end First byte following the inner v3..v9 bytes.
+  ;; @param version Full inner version word, before the v10 wrapper.
+  ;; @returns {i32} Check cross-layer ownership before any inner promotion.
+  ;; The original codecs still check all nested sums, exact lengths and
+  ;; payloads. Stage the common tick only while validating this candidate.
+  (func $timeline_validate (param $end i32) (param $version i32) (result i32)
+    (local $g i32) (local $p i32) (local $f i32) (local $h i32)
+    (if (i32.gt_u (i32.sub (local.get $version) (i32.const 3)) (i32.const 6))
+      (then (return (i32.const 0))))
+    (if (i32.eq (local.get $version) (i32.const 9)) (then
+      (if (i32.lt_u (local.get $end) (i32.add (global.get $file) (i32.const 10284)))
+        (then (return (i32.const 0))))
+      (local.set $version (i32.load (i32.sub (local.get $end) (i32.const 8))))
+      (local.set $end (i32.sub (local.get $end) (i32.const 1032)))))
+    (if (i32.eq (local.get $version) (i32.const 8)) (then
+      (local.set $version (i32.load (i32.sub (local.get $end) (i32.const 8))))
+      (local.set $end (i32.sub (local.get $end) (sizeof $AirSuffix)))))
+    (local.set $g (call $air_campaign (local.get $end) (local.get $version)))
+    (if (local.get $g) (then
+      (local.set $p (i32.add (local.get $g) (i32.const 2304)))
+      (local.set $h (i32.load offset=180 (local.get $p)))
+      (local.set $f (i32.load offset=124 (local.get $p)))))
+    (global.set $timeline_tick (call $timeline_at (global.get $timeline_footer)
+      (i32.load (global.get $file)) (local.get $h) (local.get $f)))
+    (if (i64.lt_s (global.get $timeline_tick) (i64.const 0)) (then (return (i32.const 0))))
+    (if (call $timeline_inflight) (then
+      (if (i32.eqz (local.get $g)) (then (return (i32.const 0))))
+      (if (i32.eq (local.get $version) (i32.const 7)) (then
+        (if (i32.load (i32.sub (local.get $end) (i32.const 72))) (then (return (i32.const 0))))))
+      (return (call $timeline_owner (local.get $g)))))
+    ;; Wisp remains a different body's local record. Its terrain and
+    ;; controller are checked by the existing landing validator.
+    (if (local.get $p) (then
+      (if (i32.load offset=120 (local.get $p)) (then (return (call $way_wisp (local.get $p)))))))
+    (i32.const 1))
+
+  ;; @param n Unsigned caller length before reading any version or count.
+  ;; @returns {i32} A file wholly within the staging buffer.
+  (func $timeline_room (export "timeline_room") (param $n i32) (result i32)
+    (test $short (args 179) (expect 0))
+    (test $old (args 180) (expect 1))
+    (test $limit (args 10884) (expect 1))
+    (test $past_end (args 10885) (expect 0))
+    (test $negative (args -1) (expect 0))
+    (i32.le_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 10704)))
+)

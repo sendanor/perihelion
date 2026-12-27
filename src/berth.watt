@@ -81,10 +81,28 @@
   ;; @returns {i32} Reject orphan dates, malformed receipts and grants for a different ship or port.
   (func $berth_valid (param $p i32) (param $chart i32) (result i32)
     (local $flags i32) (local $word i32) (local $port i32) (local $strikes i32) (local $fine i32)
+    (local $stage i32) (local $status i32)
     (local.set $strikes (i32.load offset=4016 (local.get $p)))
     (local.set $fine (i32.load offset=4020 (local.get $p)))
     (if (i32.eqz (call $citation_valid (local.get $strikes) (local.get $fine))) (then (return (i32.const 0))))
     (local.set $word (i32.load offset=4004 (local.get $p)))
+    ;; A bound flight keeps historical citations but has no scheduled slot.
+    ;; Only arrival and securing can own a call. File +44 identifies the
+    ;; departure leg, so address the selected port and use its model tick.
+    (if (call $timeline_inflight) (then
+      (local.set $stage (i32.load offset=2424 (local.get $p)))
+      (if (i32.gt_u (i32.sub (local.get $stage) (i32.const 12)) (i32.const 1))
+        (then (return (i32.and (i32.eqz (local.get $word)) (i64.eqz (i64.load offset=4008 (local.get $p)))))))
+      (if (i32.ne (i32.and (local.get $word) (i32.const -32)) (i32.const 32))
+        (then (return (i32.const 0))))
+      (local.set $port (i32.load8_u offset=24 (global.get $timeline_footer)))
+      (local.set $status (call $radio_status (local.get $port) (i32.load offset=3780 (local.get $p))
+        (i32.and (local.get $word) (i32.const 31)) (i64.load offset=4008 (local.get $p))
+        (global.get $timeline_tick)))
+      ;; Loss of permission must already have returned the ship to approach.
+      (if (i32.eq (local.get $stage) (i32.const 13))
+        (then (return (i32.eq (local.get $status) (i32.const 2)))))
+      (return (i32.ge_s (local.get $status) (i32.const 0)))))
     (if (i32.eqz (local.get $word)) (then (return (i64.eqz (i64.load offset=4008 (local.get $p))))))
     (if (i32.gt_u (local.get $word) (i32.const 63)) (then (return (i32.const 0))))
     (local.set $flags (i32.load offset=4000 (local.get $p)))

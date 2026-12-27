@@ -775,6 +775,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       // Capture WATT's original order before pinReturn moves Back.
       // Focus on the pinned button retires a held purchase as well.
       for(const b of buttons)b.addEventListener('focus',()=>select(b));
+      // The copy review replaces Pause in place. Start at its first
+      // WATT choice, Cancel, even after scrolling to the last pause row.
+      if(s===2 && actions.has(1211)){
+        note.id='copy-terms';
+        for(const b of buttons)b.setAttribute('aria-describedby',note.id);
+        deck.scrollTop=0;
+        buttons[0].focus({preventScroll:true});
+      }
     }
     if(s===62){
       // Both orientations crop the sides of the scene. Preserve the actual

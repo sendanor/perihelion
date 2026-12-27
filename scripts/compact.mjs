@@ -1,6 +1,7 @@
-// Half-open byte ranges written by the renderer at runtime.
+// Half-open byte ranges written at runtime.
 const reserved = [
-  {start:5440000, end:5450728, name:'save staging'},
+  {start:5440000, end:5450884, name:'save staging'},
+  {start:5451000, end:5451148, name:'timeline and remaining burns'},
   {start:5460000, end:5461024, name:'survey workshops'},
   {start:5636096, end:5636096+640*236*4, name:'view backup'},
   {start:7340032, end:7340032+1280*472*4, name:'HD photo and refit film'}

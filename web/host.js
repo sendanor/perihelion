@@ -215,8 +215,21 @@ function rememberPreferences() {
   catch { /* No retry on every tick; another explicit setting can try again. */ }
 }
 
+// A subarray silently clamps an oversized length. Never replace a slot
+// or download a partial flight if the writer outgrows the staging area.
+function stagedFlight(length) {
+  return length > 0 && length <= staging.length ? staging.subarray(0, length) : null;
+}
+
+function packedFlight() {
+  const data = stagedFlight(game.pack());
+  if (!data) game.storage(0);
+  return data;
+}
+
 function persist() {
-  const data = staging.subarray(0, game.pack());
+  const data = packedFlight();
+  if (!data) return;
   try {
     const next = btoa(String.fromCharCode(...data));
     const current = localStorage.getItem(slot);
@@ -244,6 +257,57 @@ function persist() {
   game.storage(1);
 }
 
+// Zero means untracked in WATT. Never substitute a clock or a fixed ID
+// if the browser cannot supply randomness. Older builds need no seed.
+function timelineId() {
+  const value = new BigUint64Array(1);
+  try {
+    crypto.getRandomValues(value);
+    if (!value[0]) crypto.getRandomValues(value);
+    return value[0];
+  } catch {
+    return 0n;
+  }
+}
+
+function seedTimeline() {
+  if (!game.timeline_seed) return;
+  const id = timelineId();
+  if (id) game.timeline_seed(id);
+}
+
+// Pause already saved the current flight. WATT decides eligibility and
+// prepares the whole replacement without promoting it. Keep a verified
+// copy even if the final write fails or another tab wins the slot.
+function storeTimeline(id) {
+  if (!id || !checkpoint || unreadableLocal !== null) return 0;
+  if (localStorage.getItem(slot) !== checkpoint) return 2;
+  if (game.storageError.value) return 0;
+  const data = stagedFlight(game.timeline_prepare(id));
+  if (!data) return 0;
+  const next = btoa(String.fromCharCode(...data));
+  const original = slot + '.original.' + id;
+  if (localStorage.getItem(original) !== null) return 0;
+  localStorage.setItem(original, checkpoint);
+  if (localStorage.getItem(original) !== checkpoint) return 0;
+  if (localStorage.getItem(slot) !== checkpoint) return 2;
+  localStorage.setItem(slot, next);
+  checkpoint = next;
+  return 1;
+}
+
+function switchTimeline() {
+  pendingImport = undefined;
+  const id = timelineId();
+  let status;
+  try { status = storeTimeline(id); }
+  catch { status = 0; }
+  // There is no await, new pack or input between preparation and commit.
+  if (status === 1) game.timeline_commit(id);
+  else game.timeline_cancel();
+  game.storage(status);
+}
+
 function photo() {
   const shot = document.createElement('canvas');
   shot.width = canvas.width;
@@ -260,8 +324,10 @@ function photo() {
 }
 
 function download() {
+  const data = packedFlight();
+  if (!data) return;
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([staging.subarray(0, game.pack())]));
+  link.href = URL.createObjectURL(new Blob([data]));
   link.download = 'sunwake.sav';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
@@ -270,15 +336,19 @@ function download() {
 // A read belongs to one opening of the picker in one uninterrupted menu.
 // Check ownership before unpacking. Even a failed import changes WATT UI.
 let pendingImport, settingsConflict = false;
+function currentPicker(request) {
+  return request && request === pendingImport && game.scene.value === request.scene &&
+    game.site_epoch?.value === request.epoch;
+}
 picker.onchange = async () => {
   const request = pendingImport;
   const file = picker.files[0];
-  if (!request || !file) return;
+  if (!currentPicker(request) || !file) return;
   let bytes;
   try {
     if (file.size <= staging.length) bytes = new Uint8Array(await file.arrayBuffer());
   } catch { /* A read error leaves the active flight untouched. */ }
-  if (pendingImport !== request || game.scene.value !== request.scene) return;
+  if (!currentPicker(request)) return;
   pendingImport = undefined;
   // An older read must not replace the exportable copy on a storage conflict.
   try {
@@ -398,7 +468,7 @@ function transmit(clip, volume) {
 let wasTitle = true;
 function outputs() {
   const scene = game.scene.value;
-  if (pendingImport && pendingImport.scene !== scene) pendingImport = undefined;
+  if (pendingImport && !currentPicker(pendingImport)) pendingImport = undefined;
   if (settingsConflict && scene !== 4) {
     settingsConflict = false;
     if (scene || game.storageError.value) game.storage(2);
@@ -415,10 +485,16 @@ function outputs() {
   if (!volume) silence(tower);
   switch (game.request()) {
     case 1: persist(); break;
+    case 6: switchTimeline(); break;
+    case 7:
+      pendingImport = undefined;
+      persist();
+      seedTimeline();
+      break;
     case 2: download(); break;
     case 4: photo(); break;
     case 3:
-      pendingImport = {scene};
+      pendingImport = {scene, epoch:game.site_epoch?.value};
       picker.value = '';
       picker.click();
       break;
@@ -659,7 +735,8 @@ async function start() {
   await decode("portraits.png", 4194304, 432, 432);
   // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
   // Optional trailers add 72 for v7, 12 for v8 and 1032 for the v9 survey workshops.
-  staging = new Uint8Array(game.memory.buffer, 5440000, 10728);
+  // Up to 10728 legacy bytes plus attitude, two burns and the v10 footer.
+  staging = new Uint8Array(game.memory.buffer, 5440000, 10884);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {
@@ -671,6 +748,7 @@ async function start() {
     }
   } catch { /* New flights still work if storage is unavailable. */ }
   game.boot(valid);
+  seedTimeline();
   restorePreferences();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));

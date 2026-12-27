@@ -132,7 +132,7 @@ The log line numbers refer only to those two runs.
 | [075](../PLAN.md#task-075) | `signals` | F2065, K | Cold day two flag 1 and day three flag 3. Resealed premature 3 rejected. The 100 credits split 40/35/25 once. |
 | [083](../PLAN.md#task-083) | `relay` | F2059–2061 | One real commission forked paid repair and school tender. Both retained the commissioned fault. Offset 4292 stores one of 0, 3, 4, 7 or 8. Incorrect repair and charging after recovery refused. |
 | [089](../PLAN.md#task-089) | `veil`, `air-departure` | F2042, F2235–2246, Q (3619042b) | Earlier QA paired leaking and intact ferries. −7 refused unchanged. +3 crossed through cold restore with bottle retained. Local flight resumed leak consumption. |
-| [097](../PLAN.md#task-097) | `system-courier` | F2320–2321 | Fitter 751 could not claim the Key airborne or after capture. Choosing courier (750) enabled a separate claim (753) at Mill. The balance rose from 120 to 180 CR once. Cold retry byte-identical. |
+| [097](../PLAN.md#task-097) | `system-courier` | F2320–2321 | The [surveyor](../src/passage.watt) (751) could not claim the Key in flight or after capture. Choosing courier (750) enabled a separate claim (753) at Mill. The balance rose from 120 to 180 CR once. Cold retry byte-identical. |
 | [014](../PLAN.md#task-014) | `berth-audio-browser` | W37–43, Q (3619042b) | Muted caption and cold silence. Three earlier QA grant checks through rotation and keyboard. Tab cleared the grant and cycling did not revive it. |
 | [AUD01](../PLAN.md#task-aud01) | `sound-warning-browser`, `berth-audio-browser` | W33–43, Q | Four overlap checks. Speech at C4641 stopped before warning at C4655 with drive and score active. One 622 Hz fallback, zero on mute, no late replay. Same C4691 save 778f25cd. |
 

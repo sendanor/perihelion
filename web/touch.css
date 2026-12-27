@@ -71,11 +71,20 @@ body.phone {
 .phone summary {cursor:pointer;color:var(--glow);line-height:26px}
 .phone .report .brief {margin-top:12px}
 .phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) #view {display:none}
-.phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) {
+.phone #shell:is([data-mode=pilots],[data-mode=dialog]) {
   background:linear-gradient(#030a1852,#050b15e8 70%),url(title.png) 80% 45%/cover;
 }
-.phone #shell[data-mode=home] {
-  background:linear-gradient(#020918ef,#020918b8 12%,transparent 29%,#040c18c7 64%,#040a13 95%),url(title.png) 82% top/auto 75% no-repeat;
+/* The courier spans x325–585, y164–300 on the 640 × 360 title.
+   Let the menu and footer take their actual height before fitting the
+   artwork. The fades extend under the wordmark and the first button. */
+@media (orientation:portrait) {
+  .phone #shell[data-mode=home] .brand {order:-2;margin:auto auto 0}
+  .phone #shell[data-mode=home] #deck::before {
+    content:"";order:-1;flex:1;min-height:min(65vw,200px);max-height:106vw;
+    margin:-76px -6vw -28px;z-index:-1;pointer-events:none;
+    background:linear-gradient(#050b15,#050b15d9 22%,transparent 44% 85%,#050b15),
+      url(title.png) 90% top/auto 100% no-repeat;
+  }
 }
 .phone #shell:is([data-mode=home],[data-mode=pilots],[data-mode=dialog]) #deck {
   display:flex;flex-direction:column; background:transparent;padding:5dvh 6vw 3dvh;
@@ -282,7 +291,13 @@ body.phone {
   .phone canvas {max-height:100dvh}
   .phone #shell[data-mode=passage] #view {width:100%}
   .phone #deck {width:39%;height:100%;padding:12px}
-  .phone #shell[data-mode=home] {background:linear-gradient(90deg,#030916ed,#03091699 45%,transparent 72%),url(title.png) center/cover}
+  .phone #shell[data-mode=home]::before {
+    content:"";position:absolute;z-index:-1;pointer-events:none;
+    top:-7%;right:env(safe-area-inset-right);aspect-ratio:16/9;
+    height:min(56.25vw,calc(107% - 72px - env(safe-area-inset-bottom)));
+    background:linear-gradient(90deg,#050b15,#050b1599 30%,transparent 51%),
+      linear-gradient(transparent 85%,#050b15 95%),url(title.png) center/contain no-repeat;
+  }
   .phone #shell[data-mode=home] #deck {padding:4dvh 0 2dvh 4vw;flex:0 0 49%;width:49%}
   .phone .brand {font-size:min(4.4vw,12dvh)}
   .phone .brand span {font-size:10px}
@@ -396,6 +411,12 @@ body > #headset {position:fixed;top:max(12px,env(safe-area-inset-top));right:12p
 @media (orientation:portrait) and (max-width:410px) {
   .phone #credits div {flex-basis:100%}
 }
+@media (orientation:portrait) and (max-height:800px) {
+  .phone #shell[data-mode=home] .choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .phone #shell[data-mode=home] .choices button {font-size:13px;padding-inline:4px}
+  .phone #shell[data-mode=home] .choices button:first-child,
+  .phone #shell[data-mode=home] .choices:not(:has([data-action="1"])) [data-action="3"] {grid-column:1/-1}
+}
 @media (orientation:landscape) and (max-height:360px) {
   .phone #shell[data-mode=home] .choices:has([data-action="1"]) {grid-template-columns:repeat(2,1fr)}
   .phone #shell[data-mode=home] .choices:has([data-action="1"]) button {font-size:12px;padding:3px}
@@ -409,7 +430,12 @@ body > #headset {position:fixed;top:max(12px,env(safe-area-inset-top));right:12p
 }
 .phone #share,.phone #fullscreen {font-size:12px}
 @media (orientation:landscape) {
-  .phone #shell[data-mode=home] #credits {position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));background:#030a18dc;border-radius:10px;padding:5px;max-width:42vw}
+  .phone #shell[data-mode=home] #credits {
+    position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:env(safe-area-inset-right);
+    width:49%;padding-inline:6px
+  }
+  .phone #shell[data-mode=home] #credits div {flex-basis:100%;font-size:12px}
+  .phone #shell[data-mode=home] #credits div a {display:inline-block;margin-inline:4px}
 }
 
 /* Reflow the lander instruments and actions around the scene's middle

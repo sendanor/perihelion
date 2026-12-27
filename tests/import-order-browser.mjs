@@ -20,7 +20,10 @@ async function paused(page){
   await page.keyboard.press('Escape')
   await scene(page,2)
 }
-async function check(mode,width,height){
+async function check(name,width,height){
+  // An ordinary visit has no pending file read or import-conflict flag.
+  const plain=name.startsWith('plain-')
+  const mode=plain?name.slice(6):name
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true})
   const page=await context.newPage()
   context.setDefaultTimeout(7500)
@@ -58,15 +61,17 @@ async function check(mode,width,height){
     await scene(page,0)
     assert.equal(await slot(page),seed)
     const settings=idle||mode==='continue'||mode==='return'
-    if(settings)await button(page,4).tap()
+    if(settings)await button(page,plain&&mode==='title'?3:4).tap()
     else {
       await button(page,1).tap()
       await paused(page)
       if(mode==='paused-settings')await button(page,4).tap()
     }
     const local=await slot(page)
-    await choose(page,'slow.sav',slow)
-    await page.waitForFunction(()=>!!window.releaseRead)
+    if(!plain){
+      await choose(page,'slow.sav',slow)
+      await page.waitForFunction(()=>!!window.releaseRead)
+    }
     if(settings&&!idle){
       await button(page,6).tap()
       await scene(page,0)
@@ -91,7 +96,7 @@ async function check(mode,width,height){
     }
     const before=await state(),saved=await slot(page)
     assert.ok(saved)
-    await page.evaluate(()=>window.releaseRead())
+    if(!plain)await page.evaluate(()=>window.releaseRead())
     if(mode==='current'){
       await paused(page)
       assert.equal((await state()).ore,30)
@@ -104,8 +109,14 @@ async function check(mode,width,height){
       assert.equal(after.status,mode==='tab'?2:before.status)
       assert.ok(await slot(page)===saved,'late import replaced a newer checkpoint')
       if(idle){
-        await button(page,6).tap()
+        if(plain&&mode!=='empty')await page.keyboard.press('Escape')
+        else await button(page,6).tap()
         await scene(page,0)
+        // Check before another click or focus event could repair the title.
+        await page.waitForFunction(()=>document.querySelector('#shell').dataset.page==='0')
+        assert.equal(await button(page,1).count(),1,'missing Continue on return')
+        assert.equal(await page.locator('#save-alert').textContent(),'')
+        assert.ok(await slot(page)===saved,'title replaced the other tab')
         await button(page,1).waitFor()
         assert.equal((await state()).ore,24)
         assert.equal((await state()).status,0)
@@ -118,7 +129,7 @@ async function check(mode,width,height){
       if(mode==='paused-settings'){
         await button(page,6).tap()
         await scene(page,2)
-        assert.deepEqual(await state(),{scene:2,ore:0,status:2})
+        assert.deepEqual(await state(),{scene:2,ore:0,status:plain?0:2})
       }
       if(before.scene===2||mode==='paused-settings'){
         const [file]=await Promise.all([page.waitForEvent('download'),button(page,8).tap()])
@@ -135,13 +146,15 @@ async function check(mode,width,height){
     const ore=mode==='current'?30:mode==='second'||peer?24:0
     assert.equal((await state()).ore,ore,'wrong cold flight')
     assert.deepEqual(errors,[])
-    console.log('PASS offline import',mode,width,height,'ore',ore)
+    console.log('PASS offline import',name,width,height,'ore',ore)
   }finally{await context.close()}
 }
 try{
   for(const entry of [['current',320,568],['continue',390,844],['return',568,320],
     ['second',844,390],['invalid',320,568],['tab',568,320],
-    ['empty',320,568],['unreadable',568,320],['title',390,844],['paused-settings',844,390]]){
+    ['empty',320,568],['unreadable',568,320],['title',390,844],['paused-settings',844,390],
+    ['plain-empty',320,568],['plain-unreadable',568,320],
+    ['plain-title',390,844],['plain-paused-settings',844,390]]){
     if(process.argv.length===2||process.argv.slice(2).includes(entry[0]))await check(...entry)
   }
 }finally{await browser.close()}

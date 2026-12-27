@@ -395,17 +395,18 @@ function transmit(clip, volume) {
   } catch { return false; }
 }
 
+let wasTitle = true;
 function outputs() {
-  if (pendingImport && pendingImport.scene !== game.scene.value) pendingImport = undefined;
-  if (settingsConflict && game.scene.value !== 4) {
+  const scene = game.scene.value;
+  if (pendingImport && pendingImport.scene !== scene) pendingImport = undefined;
+  if (settingsConflict && scene !== 4) {
     settingsConflict = false;
-    if (!game.scene.value && !game.storageError.value) refreshTitle();
-    else game.storage(2);
+    if (scene || game.storageError.value) game.storage(2);
   }
   // Only settings controls change these bits; leave the flight hot path alone.
-  if (game.scene.value === 4) rememberPreferences();
+  if (scene === 4) rememberPreferences();
   const volume = game.volume();
-  const inactive = game.scene.value !== 1 || document.hidden;
+  const inactive = scene !== 1 || document.hidden;
   if (inactive || !volume) silence(warning);
   if (clearance.textContent && (inactive || game.berth_status() !== 2)) {
     silence(tower);
@@ -417,11 +418,15 @@ function outputs() {
     case 2: download(); break;
     case 4: photo(); break;
     case 3:
-      pendingImport = {scene:game.scene.value};
+      pendingImport = {scene};
       picker.value = '';
       picker.click();
       break;
   }
+  // Storage events received inside a menu cannot replace a live flight.
+  // Read once on return, after any save request has reported conflicts.
+  if (!scene && !wasTitle) refreshTitle();
+  wasTitle = scene === 0;
   const cue = game.sound();
   if (cue === 9) {
     clearance.textContent = 'Docking clearance granted.';

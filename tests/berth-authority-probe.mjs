@@ -1,0 +1,260 @@
+// Standalone FL06 diagnostic. Compare displayed controls with six internal
+// service entry points on one real campaign. No file or flight field edits.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {stage} from './lander-state.mjs'
+
+const sha=b=>createHash('sha256').update(b).digest('hex')
+const wasm=readFileSync(process.env.GAME_WASM||'build/game.wasm')
+const berth=Uint8Array.from(readFileSync('build/land-berth.sav'))
+assert.equal(sha(wasm),'c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897')
+assert.equal(sha(berth),'97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8')
+const strict=process.argv[2]==='--require-mooring'
+assert.equal(process.argv.length,strict?3:2)
+const code=new WebAssembly.Module(wasm)
+const fresh=()=>new WebAssembly.Instance(code).exports
+let g,view
+const word=p=>view.getUint32(p,true)
+const save=()=>snapshot(g)
+function cold(bytes){
+  g=fresh()
+  view=new DataView(g.memory.buffer)
+  continueSave(g,bytes)
+  assert.deepEqual(save(),bytes)
+}
+function act(...ids){
+  for(const id of ids){
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'unavailable '+id+' on '+g.scene.value)
+    g.site_touch(g.scene.value,id,g.site_epoch.value)
+  }
+}
+function tick(n){while(n-->0)g.update(0)}
+function fly(port){
+  g.key(7)
+  for(let n=0;n<8000&&word(44)!==port;n++)g.update(0)
+  assert.equal(word(44),port)
+}
+function channel(steps){
+  act(15,55)
+  for(let i=0;i<steps;i++){g.frame(0);g.key(6)}
+  g.frame(0)
+  g.key(1)
+}
+
+// Finish the Lyra round trip so the relay has its required homecoming.
+// Open both service directories to persist their records before forking.
+cold(berth)
+act(15,54,84)
+fly(0)
+channel(17)
+act(56,57,59,61)
+fly(2)
+act(15,65,67)
+tick(420)
+act(15,68,84)
+fly(2)
+channel(22)
+act(70,72)
+tick(420)
+assert.deepEqual([word(0),word(2640),word(2608)],[16878,24,3])
+act(99,108,294,611)
+cold(save())
+act(99,108,619,622)
+const dock=save()
+assert.equal(dock.length,9540)
+
+const stock=[6,1000,0,100,0,0,0,3]
+const facts=()=>[g.funds(),g.refit_mass(),word(3460),g.passage_cash(),g.tides_cargo(),
+  word(7101792),word(4160),word(2612)]
+// Operation, visible command, page, route and expected effects in facts().
+const rules=[
+  ['refit_act',260,22,[99,106],{0:4,1:900,2:1}],
+  ['passage_act',752,42,[99,108,619,620],{3:80}],
+  ['tides_act',811,44,[99,108,619,622],{4:1}],
+  ['guild_act',840,45,[99,108,619,623],{5:1}],
+  ['sight_act',520,33,[99,108,294,610],{6:1}],
+  ['relay_act',550,34,[99,108,294,611],{7:1}]
+]
+const menu=new Map()
+for(const [name,id,page,route,changes] of rules){
+  cold(dock)
+  assert.deepEqual(facts(),stock)
+  act(...route)
+  assert.equal(g.scene.value,page)
+  assert.deepEqual(save(),dock)
+  act(id)
+  const expected=Object.assign([...stock],changes)
+  assert.deepEqual(facts(),expected,name)
+  menu.set(name,save())
+  cold(menu.get(name))
+  assert.deepEqual(facts(),expected)
+}
+
+function windowAtNacre(bytes){
+  cold(bytes)
+  act(99,101,930,1100,1103)
+  if(word(7103968)===1){
+    act(1104)
+    for(let i=0;i<400&&word(7103968)===1;i++)tick(1)
+  }
+  assert.deepEqual([word(7103956),word(7103960),word(7103964),word(7103968),word(0)],
+    [1,0,0,2,21956])
+  return save()
+}
+function startTransfer(bytes){
+  windowAtNacre(bytes)
+  act(1105)
+  assert.equal(word(7103968),4)
+  tick(1)
+  assert.deepEqual([word(0),word(7103976)],[21957,10000])
+  return save()
+}
+function descend(bytes){
+  cold(bytes)
+  act(99,101,930,931)
+  tick(1)
+  assert.equal(stage(g),1)
+  return save()
+}
+const states=new Map([['docked',dock]])
+cold(dock)
+act(1120)
+tick(1)
+assert.equal(word(44),3)
+states.set('lane',save())
+cold(dock)
+act(99,108,282,287,286,289)
+tick(1)
+assert.equal(g.scene.value,27)
+states.set('passage',save())
+states.set('descent',descend(dock))
+states.set('transfer',startTransfer(dock))
+
+// A legitimate workshop visit before the same burn gives a lighter hull
+// its own lower charge. Do not repair a mismatch by weakening the reader.
+const price=mass=>Math.ceil(3136*60*mass/(6000*1000))
+function receipt(bytes,mass){
+  cold(bytes)
+  assert.deepEqual([g.refit_mass(),g.refit_thrust(),word(100),word(144)],
+    [mass,6000,10000-price(mass),13144+price(mass)])
+}
+// The legal order matters. Apply each visible service at Kestrel before
+// flying. Keep every legitimate result as a positive restore control.
+const legal=new Map()
+for(const [name,id] of rules){
+  const before=menu.get(name)
+  for(const [state,route] of [['descent',descend],['transfer',startTransfer]]){
+    const bytes=route(before)
+    cold(bytes)
+    if(id===550)assert.equal(word(2684),16878)
+    legal.set(state+'/'+id,bytes)
+  }
+}
+receipt(legal.get('transfer/260'),900)
+receipt(states.get('transfer'),1000)
+assert.deepEqual([price(900),price(1000)],[29,32])
+
+// Separate timing witness on the frozen engine. Both direct-rule calls
+// are intentionally outside the UI. Fork the same C21956 window without
+// a single update between the order and injection in either direction.
+if(!strict){
+  const window=windowAtNacre(dock)
+  assert.deepEqual([word(100),word(144)],[10000,13144])
+  const witness=[]
+  for(const early of [true,false]){
+    cold(window)
+    if(early)g.refit_act(260)
+    act(1105)
+    if(!early)g.refit_act(260)
+    const bytes=save()
+    assert.equal(bytes.length,9540)
+    assert.deepEqual([word(0),word(7103968),g.funds(),g.refit_mass()],[21956,4,4,900])
+    assert.deepEqual([word(100),word(144)],early?[9971,13173]:[9968,13176])
+    assert.equal(importSave(fresh(),bytes),Number(early))
+    witness.push(bytes)
+  }
+  const [first,second]=witness
+  const offsets=Array.from(first.keys()).filter(i=>first[i]!==second[i])
+  assert.deepEqual(offsets,[100,144,464,465,466,467,696,697,698,699,1340,1341,1342,1343,9536,9537,9538,9539])
+  console.log(JSON.stringify({C:21956,window:sha(window),early:sha(first),late:sha(second),offsets}))
+}
+
+const unauthorized=[],unreadable=[],identical=[]
+let hidden=0
+for(const [state,start] of states){
+  cold(start)
+  const scene=g.scene.value
+  assert.equal(scene,{docked:1,lane:1,passage:27,descent:49,transfer:63}[state])
+  for(const [name,id,page,,changes] of rules){
+    cold(start)
+    g.frame(0)
+    assert.ok(!actionIds(g).includes(id))
+    const epoch=g.site_epoch.value
+    for(const attempt of [
+      ()=>g.site_touch(page,id,epoch),
+      ()=>g.site_touch(scene,id,epoch),
+      ()=>g.touch_action(scene,id)
+    ]){
+      attempt()
+      assert.equal(g.scene.value,scene)
+      assert.deepEqual(save(),start)
+      hidden++
+    }
+
+    // Isolate the exported rule from the normal scene dispatcher.
+    cold(start)
+    const before=facts()
+    g[name](id)
+    const after=facts(),end=save()
+    const changed=sha(start)!==sha(end)
+    const readable=importSave(fresh(),end)
+    const earlier=legal.get(state+'/'+id)
+    const original=earlier?sha(earlier):null
+    if(earlier&&sha(end)===original){
+      assert.deepEqual(end,earlier)
+      identical.push([state,id])
+    }
+    if(state==='docked')assert.deepEqual(end,menu.get(name))
+    if(changed){
+      assert.deepEqual(after,Object.assign([...before],changes))
+      if(state!=='docked')unauthorized.push([state,id])
+      if(id===550)assert.equal(word(2684),word(0))
+    }else assert.deepEqual(after,before)
+    const tank=word(100)
+    if(readable){
+      cold(end)
+      assert.deepEqual(facts(),after)
+      if(changed&&id===550)assert.equal(word(2684),word(0))
+    }else{
+      unreadable.push([state,id])
+      assert.deepEqual([state,id,tank],['transfer',260,9968])
+      // A refused candidate must not replace the live flight.
+      cold(start)
+      const offered=end.slice()
+      assert.equal(importSave(g,offered),0)
+      assert.deepEqual(new Uint8Array(g.memory.buffer,5440000,end.length),end)
+      assert.deepEqual(save(),start)
+      // Independent, discarded control. Restore the original mass via
+      // the matching sale, keeping the lost credit and the original burn.
+      g.refit_act(260)
+      assert.deepEqual(save(),end)
+      g.refit_act(262)
+      receipt(save(),1000)
+      assert.equal(g.funds(),5)
+    }
+    console.log(JSON.stringify({state,scene,id,changed,readable,tank,before,after,start:sha(start),end:sha(end),original}))
+  }
+}
+assert.equal(hidden,90)
+console.log(JSON.stringify({hidden,unauthorized,unreadable,identical}))
+if(strict){
+  assert.deepEqual(unauthorized,[],'SERVICE OUTSIDE BERTH: a rule accepted the stored lane berth')
+}else{
+  assert.deepEqual(unauthorized,['descent','transfer'].flatMap(state=>rules.map(([,id])=>[state,id])))
+  assert.deepEqual(unreadable,[['transfer',260]])
+  assert.deepEqual(identical,unauthorized.filter(([state,id])=>
+    state!=='transfer'||(id!==260&&id!==550)))
+}

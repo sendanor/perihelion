@@ -170,7 +170,7 @@ export function standardPadInput({read, steer, edge, lost, profile, observe}) {
       for(const source of read()||[]){
         if(!source?.connected || !['standard',''].includes(source.mapping) ||
             !Array.isArray(source.axes) || !Array.isArray(source.buttons) ||
-            !source.axes.every(Number.isFinite) || !source.buttons.every(b=>typeof b?.pressed==='boolean'))continue;
+            !source.axes.every(n=>Number.isFinite(n) && Math.abs(n)<=1) || !source.buttons.every(b=>typeof b?.pressed==='boolean'))continue;
         if(!raw)raw=source;
         const candidate=sampleController(source,profile?.());
         if(!candidate)continue;

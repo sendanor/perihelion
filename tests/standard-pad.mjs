@@ -124,7 +124,8 @@ function setup(profile){
   h.samples([p]);h.poll()
   for(let n=0;n<4;n++)h.press(p,0)
   assert.equal(h.flying(),true)
-  for(const invalid of [Infinity,-Infinity,NaN,null,undefined,'0']){
+  const malformed=[Infinity,-Infinity,NaN,null,undefined,'0',2,-2,1+Number.EPSILON,-1-Number.EPSILON]
+  for(const invalid of malformed){
     neutral(p);h.poll();set(p,7);h.poll(2)
     const speed=h.g.speed()
     p.axes[0]=invalid
@@ -143,7 +144,7 @@ function setup(profile){
   h.samples([{...p,id:'replacement'}]);h.poll(4)
   assert.equal(h.g.scene.value,2)
   assert.equal(h.g.speed(),speed)
-  assert.equal(h.lost(),7)
+  assert.equal(h.lost(),malformed.length+1)
   let denied=false,loss=0
   const access=standardPadInput({read(){
     if(denied)throw Error('policy changed')
@@ -195,6 +196,20 @@ function setup(profile){
   set(p,2);h.samples([p]);h.poll(8);assert.equal(h.g.scene.value,2)
   centre();h.poll();assert.equal(h.g.scene.value,2)
   h.press(p,2);assert.equal(h.g.scene.value,1)
+  // Valid raw travel outside the calibrated range saturates. A sample
+  // outside the physical interval interrupts thrust before calibration.
+  for(const direction of [-1,1]){
+    centre();h.poll()
+    p.axes[3]=direction;set(p,0);h.poll(2)
+    assert.equal(h.g.scene.value,1)
+    const speed=h.g.speed()
+    p.axes[3]=direction*(1+Number.EPSILON);h.poll()
+    assert.equal(h.g.scene.value,2)
+    assert.equal(h.g.speed(),speed)
+    assert.equal(h.adapter.axes(),0)
+    centre();h.poll();h.press(p,2)
+    assert.equal(h.g.scene.value,1)
+  }
   console.log('PASS custom stick mapping, centre and limits, inverted pitch, drift, byte-exact WATT replay and unplug')
 }
 

@@ -1,5 +1,6 @@
 // Real browser clock, player inputs and normal saves only. Fly all four legs.
 import { createRequire } from 'node:module'
+import { watchFrame, frameText } from './hd-frame.mjs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -31,6 +32,17 @@ try {
       await page.waitForTimeout(180)
     }
     await page.waitForTimeout(220)
+  }
+  // A journal choice opens a preview. Cancel is selected until the pilot
+  // deliberately moves down to the separate undock action.
+  const depart = async (label,port) => {
+    await watchFrame(page)
+    await enter()
+    const preview = await frameText(page)
+    assert.ok(preview.includes('CANCEL') && preview.includes(label),preview)
+    assert.equal((await read()).port,port)
+    await enter(1)
+    assert.equal((await read()).port,port+1)
   }
   const fly = async (dest,leg) => {
     await key('f')
@@ -72,7 +84,7 @@ try {
     await enter()
     await wait('phase',4,7000)
     await enter()
-    await enter()
+    await depart('UNDOCK TO ECHO',2)
     await fly(0,'relay')
     const [file] = await Promise.all([page.waitForEvent('download'),page.mouse.click(490,678)])
     await file.saveAs('build/echo.sav')
@@ -104,7 +116,7 @@ try {
     await snap('jump')
     await wait('years',12,13000)
     await enter()
-    await enter()
+    await depart('UNDOCK TO MERIDIAN',0)
     await fly(2,'lyra')
     await enter()
     await enter()

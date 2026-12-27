@@ -50,6 +50,39 @@ function lines(){
   return textRuns(g).map(text=>text.trim())
 }
 
+// HD queues the same cells that Classic paints immediately. Check the
+// last Classic pixels after Contacts has painted its opaque background.
+function checkAlarmRow(countdown){
+  const before=snapshot(g)
+  const labels=lines()
+  const ram=new Uint8Array(g.memory.buffer)
+  const run=i=>5308416+128*i
+  const k=labels.indexOf('BRAKE / TURN+THRUST')
+  assert.ok(k>=7)
+  const row=labels.slice(k-7,k+1)
+  assert.deepEqual(row.slice(0,2),['IMPACT','KESTREL MILL'])
+  assert.equal(row.slice(3,7).join(''),countdown)
+  let right=148
+  for(let i=k-7;i<=k;i++){
+    const p=run(i),x=word(p)
+    assert.equal(word(p+4),280)
+    assert.ok(x>=right,'overlapping alarm '+labels[i])
+    right=x+ram[p+13]*ram[p+14]
+  }
+  assert.ok(right<=496,'alarm extends past its panel to '+right)
+  const x=word(run(k)),ink=word(run(k)+8)
+  g.hd.value=0
+  g.frame(2)
+  for(const [index,ch] of [...labels[k]].entries()){
+    for(let y=0;y<7;y++)for(let col=0;col<5;col++){
+      const mask=ram[8192+8*ch.charCodeAt(0)+y]
+      if(mask & (16>>col))assert.equal(word(65536+4*((280+y)*640+x+6*index+col)),ink,'covered '+ch)
+    }
+  }
+  g.hd.value=1
+  assert.deepEqual(snapshot(g),before)
+}
+
 g.boot(0)
 for(const k of [1,1,1,1]){g.frame(0);g.key(k)}
 const start=snapshot(g)
@@ -136,6 +169,7 @@ checkPrediction(1,100,3)
 fixture('idle')
 assert.ok(lines().includes('IMPACT'))
 assert.equal(g.alarm_time.value,100)
+checkAlarmRow('10.0S')
 assert.equal(g.sound(),1,'drawing a warning never plays it')
 tick(1)
 assert.equal(g.sound(),8)
@@ -149,6 +183,7 @@ assert.ok(g.margin()>0,'past the selected docking plane')
 assert.ok(!lines().includes('BRAKE MARGIN'))
 assert.ok(lines().includes('KESTREL MILL'))
 assert.ok(lines().includes('BRAKE / TURN+THRUST'))
+checkAlarmRow((g.alarm_time.value/10).toFixed(1)+'S')
 cold(free)
 setMotion(5594,0,0,15,0,0)
 for(const [yaw,pitch,roll,side] of [[0,0,0,0],[90,0,0,1],[270,0,0,2],[180,0,0,3],

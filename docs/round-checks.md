@@ -191,7 +191,7 @@ Compare two dated routes to a moving port. Missing a window must change arrival 
 
 ### 021
 
-**Cultural divergence** · [021](../PLAN.md#task-021)
+**Cultural divergence** · [021](../CHANGELOG.md#task-021)
 
 Isolate two ports with shared customs. Reopen a route and compare one surviving practice and one changed practice against a continuously connected pair.
 

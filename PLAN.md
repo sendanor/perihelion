@@ -4,7 +4,7 @@
 
 ## Feature freeze · 27 December 2026
 
-**160 open tasks.** Start with the missing part of the linked acceptance test. Compare the [recorded checks](docs/freeze-results.md) and [44 retained development branches](docs/freeze-evidence.md) before scheduling work. Preserve v47 careers, offline play and the WATT freeze. Every new playable candidate needs a fresh [R06 release check](CHANGELOG.md#task-r06). Authorization for the official Sites helper’s hidden input was version-specific.
+**159 open tasks.** Start with the missing part of the linked acceptance test. Compare the [recorded checks](docs/freeze-results.md) and [44 retained development branches](docs/freeze-evidence.md) before scheduling work. Preserve v47 careers, offline play and the WATT freeze. Every new playable candidate needs a fresh [R06 release check](CHANGELOG.md#task-r06). Authorization for the official Sites helper’s hidden input was version-specific.
 
 **Approved FL06 design.** Version 10 stores a tracked timeline and the current excursion on the player's chosen hull. A legacy pilot can keep playing the original career or explicitly start a separate timeline after a fresh permitted docking. The excursion drive receives 800 m/s of velocity change once at departure from a serviced berth.
 
@@ -15,9 +15,9 @@
 <a id="completion-goals"></a>
 ## Reading the list
 
-**27 Finish · 78 Verify · 55 Hold.** Finish identifies a feature already started. Verify covers an existing behavior and its regression checks. These labels give the scope of the freeze review. A recorded result can satisfy part of a row while the full acceptance test stays open. Hold identifies an unresolved dependency, decision or unapproved extension. A design round alone grants no permission to implement it.
+**26 Finish · 78 Verify · 55 Hold.** Finish identifies a feature already started. Verify covers an existing behavior and its regression checks. These labels give the scope of the freeze review. A recorded result can satisfy part of a row while the full acceptance test stays open. Hold identifies an unresolved dependency, decision or unapproved extension. A design round alone grants no permission to implement it.
 
-Open work comprises 3 in progress, 1 blocked, 79 partial, 17 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
+Open work comprises 3 in progress, 1 blocked, 78 partial, 17 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
 
 ## Where the 200 design rounds stand
 
@@ -25,7 +25,7 @@ The [index](docs/round-map.md) links each number to one primary ID in this plan 
 
 | Rounds | Open | Remaining obligations |
 | --- | ---: | --- |
-| [001–100](docs/round-map.md#r001) | 56 | 45 partial, 4 planned fieldwork rounds, 5 decisions and 2 studies |
+| [001–100](docs/round-map.md#r001) | 55 | 44 partial, 4 planned fieldwork rounds, 5 decisions and 2 studies |
 | [101–190](docs/round-map.md#r101) | 89 | 4 in progress, 18 open and 67 deferred. [Round 113](CHANGELOG.md#task-fl06m) passed its local checks. |
 | [191–200](docs/round-map.md#r191) | 4 | 195 needs a fresh independent comparison. 198–200 depend on human and device evidence. |
 
@@ -44,7 +44,7 @@ Each actionable row has one `TODO(ID)` at its source or nearest integration chec
 | [Exploration, recognition and independent checks](#task-m02) | 43 |
 | [Interiors and construction](#task-f04) | 12 |
 | [World, time and agreements](#task-091) | 19 |
-| [People, work and discoveries](#task-003) | 35 |
+| [People, work and discoveries](#task-003) | 34 |
 | [Feedback and optional equipment](#task-014) | 13 |
 | [Decisions and distant alternatives](#task-x02) | 9 |
 | [Whole-game acceptance](#task-g02) | 1 |
@@ -71,7 +71,6 @@ Each actionable row has one `TODO(ID)` at its source or nearest integration chec
 - [ ] **087** · Partial · <a id="task-087"></a>**From discovery to equipment.** **Finish.** Cold resume at 599 work ticks with one unit and three coils. Reject early fitting. At 600 require two units, two plates and one coil, then one powered fitting and a single reading payment. **Full scope.** Connect the two-unit parts order to a constructed workshop. Verify an independent forecast, reserve one team and fabricate two sensors from ten materials and five components. Leave two materials and one component. Transfer a sensor between ships and verify the next reading. Reject duplicate fitting or billing. [Scope](docs/roadmap-evidence.md#e-087) · [Control](tests/foundry.mjs) · [foundry.watt](src/foundry.watt) · [Case](docs/round-checks.md#087) · [R087](docs/round-map.md#r087)
 - [ ] **070** · Partial · <a id="task-070"></a>**District evolution.** **Finish.** Check partial construction on reload, retaining the chosen path and stage. Finish at 60 materials in 15 days or 105 in 24, rejecting a premature water plan or fourth stage. **Full scope.** Compare converting three dormant docks for 60 materials in 15 days with building anew for 105 in 24 days. Display dated openings, closures and reuse by independent services. Restore old space and ownership after reload and reject unauthorised redevelopment. [Scope](docs/roadmap-evidence.md#e-070) · [Control](tests/habitat.mjs) · [habitat.watt](src/habitat.watt) · [Case](docs/round-checks.md#070) · [R070](docs/round-map.md#r070)
 - [ ] **071** · Partial · <a id="task-071"></a>**Habitat resources.** **Finish.** Show initial water separately from remaining water. At 90% recovery review day 5 empty and one 407 delivery. Verify the 95% forecast without extending the eight-day trial. **Full scope.** Apply shared water, power and heat limits to crew and reef occupants with different needs at a player-built facility. With 500 kg in reserve and 1,000 kg daily use, verify 10 days at 95% recovery and 5 at 90%. Allow evacuation or resupply before failure and forbid service past depletion. [Scope](docs/roadmap-evidence.md#e-071) · [Control](tests/habitat.mjs) · [habitat.watt](src/habitat.watt) · [Case](docs/round-checks.md#071) · [R071](docs/round-map.md#r071)
-- [ ] **021** · Partial · <a id="task-021"></a>**Cultural divergence.** **Finish.** Keep reunion vote 784 fixed and compare the radio and blackout branches through the same restored Wisp sale. Verify lending 80/80 versus 32/74, one 2 CR delivery and refusal on repeat. Vote 785 must not unlock that sale. **Full scope.** Start two settlements with shared customs. Compare isolation and reunion with a continuously connected pair. Measure one surviving practice and one changed practice. Show the difference in a trade after reunion and exclude terms the buyer has yet to learn. [Scope](docs/roadmap-evidence.md#e-021) · [Control](tests/flotilla.mjs) · [flotilla.watt](src/flotilla.watt) · [Case](docs/round-checks.md#021) · [R021](docs/round-map.md#r021)
 - [ ] **022** · Partial · <a id="task-022"></a>**Cultural memory.** **Finish.** Compare a surviving Lume backup with a faded key. A failed recovery must leave the tide record and account unchanged. **Full scope.** Reconstruct the meaning of an archived signal and the custom it records from two independent sources. At another port remove one source. Preserve the artifact and uncertainty, show the resulting difference in interpretation and reject two copies of one source as corroboration. [Scope](docs/roadmap-evidence.md#e-022) · [Control](tests/archive.mjs) · [archive.watt](src/archive.watt) · [Case](docs/round-checks.md#022) · [R022](docs/round-map.md#r022)
 - [ ] **024** · Partial · <a id="task-024"></a>**Machine ecology.** **Finish.** Cross the two Tern windows, keep the old measurement and reject repair with no spare. Confirm a valid repair spends the finite spare once. **Full scope.** Connect a machine community to an actual supply route. Interrupt one input and count replacements, production and shortages at both ends. Restore deliveries, verify recovery and retain inherited software through repairs. No missed or replayed shipment may create materials. [Scope](docs/roadmap-evidence.md#e-024) · [Control](tests/relic.mjs) · [relic.watt](src/relic.watt) · [Case](docs/round-checks.md#024) · [R024](docs/round-map.md#r024)
 - [ ] **025** · Partial · <a id="task-025"></a>**Unfamiliar life.** **Finish.** Require actual sample and reference and check delayed return. Refuse an immediate repeat without fresh evidence. **Full scope.** Use the same instrument and protocol at an unfamiliar site with a slow response and with an inert process. A short silent sample must retain both hypotheses. Repeat after the predicted delay and identify which reading discriminates between them. The inert control must remain unconfirmed. [Scope](docs/roadmap-evidence.md#e-025) · [Control](tests/contact.mjs) · [contact.watt](src/contact.watt) · [Case](docs/round-checks.md#025) · [R025](docs/round-map.md#r025)

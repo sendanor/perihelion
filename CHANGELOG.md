@@ -2,7 +2,7 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**153 verified records.** The [two local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**154 verified records.** The [three local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
@@ -26,7 +26,7 @@ The [v48 release](docs/verification.md#sites-v48) added physical excursion rescu
 
 ## Acceptance checks confirmed on 27 December
 
-The [v48 evidence index](docs/freeze-results.md) identifies the test logs and supplemental checks. Both results cover the local simulation.
+The [v48 evidence index](docs/freeze-results.md) identifies the test logs and supplemental checks. These checks cover the local simulation.
 
 ### Moving stations and lunar sites
 
@@ -39,6 +39,16 @@ The [system model](docs/system-flight.md), [dated transforms](tests/system-fligh
 In v48 at `00032c2a`, the [planner](src/navigation.watt) and [receipt reader](src/navsave.watt) used the same impulse costs and rounding rules. The reader used the candidate hull’s acceleration. All 12 combinations of three tracks, two modes and both directions matched both debits. All 24 receipts reopened cold. The controls rejected 12 one-unit shortages and 48 altered receipts across a Rook and a Cutter without changing the live tank. See [BUD01 in the v48 results](docs/freeze-results.md) for full log lines 2744–2761 and supplemental check L, lines 109–137.
 
 - [x] **BUD01** · Local · <a id="task-bud01"></a>**One fuel quote.** **Verify.** For each of three tracks, two modes and both directions compare the individually rounded quote, actual impulse debits and cold receipt on the staged hull. Reject one unit short and a resealed off-by-one receipt with the live tank unchanged. **Full scope.** Compare advertised, purchased and restored outbound and return costs for each mode. Share only candidate-safe arithmetic. Reject a one-unit deficit and a forged receipt without touching the live tank. [Control](tests/orbits.mjs) · [navsave.watt](src/navsave.watt) · [R128](docs/round-map.md#r128)
+
+### Sable customs after reunion
+
+In [the v49 game](docs/verification.md#sites-v49), Ark 07 and Pell kept the same three bells at each change of watch. The share of map lenders began at 80% in both communities. In a blackout it fell to 20% on Ark 07 in year one. After the same reunion vote in year four, Ark 07 and Pell reached 32% and 74%. With continuous radio contact they stayed at 80% each.
+
+Wisp learned the terms in year six. Its trade panel then described the different lending practices. The price stayed the same. In both restored careers, one delivery paid 2 CR and raised the two stores from 34 and 50 kits to 39 and 55. Reloading and retrying paid nothing more. Rejecting the map agreement blocked the sale in both histories.
+
+The [reproduction record](docs/freeze-results.md#sable-reunion) links the two original sale receipts to the expanded checks.
+
+- [x] **021** · Local · <a id="task-021"></a>**Cultural divergence.** **Finish.** Keep reunion vote 784 fixed and compare the radio and blackout branches through the same restored Wisp sale. Verify lending 80/80 versus 32/74, one 2 CR delivery and refusal on repeat. Vote 785 must not unlock that sale. **Full scope.** Start two settlements with shared customs. Compare isolation and reunion with a continuously connected pair. Measure one surviving practice and one changed practice. Show the difference in a trade after reunion and exclude terms the buyer has yet to learn. [Scope](docs/roadmap-evidence.md#e-021) · [Control](tests/flotilla.mjs) · [flotilla.watt](src/flotilla.watt) · [Case](docs/round-checks.md#021) · [R021](docs/round-map.md#r021)
 
 ## Snapshot before the two local reviews
 

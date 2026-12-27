@@ -2,7 +2,7 @@
 
 This index preserves the order of the checklist at `00032c2a`. Follow each ID to its [open requirement](../PLAN.md) or [verified record](../CHANGELOG.md). The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
 
-See also the [focused v49 checks](#focused-v49-checks) on the same open requirements.
+See also the [focused v49 checks](#focused-v49-checks) and their later acceptance decisions.
 
 ## Reading the evidence
 
@@ -43,7 +43,7 @@ The log line numbers refer only to those two runs.
 | [087](../PLAN.md#task-087) | `foundry`, `charter` | F2025–2028 | Charter restored unfinished work at 599 and completed at 600. Foundry separately checked stock from one unit and three coils to two units, two plates and one coil, plus two readings at 2 CR each. |
 | [070](../PLAN.md#task-070) | `habitat`, `charter` | F2052–2053, F2032, K | Both partial builds restored with their stages. The paths used 60 units in 15 days or 105 in 24. Premature water plan and fourth stage refused. |
 | [071](../PLAN.md#task-071) | `habitat` | F2052–2053 | Initial supply and remaining water read separately. Day five empty at 90%, one 407 delivery and 95% forecast within eight supervised shifts. |
-| [021](../PLAN.md#task-021) | `flotilla` | F2068 | Vote 784 gave 80/80 versus 32/74 across radio and blackout. Restored Wisp sale paid 2 CR once. Vote 785 did not authorize it. |
+| [021](../CHANGELOG.md#task-021) | `flotilla` | F2068 | Vote 784 gave 80/80 versus 32/74 across radio and blackout. Restored Wisp sale paid 2 CR once. Vote 785 did not authorize it. |
 | [022](../PLAN.md#task-022) | `archive` | F2064, J | Lume backup at 60 versus faded key at 55. Failed recovery preserved the external tide record and account. |
 | [024](../PLAN.md#task-024) | `relic` | F2055 | Two delayed Tern windows preserved the prior reading. Repair used one finite spare and a later attempt with none failed. |
 | [025](../PLAN.md#task-025) | `contact`, `garden` | F2039–2040, F2066 | Pell sample and reference enabled the delayed report. The attempted repeat lacked new evidence. Nursery handover checked separately. |
@@ -284,3 +284,59 @@ All five exited successfully.
   retry could not charge again. In the separate Seal and Key flights,
   753 failed with clearance and speed matched until the actual latch.
   Each recipient then paid 60 CR once on explicit claim.
+
+### Sable reunion
+
+The [021 acceptance record](../CHANGELOG.md#task-021) uses test revision
+`768b07c1` and the public v49 Wasm from `163413b5`. With that file at
+`build/game.wasm`, run `node tests/flotilla.mjs`. Node 24.24.0 exited 0
+in 3.571 s. The full output SHA-256 was
+`12a77a410e187624d9e7fce5c27a6f6f1b84afb5e86a04d82dd7506819bc07c6`.
+
+Both branches start from one saved pilot. The only initial difference is
+the radio decision (780 or 781). Compare the same trip, council vote 784
+and purchase 786. The pilot can consult both registries before Wisp learns
+the terms. In years four and five the Wisp offer, comparison of the two
+customs and delivery action are all absent. A sale attempt cannot change
+the record. After receipt, try again over the ice and at the restored
+berth. The first valid sale must match the original receipt exactly.
+
+| Link | First paid save SHA-256 |
+| --- | --- |
+| Blackout | `bf06cd372b196758b8ae740573e197c3c0f9f31970559a4d179f08f75d707cf4` |
+| Radio | `8b00f9ff9b5f60460f9ca0c71b57526866da2a031cd5b23d79bdffea76093553` |
+
+With vote 785 the pilot earns 1 CR for the proposal. Wisp has no trading
+rights even after a year-six reload. Each refusal preserves the entire save.
+
+### First freight at Kestrel
+
+The [loaded approach](../tests/loaded-dock-browser.mjs) at `768b07c1`
+uses the same v49 Wasm
+`6f1d4630d5fb160f68ce7af7803ebc129fec68a07434c62ea3a70787c49d47dc`.
+Serve the matching distribution with `node scripts/serve.mjs`, set
+`GAME_WASM` to its game module and run `node tests/loaded-dock-browser.mjs`
+with Playwright and Chrome. Chrome 159.0.8154.112 ran four offline cases
+at 1280 × 720, exit 0 in 64.073 s. The output SHA-256 was
+`b79eeb852f222072f30af5139ef92ee20f68aaa8168068cca2cb0a72278d5b3c`.
+The two faster coasts alone took about 34 s. Each kept the host draw loop
+active through 5,147 ticks between the five-metre reading and the last
+tick before impact. Keep the two branches separate for the input comparison.
+
+Each fresh profile starts at tick 3995. Release guidance on crossing
+100 m, coast for 30 ticks and brake. At 315 braking ticks, Dock at 4.982 m
+and 2.0103 m/s gave the same rebound at tick 9517 and the same next cold
+tick as uninterrupted drift. At 316 braking ticks, coasting at 4.988 m
+and 1.9269 m/s reached the backstop at tick 9832. Choosing Dock instead
+kept all five cells aboard. The next command moved them to stock. Repeating
+it had no effect and production consumed them after 180 ticks. Each first
+saved slot and its offline Continue matched the corresponding Node bytes
+(`d2529b6e`, `55fa22a5`, `4a63aecc`).
+
+The first freight corridor uses its original admission policy. The separate
+tracked return checks in the v49 full log (2336–2365) and
+`final-metres-browser` cover radio consent, a turn after matching and an
+assisted approach. A separate four-tick left turn ending at tick 4370
+exposed a lane defect in v49. Dock accepted a yaw rate of −1050 units per
+tick (1/1024 degree each) inside the angular window. [FL06S](../PLAN.md#task-fl06s)
+remains open until verified with this moving case.

@@ -88,7 +88,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-011"></a>[011](../PLAN.md#task-011) | Two founders, eight deputy combinations, conditional deeds and crew preferences are exercised at Bell (tests/guild.mjs). |
 | <a id="e-012"></a>[012](../PLAN.md#task-012) | Bell distinguishes hull compatibility, quiet passage and hailing (tests/guild.mjs). |
 | <a id="e-016"></a>[016](../PLAN.md#task-016) | Tern’s recovered controller can run and be copied offline under finite budgets (tests/relic.mjs). |
-| <a id="e-021"></a>[021](../PLAN.md#task-021) | Blackout and reunion change map lending while both groups keep the same bell custom (tests/flotilla.mjs). |
+| <a id="e-021"></a>[021](../CHANGELOG.md#task-021) | Blackout and reunion change map lending while both groups keep the same bell custom (tests/flotilla.mjs). |
 | <a id="e-022"></a>[022](../PLAN.md#task-022) | An archive choice can preserve a decoding key or let it fade (tests/archive.mjs). |
 | <a id="e-025"></a>[025](../PLAN.md#task-025) | Pell responds to repeated signals, with silence still compatible with a mineral explanation (tests/contact.mjs). |
 | <a id="e-027"></a>[027](../PLAN.md#task-027) | Mara and Iris have complementary authorized maps and muted approach cues (tests/sight.mjs). |

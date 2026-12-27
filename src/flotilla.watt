@@ -165,7 +165,7 @@
   ;; Return Pell's stores including delivered kits. Ark costs never draw on Pell.
   (func $sable_pell (export "sable_pell") (result i32)
     (i32.add (i32.const 50) (call $sable_bonus)))
-  ;; TODO(021): Compare the recorded reunion offer with and without a blackout. Keep uninformed prices private.
+  ;; NOTE(021): Compare the recorded reunion offer with and without a blackout. Keep uninformed prices private.
   ;; Both branches ring three bells. Only lending changes during a
   ;; blackout. The joint license changes practice once, from old shares.
   ;; @param pell Zero selects Ark households. Any other value selects Pell.

@@ -151,6 +151,10 @@ absolute paths, agent conversations or machine credentials.
   mooring, prior tow count and full or depot-limited emergency ration when
   testing local-first cycling. An identical state has no provenance bit.
   Never auto-select, start guidance or infer permission from a refill.
+- Compare the first manual and guided arrival writes before another tick.
+  Use the [charter arrival cases](docs/charter-arrival.md) in both directions.
+  Running the entire frontier update on a button press would age unrelated
+  services. Keep the date already stored on an old approach.
 - Keep the transfer planner’s Return Orbit (index 0 and the legacy
   home_state API) distinct from a lane berth or a player preference.
   The same navigation receipt can close to different lane ports. Check

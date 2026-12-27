@@ -183,7 +183,12 @@
             (then (call $berth_open) return))))
         (call $command (i32.const 1))))
     (call $settle)
-    (if (i32.and (i32.and (local.get $place) (i32.const 1)) (i32.eqz (call $flying))) (then (call $rig_arrival)))
+    (if (i32.and (i32.and (local.get $place) (i32.const 1)) (i32.eqz (call $flying)))
+      (then
+        ;; A permitted manual capture owns its report before the first
+        ;; save. Keep the existing override and station-fire order.
+        (if (i32.eqz (local.get $force)) (then (call $charter_report)))
+        (call $rig_arrival)))
     (if (i32.and (call $flying) (i32.eq (local.get $place) (i32.load (global.get $sim_port))))
       (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))
     (if (i32.ne (local.get $place) (i32.load (global.get $sim_port)))

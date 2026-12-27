@@ -1741,6 +1741,10 @@ implemented. The existing planner's return point does not designate a
 home or identify a station. A continuous flight from surface orbit to
 a lane berth remains open.
 
+On the Haven and Kestrel Mill lane, manual docking records the charter
+report at the same instant as assisted docking. Parcel delivery remains
+a separate choice. See the [arrival checks](docs/charter-arrival.md).
+
 Close the orbital planner before using the station workshops. A saved
 departure berth does not allow refits, courier payments or other station
 orders while the ship is descending or transferring. See the

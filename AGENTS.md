@@ -6,6 +6,12 @@ On 27 December 2026 the creator gave standing Sites release approval for stable 
 
 For return comparisons reuse the pinned camp saves. New workshop terrain can change bytes on first opening. Verify actual contact ticks independently of landing range. For offline control captures stage a file once at document start, verify it before Continue and let the next reload use ordinary persistence.
 
+Closing Mayday can retain a 72-byte stock record. Test both a fresh
+channel and a completed fuel order before descent. Use a paid citation
+at an inactive berth as a negative control. Its outcome is 72 bytes
+after the inbound flag and must never qualify the ship for air debt.
+Compare the staged input before repacking the active flight.
+
 For a replacement offer, capture the original WATT meaning, then check
 the accepted command and the next drawn rows. Inspect and Send both
 use 105. Even a rejected calibration can advance the menu revision.

@@ -328,6 +328,9 @@ A hull leak spends [cabin air](docs/sortie-air.md) during the descent,
 climb, transfer and tether motion. Watch the seconds remaining. **Cabin
 Empty / Suit Air** means the crew is on suits. You can still return home.
 Shore air restores the reserve. Repair the hull separately before departing.
+A completed fuel delivery can leave a [rescue stock record](docs/cabin-stock.md)
+in your save after the radio closes. A later descent must preserve both
+that record and the cabin reading.
 
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,

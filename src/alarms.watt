@@ -21,7 +21,7 @@
   (data (i32.const 7336460) "IMPACT\00")
   (data (i32.const 7336470) ".\00")
   (data (i32.const 7336480) "S\00")
-  (data (i32.const 7336490) "BRAKE OR TURN\00")
+  (data (i32.const 7336490) "BRAKE / TURN+THRUST\00")
   (data (i32.const 7336510) "NO FUEL\00")
   (data (i32.const 7336530) "CONTACT / REBOUND\00")
   (data (i32.const 7336570) "IMPACT / POWER LOSS\00")

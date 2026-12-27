@@ -223,6 +223,11 @@ enough, you can still line up and dock. Wait for **Ready**. A speed
 display of 2 m/s can hide a small excess. See the [flight advice
 checks](docs/drive-advice.md).
 
+After a long sideways burn, release your controls before re-engaging
+guidance. To avoid a collision manually, brake or turn and **apply
+thrust**. Turning alone leaves your drift unchanged. See the [station
+approach checks](docs/station-rejoin.md).
+
 A full bottle lasts 180 seconds alone or 60 seconds with both specialists.
 A working recycler refills it gradually. A dock replenishes it immediately.
 These rules apply to corridor flight. The separate lander and orbital

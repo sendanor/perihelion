@@ -492,17 +492,5 @@
   ;; clamped to five digits. Opening range uses the current distance.
   (func $coast_miss (export "coast_miss") (result i32)
     (test $zero_speed_keeps_full_range (args) (expect 5600))
-    (local $dx f64) (local $dy f64) (local $dz f64) (local $vz f64) (local $vx f64) (local $vy f64) (local $time f64)
-    (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
-    (local.set $dy (f64.neg (f64.load (global.get $sim_y))))
-    (local.set $dz (f64.neg (f64.load (global.get $sim_z))))
-    (local.set $vz (f64.load (global.get $sim_vz)))
-    (local.set $vx (f64.load (global.get $sim_vx)))
-    (local.set $vy (f64.load (global.get $sim_vy)))
-    (if (f64.gt (call $speed) (f64.const 0.01))
-      (then (local.set $time (f64.max (f64.const 0)
-        (f64.div (f64.add (f64.mul (local.get $dx) (local.get $vx)) (f64.add (f64.mul (local.get $dy) (local.get $vy)) (f64.mul (local.get $dz) (local.get $vz))))
-          (f64.mul (call $speed) (call $speed)))))))
-    (call $clamp (i32.trunc_sat_f64_s
-      (call $sim_length (f64.sub (local.get $dx) (f64.mul (local.get $vx) (local.get $time))) (f64.sub (local.get $dy) (f64.mul (local.get $vy) (local.get $time))) (f64.sub (local.get $dz) (f64.mul (local.get $vz) (local.get $time))))) (i32.const 0) (i32.const 99999)))
+    (call $clamp (i32.trunc_sat_f64_s (call $sim_miss)) (i32.const 0) (i32.const 99999)))
 )

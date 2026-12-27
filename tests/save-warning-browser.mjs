@@ -75,7 +75,7 @@ async function visit([file,scene,action,menu],width,height){
       assert.deepEqual(faults,[],tag)
     }
     if(!paused&&touch&&scene===1){
-      await page.waitForFunction(()=>document.querySelector('#patrol.alert')?.innerText.includes('BRAKE OR TURN'))
+      await page.waitForFunction(()=>document.querySelector('#patrol.alert')?.innerText.includes('BRAKE / TURN+THRUST'))
       assert.match(await page.locator('.readings').innerText(),/IMPACT/i)
     }
     await page.screenshot({path:prefix+'-'+tag+'.png'})

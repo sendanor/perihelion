@@ -292,7 +292,10 @@ body.phone {
   .phone #shell[data-mode=berth] #deck {width:48%}
   .phone #shell[data-mode=flight] {
     grid-template-areas:"read read" "view view" "note gauges" "actions actions";
-    grid-template-columns:1.1fr 1fr;grid-template-rows:50px minmax(0,1fr) 48px 54px;
+    /* Keep the same three-line alert width as 320px portrait alongside
+       the target and radio. Reserve it before an alert so thumbs stay put. */
+    grid-template-columns:minmax(min(320px,58%),1.1fr) minmax(0,1fr);
+    grid-template-rows:50px minmax(0,1fr) 48px 54px;
   }
   .phone #shell[data-mode=flight] #view {width:100%}
   /* Keep the usual aim point until the bottom of FLOW (256/360) would

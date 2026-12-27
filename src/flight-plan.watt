@@ -61,13 +61,11 @@
   ;; grouping and tolerance of 16 binary64 spacings at one on the squared norm.
   (func $flight_plan_pose (param $p i32) (result i32)
     (local $norm f64)
-    (local.set $norm (f64.add
-      (f64.add (call $sq (f64.load (local.get $p))) (call $sq (f64.load offset=8 (local.get $p))))
-      (f64.add (call $sq (f64.load offset=16 (local.get $p))) (call $sq (f64.load offset=24 (local.get $p))))))
-    (i32.and (f64.le (f64.abs (f64.sub (local.get $norm) (f64.const 1))) (f64.const 3.552713678800501e-15))
-      (f64.lt (f64.max (f64.abs (f64.load offset=32 (local.get $p)))
-        (f64.max (f64.abs (f64.load offset=40 (local.get $p))) (f64.abs (f64.load offset=48 (local.get $p)))))
-        (f64.const inf))))
+    (local.set $norm (call $attitude_norm2 (f64.load (local.get $p)) (f64.load offset=8 (local.get $p))
+      (f64.load offset=16 (local.get $p)) (f64.load offset=24 (local.get $p))))
+    (if (i32.eqz (f64.le (f64.abs (f64.sub (local.get $norm) (f64.const 1))) (f64.const 3.552713678800501e-15)))
+      (then (return (i32.const 0))))
+    (call $attitude_rate_valid (local.get $p)))
 
   ;; @param footer First byte of the v10 footer. Caller verified nonzero binding,
   ;; count and exact space before the footer for attitude and zero to two burns.
@@ -89,6 +87,9 @@
         (then (return (i32.const 0))))))
     (local.set $p (i32.sub (local.get $footer) (i32.shl (local.get $count) (i32.const 5))))
     (if (i32.eqz (call $flight_plan_pose (i32.sub (local.get $p) (i32.const 56)))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $stage) (i32.const 13)) (then
+      (if (i32.eqz (call $socket_state (call $destination_body (local.get $target)) (global.get $timeline_tick)
+        (local.get $land) (i32.sub (local.get $p) (i32.const 56)))) (then (return (i32.const 0))))))
     ;; Each [start,end) uses unsigned F ticks. Compare summed scalar impulses,
     ;; so opposing thrust cannot cancel the cost. Heat limits apply at execution.
     (local.set $after (i32.load offset=124 (local.get $land)))

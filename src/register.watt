@@ -57,10 +57,9 @@
       (then (return (i32.add (i32.const 7) (local.get $far)))))
     (if (local.get $far) (then (return (i32.const 3))))
     (select (i32.const 5) (i32.const 1) (i32.load (global.get $voy_sector))))
-  ;; Apply docking repairs. Once the v6 extension is in use, also capture
+  ;; Once the v6 extension is in use, capture
   ;; the port and calendar year in the active journal before changing sectors.
   (func $book_arrive
-    (call $repair_hull)
     (if (i32.load (i32.const 7104092)) (then
       (i32.store offset=60 (global.get $book) (call $book_port))
       (i32.store offset=64 (global.get $book) (call $year)))))

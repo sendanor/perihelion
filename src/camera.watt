@@ -115,12 +115,12 @@
       (then
         (call $fine_attitude (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))
           (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch)) (call $steer_angle (global.get $sim_roll) (global.get $steer_roll)))
-        (f64.store (i32.const 20072) (f64.load (global.get $sim_x)))
+        (f64.store (i32.const 20072) (call $lane_x))
         (f64.store (i32.const 20080) (f64.load (global.get $sim_y)))
         (f64.store (i32.const 20088) (f64.load (i32.const 148))))
       (else
         (call $attitude (select (i32.const 345) (i32.const 165) (i32.load (global.get $sim_port))) (i32.const 10) (i32.const 354))
-        (f64.store (i32.const 20072) (select (f64.const 4500) (f64.const 1100) (i32.load (global.get $sim_port))))
+        (f64.store (i32.const 20072) (select (f64.sub (call $lane_span) (f64.const 1100)) (f64.const 1100) (i32.load (global.get $sim_port))))
         (f64.store (i32.const 20080) (select (f64.const -305) (f64.const 305) (i32.load (global.get $sim_port))))
         (f64.store (i32.const 20088) (f64.const -285))))
     (if (i32.eq (global.get $scene) (i32.const 47))

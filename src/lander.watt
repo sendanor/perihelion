@@ -42,6 +42,7 @@
   (func $land_file (param $east i32) (result i32)
     (local $eta i32)
     (if (i32.eqz (local.tee $eta (call $land_aim (local.get $east)))) (then (return (i32.const 0))))
+    (call $bind_pin)
     (call $wing_recall)
     (call $tower_plan)
     ;; Final approach has priority. The safe trial may begin outside
@@ -222,6 +223,7 @@
     (if (i32.and (i32.eqz (call $way_active)) (i32.eq (local.get $s) (i32.const 4)))
       (then (call $ice_launch) (call $storm_pass (call $base_at (i32.add (i32.const 1) (call $cape))))))
     (if (i32.ne (local.get $s) (i32.const 1)) (then (call $pass_cancel)))
+    (if (i32.lt_u (local.get $s) (i32.const 10)) (then (call $bind_pin)))
     (i32.store (global.get $land_stage) (local.get $s))
     (global.set $item (i32.const 0))
     (global.set $count (i32.const 0))
@@ -232,6 +234,12 @@
   ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
   (func $land_launch (param $id i32)
+    (if (i32.and (call $timeline_active) (i32.eqz (call $wisp)))
+      (then (call $depart_moon (select (global.get $beacon_choice)
+        (i32.eq (local.get $id) (i32.const 932)) (i32.ge_u (local.get $id) (i32.const 933)))
+        (i32.lt_u (local.get $id) (i32.const 933))) return))
+    ;; Commit the selected weather wait only if the first flight tick also fits.
+    (if (i32.eqz (call $timeline_fits (global.get $wx_delay) (i32.const 1))) (then return))
     (call $land_init)
     (call $land_attempt (local.get $id) (global.get $sortie_budget)))
 
@@ -289,6 +297,7 @@
   ;; @returns {i32} Only a guided approach or an unpowered, verified orbit may run fast.
   ;; Recheck live instruments between ticks, even if the last painted button is stale.
   (func $land_can_speed (result i32)
+    (if (call $outside) (then (return (call $transit_can_speed))))
     (if (i32.or (i32.ne (global.get $scene) (i32.const 49)) (i32.ne (call $landing) (i32.const 1)))
       (then (return (i32.const 0))))
     ;; Existing damage permits an explicit coast only. A change of cabin
@@ -308,6 +317,7 @@
   ;; clears the flight bytes while preserving both construction records.
   (func $land_act (param $id i32)
     (local $s i32)
+    (if (global.get $route_pick) (then (call $transit_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1180))
       (then
         ;; Acknowledge a refused plan only when live flight permits fast time.
@@ -316,6 +326,7 @@
         (global.set $land_rate (call $pass_rate (global.get $land_rate) (i32.eqz (i32.load (global.get $automatic))))) return))
     (call $land_realtime)
     (local.set $s (call $landing))
+    (if (call $outside) (then (call $transit_act (local.get $id)) return))
     ;; Wisp has no Kestrel chart, survey slots or workshops.
     ;; Retain manual and assisted flight, safe return, tug and pause.
     (if (call $wisp) (then
@@ -399,7 +410,9 @@
     (if (i32.and (i32.eq (local.get $s) (i32.const 3)) (i32.eq (local.get $id) (i32.const 998)))
       (then (call $pilot_launch (i32.const 2)) return))
     (if (i32.and (i32.eq (local.get $s) (i32.const 4)) (i32.eq (local.get $id) (i32.const 998)))
-      (then (call $manual) (call $tower_plan) (call $land_stage_set (i32.const 1)) return))
+      (then
+        (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.const 1))) (then return))
+        (call $manual) (call $tower_plan) (call $land_stage_set (i32.const 1)) return))
     (if (i32.and (i32.eq (local.get $id) (i32.const 936))
           (i32.or (i32.eq (local.get $s) (i32.const 1)) (i32.eq (local.get $s) (i32.const 3))))
       (then (call $pilot_launch (i32.const 0))))
@@ -410,16 +423,19 @@
         (call $go (i32.const 48))
         (if (call $wisp) (then (call $way_below_ship))) return))
     (if (i32.or
-          ;; TODO(FL06P): Blocked. Preserve flight through securing and grant normal service once at a permitted physical latch.
+          ;; TODO(FL06P): Verify both routes through securing, including rejection, cold restore and one permitted service.
           (i32.and (i32.eq (local.get $id) (i32.const 1181)) (i32.eq (local.get $s) (i32.const 4)))
           (i32.and (i32.eq (local.get $id) (i32.const 937)) (i32.eq (local.get $s) (i32.const 5))))
       (then
+        (if (call $bound_excursion)
+          (then (if (i32.eq (local.get $s) (i32.const 4)) (then (call $route_menu (i32.const 1)))) return))
         (if (i32.and (i32.eqz (call $way_active)) (i32.eq (local.get $s) (i32.const 4)))
           (then (call $trace_observe (call $base_index) (call $trace_spectrum (global.get $foot_base)))))
         (i32.store offset=184 (global.get $position) (i32.const 0))
         (call $grid_clear)
         ;; End Sortie and tug recovery both reconnect the berth umbilical.
         (global.set $life_debt (i32.const 0))
+        ;; Transfer existing F to history and clear it together, even at the limit.
         (call $wx_add (i32.load (global.get $land_clock)))
         (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
         (call $go (select (i32.const 23) (i32.const 17) (call $wisp)))))
@@ -439,6 +455,7 @@
   ;; 1 (manual flight) and 2 (armed gear). Releasing the gear also changes
   ;; command 935. A scheduled pass remains guided through ignition.
   (func $land_control_mode (result i32)
+    (if (call $outside) (then (return (call $pilot_owner))))
     (if (i32.eq (call $landing) (i32.const 1))
       (then (return (i32.eqz (i32.or (call $pass_left) (i32.load (global.get $automatic)))))))
     ;; Outside ascent the same word can be a moving rover's X coordinate.
@@ -449,18 +466,25 @@
   ;; Run complete 60 Hz steps. A clearance arriving mid-batch ends it immediately.
   (func $land_update (param $keys i32)
     (local $left i32) (local $wait i32) (local $mode i32) (local $before i32) (local $air i32)
+    (if (global.get $route_pick) (then return))
     (if (i32.ne (global.get $land_rate) (i32.const 1))
       (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
         (then (call $clock_stop)))))
     (local.set $left (global.get $land_rate))
     (local.set $air (call $life_fault))
     (loop $batch
+      (if (i32.eqz (call $timeline_land_tick)) (then (call $go (i32.const 2)) return))
       (local.set $wait (call $tower_wait))
       (local.set $mode (call $land_control_mode))
       (local.set $before (i32.load (global.get $land_clock)))
-      (call $land_step (local.get $keys))
+      (if (call $outside)
+        (then
+          (if (i32.eqz (call $transit_step (call $timeline_now) (local.get $keys)))
+            (then (call $go (i32.const 2)) return)))
+        (else (call $land_step (local.get $keys))))
       (if (i32.ne (local.get $before) (i32.load (global.get $land_clock)))
         (then (call $sortie_air)))
+      (if (call $outside) (then (call $arrival_check)))
       ;; A stick or keyboard takeover changes the command under a held finger.
       (if (i32.ne (local.get $mode) (call $land_control_mode)) (then (call $site_changed)))
       (if (i32.or (i32.ne (local.get $air) (call $life_fault)) (i32.eq (local.get $wait) (i32.const 1)))
@@ -497,7 +521,8 @@
     ;; ticks, before any interceptor drain. Forecasts never enter this path.
     (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
     (call $tower_tick)
-    (call $wx_apply (call $wx_time))
+    ;; timeline_land_tick has already admitted this interval.
+    (drop (call $lunar_sample (i32.const 0)))
     (call $land_departure)
     (local.set $t (i32.add (i32.load (global.get $land_clock)) (i32.const 1)))
     (i32.store (global.get $land_clock) (local.get $t))
@@ -525,7 +550,16 @@
         (global.set $warning (local.get $result)) return))
     ;; Bound a lost craft to the local rescue service's operating radius.
     (if (f64.gt (call $length (global.get $position)) (f64.const 22000))
-      (then (call $land_stage_set (i32.const 5))))
+      (then
+        (if (call $bound_excursion)
+          (then
+            (call $moon_translate (global.get $position) (call $timeline_now) (f64.const 1))
+            (call $manual)
+            (call $tower_close)
+            (call $grid_clear)
+            (call $flight_cut (i32.const 0))
+            (call $transit_stage (i32.const 11)) return)
+          (else (call $land_stage_set (i32.const 5))))))
     (if (call $pass_left) (then (call $pass_tick)))
     (if (i32.and (i32.eqz (call $wisp)) (i32.eq (call $landing) (i32.const 1))) (then (call $wing_tick)))
     ;; Only a new physical touchdown survives both rescue checks.
@@ -631,20 +665,29 @@
     (local.set $east (global.get $beacon_choice))
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 360) (global.get $ink))
     (call $beacon_globe)
-    (call $type (i32.const 16) (i32.const 14) (i32.const 7123000) (i32.const 2) (i32.const 12) (global.get $white))
+    (call $type (i32.const 16) (i32.const 14)
+      (select (i32.const 7124550) (i32.const 7123000) (call $moon_departure)) (i32.const 2) (i32.const 12) (global.get $white))
     (if (global.get $way_preview) (then (call $way_brief) return))
     (if (i32.eq (call $landing) (i32.const 4)) (then (call $pass_brief (local.get $east)) return))
-    (call $text (i32.const 320) (i32.const 15) (i32.const 7124100) (global.get $cyan))
+    (call $text (i32.const 320) (i32.const 15)
+      (select (select (i32.const 5453020) (i32.const 5453060) (i32.eq (call $departure_body) (i32.const 4)))
+        (i32.const 7124100) (call $moon_departure)) (global.get $cyan))
     (call $text (i32.const 520) (i32.const 15) (i32.const 7123700) (global.get $ice))
     (call $number (i32.const 598) (i32.const 15) (call $ore) (global.get $gold))
     (call $box (i32.const 16) (i32.const 35) (i32.const 608) (i32.const 1) (global.get $edge))
     (call $way_tabs)
-    (call $wx_estimate (local.get $east) (global.get $sortie_budget))
-    (if (global.get $wx_eta)
-      (then (call $pass_result (i32.const 128) (global.get $wx_up) (global.get $wx_return_peak)))
-      (else (call $text (i32.const 320) (i32.const 128) (i32.const 7123200) (global.get $white))))
-    (if (i32.and (call $rig_get (i32.const 8)) (i32.ne (global.get $wx_eta) (i32.const 0)))
-      (then (call $land_bottle (local.get $east))))
+    (if (call $moon_departure)
+      (then
+        (call $type (i32.const 320) (i32.const 85) (select (i32.const 7125200) (i32.const 7125100) (local.get $east))
+          (i32.const 2) (i32.const 12) (global.get $gold))
+        (call $moon_report (i32.const 104)))
+      (else
+        (call $wx_estimate (local.get $east) (global.get $sortie_budget))
+        (if (global.get $wx_eta)
+          (then (call $pass_result (i32.const 128) (global.get $wx_up) (global.get $wx_return_peak)))
+          (else (call $text (i32.const 320) (i32.const 128) (i32.const 7123200) (global.get $white))))
+        (if (i32.and (call $rig_get (i32.const 8)) (i32.ne (global.get $wx_eta) (i32.const 0)))
+          (then (call $land_bottle (local.get $east))))))
     (call $text (i32.const 320) (i32.const 149) (select (i32.const 7158100) (i32.const 7158000) (local.get $east)) (global.get $ice))
     (call $text (i32.const 320) (i32.const 167) (select (i32.const 7158300) (i32.const 7158200) (local.get $east)) (global.get $ice))
     (call $text (i32.const 320) (i32.const 185) (i32.const 7123900) (global.get $ice))
@@ -667,7 +710,7 @@
     (call $button (i32.const 334) (i32.const 321) (i32.const 142) (select (i32.const 7158500) (i32.const 7158400) (local.get $east)) (i32.const 933) (i32.const 0))
     (call $button (i32.const 484) (i32.const 321) (i32.const 140) (i32.const 7124900) (i32.const 940) (i32.const 0))
     (call $pass_silent)
-    (call $wx_window (local.get $east)))
+    (if (call $moon_departure) (then (call $wx_departure)) (else (call $wx_window (local.get $east)))))
 
   ;; @param x Left edge in logical canvas pixels.
   ;; @param label Address of the gauge caption.
@@ -707,6 +750,8 @@
     (local $s i32) (local $label i32)
     (local.set $s (call $landing))
     (global.set $pad_x (i32.const 0))
+    (if (global.get $route_pick) (then (call $route_draw) return))
+    (if (call $outside) (then (call $system_glass) return))
     (call $landscape)
     (if (call $wing_zone) (then (call $wing_draw (call $wing_zone) (call $wing_age))))
     (call $panel (i32.const 0) (i32.const 297) (i32.const 640) (i32.const 63))
@@ -771,13 +816,14 @@
         (call $button (i32.const 315) (i32.const 328) (i32.const 94) (i32.const 7142700) (i32.const 998) (i32.const 0))
         (call $button (i32.const 416) (i32.const 328) (i32.const 94) (i32.const 7120800) (i32.const 936) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 4))
-      (then (local.set $label (i32.const 7143300))
+      (then (local.set $label (select (i32.const 5452680) (i32.const 7143300) (call $bound_excursion)))
         (call $button (i32.const 181) (i32.const 328) (i32.const 162) (i32.const 7143200) (i32.const 998) (i32.const 0))
         (call $button (i32.const 12) (i32.const 328) (i32.const 161)
           (select (i32.const 7338912) (i32.const 7120900) (call $wisp)) (i32.const 937) (i32.const 0))
-        (call $button (i32.const 351) (i32.const 328) (i32.const 159) (i32.const 7158800) (i32.const 1181) (i32.const 0))))
+        (call $button (i32.const 351) (i32.const 328) (i32.const 159) (select (i32.const 5452660) (i32.const 7158800) (call $bound_excursion)) (i32.const 1181) (i32.const 0))))
     (if (i32.eq (local.get $s) (i32.const 5))
-      (then (call $button (i32.const 12) (i32.const 328) (i32.const 302) (i32.const 7122600) (i32.const 937) (i32.const 0))))
+      (then (if (call $bound_excursion) (then (local.set $label (i32.const 5452850)))
+        (else (call $button (i32.const 12) (i32.const 328) (i32.const 302) (i32.const 7122600) (i32.const 937) (i32.const 0))))))
     ;; Restored rescue states have no recorded impact cause.
     (local.set $label (select (global.get $warning) (local.get $label) (global.get $warning)))
     (if (i32.eq (local.get $s) (i32.const 5))

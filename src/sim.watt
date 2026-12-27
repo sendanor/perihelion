@@ -76,9 +76,9 @@
     (i32.store (global.get $sim_count) (i32.add (local.get $n) (i32.const 1)))
     (i32.store (global.get $sim_seq) (i32.load (global.get $sim_count))))
 
-  ;; Target in the co-rotating frame. Both ports have zero local velocity.
+  ;; Target position in lane metres. The dated Mill also has axial motion.
   (func $sim_port_x (param $port i32) (result f64)
-    (select (f64.const 5600) (f64.const 0) (i32.lt_u (local.get $port) (i32.const 3))))
+    (select (call $lane_span) (f64.const 0) (i32.lt_u (local.get $port) (i32.const 3))))
   ;; @returns {f64} Lane coordinate in metres of the active approach, or the reference endpoint while idle.
   (func $sim_target (result f64)
     (call $sim_port_x (call $course_port)))
@@ -89,7 +89,7 @@
 
   ;; Remaining displacement in metres.
   (func $sim_range_to (param $port i32) (result f64)
-    (call $sim_length (f64.sub (call $sim_port_x (local.get $port)) (f64.load (global.get $sim_x)))
+    (call $sim_length (f64.sub (call $sim_port_x (local.get $port)) (call $lane_x))
       (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))))
 
   ;; @returns {f64} Three-dimensional range to the selected port in metres. Ignore while idle.
@@ -100,8 +100,7 @@
   ;; Target-relative speed in metres per second.
   (func $speed (export "speed") (result f64)
     (test (args) (expect 0))
-    (call $sim_length (f64.load (global.get $sim_vx)) (f64.load (global.get $sim_vy))
-      (f64.load (global.get $sim_vz))))
+    (call $lane_speed_to (call $lane_approach)))
 
   ;; The hull and drive set available acceleration. Each crate adds 40 kg.
   (func $sim_acceleration (result f64)
@@ -202,25 +201,33 @@
   ;; Outside the capture envelope the manifest and fuel remain untouched.
   ;; @param entry Guidance (0), normal command (1) or confirmed manual override (2).
   (func $sim_dock (param $entry i32)
-    (local $need i32) (local $permit i32) (local $witness i32)
+    (local $permit i32) (local $witness i32)
     (if (i32.eqz (call $dock_ready)) (then return))
     (local.set $permit (call $berth_admit (local.get $entry)))
     (if (i32.eqz (i32.and (local.get $permit) (i32.const 1))) (then return))
     (if (call $aid_towing) (then return))
     ;; Resolve the addressed permission before clearing the approach.
     (local.set $witness (call $sync_capture (local.get $permit)))
+    (call $berth_latch (local.get $permit) (local.get $witness) (i32.const 1)))
+
+  ;; @param permit Committed admission by the current physical controller.
+  ;; @param witness Fresh lane proof for an eligible undated career, else zero.
+  ;; Change port and service the actual hull once, after physical acceptance.
+  ;; @param inspection Ordinary lane service includes inspection. Excursions retain leaks.
+  (func $berth_latch (param $permit i32) (param $witness i32) (param $inspection i32)
+    (local $need i32)
     (if (call $aid_stage) (then (call $aid_close)))
     (global.set $life_debt (i32.const 0))
     (call $steer_clear)
     (i32.store (global.get $sim_angle) (call $sim_axis))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
-    (f64.store (global.get $sim_x) (call $sim_target))
+    (f64.store (global.get $sim_x) (call $lane_park_x))
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (i32.store (global.get $sim_burn) (i32.const 0))
     (i32.store (global.get $sim_mode) (i32.const 0))
     (i32.store (global.get $sim_port) (i32.and (i32.const 2)
         (i32.add (call $course_port) (i32.const 1))))
-    (call $course_arrive)
+    (call $course_arrive (local.get $inspection))
     (call $berth_clear (i32.const 0))
     (if (i32.eq (local.get $permit) (i32.const 3)) (then (call $cite (i32.add (global.get $berth_log) (i32.const 12)))))
     (local.set $need (i32.sub (i32.const 10000) (i32.load (global.get $sim_fuel))))
@@ -266,6 +273,8 @@
     (call $steer_clear)
     (if (i32.eqz (local.get $preserve))
       (then (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))))
+    (if (call $timeline_active) (then
+      (call $lane_place (i32.xor (local.get $port) (i32.const 3)))))
     (i32.store (global.get $sim_port) (i32.add (local.get $port) (i32.const 1))))
 
   ;; One edge-triggered pilot command. The observation path cannot alter stock.
@@ -418,14 +427,21 @@
   ;; @param input Target rate, in 1/1024 degree units per tick.
   ;; @returns {i32} Ease by a quarter of the error, or halve on release.
   (func $steer_rate (param $extra i32) (param $input i32) (result i32)
-    (local $rate i32) (local $gap i32)
-    (local.set $rate (i32.load offset=4 (local.get $extra)))
+    (local $rate i32)
+    (local.set $rate (call $steer_next (i32.load offset=4 (local.get $extra)) (local.get $input)))
+    (i32.store offset=4 (local.get $extra) (local.get $rate))
+    (local.get $rate))
+
+  ;; @param rate Current rate in 1/1024 degree per tick.
+  ;; @param input Requested rate in the same units. Zero eases to rest.
+  ;; @returns {i32} Next rate shared by the corridor and free attitude.
+  (func $steer_next (param $rate i32) (param $input i32) (result i32)
+    (local $gap i32)
     (local.set $gap (i32.sub (local.get $input) (local.get $rate)))
     (if (i32.lt_u (i32.add (local.get $gap) (i32.const 3)) (i32.const 7))
       (then (local.set $rate (local.get $input)))
       (else (local.set $rate (i32.div_s
           (i32.add (i32.mul (local.get $rate) (select (i32.const 3) (i32.const 1) (local.get $input))) (local.get $input)) (select (i32.const 4) (i32.const 2) (local.get $input))))))
-    (i32.store offset=4 (local.get $extra) (local.get $rate))
     (local.get $rate))
 
   ;; @param angle Instrument word to align in the port frame.
@@ -563,11 +579,11 @@
   ;; Use present range below the HUD speed floor or for a receding target.
   (func $sim_miss (result f64)
     (local $dx f64) (local $dy f64) (local $dz f64) (local $vz f64) (local $vx f64) (local $vy f64) (local $time f64) (local $v f64)
-    (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
+    (local.set $dx (f64.sub (call $sim_target) (call $lane_x)))
     (local.set $dy (f64.neg (f64.load (global.get $sim_y))))
     (local.set $dz (f64.neg (f64.load (global.get $sim_z))))
     (local.set $vz (f64.load (global.get $sim_vz)))
-    (local.set $vx (f64.load (global.get $sim_vx)))
+    (local.set $vx (call $lane_relative))
     (local.set $vy (f64.load (global.get $sim_vy)))
     (local.set $v (call $speed))
     (if (f64.gt (local.get $v) (f64.const 0.01))
@@ -610,7 +626,9 @@
 
   ;; Vectoring thrusters allow braking while facing the port. Any direct
   ;; control immediately releases velocity match and automatic guidance.
-  (func $sim_fly (param $keys i32)
+  ;; @param moored Exact prior moving emergency connection. A real burn
+  ;; releases it. Steering, collision, oxygen and power still run as usual.
+  (func $sim_fly (param $keys i32) (param $moored i32)
     (local $pilot i32) (local $dx f64) (local $r f64)
     (local $vx f64) (local $vy f64) (local $vz f64) (local $ratio f64) (local $match f64)
     (local.set $vx (f64.load (global.get $sim_vx)))
@@ -625,17 +643,18 @@
         (call $sim_steer (local.get $keys) (local.get $pilot))
         (if (i32.and (local.get $pilot) (i32.eqz (call $course_holding)))
           (then
-            (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
+            (local.set $dx (f64.sub (call $sim_target) (call $lane_x)))
             (local.set $r (call $range))
             (if (call $course_switchable) (then
-              (local.set $dx (call $sim_axial (local.get $dx) (local.get $vx) (call $course_port)))))
+              (local.set $dx (call $sim_axial (local.get $dx) (call $lane_relative) (call $course_port)))))
             (local.set $ratio (f64.div (call $guided_speed (local.get $r))
                 (f64.max (local.get $r) (f64.const 1))))))
         ;; Match velocity follows the locked passage along the corridor.
-        ;; Brake has already dropped mode 1 and still targets zero.
+        ;; Otherwise brake relative to the selected socket or coast frame.
         (if (i32.and (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1))
             (i32.ne (call $lock_id) (i32.const 0)))
-          (then (local.set $match (call $passage_state (call $lock_id) (i32.load (i32.const 0)) (i32.const 3)))))
+          (then (local.set $match (call $passage_state (call $lock_id) (i32.load (i32.const 0)) (i32.const 3))))
+          (else (local.set $match (call $lane_match (local.get $ratio)))))
         (if (i32.or (i32.load (global.get $sim_mode)) (i32.and (local.get $keys) (i32.const 8)))
           (then
             (call $sim_drive
@@ -649,10 +668,14 @@
     (if (call $system_id)
       (then (f64.store (global.get $sim_vz) (f64.add (f64.load (global.get $sim_vz))
         (f64.div (call $survey_force (f64.load (global.get $sim_z))) (f64.const 60))))))
-    (call $impact_move
-      (call $sim_advance (f64.load (global.get $sim_x)) (local.get $vx) (f64.load (global.get $sim_vx)))
-      (call $sim_advance (f64.load (global.get $sim_y)) (local.get $vy) (f64.load (global.get $sim_vy)))
-      (call $sim_advance (f64.load (global.get $sim_z)) (local.get $vz) (f64.load (global.get $sim_vz))))
+    (if (i32.and (local.get $moored) (i32.eqz (i32.load (global.get $sim_burn))))
+      (then
+        (f64.store (global.get $sim_vx) (call $lane_port_vx (i32.const 1)))
+        (call $impact_move (call $lane_span) (f64.const 24) (f64.const 0)))
+      (else (call $impact_move
+        (call $sim_advance (f64.load (global.get $sim_x)) (local.get $vx) (f64.load (global.get $sim_vx)))
+        (call $sim_advance (f64.load (global.get $sim_y)) (local.get $vy) (f64.load (global.get $sim_vy)))
+        (call $sim_advance (f64.load (global.get $sim_z)) (local.get $vz) (f64.load (global.get $sim_vz))))))
     (if (i32.and (i32.load (global.get $sim_observatory))
         (i32.eqz (i32.load (global.get $sim_pulse))))
       (then
@@ -662,11 +685,27 @@
             (call $sim_event (i32.const 8))))))
     (if (i32.and (local.get $pilot) (i32.eqz (call $course_hold))) (then (call $sim_dock (i32.const 0)))))
 
+  ;; @returns {i32} A dry, delivered tug connection, or the already
+  ;; recognized untargeted emergency ration, on the moving Mill. Check
+  ;; before the next tick. No epsilon, inferred grant or new receipt.
+  (func $lane_mooring (result i32)
+    (if (i32.eqz (call $lane_tracked)) (then (return (i32.const 0))))
+    (if (i32.or (i32.eqz (call $flying)) (i32.load (global.get $sim_mode)))
+      (then (return (i32.const 0))))
+    (if (i32.or (call $lock_id) (i32.eqz (i32.load (global.get $tows))))
+      (then (return (i32.const 0))))
+    (if (result i32) (call $aid_stage)
+      (then (i32.and (i32.eq (call $aid_port) (i32.const 1))
+        (i32.ne (call $berth_fuel) (i32.const 0))))
+      (else (call $course_moored (i32.const 1)))))
+
   ;; Advance exactly 1/60 s. Net thermal rise during a full burn is 2/tick.
   ;; The 32-bit job clock bounds the first campaign to about two years.
   (func $step (export "step") (param $keys i32)
+    (local $moored i32)
     (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return)))
     (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return)))
+    (local.set $moored (call $lane_mooring))
     (i64.store (i32.const 0) (i64.add (i64.load (i32.const 0)) (i64.const 1)))
     (call $lock_tick)
     (local.set $keys (call $life_inputs (local.get $keys)))
@@ -675,7 +714,7 @@
     (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
     (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
       (then
-        (if (i32.eqz (call $aid_towing)) (then (call $sim_fly (local.get $keys))))
+        (if (i32.eqz (call $aid_towing)) (then (call $sim_fly (local.get $keys) (local.get $moored))))
         (if (call $aid_stage) (then (call $aid_tick)))
         (call $life_tick)))
     (if (i32.eq (i32.load (global.get $sim_due)) (i32.load (i32.const 0)))
@@ -707,6 +746,8 @@
     (local.set $size (i32.add (i32.const 176)
         (i32.mul (i32.load (global.get $sim_count)) (i32.const 36))))
     (memory.copy (i32.const 1024) (i32.const 0) (local.get $size))
+    (if (global.get $lane_preparing)
+      (then (f64.store offset=1024 (global.get $sim_x) (f64.const 0))))
     (i32.store offset=1024 (local.get $size) (call $sim_checksum (local.get $size)))
     (i32.add (local.get $size) (i32.const 4)))
 
@@ -793,8 +834,10 @@
           (then (return (i32.const 0))))
         (if (f64.ne (local.get $z) (f64.const 0)) (then (return (i32.const 0))))
         (if (f64.ne (local.get $y) (f64.const 0)) (then (return (i32.const 0))))
-        (if (f64.ne (local.get $x) (select (f64.const 5600) (f64.const 0) (local.get $port)))
-          (then (return (i32.const 0))))))
+        (if (call $lane_staged)
+          (then (if (i32.eqz (call $lane_park_valid)) (then (return (i32.const 0)))))
+          (else (if (f64.ne (local.get $x) (select (f64.const 5600) (f64.const 0) (local.get $port)))
+            (then (return (i32.const 0))))))))
     (if (i32.gt_u (call $sim_read (global.get $sim_heat)) (i32.const 10000)) (then (return (i32.const 0))))
     (if (i32.gt_u (call $sim_read (global.get $sim_power)) (i32.const 10000)) (then (return (i32.const 0))))
     (if (i32.gt_u (call $sim_read (global.get $sim_fuel)) (i32.const 10000)) (then (return (i32.const 0))))

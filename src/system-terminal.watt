@@ -1,0 +1,177 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param body Real station identity.
+  ;; @param e Known signed 60 Hz world tick.
+  ;; @param outbound 0 socket centre, 1 approach entry 1200 m outside it.
+  ;; @returns {f64 f64 f64 f64 f64 f64} Barycentric XYZ metres and XYZ m/s
+  ;; of the moving reference, or six NaNs. Never install it as a ship pose.
+  (func $terminal_target (param $body i32) (param $e i64) (param $outbound i32)
+      (result f64 f64 f64 f64 f64 f64)
+    (local $x f64) (local $z f64) (local $u f64) (local $w f64) (local $arm f64)
+    (if (i32.or (i32.eqz (call $system_port (local.get $body)))
+        (i32.or (i64.lt_s (local.get $e) (i64.const 0)) (i32.gt_u (local.get $outbound) (i32.const 1))))
+      (then f64.const nan f64.const nan f64.const nan f64.const nan f64.const nan f64.const nan return))
+    (call $system_center (local.get $body) (local.get $e))
+    local.set $w local.set $u local.set $z local.set $x
+    (if (local.get $outbound) (then
+      (local.set $arm (select (f64.const 1200) (f64.const -1200) (i32.eq (local.get $body) (i32.const 3))))
+      (local.set $x (f64.add (local.get $x) (f64.mul (local.get $arm) (call $system_axis (local.get $e) (i32.const 0)))))
+      (local.set $z (f64.add (local.get $z) (f64.mul (local.get $arm) (call $system_axis (local.get $e) (i32.const 1)))))
+      (local.set $u (f64.add (local.get $u) (f64.mul (local.get $arm) (call $system_axis (local.get $e) (i32.const 2)))))
+      (local.set $w (f64.add (local.get $w) (f64.mul (local.get $arm) (call $system_axis (local.get $e) (i32.const 3)))))))
+    (local.get $x) (f64.const 0) (local.get $z) (local.get $u) (f64.const 0) (local.get $w))
+
+  ;; @param body Selected station.
+  ;; @param e Tick of this observation.
+  ;; @param ship Checked GravityShip address. Reads all six components.
+  ;; @returns {f64 f64 f64 f64 f64 f64} Aperture coordinates and rates (m, m/s).
+  (func $terminal_local (param $body i32) (param $e i64) (param $ship i32)
+      (result f64 f64 f64 f64 f64 f64)
+    (call $system_aperture (local.get $body) (local.get $e)
+      (f64.load (local.get $ship))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $y)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $z)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vx)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vy)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vz)))))
+
+  ;; @param body Selected station.
+  ;; @param e Committed 60 Hz tick of the observation.
+  ;; @param outbound 0 at the socket, 1 at the outer end of the segment.
+  ;; @param ship Read-only GravityShip at e.
+  ;; @returns {i32} Position within 0.1 mm and speed within 1 µm/s in
+  ;; the rotating frame. Invalid observations fail. No docking decision.
+  (func $terminal_settled (export "terminal_settled") (param $body i32) (param $e i64) (param $outbound i32)
+      (param $ship i32) (result i32)
+    (test $wrong_direction (args 3 0 2 0) (expect 0))
+    (test $missing_ship (args 4 0 0 -1) (expect 0))
+    (test $not_a_station (args 2 0 1 0) (expect 0))
+    (local $x f64) (local $y f64) (local $z f64) (local $u f64) (local $v f64) (local $w f64)
+    (if (i32.or (i32.gt_u (local.get $outbound) (i32.const 1))
+        (i32.eqz (call $gravity_room (local.get $ship) (i32.const 0) (i32.const 0))))
+      (then (return (i32.const 0))))
+    (call $terminal_local (local.get $body) (local.get $e) (local.get $ship))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (if (local.get $outbound) (then (local.set $x (f64.add (local.get $x) (f64.const 1200)))))
+    (i32.and
+      (f64.le (call $sim_length (local.get $x) (local.get $y) (local.get $z)) (f64.const 0.0001))
+      (f64.le (call $sim_length (local.get $u) (local.get $v) (local.get $w)) (f64.const 0.000001))))
+
+  ;; @param x Axial displacement from the segment midpoint in metres,
+  ;; increasing from −600 to +600 in the commanded direction.
+  ;; @param u Velocity along that axis in m/s.
+  ;; @returns {f64} Requested rate at the next tick, before limiting thrust.
+  ;; A 180 s half-cosine has x = −600 cos(tω), u/ω = 600 sin(tω).
+  ;; Project onto this circle and advance by π/10800 using its cosine
+  ;; and sine below. No elapsed time or remembered phase is necessary.
+  (func $terminal_rate (export "terminal_rate") (param $x f64) (param $u f64) (result f64)
+    (test $held (args 600 0) (expect 0))
+    (test $residual (args 600 0.002) (expect -0.001))
+    (test $overrun (args 602 0) (expect -2))
+    (test $restart_one_metre (args 599 0) (expect 0.30229989403903634))
+    (local $omega f64) (local $d f64) (local $q f64) (local $r f64) (local $next f64)
+    (local.set $d (f64.sub (f64.const 600) (local.get $x)))
+    ;; Two small impulses should end at zero relative speed. With 60 Hz
+    ;; trapezoidal drift, d = (u + 2 u_next + 0)/120. Re-observe each tick.
+    (if (i32.and (f64.le (f64.abs (local.get $d)) (f64.const 0.0002))
+          (f64.le (f64.abs (local.get $u)) (f64.const 0.01)))
+      (then (return (f64.sub (f64.mul (local.get $d) (f64.const 60))
+        (f64.mul (local.get $u) (f64.const 0.5))))))
+    ;; Outside the segment, close excess distance on a one-second time
+    ;; scale, up to 8 m/s. Preserve a forward command at the entry.
+    (if (f64.le (local.get $d) (f64.const 0))
+      (then (return (f64.max (local.get $d) (f64.const -8)))))
+    (local.set $x (f64.max (local.get $x) (f64.const -600)))
+    (local.set $omega (f64.const 0.017453292519943295))
+    (local.set $q (f64.div (f64.max (local.get $u) (f64.const 0)) (local.get $omega)))
+    (local.set $r (call $sim_norm (local.get $x) (local.get $q)))
+    ;; The inscribed diamond provides a positive restart speed even at
+    ;; rest in the middle. At zero radius it supplies the whole target.
+    (local.set $q (f64.max (f64.sub (f64.const 600) (f64.abs (local.get $x)))
+      (f64.mul (f64.const 600) (f64.div (local.get $q) (f64.max (local.get $r) (f64.const 1))))))
+    (local.set $next (f64.mul (local.get $omega)
+      (f64.sub (f64.mul (local.get $q) (f64.const 0.9999999576920253))
+        (f64.mul (local.get $x) (f64.const 0.0002908882045634246)))))
+    (if (f64.gt (local.get $d) (f64.const 1200))
+      (then (return (f64.min (f64.const 8) (f64.max (local.get $next)
+        (f64.sub (local.get $d) (f64.const 1200)))))))
+    ;; On the profile u² = ω² d (1200 − d). In the braking half, avoid
+    ;; stalling after an interruption by aiming for at least half the
+    ;; closing bound. The two-impulse rule above handles the last samples.
+    (local.set $r (f64.mul (local.get $omega) (f64.sqrt (f64.mul (local.get $d) (f64.const 1200)))))
+    (if (f64.ge (local.get $x) (f64.const 0))
+      (then (local.set $next (f64.max (local.get $next) (f64.mul (f64.const 0.5) (local.get $r))))))
+    (f64.min (local.get $r) (local.get $next)))
+
+  ;; @param body Real station identity.
+  ;; @param e Committed tick before this 1/60 s interval.
+  ;; @param outbound 0 inbound, 1 outbound.
+  ;; @param ship Current GravityShip at e, read only.
+  ;; @param coast Disjoint GravityShip predicted by system_advance at
+  ;; zero thrust from this same state to e+1. Read only.
+  ;; @returns {f64 f64 f64} Inertial acceleration in m/s², vector limited
+  ;; to 8, or three NaNs on invalid observation. Caller owns the selected
+  ;; route, actual thrust budget, sweep and one committed integration.
+  (func $terminal_guide (param $body i32) (param $e i64) (param $outbound i32)
+      (param $ship i32) (param $coast i32) (result f64 f64 f64)
+    (local $x f64) (local $y f64) (local $z f64) (local $u f64) (local $v f64) (local $w f64)
+    (local $du f64) (local $dv f64) (local $dw f64)
+    (local $k f64) (local $scale f64) (local $c f64) (local $s f64) (local $sign f64)
+    (if (i32.or (i64.ge_u (local.get $e) (i64.const 9223372036854775807))
+        (i32.or (i32.gt_u (local.get $outbound) (i32.const 1))
+          (i32.eqz (i32.and
+            (call $gravity_room (local.get $ship) (i32.const 0) (i32.const 0))
+            (call $gravity_room (local.get $coast) (i32.const 0) (i32.const 0))))))
+      (then f64.const nan f64.const nan f64.const nan return))
+    (if (i32.and (i32.lt_u (local.get $ship) (i32.add (local.get $coast) (sizeof $GravityShip)))
+          (i32.lt_u (local.get $coast) (i32.add (local.get $ship) (sizeof $GravityShip))))
+      (then f64.const nan f64.const nan f64.const nan return))
+    (call $terminal_local (local.get $body) (local.get $e) (local.get $ship))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (if (i32.eqz (i32.and (call $gravity_finite (local.get $x) (local.get $y) (local.get $z))
+        (call $gravity_finite (local.get $u) (local.get $v) (local.get $w))))
+      (then f64.const nan f64.const nan f64.const nan return))
+    ;; Arrest transverse drift before proceeding along the bore. Aim to
+    ;; close the lateral distance over one second with speed at most 8 m/s.
+    (local.set $scale (call $sim_norm (local.get $y) (local.get $z)))
+    (if (i32.and (f64.le (local.get $scale) (f64.const 12))
+        (f64.le (call $sim_norm (local.get $v) (local.get $w)) (f64.const 2)))
+      (then
+        (local.set $sign (select (f64.const -1) (f64.const 1) (local.get $outbound)))
+        (local.set $du (f64.mul (local.get $sign) (call $terminal_rate
+          (f64.mul (local.get $sign) (f64.add (local.get $x) (f64.const 600)))
+          (f64.mul (local.get $sign) (local.get $u)))))))
+    (local.set $scale (f64.div (f64.const -8) (f64.max (f64.const 8) (local.get $scale))))
+    (local.set $dv (f64.mul (local.get $y) (local.get $scale)))
+    (local.set $dw (f64.mul (local.get $z) (local.get $scale)))
+    (local.set $e (i64.add (local.get $e) (i64.const 1)))
+    (call $terminal_local (local.get $body) (local.get $e) (local.get $coast))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (if (i32.eqz (call $gravity_finite (local.get $x) (local.get $y) (local.get $z)))
+      (then f64.const nan f64.const nan f64.const nan return))
+    (local.set $du (f64.sub (local.get $du) (local.get $u)))
+    (local.set $dv (f64.sub (local.get $dv) (local.get $v)))
+    (local.set $dw (f64.sub (local.get $dw) (local.get $w)))
+    ;; A velocity correction also displaces the endpoint by Δv/120.
+    ;; Undo its angular transport in the rotating aperture at e+1.
+    (local.set $k (f64.div (call $system_axis (local.get $e) (i32.const 4)) (f64.const 120)))
+    (local.set $scale (f64.add (f64.const 1) (f64.mul (local.get $k) (local.get $k))))
+    (local.set $x (f64.div (f64.add (local.get $du) (f64.mul (local.get $k) (local.get $dw))) (local.get $scale)))
+    (local.set $z (f64.div (f64.sub (local.get $dw) (f64.mul (local.get $k) (local.get $du))) (local.get $scale)))
+    (local.set $sign (select (f64.const -1) (f64.const 1) (i32.eq (local.get $body) (i32.const 3))))
+    (local.set $c (f64.mul (local.get $sign) (call $system_axis (local.get $e) (i32.const 0))))
+    (local.set $s (f64.mul (local.get $sign) (call $system_axis (local.get $e) (i32.const 1))))
+    (local.set $du (f64.sub (f64.mul (local.get $c) (local.get $x)) (f64.mul (local.get $s) (local.get $z))))
+    (local.set $dw (f64.add (f64.mul (local.get $s) (local.get $x)) (f64.mul (local.get $c) (local.get $z))))
+    (local.set $scale (call $sim_length (local.get $du) (local.get $dv) (local.get $dw)))
+    (if (i32.eqz (f64.lt (local.get $scale) (f64.const inf)))
+      (then f64.const nan f64.const nan f64.const nan return))
+    ;; Leave room for rounding the three products at the 8 m/s² cap.
+    (local.set $scale (f64.div (f64.const 7.99999999999999)
+      (f64.max (local.get $scale) (f64.const 0.13333333333333333))))
+    (f64.mul (local.get $du) (local.get $scale))
+    (f64.mul (local.get $dv) (local.get $scale))
+    (f64.mul (local.get $dw) (local.get $scale)))
+)

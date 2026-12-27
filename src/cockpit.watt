@@ -294,7 +294,7 @@
       (then
         (call $text (i32.const 42) (i32.const 157) (i32.const 17861) (; KESTREL MILL FELL SILENT LAST SHIFT. ;) (global.get $white))
         (call $text (i32.const 42) (i32.const 172) (i32.const 17898) (; THEY NEED FIVE CATALYST CELLS TO RESTART. ;) (global.get $white))
-        (call $text (i32.const 42) (i32.const 193) (i32.const 17940) (; CARGO   5 CELLS   /   5600 M   /   +12 CR ;) (global.get $gold))
+        (call $text (i32.const 42) (i32.const 193) (call $lane_label (i32.const 17940) (i32.const 14) (call $lane_tracked)) (; CARGO   5 CELLS   /   5600 M   /   +12 CR ;) (global.get $gold))
         (call $button (i32.const 42) (i32.const 220) (i32.const 174) (i32.const 17978) (; ACCEPT DELIVERY    ENTER ;) (i32.const 15) (i32.const 1))))
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 1))
       (then
@@ -448,24 +448,53 @@
         (call $button (i32.const 157) (i32.const 223) (i32.const 326) (select (i32.const 19183) (; KEEP PRIVATE AND RETURN ;) (i32.const 19207) (; RETURN ;) (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 3))) (i32.const 1) (i32.const 0))
         (if (i32.eq (i32.load (global.get $sim_pulse)) (i32.const 3)) (then (call $button (i32.const 157) (i32.const 251) (i32.const 326) (i32.const 19214) (; SHARE WITH KESTREL ;) (i32.const 24) (i32.const 0)))))))
 
-  ;; Plot the ship on the 5600 m corridor. Back stays first in focus order so Enter cannot divert.
+  ;; @param label Static ASCII template of at most 38 characters.
+  ;; @param prefix Bytes preceding the four distance digits.
+  ;; @param active The proposed route uses the dated giant-system lane.
+  ;; @returns {i32} A single immediate-use label. The glyph queue copies
+  ;; bytes 9552 through 9591 before the next call. The number writer ends at 9600.
+  ;; The Mill-to-Haven preview also works from the docked Echo chart.
+  (func $lane_label (param $label i32) (param $prefix i32) (param $active i32) (result i32)
+    (local $n i32) (local $p i32) (local $src i32) (local $ch i32)
+    (if (i32.eqz (local.get $active)) (then (return (local.get $label))))
+    (local.set $n (i32.trunc_sat_f64_u (f64.nearest (call $system_axis (call $timeline_now) (i32.const 5)))))
+    (local.set $p (i32.const 9552))
+    (memory.copy (local.get $p) (local.get $label) (local.get $prefix))
+    (local.set $p (i32.add (local.get $p) (local.get $prefix)))
+    (if (i32.ge_u (local.get $n) (i32.const 10000)) (then
+      (i32.store8 (local.get $p) (i32.add (i32.const 48) (i32.div_u (local.get $n) (i32.const 10000))))
+      (local.set $p (i32.add (local.get $p) (i32.const 1)))))
+    (call $nav_digits (local.get $p) (i32.rem_u (i32.div_u (local.get $n) (i32.const 100)) (i32.const 100)))
+    (call $nav_digits (i32.add (local.get $p) (i32.const 2)) (i32.rem_u (local.get $n) (i32.const 100)))
+    (local.set $src (i32.add (local.get $label) (local.get $prefix)))
+    (loop $suffix
+      (i32.store8 offset=4 (local.get $p) (local.tee $ch (i32.load8_u offset=4 (local.get $src))))
+      (local.set $src (i32.add (local.get $src) (i32.const 1)))
+      (local.set $p (i32.add (local.get $p) (i32.const 1)))
+      (br_if $suffix (local.get $ch)))
+    (i32.const 9552))
+
+  ;; Plot the ship on the actual corridor. Back stays first in focus order so Enter cannot divert.
   (func $routeView
-    (local $x i32) (local $metres i32)
+    (local $x i32) (local $metres i32) (local $span i32)
+    (local.set $span (i32.trunc_sat_f64_u (f64.nearest (call $lane_span))))
     ;; Use whole metres for the readout and marker. The eclipse clock uses
     ;; legacy basis points and cannot be converted back without rounding.
-    (local.set $metres (call $clamp (i32.trunc_sat_f64_s (f64.load (global.get $sim_x)))
-      (i32.const 0) (i32.const 5600)))
+    (local.set $metres (call $clamp (i32.trunc_sat_f64_s (call $lane_x))
+      (i32.const 0) (local.get $span)))
+    (if (i32.and (call $lane_tracked) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
+      (then (local.set $metres (local.get $span))))
     (call $dialog (i32.const 19233) (; ORBITAL ROUTE ;))
     (call $text (i32.const 157) (i32.const 112) (call $nearPort) (global.get $gold))
     (call $text (i32.const 404) (i32.const 112) (call $farPort) (global.get $gold))
     (call $box (i32.const 166) (i32.const 146) (i32.const 308) (i32.const 1) (global.get $edge))
     (call $box (i32.const 166) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))
     (call $box (i32.const 466) (i32.const 142) (i32.const 8) (i32.const 9) (global.get $white))
-    (local.set $x (i32.add (i32.const 166) (i32.div_s (i32.mul (local.get $metres) (i32.const 300)) (i32.const 5600))))
+    (local.set $x (i32.add (i32.const 166) (i32.div_s (i32.mul (local.get $metres) (i32.const 300)) (local.get $span))))
     (call $box (local.get $x) (i32.const 140) (i32.const 8) (i32.const 13) (global.get $cyan))
     (call $text (i32.const 157) (i32.const 172) (i32.const 19247) (; TRACK POSITION M ;) (global.get $ice))
     (call $number (i32.const 272) (i32.const 172) (local.get $metres) (global.get $white))
-    (call $text (i32.const 157) (i32.const 190) (i32.const 19264) (; PORT SEPARATION   5600 M ;) (global.get $ice))
+    (call $text (i32.const 157) (i32.const 190) (call $lane_label (i32.const 19264) (i32.const 18) (call $lane_tracked)) (; PORT SEPARATION   5600 M ;) (global.get $ice))
     (if (call $system_id)
       (then (call $text (i32.const 157) (i32.const 210) (i32.const 5374000) (global.get $ice))
         (call $number (i32.const 260) (i32.const 210) (call $system_id) (global.get $gold)))

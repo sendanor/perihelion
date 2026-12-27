@@ -1,0 +1,178 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Navigation scratch, disjoint from the flight and both save buffers.
+  ;; The four seeds below are dimensioned starting guesses from the two
+  ;; measured approaches. Neither dates nor states are copied from them.
+  (global $shoot_work i32 (i32.const 5456000))
+  (global $shoot_goal i32 (i32.const 5456048))
+  (global $shoot_input i32 (i32.const 5456096))
+  (global $shoot_solution i32 (i32.const 5456160))
+  (global $lunar_state i32 (i32.const 5455200))
+  (data (i32.const 5452620) "NO SAFE FIT / COURSE KEPT\00")
+
+  ;; @param p Six-vector in SI units.
+  ;; @param e Common endpoint tick.
+  ;; @param sign +1 to inertial, -1 to lunar.
+  (func $moon_translate (param $p i32) (param $e i64) (param $sign f64)
+    (call $body_translate (local.get $p) (i32.const 2) (local.get $e) (local.get $sign)))
+
+  ;; @param body Nonrotating centre for both position and velocity.
+  ;; @param p A six-vector of SI position and velocity.
+  ;; @param e Same epoch for the origin, vehicle and both velocities.
+  ;; @param sign +1 local to system, -1 system to local. The axes are
+  ;; inertial in both frames. Translation never changes an attitude.
+  (func $body_translate (param $p i32) (param $body i32) (param $e i64) (param $sign f64)
+    (local $x f64) (local $z f64) (local $u f64) (local $w f64)
+    (call $system_center (local.get $body) (local.get $e)) local.set $w local.set $u local.set $z local.set $x
+    (f64.store (local.get $p) (f64.add (f64.load (local.get $p)) (f64.mul (local.get $sign) (local.get $x))))
+    (f64.store offset=16 (local.get $p) (f64.add (f64.load offset=16 (local.get $p)) (f64.mul (local.get $sign) (local.get $z))))
+    (f64.store offset=24 (local.get $p) (f64.add (f64.load offset=24 (local.get $p)) (f64.mul (local.get $sign) (local.get $u))))
+    (f64.store offset=40 (local.get $p) (f64.add (f64.load offset=40 (local.get $p)) (f64.mul (local.get $sign) (local.get $w)))))
+
+  ;; @param p Destination buffer. The guide and fitter share exactly the
+  ;; same moving terminal reference. This writes a goal, never a vehicle.
+  ;; @param body Physical station in the current catalogue.
+  ;; @param e Arrival tick of the proposed flight.
+  ;; @param mouth Nonzero to select the outer end of the approach.
+  (func $port_goal (param $p i32) (param $body i32) (param $e i64) (param $mouth i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $u f64) (local $v f64) (local $w f64)
+    (call $terminal_target (local.get $body) (local.get $e) (local.get $mouth))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (call $xyz (local.get $p) (local.get $x) (local.get $y) (local.get $z))
+    (call $xyz (i32.add (local.get $p) (i32.const 24)) (local.get $u) (local.get $v) (local.get $w)))
+
+  ;; @param p Address of a proposed instruction.
+  ;; @param start First relative tick.
+  ;; @param end First coasting tick.
+  ;; @param u Rotating U acceleration in m/s².
+  ;; @param v Rotating V acceleration in m/s².
+  ;; @param w Pole acceleration in m/s².
+  (func $guess_burn (param $p i32) (param $start i32) (param $end i32) (param $u f64) (param $v f64) (param $w f64)
+    (i32.store (local.get $p) (local.get $start))
+    (i32.store offset=4 (local.get $p) (local.get $end))
+    (call $xyz (i32.add (local.get $p) (i32.const 8)) (local.get $u) (local.get $v) (local.get $w)))
+
+  ;; @param east Coastal or Cape seed family.
+  ;; @param e Actual departure tick.
+  ;; @param outward Outward from the station toward the moon.
+  ;; @returns {i32} Nominal arc length plus rephased coast in ticks.
+  (func $arc_seed (param $east i32) (param $e i64) (param $outward i32) (result i32)
+    (local $a i32) (local $b i32) (local $wait i32) (local $n i32)
+    (local.set $a (global.get $shoot_input))
+    (local.set $b (i32.add (local.get $a) (i32.const 32)))
+    (if (local.get $outward) (then
+      (local.set $wait (call $shoot_wait (i32.const 2) (f64.const 12000) (local.get $e)
+        (select (i64.const 212359) (i64.const 125751) (local.get $east))
+        (select (i32.const 29700) (i32.const 37800) (local.get $east)) (i32.const 1)))
+      (if (local.get $east)
+        (then
+          (call $guess_burn (local.get $a) (i32.const 0) (i32.const 494)
+            (f64.const 4.737647574420812) (f64.const 5.17594737903039) (f64.const 0))
+          (call $guess_burn (local.get $b) (i32.const 272438) (i32.const 273000)
+            (f64.const 1.177152099392584) (f64.const 7.091517019761587) (f64.const 0)))
+        (else
+          (call $guess_burn (local.get $a) (i32.const 0) (i32.const 467)
+            (f64.const 4.592310963858437) (f64.const 5.305583326384736) (f64.const 0))
+          (call $guess_burn (local.get $b) (i32.const 272354) (i32.const 273000)
+            (f64.const 0.4707001260433696) (f64.const 7.246532121061975) (f64.const 0))))
+      (return (i32.add (i32.const 273000) (local.get $wait)))))
+    (local.set $wait (call $shoot_wait (i32.const 2) (f64.const 12000) (local.get $e)
+      (select (i64.const 522196) (i64.const 442899) (local.get $east))
+      (select (i32.const 2700) (i32.const 0) (local.get $east)) (i32.const 0)))
+    (local.set $n (i32.add (local.get $wait) (select (i32.const 228000) (i32.const 273000) (local.get $east))))
+    (if (local.get $east)
+      (then
+        (call $guess_burn (local.get $a) (local.get $wait) (i32.add (local.get $wait) (i32.const 707))
+          (f64.const -2.2262049337147864) (f64.const 6.869512031937497) (f64.const -0.9771678941076777))
+        (call $guess_burn (local.get $b) (i32.sub (local.get $n) (i32.const 317)) (local.get $n)
+          (f64.const -4.968276045163531) (f64.const -4.897343094626699) (f64.const 0.4750486239362592)))
+      (else
+        (call $guess_burn (local.get $a) (local.get $wait) (i32.add (local.get $wait) (i32.const 914))
+          (f64.const -2.081068239144367) (f64.const 7.017024843758939) (f64.const 0.03061376701766884))
+        (call $guess_burn (local.get $b) (i32.sub (local.get $n) (i32.const 189)) (local.get $n)
+          (f64.const -6.348925081395373) (f64.const -2.8815609542004044) (f64.const -0.026788385363232994))))
+    (local.get $n))
+
+  ;; @param body Destination identity. A seed cannot redirect this choice.
+  ;; @param east The first numerical guess, not an address.
+  ;; @returns {i32} A corrected pair from the current ship, or no change.
+  (func $fit_leg (param $body i32) (param $east i32) (result i32)
+    (local $e i64) (local $n i32) (local $end i64) (local $out i32) (local $p i32)
+    (local $w i32) (local $budget f64)
+    (local.set $e (call $timeline_now))
+    ;; Before release, test the nominal terminal exit. No accepted command
+    ;; can reuse this forecast. Fit again at the real state after departure.
+    (if (i32.eqz (call $landing)) (then
+      (local.set $e (i64.add (local.get $e)
+        (i64.extend_i32_u (i32.add (global.get $wx_delay) (i32.const 10800)))))))
+    (local.set $out (i32.eq (local.get $body) (i32.const 2)))
+    (local.set $n (call $arc_seed (local.get $east) (local.get $e) (local.get $out)))
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.add (local.get $n) (i32.const 10800))))
+      (then (return (i32.const 0))))
+    (local.set $end (i64.add (local.get $e) (i64.extend_i32_u (local.get $n))))
+    (local.set $p (global.get $shoot_goal))
+    (local.set $w (global.get $shoot_work))
+    (local.set $budget (f64.load (global.get $reserve)))
+    (memory.copy (local.get $w) (global.get $position) (sizeof $GravityShip))
+    (if (i32.eqz (call $landing))
+      (then
+        (local.set $budget (global.get $sortie_budget))
+        (call $port_goal (local.get $w) (call $departure_body) (local.get $e) (i32.const 1)))
+      (else (if (i32.eqz (call $outside)) (then (call $moon_translate (local.get $w) (local.get $e) (f64.const 1))))))
+    (if (local.get $out) (then
+      (call $lunar_goal (local.get $p))
+      (call $moon_translate (local.get $p) (local.get $end) (f64.const 1))
+      (return (call $shoot_reverse (local.get $w) (local.get $e) (local.get $n) (local.get $budget)))))
+    (call $port_goal (local.get $p) (local.get $body) (local.get $end) (i32.const 1))
+    (call $shoot (local.get $w) (local.get $e) (local.get $n) (local.get $budget)))
+
+  ;; @param p Committed command in absolute F coordinates.
+  ;; @param guess Successful fitted command in relative ticks.
+  (func $commit_order (param $p i32) (param $guess i32)
+    (local $f i32)
+    (local.set $f (i32.load (global.get $land_clock)))
+    (memory.copy (local.get $p) (local.get $guess) (i32.const 32))
+    (i32.store (local.get $p) (i32.add (local.get $f) (i32.load (local.get $p))))
+    (i32.store offset=4 (local.get $p) (i32.add (local.get $f) (i32.load offset=4 (local.get $p)))))
+
+  ;; @param body Selected destination. Keep the target when varying the seed.
+  ;; @param east First seed selected from the current site.
+  ;; @returns {i32} A physical and unobstructed solution at this epoch.
+  (func $route_fit (param $body i32) (param $east i32) (result i32)
+    (if (call $fit_leg (local.get $body) (local.get $east)) (then (return (i32.const 1))))
+    (call $fit_leg (local.get $body) (i32.eqz (local.get $east))))
+
+  ;; @param target New explicit target. Release the previous controller
+  ;; and all permissions, including a return to the same address. Keep the
+  ;; measured pose and motion, translating lunar axes only once.
+  (func $set_transfer (param $target i32)
+    (if (i32.eqz (call $outside))
+      (then (call $moon_translate (global.get $position) (call $timeline_now) (f64.const 1))))
+    (if (call $system_port (call $destination_body (local.get $target))) (then
+      (memory.fill (global.get $target) (i32.const 0) (i32.const 24))
+      (i32.store offset=184 (global.get $position) (i32.const 0))
+      (call $grid_clear)
+      (call $tower_close)))
+    (i32.store (global.get $automatic) (i32.const 0))
+    (call $berth_clear (i32.const 0))
+    (i32.store8 offset=24 (global.get $timeline) (local.get $target))
+    (call $flight_cut (i32.const 0))
+    (call $transit_stage (i32.const 11)))
+
+  ;; @param target Explicit station or lunar destination.
+  ;; @param east First seed to try for the existing state.
+  ;; @returns {i32} A real plan replaces the previous controller atomically.
+  (func $begin_leg (param $target i32) (param $east i32) (result i32)
+    (local $body i32)
+    (local.set $body (call $destination_body (local.get $target)))
+    (if (i32.eqz (call $route_fit (local.get $body) (local.get $east)))
+      (then (global.set $travel_alert (i32.const 5452620)) (return (i32.const 0))))
+    (call $set_transfer (local.get $target))
+    (i32.store8 offset=25 (global.get $timeline) (i32.const 2))
+    (i32.store8 offset=27 (global.get $timeline) (i32.const 2))
+    (call $commit_order (global.get $first_order) (global.get $shoot_solution))
+    (call $commit_order (global.get $second_order) (i32.add (global.get $shoot_solution) (i32.const 32)))
+    (i32.const 1))
+)

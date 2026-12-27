@@ -24,6 +24,18 @@
   (func $aid_towing (result i32)
     (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (call $aid_ship) (i32.const 1))))
 
+  ;; @param port Approach address of the emergency hose.
+  ;; @returns {i32} Exact connection pose, independent of drive state or
+  ;; course. A squared norm alone can lose a tiny nonzero component.
+  (func $lane_at_tug (export "lane_at_tug") (param $port i32) (result i32)
+    (test $away_from_hose (args 1) (expect 0))
+    (i32.and (f64.eq (f64.load (global.get $sim_x)) (call $sim_port_x (local.get $port)))
+      (i32.and (f64.eq (f64.load (global.get $sim_y)) (f64.const 24))
+        (i32.and (f64.eq (f64.load (global.get $sim_z)) (f64.const 0))
+          (i32.and (f64.eq (f64.load (global.get $sim_vx)) (call $lane_port_vx (local.get $port)))
+            (i32.and (f64.eq (f64.load (global.get $sim_vy)) (f64.const 0))
+                     (f64.eq (f64.load (global.get $sim_vz)) (f64.const 0))))))))
+
   ;; @returns {f64} Metres to a rescue mooring 24 m off the agreed dock.
   (func $aid_home (result f64)
     (call $tow_length (call $aid_origin) (f64.const 24) (f64.const 0)))
@@ -35,8 +47,11 @@
     (if (i32.ne (call $aid_stage) (i32.const 5)) (then (return (i32.const 0))))
     (if (i32.ne (call $aid_ship) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.load (global.get $sim_fuel)) (then (return (i32.const 0))))
-    (if (f64.ne (call $aid_home) (f64.const 0)) (then (return (i32.const 0))))
-    (if (f64.ne (call $speed) (f64.const 0)) (then (return (i32.const 0))))
+    (if (call $lane_tracked)
+      (then (if (i32.eqz (call $lane_at_tug (call $aid_port))) (then (return (i32.const 0)))))
+      (else
+        (if (f64.ne (call $aid_home) (f64.const 0)) (then (return (i32.const 0))))
+        (if (f64.ne (call $speed) (f64.const 0)) (then (return (i32.const 0))))))
     (call $clamp (i32.load (global.get $sim_depot)) (i32.const 0) (i32.const 1500)))
 
   ;; @param p Player coordinate in metres. Advance both craft and record the
@@ -60,7 +75,8 @@
     (call $impact_probe (f64.load (global.get $sim_x)) (f64.load (global.get $sim_y)) (f64.load (global.get $sim_z))
       (f64.sub (local.get $x) (f64.load (global.get $sim_x)))
       (f64.sub (local.get $y) (f64.load (global.get $sim_y)))
-      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))) drop local.set $port drop
+      (f64.sub (local.get $z) (f64.load (global.get $sim_z)))
+      (i32.const 0) (i32.const 0)) drop local.set $port drop
     (i32.eqz (local.get $port)))
 
   ;; @param x Target X in metres.
@@ -121,7 +137,7 @@
     ;; Clear the station axially before moving radially. The outside lane
     ;; and its projected Y/Z are still in lane, u and v from the last try.
     ;; Count the retreat separately so the displayed estimate includes it.
-    (local.set $x (select (f64.const 5920) (f64.const -320)
+    (local.set $x (select (f64.add (call $lane_span) (f64.const 320)) (f64.const -320)
       (i32.eq (call $aid_port) (i32.const 1))))
     (if (i32.and (f64.gt (call $tow_length (local.get $x) (local.get $y) (local.get $z)) (f64.const 0))
         (call $tow_clear (local.get $x) (local.get $y) (local.get $z)))
@@ -158,6 +174,8 @@
     (call $aid_chase)
     (if (i32.and (f64.eq (local.get $tail) (f64.const 0)) (f64.eq (local.get $ratio) (f64.const 1))) (then
       (memory.fill (global.get $sim_vx) (i32.const 0) (i32.const 16))
+      (if (call $lane_tracked) (then
+        (f64.store (global.get $sim_vx) (call $lane_port_vx (call $aid_port)))))
       (f64.store (global.get $sim_vz) (f64.const 0))
       (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
       (call $aid_set (i32.const 5)))))

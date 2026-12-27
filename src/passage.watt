@@ -118,6 +118,7 @@
           (then (call $refit_inc (global.get $rail_hires)) (local.set $v (f64.const 110))))
         (local.set $v (select (f64.neg (local.get $v)) (local.get $v) (call $at_mill)))
         (call $voy_fly (i32.const 0))
+        (if (call $lane_tracked) (then (local.set $v (f64.add (local.get $v) (f64.load (global.get $sim_vx))))))
         (f64.store (global.get $sim_vx) (local.get $v)) return))
     (if (i32.load (global.get $trader_role))
       (then

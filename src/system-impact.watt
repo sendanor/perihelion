@@ -22,24 +22,40 @@
     (test $departing (args 1 144 0 0 -1 0 0) (expect -1))
     (test $mill_wheel (args 1 158 230 0 80 0 0) (expect 0.5))
     (test $other_wheel (args 3 158 230 0 80 0 0) (expect -1))
+    (call $opening_hit (local.get $port) (local.get $x) (local.get $y) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz)) drop)
+
+  ;; @param port Approach address, 1 Mill or 3 Haven.
+  ;; @param x Axial centre in local metres.
+  ;; @param y Pole offset in local metres.
+  ;; @param z Transverse offset in local metres.
+  ;; @param dx Axial travel over the tick.
+  ;; @param dy Pole travel over the tick.
+  ;; @param dz Transverse travel over the tick.
+  ;; @returns {f64 i32} First entry fraction and slab axis (1 X, 2 Y, 3 Z).
+  ;; Axis zero preserves the profile on a tie, a miss or an invalid port.
+  (func $opening_hit (param $port i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64 i32)
+    (local $axis i32) (local $face i32)
     (local $mill i32) (local $side i32) (local $t f64) (local $first f64)
     (local.set $mill (i32.eq (local.get $port) (i32.const 1)))
-    (if (i32.eqz (i32.or (local.get $mill) (i32.eq (local.get $port) (i32.const 3)))) (then (return (f64.const nan))))
+    (if (i32.eqz (i32.or (local.get $mill) (i32.eq (local.get $port) (i32.const 3))))
+      (then f64.const nan i32.const 0 return))
     (local.set $first (call $station_sweep (local.get $x) (local.get $y) (local.get $z)
       (local.get $dx) (local.get $dy) (local.get $dz) (f64.const 4) (local.get $mill)))
     (loop $bank
       (if (local.get $mill)
         (then (call $mill_casing (local.get $x) (local.get $y) (local.get $z)
-          (local.get $dx) (local.get $dy) (local.get $dz)) drop local.set $t)
+          (local.get $dx) (local.get $dy) (local.get $dz)) local.set $face local.set $t)
         (else (call $haven_bank (local.get $x) (local.get $y) (local.get $z)
-          (local.get $dx) (local.get $dy) (local.get $dz)) drop local.set $t))
+          (local.get $dx) (local.get $dy) (local.get $dz)) local.set $face local.set $t))
       (if (i32.and (i32.and (f64.ge (local.get $t) (f64.const 0)) (f64.le (local.get $t) (f64.const 1)))
             (i32.or (f64.lt (local.get $first) (f64.const 0)) (f64.lt (local.get $t) (local.get $first))))
-        (then (local.set $first (local.get $t))))
+        (then (local.set $first (local.get $t)) (local.set $axis (local.get $face))))
       (local.set $y (f64.neg (local.get $y)))
       (local.set $dy (f64.neg (local.get $dy)))
       (br_if $bank (local.tee $side (i32.eqz (local.get $side)))))
-    (local.get $first))
+    (local.get $first) (local.get $axis))
 
   ;; @param body Catalogue identity of the obstacle.
   ;; @param e Known signed 60 Hz tick before motion.

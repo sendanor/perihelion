@@ -140,7 +140,9 @@
     (if (i32.or (i64.eqz (local.get $id)) (i32.ne (global.get $scene) (i32.const 2)))
       (then (return (i32.const 0))))
     (if (i32.or (global.get $storageError) (i32.eqz (call $sync_ready))) (then (return (i32.const 0))))
+    (global.set $lane_preparing (i32.const 1))
     (local.set $p (i32.add (global.get $file) (call $campaign_file)))
+    (global.set $lane_preparing (i32.const 0))
     (call $timeline_origin (local.get $p) (local.get $id))
     (global.set $timeline_pending (local.get $id))
     (call $timeline_seal (local.get $p)))
@@ -151,7 +153,8 @@
     (if (i32.or (i64.eqz (local.get $id)) (i64.ne (local.get $id) (global.get $timeline_pending)))
       (then return))
     (call $timeline_clear)
-    (call $timeline_origin (global.get $timeline) (local.get $id)))
+    (call $timeline_origin (global.get $timeline) (local.get $id))
+    (call $lane_rejoin))
 
   ;; A rejected write leaves the old branch playable.
   (func (export "timeline_cancel")

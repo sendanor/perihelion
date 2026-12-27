@@ -1,0 +1,209 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (global $route_pick (mut i32) (i32.const 0))
+  (data (i32.const 5452660) "CHOOSE STATION\00")
+  (data (i32.const 5452680) "ORBIT HELD  /  SELECT A RETURN FLIGHT\00")
+  (data (i32.const 5452730) "KESTREL MILL\00")
+  (data (i32.const 5452750) "HAVEN\00")
+  (data (i32.const 5452770) "CANCEL\00")
+  (data (i32.const 5452790) "FLY TO STATION / CLEARANCE REQUIRED ON APPROACH\00")
+  (data (i32.const 5452850) "IMPACT / PAUSE TO IMPORT A CHECKPOINT\00")
+
+  (data (i32.const 5453700) "MANUAL TARGET / NO BURN / NEW CLEARANCE REQUIRED\00")
+  (data (i32.const 5452900) "NO SAFE ARC / CHANGE DEPARTURE TIME\00")
+  (data (i32.const 7124840) "CLOCK LIMIT / STAY DOCKED\00")
+  (data (i32.const 7124550) "MOON TRANSFER\00")
+  (data (i32.const 7124570) "M/S TOTAL / NO REFILL IN ORBIT\00")
+  (data (i32.const 7124610) "LEAK / AIR\00")
+  (data (i32.const 7124630) "HULL LEAK / REPAIR BEFORE LAUNCH\00")
+  (data (i32.const 7124670) "ARRIVAL WEATHER UNKNOWN\00")
+  (data (i32.const 7124700) "CHOOSE DEPARTURE TIME BEFORE LAUNCH\00")
+  (data (i32.const 7124740) "MANUAL / REQUEST CLEARANCE BEFORE LANDING\00")
+  (data (i32.const 7124790) "AUTO CHECKS DESCENT IN LUNAR ORBIT\00")
+
+  ;; @returns {i32} A dated departure from a station. A held orbit
+  ;; already has a measured pose and reserve. Wisp keeps its own map.
+  (func $moon_departure (result i32)
+    (i32.and (call $timeline_active) (i32.eqz (i32.or (call $landing) (call $wisp)))))
+
+  ;; @param y First of three lines between the map controls and site details.
+  ;; Share the launch budget with depart_moon. A trial from local orbit
+  ;; cannot price the transfer or predict the weather at actual contact.
+  (func $moon_report (param $y i32)
+    (local $leak i32)
+    (local.set $leak (call $rig_get (i32.const 8)))
+    (call $number (i32.const 320) (local.get $y)
+      (i32.trunc_sat_f64_u (global.get $sortie_budget)) (global.get $gold))
+    (call $text (i32.const 344) (local.get $y) (i32.const 7124570) (global.get $white))
+    (local.set $y (i32.add (local.get $y) (i32.const 14)))
+    (call $text (i32.const 320) (local.get $y) (i32.const 7124670) (global.get $ice))
+    (if (local.get $leak) (then
+      (call $text (i32.const 474) (local.get $y) (i32.const 7124610) (global.get $gold))
+      (call $number (i32.const 543) (local.get $y) (call $life_seconds) (global.get $white))
+      (call $text (i32.const 567) (local.get $y) (i32.const 7124520) (global.get $gold))))
+    ;; Keep a constant status band when a refusal replaces normal advice.
+    (call $panel_status (i32.const 320) (i32.add (local.get $y) (i32.const 16)) (i32.const 620)
+      (select (global.get $blocked) (select (global.get $caution) (global.get $advice) (local.get $leak))
+        (global.get $warning))
+      (select (global.get $warning) (select (i32.const 7124630) (i32.const 7124700) (local.get $leak))
+        (global.get $warning))))
+
+  ;; @returns {i32} Input domain for the existing host release guard.
+  ;; No physical pose, command hold or transient menu is persisted here.
+  (func (export "helm_domain") (result i32)
+    (test $ordinary_input_before_launch (args) (expect 0))
+    (if (i32.eqz (call $bound_excursion)) (then (return (i32.const 0))))
+    (if (i32.ne (global.get $scene) (i32.const 49)) (then (return (i32.const 0))))
+    (select (i32.const 3) (select (i32.const 2) (i32.const 1) (call $outside)) (global.get $route_pick)))
+
+  ;; @param pin Named beacon 0/1 or a confirmed point from the map (2).
+  ;; The same saved coordinates accompany the ship through both frames.
+  (func $mark_moon (param $pin i32)
+    (if (i32.eq (local.get $pin) (i32.const 2))
+      (then (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
+        (i32.store offset=184 (global.get $position) (i32.const 65537)) return))
+    (call $pass_mark (local.get $pin)))
+
+  ;; Retargeting a local approach cannot leave the old destination in the footer.
+  (func $bind_pin
+    (if (call $bound_excursion)
+      (then (i32.store8 offset=24 (global.get $timeline)
+        (select (i32.const 5) (select (i32.const 4) (i32.const 2) (call $cape)) (call $way_active))))))
+
+  ;; @param pin Selected landing point. Release one secured ship, station
+  ;; position and velocity at the same instant, no old lane controller.
+  ;; @param assisted Explicit guidance choice. Manual departure transmits nothing.
+  (func $depart_moon (param $pin i32) (param $assisted i32)
+    (local $body i32) (local $e i64)
+    (if (i32.eqz (i32.and (call $at_home_port) (call $station_control))) (then return))
+    (if (i32.load (global.get $voy_sector)) (then return))
+    ;; Reserve room for both 180 s terminals, the selected outgoing and
+    ;; returning seed arcs, and a lunar period on either side of landing.
+    (if (i32.eqz (call $timeline_fits (global.get $wx_delay)
+          (i32.add (i32.const 21600) (i32.mul (i32.const 2) (i32.add (i32.const 273000) (i32.const 40464))))))
+      (then (global.set $warning (i32.const 7124840)) return))
+    (if (local.get $assisted)
+      (then (if (i32.eqz (call $route_fit (i32.const 2) (i32.eq (local.get $pin) (i32.const 1))))
+        (then (global.set $warning (i32.const 5452900)) return))))
+    (local.set $body (call $departure_body))
+    (call $land_init)
+    (call $wx_add (global.get $wx_delay))
+    (global.set $wx_delay (i32.const 0))
+    (local.set $e (call $timeline_now))
+    (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
+    (call $port_goal (global.get $position) (local.get $body) (local.get $e) (i32.const 0))
+    (call $attitude_here (global.get $attitude_record) (local.get $body) (local.get $e))
+    (f64.store (global.get $reserve) (global.get $sortie_budget))
+    (call $mark_moon (local.get $pin))
+    (i32.store8 offset=26 (global.get $timeline) (i32.add (call $petrel) (i32.const 1)))
+    (call $bind_pin)
+    (i32.store8 offset=25 (global.get $timeline) (local.get $assisted))
+    (call $sync_reset)
+    (call $steer_clear)
+    (call $berth_clear (i32.const 0))
+    (call $tower_close)
+    (i32.store (global.get $course) (i32.const 0))
+    (i32.store (global.get $sim_mode) (i32.const 0))
+    (i32.store (global.get $sim_burn) (i32.const 0))
+    (memory.fill (global.get $sim_x) (i32.const 0) (i32.const 36))
+    (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 28))
+    (i32.store (global.get $sim_port) (i32.or (i32.load (global.get $sim_port)) (i32.const 1)))
+    (call $transit_stage (i32.const 10))
+    (call $go (i32.const 49)))
+
+  ;; Fit the transfer at the actual exit, including any interrupted hold.
+  ;; A failed fit leaves manual control and a visible retry.
+  (func $exit_terminal
+    (if (i32.ne (call $pilot_owner) (i32.const 1)) (then return))
+    (if (i32.eqz (call $begin_leg (i32.load8_u offset=24 (global.get $timeline)) (call $cape)))
+      (then (call $flight_cut (i32.const 3)))))
+
+  ;; The shot includes a trailing coast. Switch on the measured entry state,
+  ;; never on burn completion or a wall-clock deadline. Preserve all six
+  ;; components and the remaining delta-v. An unassisted entry remains manual.
+  (func $lunar_entry
+    (local $p i32) (local $pilot i32)
+    (if (call $next_order) (then return))
+    ;; Same 5 mm and 10 micrometre/s limits as the full forward replay.
+    (local.set $p (global.get $lunar_state))
+    (memory.copy (local.get $p) (global.get $position) (sizeof $GravityShip))
+    (call $moon_translate (local.get $p) (call $timeline_now) (f64.const -1))
+    (local.set $pilot (i32.eq (call $pilot_owner) (i32.const 2)))
+    (if (local.get $pilot)
+      (then
+        (call $lunar_goal (global.get $shoot_goal))
+        (if (i32.eqz (call $at_shot_goal (local.get $p))) (then return)))
+      (else (if (f64.gt (call $length (local.get $p)) (f64.const 12000)) (then return))))
+    ;; A contact point can round just inside the moon. Keep integrating
+    ;; inertially until the six-vector fits a flying local save exactly.
+    (if (i32.or (f64.lt (call $length (local.get $p)) (call $system_radius (i32.const 2)))
+          (f64.gt (call $length (i32.add (local.get $p) (offsetof $GravityShip $vx))) (f64.const 1100)))
+      (then return))
+    (memory.copy (global.get $position) (local.get $p) (sizeof $GravityShip))
+    (i32.store8 offset=25 (global.get $timeline) (i32.const 4))
+    (call $transit_stage (i32.const 1))
+    (call $land_focus)
+    (call $manual)
+    (if (local.get $pilot)
+      (then (if (call $land_file (call $current_pin)) (then return))
+        (global.set $warning (global.get $land_refused))))
+    (call $tower_file (i32.const 0) (i32.const 0)))
+
+  ;; @param id Destination, cancel, assistance or emergency cut.
+  ;; The picker is a transient, paused view. Capture is a distinct command.
+  (func $transit_act (param $id i32)
+    (local $s i32) (local $dest i32)
+    (local.set $s (call $landing))
+    (if (global.get $route_pick)
+      (then
+        (if (i32.or (i32.eq (local.get $id) (i32.const 939)) (i32.eq (local.get $id) (i32.const 1218)))
+          (then (call $route_menu (i32.const 0)) return))
+        (if (i32.gt_u (i32.sub (local.get $id) (i32.const 1216)) (i32.const 1)) (then return))
+        (local.set $dest (select (i32.const 1) (i32.const 3) (i32.eq (local.get $id) (i32.const 1216))))
+        (if (call $hand_target)
+          (then
+            (call $set_transfer (local.get $dest))
+            (call $route_menu (i32.const 0)) return))
+        (if (call $begin_leg (local.get $dest) (i32.eq (local.get $dest) (i32.const 3)))
+          (then (call $route_menu (i32.const 0)))) return))
+    (if (i32.or (i32.eq (local.get $id) (i32.const 1213)) (i32.eq (local.get $id) (i32.const 1181)))
+      (then (call $route_menu (i32.const 1)) return))
+    (if (i32.eq (local.get $id) (i32.const 939)) (then (call $pause) return))
+    (if (i32.eq (local.get $id) (i32.const 1214)) (then (call $approach_call) return))
+    (if (i32.eq (local.get $id) (i32.const 1215)) (then (call $secure_ship) return))
+    (if (i32.eq (local.get $id) (i32.const 936)) (then (call $flight_cut (i32.const 3)) return))
+    (if (i32.ne (local.get $id) (i32.const 934)) (then return))
+    (if (i32.lt_u (i32.sub (call $pilot_owner) (i32.const 1)) (i32.const 2))
+      (then (call $flight_cut (i32.const 0)) return))
+    (if (i32.eq (local.get $s) (i32.const 11))
+      (then (drop (call $begin_leg (i32.load8_u offset=24 (global.get $timeline)) (call $cape))) return))
+    (i32.store8 offset=25 (global.get $timeline) (i32.const 1))
+    (global.set $travel_alert (i32.const 0))
+    (global.set $io (i32.const 1)))
+
+  ;; @param open New visibility. A key held through a menu cannot steer.
+  (func $route_menu (param $open i32)
+    (call $steer_release)
+    (global.set $route_pick (local.get $open))
+    (global.set $travel_alert (i32.const 0))
+    (call $site_changed)
+    (global.set $item (i32.const 0))
+    (global.set $count (i32.const 0)))
+
+  ;; @returns {i32} A pilot who took over or cut a plan can point the
+  ;; instruments at another station without delegating the next burn.
+  (func $hand_target (result i32)
+    (i32.or (i32.eqz (call $pilot_owner)) (i32.eq (call $pilot_owner) (i32.const 3))))
+
+  ;; Match the order of the WATT keyboard focus and the touch listing.
+  (func $route_draw
+    (call $panel (i32.const 48) (i32.const 48) (i32.const 544) (i32.const 264))
+    (call $text (i32.const 72) (i32.const 70) (select (i32.const 5453700) (i32.const 5452790) (call $hand_target)) (global.get $mint))
+    (if (global.get $travel_alert)
+      (then (call $text (i32.const 72) (i32.const 91) (global.get $travel_alert) (global.get $gold))))
+    (call $button (i32.const 96) (i32.const 126) (i32.const 448) (i32.const 5452770) (i32.const 1218) (i32.const 0))
+    (call $button (i32.const 96) (i32.const 181) (i32.const 448) (i32.const 5452730) (i32.const 1216) (i32.const 0))
+    (call $button (i32.const 96) (i32.const 236) (i32.const 448) (i32.const 5452750) (i32.const 1217) (i32.const 0)))
+)

@@ -13,7 +13,9 @@
   (global $wx_delay (mut i32) (i32.const 0))
 
   ;; TODO(WX02): Date fire and lava changes only on elapsed time. Folding flight history adds none.
-  ;; @param ticks Elapsed surface time. A 40-minute cycle fits in one word.
+  ;; @param ticks Preflighted delay, one admitted surface tick, or already
+  ;; counted F being folded. The first two reserve room alongside live F.
+  ;; The fold replaces F and must never reserve it again.
   (func $wx_add (param $ticks i32)
     (if (call $timeline_active) (then
       (i64.store (global.get $timeline)
@@ -116,15 +118,20 @@
       (f64.load (global.get $position)) (f64.load offset=16 (global.get $position))
       (call $length (global.get $position))))
 
+  ;; @param t Start tick of a local step.
+  (func $wx_apply (param $t i32)
+    (call $wx_at (global.get $position) (local.get $t)))
+
+  ;; @param p Lunar position in metres, either live or translated scratch.
   ;; @param t Start tick of a live or simulated integration step.
   ;; Rotate the wind about the Y axis to stay tangent on both hemispheres.
   ;; The integrator applies the vertical wind profile to this surface vector.
-  (func $wx_apply (param $t i32)
+  (func $wx_at (param $p i32) (param $t i32)
     (local $k f64)
-    (local.set $k (f64.div (call $wx_gust (local.get $t) (call $wx_under (global.get $position) (local.get $t)))
-      (f64.max (f64.const 1) (call $length (global.get $position)))))
-    (call $set_wind (f64.mul (local.get $k) (f64.load offset=16 (global.get $position)))
-      (f64.const 0) (f64.mul (f64.neg (local.get $k)) (f64.load (global.get $position)))))
+    (local.set $k (f64.div (call $wx_gust (local.get $t) (call $wx_under (local.get $p) (local.get $t)))
+      (f64.max (f64.const 1) (call $length (local.get $p)))))
+    (call $set_wind (f64.mul (local.get $k) (f64.load offset=16 (local.get $p)))
+      (f64.const 0) (f64.mul (f64.neg (local.get $k)) (f64.load (local.get $p)))))
 
   ;; @returns {i32} Nominal departure delay in minutes, replaced on each preview.
   (func $wx_minutes (export "wx_minutes") (result i32)
@@ -135,6 +142,7 @@
   ;; The named beacons refresh lazily. A pin owns a cached route, so run
   ;; its coast and descent again before accepting a new launch command.
   (func $wx_cycle
+    (if (call $moon_departure) (then (global.set $warning (i32.const 0))))
     (global.set $wx_delay (i32.rem_u (i32.add (global.get $wx_delay) (i32.const 36000)) (i32.const 144000)))
     (if (global.get $way_preview) (then (call $way_preview_pin))))
 
@@ -187,7 +195,7 @@
         (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
         (call $wx_start (local.get $budget))
         (global.set $wx_budget (local.get $budget))
-        (global.set $wx_eta (call $route_trial (local.get $east) (call $wx_time) (i32.const 1)))
+        (global.set $wx_eta (call $route_trial (local.get $east) (i32.const 0) (i32.const 1)))
         (global.set $wx_up (global.get $trial_up))
         (global.set $wx_return_peak (global.get $trial_return_peak))
         (global.set $wx_cost (global.get $trial_cost))
@@ -222,6 +230,10 @@
       (i32.trunc_sat_f64_u (f64.nearest (call $wx_speed (call $wx_gust (local.get $t) (local.get $level))
         (call $pin_x (local.get $east)) (local.get $z) (f64.const 10000)))) (global.get $white))
     (call $text (i32.const 599) (i32.const 185) (i32.const 7337740) (global.get $ice))
+    (call $wx_departure))
+
+  ;; Keep the wait control last, including charts with no arrival forecast.
+  (func $wx_departure
     (call $button (i32.const 503) (i32.const 80) (i32.const 117)
       (i32.add (i32.const 7337500) (i32.mul (call $wx_minutes) (i32.const 3))) (i32.const 1182) (i32.const 0)))
 
@@ -234,7 +246,8 @@
     (call $number (i32.const 576) (i32.const 56) (i32.trunc_sat_f64_u (f64.nearest (call $wx_ground))) (global.get $white))
     (call $text (i32.const 597) (i32.const 56) (i32.const 7337740) (global.get $ice)))
 
-  ;; Clear the scratch wind so standalone orbit simulations start in still air.
+  ;; Release the trial field and leave the standalone integrator in still air.
   (func $wx_clear
+    (global.set $tide_mu (f64.const 0))
     (call $set_wind (f64.const 0) (f64.const 0) (f64.const 0)))
 )

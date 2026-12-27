@@ -1,0 +1,126 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The v10 ordinary lane uses Haven as origin. Its rotating +X axis
+  ;; points at Kestrel. In this basis only the separation changes.
+  ;; The excursion controller owns its own inertial state.
+  ;; @returns {i32} A dated career on the two stations' giant-system chart.
+  (func $lane_dated (export "lane_dated") (result i32)
+    (test $no_dated_lane_at_boot (args) (expect 0))
+    (i32.and (call $timeline_active)
+      (i32.eqz (i32.or (call $system_id) (i32.load (global.get $voy_sector))))))
+
+  ;; @returns {i32} Ordinary moving lane, excluding the inactive archive
+  ;; beneath a bound excursion. Read no active controller while unpacking.
+  (func $lane_tracked (result i32)
+    (i32.and (call $lane_dated) (i32.eqz (call $bound_excursion))))
+
+  ;; @returns {f64} Current opening-to-opening distance in metres.
+  ;; Undated careers and other charts retain their original coordinates.
+  (func $lane_span (export "lane_span") (result f64)
+    (test $undated_span (args) (expect 5600))
+    (if (result f64) (call $lane_tracked)
+      (then (call $system_axis (call $timeline_now) (i32.const 5)))
+      (else (f64.const 5600))))
+
+  ;; @param port Approach address, 1 for the Mill and 3 for Haven.
+  ;; @returns {f64} Signed socket velocity in lane m/s. An unaddressed
+  ;; vessel has no selected target velocity.
+  (func $lane_port_vx (export "lane_port_vx") (param $port i32) (result f64)
+    (test $haven_origin (args 3) (expect 0))
+    (test $undated_mill (args 1) (expect 0))
+    (if (result f64) (i32.and (i32.eq (local.get $port) (i32.const 1)) (call $lane_tracked))
+      (then (call $system_axis (call $timeline_now) (i32.const 6)))
+      (else (f64.const 0))))
+
+  ;; @returns {f64} X in lane metres. A secured Mill record encodes a
+  ;; zero socket offset, whereas an airborne record stays in one frame
+  ;; through target cycling, release of guidance and cold restore.
+  (func $lane_x (result f64)
+    (if (result f64) (i32.and (call $lane_tracked)
+        (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))
+      (then (call $lane_span))
+      (else (f64.load (global.get $sim_x)))))
+
+  ;; @returns {f64} Stored X at an accepted capture. The shared latch
+  ;; clears the other position and velocity words on both controllers.
+  (func $lane_park_x (result f64)
+    (if (result f64) (call $lane_dated)
+      (then (f64.const 0))
+      (else (call $sim_target))))
+
+  ;; Canonicalize the returning Kestrel socket after a chart crossing.
+  ;; This helper never selects a port or authorizes docking.
+  (func $lane_rejoin
+    (if (i32.and (call $lane_dated) (i32.eqz (call $flying)))
+      (then (f64.store (global.get $sim_x) (f64.const 0)))))
+
+  ;; @param port Launch or recovery approach address, 1 or 3.
+  ;; Materialize the socket state before an independently paid rail impulse.
+  ;; The calling departure path already selected the destination chart.
+  (func $lane_place (param $port i32)
+    (f64.store (global.get $sim_x) (call $sim_port_x (local.get $port)))
+    (f64.store (global.get $sim_vx) (call $lane_port_vx (local.get $port))))
+
+  ;; @returns {i32} Selected approach or zero during free flight, a
+  ;; traffic lock or a secured stop. An archived route never drives.
+  (func $lane_approach (result i32)
+    (select (call $course_port) (i32.const 0)
+      (i32.and (call $flying) (i32.eqz (call $course_idle)))))
+
+  ;; @param port Specific target to evaluate. Zero requests lane speed.
+  ;; @returns {f64} Relative speed in m/s before display rounding.
+  (func $lane_speed_to (param $port i32) (result f64)
+    (call $sim_length
+      (f64.sub (f64.load (global.get $sim_vx)) (call $lane_port_vx (local.get $port)))
+      (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz))))
+
+  ;; @returns {f64} Velocity along +X relative to the selected socket, m/s.
+  (func $lane_relative (result f64)
+    (f64.sub (f64.load (global.get $sim_vx)) (call $lane_port_vx (call $lane_approach))))
+
+  ;; @param ratio Active guidance speed divided by range, in inverse seconds.
+  ;; @returns {f64} Desired axial reference in lane m/s. Match and capture
+  ;; hold coast below one existing drive quantum on an otherwise axial
+  ;; correction. Every actual impulse still passes through sim_drive.
+  (func $lane_match (param $ratio f64) (result f64)
+    (local $v f64)
+    (if (i32.ne (call $lane_approach) (i32.const 1)) (then (return (f64.const 0))))
+    (if (i32.eqz (call $lane_tracked)) (then (return (f64.const 0))))
+    (local.set $v (call $lane_port_vx (i32.const 1)))
+    (if (i32.and (i32.ne (i32.load (global.get $sim_mode)) (i32.const 0))
+          (i32.and (f64.eq (local.get $ratio) (f64.const 0))
+            (i32.and (f64.eq (f64.load (global.get $sim_vy)) (f64.const 0))
+                     (f64.eq (f64.load (global.get $sim_vz)) (f64.const 0)))))
+      (then (if (f64.lt (f64.abs (f64.sub (local.get $v) (f64.load (global.get $sim_vx))))
+                   (f64.div (call $sim_acceleration) (f64.const 60)))
+        (then (return (f64.load (global.get $sim_vx)))))))
+    (local.get $v))
+
+  ;; The only pre-enrolment conversion is the synchronous, staged save.
+  ;; Until commit, the live Kestrel pose remains in its undated frame.
+  (global $lane_preparing (mut i32) (i32.const 0))
+
+  ;; @returns {i32} Whether the staged v10 socket uses zero offset.
+  ;; Called inside validated v2 geometry. The enclosing campaign has
+  ;; checked the v3..v6 lengths and temporarily exposed that inner version.
+  ;; Sector follows the marker after the event log. The optional world
+  ;; word is the first chart word following the complete v4 suffix.
+  (func $lane_staged (result i32)
+    (local $v i32)
+    (if (i32.eqz (global.get $timeline_footer)) (then (return (i32.const 0))))
+    (local.set $v (i32.add (global.get $file)
+      (i32.add (i32.const 180) (i32.mul (call $sim_read (global.get $sim_count)) (i32.const 36)))))
+    (if (i32.load offset=4 (local.get $v)) (then (return (i32.const 0))))
+    (if (i32.ge_u (i32.load offset=28 (global.get $file)) (i32.const 5))
+      (then (return (i32.eqz (i32.load offset=876 (local.get $v))))))
+    (i32.const 1))
+
+  ;; @returns {i32} Strict +0 position and velocity at a staged v10 socket.
+  ;; Check every byte, including subnormal values whose norm underflows.
+  ;; Keep attitude and motion inputs under their own validators.
+  (func $lane_park_valid (result i32)
+    (i32.and (call $land_zero (i32.const 1088) (i32.const 1120))
+             (call $land_zero (i32.const 1172) (i32.const 1188))))
+)

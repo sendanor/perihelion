@@ -46,6 +46,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   const actions=new Map();
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
+  // One WATT scene also hosts the system helm and its paused picker.
+  const systemHelm=()=>piloting() && actions.has(1213);
+  const routePicker=s=>s===49 && actions.has(1218);
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
   const surfaceMap=()=>screen()===50 || screen()===52 || screen()===60;
@@ -137,7 +140,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       s===55 && id===1018 || s===64 && id===1128 || s===65 && id===1136) ? id : 0;
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
-    const addressed=s===64 || s===65 || s===66 || s===49 && [934,935,936,1131,1180].includes(id) ||
+    const addressed=s===64 || s===65 || s===66 || s===49 &&
+      [934,935,936,1131,1180,1181,1213,1214,1215,1216,1217,1218].includes(id) ||
       s===1 && [15,16,1121,1124].includes(id);
     // Commands share one press contract. The original element owns the
     // pointer, and the original frame owns the quote. Flight controls also
@@ -554,6 +558,13 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     if(s===23 && actions.has(288) && actions.has(289))runs=veilMarginRuns(runs);
     if(s===48)runs=runs.filter(r=>r.x>=305 || r.y<36).concat({x:220,y:14,t:'· DRAG TO SPIN'})
       .map(r=>r.y<36 && r.x>=305?{...r,y:28,heading:true}:(r.y===185 && r.x>=466 || r.y===177 && actions.has(1204))?{...r,y:34}:r.y===262?{...r,y:40}:r);
+    // Put WATT's departure budget and leak reading first in the scrolling
+    // chart. A held orbit has no departure-time button. A refusal already
+    // uses the fixed live region, independent of this report's scroll.
+    if(s===48 && actions.has(1182) && game.timeline_active()){
+      const first=actions.has(1204)?153:104;
+      runs=runs.map(r=>r.y===first || r.y===first+14?{...r,y:r.y-first-24}:r);
+    }
     // The report is typeset below the miniature. Keep stock counts and
     // names grouped with their labels when a narrow display wraps them.
     if(s===62){
@@ -666,7 +677,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   const calendarReview=s=>s===20 && actions.has(216);
   // The journal list, its route confirmation and the Lark editor all
   // use the same cursor. Globe directions still rotate the surface.
-  const cursorMenu=s=>s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
+  const cursorMenu=s=>routePicker(s) || s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
   // Move only the cursor. WATT still authorizes each activation.
   function alignCursor(){
     if(cursorIndex<0 || game.actionCount.value!==actions.size)return;
@@ -775,10 +786,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       // Capture WATT's original order before pinReturn moves Back.
       // Focus on the pinned button retires a held purchase as well.
       for(const b of buttons)b.addEventListener('focus',()=>select(b));
-      // The copy review replaces Pause in place. Start at its first
-      // WATT choice, Cancel, even after scrolling to the last pause row.
-      if(s===2 && actions.has(1211)){
-        note.id='copy-terms';
+      // Both reviews replace their parent in place. Start at WATT's
+      // first choice, Cancel, even when the previous page was scrolled.
+      if(routePicker(s) || s===2 && actions.has(1211)){
+        note.id=routePicker(s)?'route-terms':'copy-terms';
         for(const b of buttons)b.setAttribute('aria-describedby',note.id);
         deck.scrollTop=0;
         buttons[0].focus({preventScroll:true});
@@ -872,6 +883,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(back)pinReturn(back,s===55?'Back to shipyard':'Back to ship design');
     }
   }
+  function buildRoll(left,right){
+    const roll=node('div','roll');
+    roll.append(hold('↶ Roll',left,'roll-l'),hold('Roll ↷',right,'roll-r'));
+    return roll;
+  }
   function buildPad(){
     pad=node('div','pad');
     thumb=node('div','thumb');
@@ -905,7 +921,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const wind=weatherBadge.getBoundingClientRect();
     const top=Math.max(v.top,tools.getBoundingClientRect().bottom,wind.bottom);
     let left=v.left,right=v.right,bottom=v.bottom;
-    for(const el of deck.querySelectorAll('.helm .pad,.helm .engines')){
+    for(const el of deck.querySelectorAll('.helm .pad,.helm .roll,.helm .engines')){
       const r=el.getBoundingClientRect();
       if(!r.width || r.top>=bottom || r.bottom<=top)continue;
       if(portrait.matches)bottom=Math.min(bottom,r.top);
@@ -1076,15 +1092,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       buildPad();
       const engines=node('div','engines');
       if(driving()) engines.append(hold('Drive',4,'thrust'),hold('Reverse',8,'brake'));
+      else if(systemHelm()) engines.append(hold('Thrust',128,'thrust'),hold('Reverse',64,'brake'));
       else engines.append(hold('Lift',128,'thrust'),hold('Descend',64,'brake'));
-      helm.append(pad,engines);
+      helm.append(pad);
+      if(systemHelm())helm.append(buildRoll(4,8));
+      helm.append(engines);
     } else helm.hidden=true;
     deck.append(telemetry,note,helm,controls);
     if(driving())note.after(feedback);
   }
   function landingStatus(runs){
     if(rangeBadge)rangeStatus();
-    const weather=game.wx_kind();
+    const weather=systemHelm()?0:game.wx_kind();
     weatherBadge.hidden=!weather;
     if(weather){
       const name=['','Mist','Snow','Rain','⚡ Lightning','Dust'][weather];
@@ -1111,10 +1130,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       r===title&&work.length?site+' ·':work.includes(r)?'':r.t).filter(Boolean).join(' ');
     const manual=piloting() && actions.get(934).includes('AUTOPILOT');
     const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
-    const guidance=game.pass_left() ?
+    const guidance=systemHelm()?runs.filter(r=>r.y===304).map(r=>r.t).join(' · '):
+      game.pass_left() ?
       [site,'Ignition in '+game.nav_seconds(game.pass_left())+' s'].join(' · ') :
       cue?[site,manual?'Manual':'Auto',tip.t].join(' · '):status;
-    const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(' ').replace(/\s+/g,' ');
+    const warning=screen()===49 && runs.filter(r=>r.y===56).map(r=>r.t).join(systemHelm()?' · ':' ').replace(/\s+/g,' ');
     note.classList.toggle('tower-alert',!!warning || (lift?.color>>>0)===0xff398bff);
     // Keep the receipt on its own line even in the short landscape layout.
     const summary=lift && warning ? site+' · '+liftReport : guidance;
@@ -1124,7 +1144,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(id===1180)continue;
       // Keep five thumb targets on one row without splitting words.
       const label=id===1205||id===1208?title:id===1131?caption(title).replace('RADIO L / ','Radio\n'):
-        id===934?(manual?'Auto':'Manual'):id===936&&piloting()?'Abort':caption(title);
+        id===934?(manual?'Auto':'Manual'):id===936&&piloting()&&!systemHelm()?'Abort':caption(title);
       let b=controls.children[i++];
       if(b?.dataset.action===String(id)) setText(b,label);
       else {
@@ -1136,7 +1156,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(id===1131)b.classList.toggle('clear',!warning && !!game.tower_permit() && !game.tower_wait());
     }
     while(controls.childElementCount>i)controls.lastChild.remove();
-    controls.style.setProperty('--count',String(Math.max(i,1)));
+    // Keep the call/latch slot open when WATT has neither action.
+    controls.style.setProperty('--count',String(systemHelm()?5:Math.max(i,1)));
   }
   function buildDuel(){
     telemetry=node('div','duel-data');
@@ -1252,8 +1273,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       command(19,'Time ×1'),command(20,'Map'),command(15,'Dock'),shortcut(18,'Log'),shortcut(20,'Photo'));
     const helm=node('div','helm');
     buildPad();
-    const roll=node('div','roll');
-    roll.append(hold('↶ Roll',64,'roll-l'),hold('Roll ↷',128,'roll-r'));
+    const roll=buildRoll(64,128);
     const engines=node('div','engines');
     engines.append(hold('Thrust',4,'thrust'),hold('Brake',8,'brake'));
     drives=engines.children;
@@ -1396,10 +1416,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       // Next Target, Plan Home and End Scan identify stationary reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
       const menuExit=charterMenu(scene)?100:scene===55?1019:scene===57?1029:0;
-      if(scene===63 || scene===48 || scene===66 || menuExit)scanActions();
+      if(scene===63 || scene===48 || scene===49 || scene===66 || menuExit)scanActions();
       const iceLog=scene===23 && actions.has(299);
       const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
-      const fullReport=scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
+      const fullReport=routePicker(scene) || scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
       if(scene===49 || scene===51 || scene===63 || fullReport){
         // Keep the rover status and pad name, but omit changing speed.
         // On the tether expose cabin alerts, the stop reason and actions
@@ -1416,7 +1436,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
               actions.has(1229) || actions.has(1230))) || r.y>=284));
           return r.y===56 || r.y>=300;
         }).map(r=>r.t).join(' ');
-        if(tether || orbitReport || iceLog || scene===48 || scene===66){
+        if(tether || orbitReport || iceLog || routePicker(scene) || scene===48 || scene===66){
           const selected=[...actions.values()][game.actionFocus.value];
           if(selected)report+=' · Selected '+selected;
         }
@@ -1433,10 +1453,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     const s=screen();
     scanActions();
-    mode=s===69?'contacts':flying()?'flight':surfaceHelm()?'landing':surfaceMap()?'map':
+    mode=s===69?'contacts':flying()?'flight':routePicker(s)?'dialog':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':dialog(s)?'dialog':'panel';
-    const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting():s+'|'+[...actions].join('|');
+    const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting()+'|'+systemHelm():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     let reading;
@@ -1460,6 +1480,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
         (s===48 && game.system_id()===3?' Wisp ice. Tap the surface or mark the centre. No permit needed.':s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
+        routePicker(s)?'Choose a destination. Cancel keeps the current course.':
+        systemHelm()?'Drag the sky or stick to turn. Hold Roll, Thrust or Reverse.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         mode==='passage'?'Sunwake Quest.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
@@ -1482,7 +1504,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       else buildPanel(s);
       if(option && (s===4 || option>=1011 && option<=1015))
         controls.querySelector('button[data-action="'+option+'"]')?.focus();
-      viewTools(s,prev!==String(s) || mode==='berth');
+      viewTools(s,prev!==String(s) || mode==='berth' || routePicker(s));
       if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;
       last=key;
@@ -1507,7 +1529,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     // A wall or survey edge stops the rover without changing Brake.
     // Show the stopped speed with the first warning in that case too.
     const helmChanged=mode==='landing' &&
-      (shownSite!==game.site_epoch.value || (driving() && feedbackChanged));
+      (systemHelm() || shownSite!==game.site_epoch.value || (driving() && feedbackChanged));
     shownSite=game.site_epoch.value;
     // Boarding can change the destination without changing action IDs.
     // Read the live WATT slot even when the deck was reused.

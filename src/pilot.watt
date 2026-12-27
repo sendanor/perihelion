@@ -106,6 +106,7 @@
   ;; @param mode Guided 0, manual 1 or gear lock 2. Gear lock preserves the arrival receipt.
   ;; Release starts flight and ends local authority. Failed ignition enters recovery.
   (func $pilot_launch (param $mode i32)
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.const 1))) (then return))
     (call $manual)
     (if (i32.ne (local.get $mode) (i32.const 2))
       (then (if (i32.eqz (call $ascend)) (then (call $land_stage_set (i32.const 5)) return))))

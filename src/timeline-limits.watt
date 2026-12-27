@@ -1,0 +1,66 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param q Committed whole weather periods.
+  ;; @param h History remainder in ticks, 0 to 143999.
+  ;; @param f Outstanding flight ticks, unsigned.
+  ;; @param history Additional unsigned ticks to commit directly to history.
+  ;; @param flight Additional unsigned ticks to commit to the flight.
+  ;; @returns {i32} One if both additions fit. Reserve all campaign ticks,
+  ;; including those before synchronization. The unsigned comparison also
+  ;; rejects the -1 sentinel before any history can be committed.
+  (func $timeline_span (export "timeline_span") (param $q i64) (param $h i32) (param $f i32)
+    (param $history i32) (param $flight i32) (result i32)
+    (test $last_flight_tick (args 2 143999 -2 0 1) (expect 1))
+    (test $flight_wrap (args 2 143999 -1 0 1) (expect 0))
+    (test $surface_with_full_flight (args 2 143999 -1 1 0) (expect 1))
+    (test $combined_limit (args 64051194670554 0 6347 26419 1) (expect 1))
+    (test $history_exhausted (args 64051194670554 0 6347 26420 1) (expect 0))
+    (test $carry_last_tick (args 64051194670553 143999 32767 1 0) (expect 1))
+    (test $carry_overflow (args 64051194670553 143999 32768 1 0) (expect 0))
+    (test $zero_cost_fold (args 64051194670554 26419 6348 0 0) (expect 1))
+    (test $malformed_periods (args 144115188075855872 0 0 0 0) (expect 0))
+    (if (i32.gt_u (local.get $flight) (i32.sub (i32.const -1) (local.get $f)))
+      (then (return (i32.const 0))))
+    (i64.le_u
+      (call $system_epoch (i32.const 0xffffff00) (local.get $q) (local.get $h)
+        (i32.add (local.get $f) (local.get $flight)))
+      (i64.sub (i64.const 9223372036854775807) (i64.extend_i32_u (local.get $history)))))
+
+  ;; @param history Additional elapsed history at 60 Hz. A fold costs zero.
+  ;; @param flight Additional active flight ticks, including scheduled coasts.
+  ;; @returns {i32} Permission to commit these ticks in the current branch.
+  ;; Legacy branches keep their original, undated accounting.
+  (func $timeline_fits (param $history i32) (param $flight i32) (result i32)
+    (if (i32.eqz (call $timeline_active)) (then (return (i32.const 1))))
+    (call $timeline_span (i64.load (global.get $timeline)) (i32.load (global.get $wx_history))
+      (i32.load (global.get $land_clock)) (local.get $history) (local.get $flight)))
+
+  ;; @param keys Current campaign control mask, zero for orbital transfers.
+  ;; @returns {i32} Continue this tick's effects only if step can commit it.
+  ;; At exhaustion open Export without requesting a new automatic checkpoint.
+  (func $timeline_step (param $keys i32) (result i32)
+    (if (call $timeline_active) (then
+      (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00))
+        (then (call $go (i32.const 2)) (return (i32.const 0))))
+      (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return (i32.const 0))))))
+    (call $step (local.get $keys))
+    (i32.const 1))
+
+  ;; @returns {i32} Check one land_step before steering, rover movement,
+  ;; construction or charging. A held orbit, map or recovery costs no tick.
+  (func $timeline_land_tick (result i32)
+    (local $stage i32)
+    (if (i32.eqz (call $timeline_active)) (then (return (i32.const 1))))
+    (local.set $stage (call $landing))
+    (if (i32.eqz (local.get $stage)) (then (return (i32.const 1))))
+    (if (i32.ge_u (global.get $scene) (i32.const 53))
+      (then (return (call $timeline_fits (i32.const 1) (i32.const 0)))))
+    (if (i32.or (call $outside) (i32.le_u (local.get $stage) (i32.const 2)))
+      (then (return (call $timeline_fits (i32.const 0) (i32.const 1)))))
+    (if (i32.or (i32.eq (global.get $scene) (i32.const 51))
+          (i32.or (i32.eq (local.get $stage) (i32.const 3)) (i32.eq (local.get $stage) (i32.const 6))))
+      (then (return (call $timeline_fits (i32.const 1) (i32.const 0)))))
+    (i32.const 1))
+)

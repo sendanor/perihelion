@@ -1,0 +1,45 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param body Positive-GM source of the local nearly circular orbit.
+  ;; @param radius Nominal orbital radius from the centre in metres.
+  ;; @param epoch Actual transfer start tick, before any leading coast.
+  ;; @param ref Reference solution start tick, also before the coast.
+  ;; @param wait Reference coast in ticks. Leading on return, trailing outbound.
+  ;; @param reverse One for an outbound fit, zero for a return.
+  ;; @returns {i32} A nonnegative whole-tick estimate or -1 on invalid input.
+  ;; This estimate assumes the same prograde local orbit pose as the seed.
+  ;; Offset the frame rotation by local orbital motion at the lunar burn.
+  ;; It sets no epoch or position. The caller must propagate every coast tick.
+  (func $shoot_wait (param $body i32) (param $radius f64)
+      (param $epoch i64) (param $ref i64) (param $wait i32) (param $reverse i32) (result i32)
+    (local $period i64) (local $rate f64) (local $n f64) (local $delta f64)
+    (local $effective f64) (local $turn f64) (local $adjusted f64) (local $day f64)
+    (if (i32.or (i32.gt_u (local.get $reverse) (i32.const 1))
+        (i32.or (i64.lt_s (i64.or (local.get $epoch) (local.get $ref)) (i64.const 0))
+          (i32.gt_u (local.get $wait) (i32.const 360000)))) (then (return (i32.const -1))))
+    (if (i32.eqz (f64.gt (local.get $radius) (call $system_radius (local.get $body))))
+      (then (return (i32.const -1))))
+    (call $sys_rotation) local.set $rate local.set $period
+    (local.set $n (f64.sqrt (f64.div (call $system_mu (local.get $body))
+      (f64.mul (local.get $radius) (f64.mul (local.get $radius) (local.get $radius))))))
+    (if (i32.eqz (i32.and (f64.gt (local.get $n) (local.get $rate)) (f64.lt (local.get $n) (f64.const inf))))
+      (then (return (i32.const -1))))
+    (local.set $delta (f64.convert_i64_s (i64.rem_s
+      (i64.sub (local.get $epoch) (local.get $ref)) (local.get $period))))
+    (local.set $turn (select (f64.neg (local.get $rate)) (local.get $rate) (local.get $reverse)))
+    ;; Outbound arrival is free to move later. The leading edge of its
+    ;; trailing coast remains at epoch + transfer, independent of wait.
+    ;; On return the coast ends later and the shared frame rotates with it.
+    (local.set $effective (select (local.get $n)
+      (f64.sub (local.get $n) (local.get $rate)) (local.get $reverse)))
+    (local.set $adjusted (f64.add (f64.convert_i32_u (local.get $wait))
+      (f64.div (f64.mul (local.get $turn) (local.get $delta)) (local.get $effective))))
+    (local.set $day (f64.div (f64.mul (local.get $rate) (f64.convert_i64_u (local.get $period)))
+      (local.get $effective)))
+    (local.set $adjusted (f64.nearest (f64.sub (local.get $adjusted)
+      (f64.mul (local.get $day) (f64.floor (f64.div (local.get $adjusted) (local.get $day)))))))
+    (select (i32.trunc_sat_f64_u (local.get $adjusted)) (i32.const -1)
+      (f64.le (local.get $adjusted) (f64.const 360000))))
+)

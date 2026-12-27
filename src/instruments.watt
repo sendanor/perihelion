@@ -212,7 +212,7 @@
   (func $guide_port
     (local $x f64) (local $y f64) (local $z f64) (local $px f64) (local $py f64)
     (local $u i32) (local $v i32) (local $behind i32) (local $color i32) (local $depth f64)
-    (local.set $x (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
+    (local.set $x (f64.sub (call $sim_target) (call $lane_x)))
     (local.set $y (f64.neg (f64.load (global.get $sim_y))))
     (local.set $z (f64.neg (f64.load (global.get $sim_z))))
     ;; At the port centre the displacement is zero. Aim along the
@@ -244,7 +244,7 @@
     (call $pixel (i32.const 320) (i32.const 158) (global.get $white))
     (if (f64.gt (call $speed) (f64.const 0.1))
       (then
-        (call $project (f64.load (global.get $sim_vx)) (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz))) local.set $py local.set $px
+        (call $project (call $lane_relative) (f64.load (global.get $sim_vy)) (f64.load (global.get $sim_vz))) local.set $py local.set $px
         (local.set $u (i32.trunc_sat_f64_s (local.get $px)))
         (local.set $v (i32.trunc_sat_f64_s (local.get $py)))
         (if (i32.and (i32.lt_u (local.get $u) (i32.const 640)) (i32.lt_u (local.get $v) (i32.const 265)))

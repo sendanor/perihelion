@@ -37,12 +37,12 @@
   ;; @returns {i32} Port code at transmission. A later course change cannot change the tow.
   (func $aid_port (result i32)
     (select (i32.load offset=52 (global.get $aid))
-      (select (i32.const 1) (i32.const 3) (f64.gt (f64.load (global.get $sim_x)) (f64.const 2800))) (call $aid_stage)))
+      (select (i32.const 1) (i32.const 3) (f64.gt (f64.load (global.get $sim_x)) (f64.mul (call $lane_span) (f64.const 0.5)))) (call $aid_stage)))
 
   ;; @returns {f64} Dispatch position in metres. Only the tug has two depots.
   (func $aid_origin (result f64)
     (select (call $sim_port_x (call $aid_port))
-      (select (f64.const 0) (f64.const 5600) (i32.eq (call $aid_ship) (i32.const 2)))
+      (select (f64.const 0) (call $lane_span) (i32.eq (call $aid_ship) (i32.const 2)))
       (i32.eq (call $aid_ship) (i32.const 1))))
 
   ;; @param x Receiver relative to the 300 m rock off the lane at (2800,600,0).
@@ -104,7 +104,7 @@
     (i32.store offset=4 (global.get $aid) (call $aid_ship))
     (i32.store offset=8 (global.get $aid) (i32.load (i32.const 0)))
     (i32.store offset=52 (global.get $aid) (call $aid_port))
-    (i32.store offset=56 (global.get $aid) (i32.trunc_f64_u (call $speed)))
+    (i32.store offset=56 (global.get $aid) (i32.trunc_f64_u (call $lane_speed_to (i32.const 0))))
     (i32.store offset=60 (global.get $aid) (i32.load (global.get $sim_fuel)))
     (f64.store offset=16 (global.get $aid) (call $aid_origin))
     (call $aid_set (i32.const 1)))

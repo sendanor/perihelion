@@ -28,9 +28,11 @@
     (i32.store (local.get $addr) (i32.add (i32.load (local.get $addr)) (i32.const 1))))
   ;; Count one charter leg for the active hull. A Kite awaiting inspection
   ;; stays at reduced thrust until a fitter clears it.
-  (func $refit_arrive
+  ;; @param inspection One for the ordinary lane repair service.
+  (func $refit_arrive (param $inspection i32)
     (if (i32.eqz (i32.load (global.get $charter))) (then return))
     (call $refit_inc (global.get $refit_legs))
+    (if (local.get $inspection) (then (call $repair_hull)))
     (call $book_arrive)
     (if (i32.eqz (i32.load (global.get $kit))) (then return))
     (call $refit_inc (global.get $refit_age))

@@ -46,18 +46,35 @@
       (i32.le_u (i32.load offset=172 (local.get $p)) (i32.const 60000)))
       (i32.and (i32.eqz (i32.load offset=112 (local.get $p))) (call $pilot_orbit (local.get $p)))))
 
+  ;; @returns {i32} A bound coast must remain loadable at every pending
+  ;; tick. The last coast step ends the wait, so its endpoint can proceed
+  ;; directly to a fresh landing trial. Legacy orders keep their old rules.
+  (func $pass_can_wait (result i32)
+    (if (i32.eqz (call $bound_excursion)) (then (return (i32.const 1))))
+    (call $pilot_orbit (global.get $position)))
+
+  ;; @param elapsed Completed unpowered trial ticks.
+  ;; @returns {i32} Sample only a coast whose starting state admits a wait.
+  (func $pass_sample (param $elapsed i32) (result i32)
+    (if (i32.eqz (call $pass_can_wait)) (then (return (i32.const 0))))
+    (call $lunar_sample (local.get $elapsed)))
+
   ;; @param east Coast 0 or Cape 1.
   ;; @returns {i32} Planned delay in ticks, negative when no safe trial landed.
   (func $pass_delay (param $east i32) (result i32)
-    (select (global.get $pass_cape) (global.get $pass_coast) (local.get $east)))
+    (local $wait i32)
+    (local.set $wait (select (global.get $pass_cape) (global.get $pass_coast) (local.get $east)))
+    ;; Preserve an existing ignition if the new coast and first burn cannot fit.
+    (if (i32.lt_s (local.get $wait) (i32.const 0)) (then (return (local.get $wait))))
+    (select (local.get $wait) (i32.const -1)
+      (call $timeline_fits (i32.const 0) (i32.add (local.get $wait) (i32.const 1)))))
 
   ;; Keep the live 120 bytes separate from land_permit's nested trial.
   ;; Sample coasting every ten seconds up to 1000 seconds. Both the
   ;; intervening path and every attempted descent use real 60 Hz ticks.
   ;; No flight clocks, service calls, inventory or weather advance here.
   (func $pass_predict
-    (local $t i32) (local $start i32)
-    (local.set $start (call $wx_time))
+    (local $t i32)
     (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (global.set $pass_coast (i32.const -1))
     (global.set $pass_cape (i32.const -1))
@@ -65,19 +82,19 @@
     (block $end (loop $sample
       (call $track_sample (local.get $t))
       (if (i32.lt_s (global.get $pass_coast) (i32.const 0))
-        (then (if (call $route_trial (i32.const 0) (i32.add (local.get $start) (local.get $t)) (i32.const 1))
+        (then (if (call $route_trial (i32.const 0) (local.get $t) (i32.const 1))
           (then (global.set $pass_coast (local.get $t))
             (global.set $coast_up (global.get $trial_up))
             (global.set $coast_return_peak (global.get $trial_return_peak))))))
       (if (i32.lt_s (global.get $pass_cape) (i32.const 0))
-        (then (if (call $route_trial (i32.const 1) (i32.add (local.get $start) (local.get $t)) (i32.const 1))
+        (then (if (call $route_trial (i32.const 1) (local.get $t) (i32.const 1))
           (then (global.set $pass_cape (local.get $t))
             (global.set $cape_up (global.get $trial_up))
             (global.set $cape_return_peak (global.get $trial_return_peak))))))
       (br_if $end (i32.ge_s (i32.or (global.get $pass_coast) (global.get $pass_cape)) (i32.const 0)))
       (br_if $end (i32.ge_u (local.get $t) (i32.const 60000)))
       (loop $coast
-        (call $wx_apply (i32.add (local.get $start) (local.get $t)))
+        (br_if $end (i32.eqz (call $pass_sample (local.get $t))))
         (br_if $end (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
         (br_if $end (f64.gt (call $length (global.get $position)) (f64.const 22000)))
         (local.set $t (i32.add (local.get $t) (i32.const 1)))
@@ -102,6 +119,7 @@
     (local $east i32) (local $wait i32)
     (if (i32.ge_u (local.get $id) (i32.const 933))
       (then
+        (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.const 1))) (then return))
         (call $manual)
         (call $pass_mark (global.get $beacon_choice))
         (if (i32.eq (local.get $id) (i32.const 1138))
@@ -140,7 +158,15 @@
     (local $left i32)
     (local.set $left (i32.sub (call $pass_left) (i32.const 1)))
     (i32.store (global.get $pass_clock) (local.get $left))
-    (if (local.get $left) (then return))
+    (if (local.get $left) (then
+      (if (call $pass_can_wait) (then return))
+      ;; A restored order can outlast the safe coast. Keep the actual pose,
+      ;; drop only the pending ignition and return control before saving.
+      (call $pass_cancel)
+      (call $clock_stop)
+      (global.set $warning (global.get $land_refused))
+      (global.set $io (i32.const 1))
+      return))
     (call $clock_stop)
     (if (i32.eqz (call $land_file (call $current_pin))) (then (global.set $warning (global.get $land_refused))))
     (global.set $io (i32.const 1)))

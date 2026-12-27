@@ -145,13 +145,15 @@
     (i32.and (i32.le_u (local.get $s) (i32.const 3))
       (i32.or (i32.eqz (call $nav_inbound)) (call $nav_room (call $nav_now) (i32.const 0)))))
   ;; Advance ship, voyage and district clocks by one 60 Hz tick without control input.
-  (func $nav_clock
+  ;; @returns {i32} Zero stops this batch before air, winch or appointment effects.
+  (func $nav_clock (result i32)
     ;; The berth flag keeps step from settling air. It already charges the
     ;; bus. Only the committed transfer arc consumes emergency air.
-    (call $step (i32.const 0))
+    (if (i32.eqz (call $timeline_step (i32.const 0))) (then (return (i32.const 0))))
     (if (i32.eq (call $nav_stage) (i32.const 4)) (then (call $sortie_air)))
     (call $voy_tick)
-    (call $frontier_tick))
+    (call $frontier_tick)
+    (i32.const 1))
 
   ;; Shadow intervals span thousands of ticks. At most one ingress or
   ;; egress fits a 256 tick slice. Bisect the leading edge before ticking.
@@ -235,7 +237,7 @@
     (if (i32.eqz (local.get $v)) (then return))
     (local.set $x (call $thorn_x (local.get $line)))
     (local.set $z (call $thorn_z (local.get $line)))
-    (call $nav_clock)
+    (if (i32.eqz (call $nav_clock)) (then return))
     ;; Each moving winch tick also advances air aboard the matched ship.
     (call $sortie_air)
     (if (i32.eq (local.get $m) (i32.const 6))
@@ -273,7 +275,7 @@
           (call $nav_air_limit (i32.sub (local.get $stop) (call $nav_now)))))
         (local.set $stop (call $nav_limit (call $nav_now) (local.get $stop)))))
     (loop $run
-      (call $nav_clock)
+      (if (i32.eqz (call $nav_clock)) (then return))
       (br_if $run (i32.lt_u (call $nav_now) (local.get $stop))))
     (if (i32.eq (call $nav_now) (local.get $end))
       (then (global.set $cue (i32.const 3)) (call $nav_stop (select (i32.const 2) (i32.const 6)

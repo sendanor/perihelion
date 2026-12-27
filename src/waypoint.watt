@@ -95,8 +95,7 @@
   ;; target can lie outside the orbital plane. Use the maximum attainable
   ;; radial projection there instead of waiting for an impossible overflight.
   (func $way_predict
-    (local $t i32) (local $start i32) (local $along f64) (local $across f64) (local $limit f64)
-    (local.set $start (call $wx_time))
+    (local $t i32) (local $blocked i32) (local $along f64) (local $across f64) (local $limit f64)
     (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (if (i32.eqz (call $landing)) (then (call $wx_start (global.get $sortie_budget))))
     (call $manual)
@@ -115,15 +114,21 @@
           (f64.mul (call $length (global.get $position)) (local.get $limit)))))
       (br_if $stop (i32.ge_u (local.get $t) (i32.const 60000)))
       (loop $coast
-        (call $wx_apply (i32.add (local.get $start) (local.get $t)))
+        (br_if $stop (local.tee $blocked (i32.eqz (call $pass_sample (local.get $t)))))
         (drop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
         (local.set $t (i32.add (local.get $t) (i32.const 1)))
         (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
       (br $sample)))
-    (global.set $way_wait (local.get $t))
-    ;; Use the projected contact, including the coast delay, for the immediate return.
-    ;; Only descent success enables Auto Land. A short return remains advisory.
-    (global.set $way_eta (call $route_trial (i32.const 2) (i32.add (local.get $start) (local.get $t)) (i32.const 1)))
+    (if (local.get $blocked)
+      (then
+        (call $wx_clear)
+        (global.set $way_wait (i32.const 0))
+        (global.set $way_eta (i32.const 0))
+        (global.set $trial_hazard (i32.const 0)))
+      (else
+        (global.set $way_wait (local.get $t))
+        ;; Only descent success enables Auto Land. A short return remains advisory.
+        (global.set $way_eta (call $route_trial (i32.const 2) (local.get $t) (i32.const 1)))))
     (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 
@@ -191,6 +196,7 @@
 
   ;; Share the same hazard and clearance forecast for taps and recorded sites.
   (func $way_preview_pin
+    (if (call $moon_departure) (then (global.set $warning (i32.const 0))))
     (call $way_predict)
     (global.set $way_preview (i32.const 1))
     (call $site_changed)
@@ -206,8 +212,19 @@
       (then (call $way_pick (i32.const 154) (i32.const 170)) return))
     (if (i32.eq (local.get $id) (i32.const 1204))
       (then (if (call $wisp) (then (call $go (select (i32.const 49) (i32.const 23) (i32.eq (call $landing) (i32.const 4)))) return))
+        (if (call $moon_departure) (then (global.set $warning (i32.const 0))))
         (global.set $way_preview (i32.const 0)) (global.set $count (i32.const 0)) (global.set $item (i32.const 0)) return))
     (local.set $auto (i32.eq (local.get $id) (i32.const 1201)))
+    (if (i32.and (call $bound_excursion) (i32.and (local.get $auto) (i32.eqz (global.get $way_eta))))
+      (then return))
+    ;; Dated transfers reserve the entire leg in depart_moon. The local
+    ;; trial wait does not describe the coast from a moving station.
+    (if (call $moon_departure) (then (call $depart_moon (i32.const 2) (local.get $auto)) return))
+    ;; Only a new flight commits weather delay. The coast to ignition uses F.
+    (if (i32.eqz (call $timeline_fits
+          (select (i32.const 0) (global.get $wx_delay) (call $landing))
+          (i32.add (i32.const 1) (select (global.get $way_wait) (i32.const 0) (local.get $auto)))))
+      (then return))
     (if (i32.eqz (call $landing))
       (then (call $land_init) (call $wx_start (global.get $sortie_budget))
         (call $wx_add (global.get $wx_delay)) (global.set $wx_delay (i32.const 0))))

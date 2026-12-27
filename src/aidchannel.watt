@@ -114,7 +114,7 @@
   ;; Use exact ticks, not the rounded seconds printed beside it.
   (func $aid_drift (param $ticks i32)
     (local $distance f64)
-    (local.set $distance (f64.mul (call $speed)
+    (local.set $distance (f64.mul (call $lane_speed_to (i32.const 0))
       (f64.div (f64.convert_i32_u (local.get $ticks)) (f64.const 60))))
     (call $text (i32.const 215) (i32.const 133) (i32.const 7336370) (global.get $ice))
     (if (i32.and (f64.gt (local.get $distance) (f64.const 0)) (f64.lt (local.get $distance) (f64.const 1)))
@@ -201,7 +201,7 @@
           (local.set $exact (call $sim_length (global.get $aid_sent_vx) (global.get $aid_sent_vy)
             (global.get $aid_sent_vz))))))
       (else
-        (local.set $exact (call $speed))
+        (local.set $exact (call $lane_speed_to (i32.const 0)))
         (local.set $whole (i32.trunc_f64_u (local.get $exact)))))
     (if (i32.and (f64.gt (local.get $exact) (f64.const 0)) (i32.eqz (local.get $whole)))
       (then

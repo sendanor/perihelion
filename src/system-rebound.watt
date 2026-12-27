@@ -1,0 +1,112 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param a Local velocity component at the beginning of the tick, m/s.
+  ;; @param b Corresponding component at its predicted end.
+  ;; @param t Entry fraction on the station-relative chord.
+  ;; @returns {f64} Pre-impact velocity at the struck surface.
+  (func $rebound_speed (export "rebound_speed") (param $a f64) (param $b f64) (param $t f64) (result f64)
+    (test $first_endpoint (args -3 -2 0) (expect -3))
+    (test $partial_thrust (args 8 9 0.25) (expect 8.25))
+    (test $last_endpoint (args 0 2 1) (expect 2))
+    (f64.add (local.get $a) (f64.mul (local.get $t) (f64.sub (local.get $b) (local.get $a)))))
+
+  ;; @param body Physical station hit, independent of flight plan and grant.
+  ;; @param e End tick of the swept interval.
+  ;; @param ship GravityShip destination with rebound velocity in local m/s.
+  ;; @param x Axial displacement of the contact in metres.
+  ;; @param y Pole displacement of the contact in metres.
+  ;; @param z Transverse displacement of the contact in metres.
+  ;; Consume the rest of the tick at contact, as in impact_move. Carry the
+  ;; point with the rotating station and invert system_aperture at the new
+  ;; epoch. The angular term uses the arm from the station, not the origin.
+  (func $rebound_carry (param $body i32) (param $e i64) (param $ship i32)
+      (param $x f64) (param $y f64) (param $z f64)
+    (local $cx f64) (local $cz f64) (local $u f64) (local $w f64)
+    (local $c f64) (local $s f64) (local $spin f64) (local $face f64)
+    (local $ax f64) (local $az f64) (local $vx f64) (local $vz f64)
+    (call $system_center (local.get $body) (local.get $e))
+    local.set $w local.set $u local.set $cz local.set $cx
+    (local.set $face (select (f64.const 1) (f64.const -1) (i32.eq (local.get $body) (i32.const 4))))
+    (local.set $c (f64.mul (local.get $face) (call $system_axis (local.get $e) (i32.const 0))))
+    (local.set $s (f64.mul (local.get $face) (call $system_axis (local.get $e) (i32.const 1))))
+    (local.set $spin (call $system_axis (local.get $e) (i32.const 4)))
+    (local.set $ax (f64.sub (f64.mul (local.get $c) (local.get $x)) (f64.mul (local.get $s) (local.get $z))))
+    (local.set $az (f64.add (f64.mul (local.get $s) (local.get $x)) (f64.mul (local.get $c) (local.get $z))))
+    (call $xyz (local.get $ship) (f64.add (local.get $cx) (local.get $ax))
+      (local.get $y) (f64.add (local.get $cz) (local.get $az)))
+    (local.set $vx (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vx))))
+    (local.set $vz (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vz))))
+    (f64.store (i32.add (local.get $ship) (offsetof $GravityShip $vx))
+      (f64.add (f64.add (local.get $u) (f64.mul (local.get $spin) (local.get $az)))
+        (f64.sub (f64.mul (local.get $c) (local.get $vx)) (f64.mul (local.get $s) (local.get $vz)))))
+    (f64.store (i32.add (local.get $ship) (offsetof $GravityShip $vz))
+      (f64.add (f64.sub (local.get $w) (f64.mul (local.get $spin) (local.get $ax)))
+        (f64.add (f64.mul (local.get $s) (local.get $vx)) (f64.mul (local.get $c) (local.get $vz))))))
+
+  ;; @param body Station selected by the earliest system_contact hit.
+  ;; @param e Signed world tick before the step, with room for e+1.
+  ;; @param fraction First entry on that same chord in [0,1].
+  ;; @param start Read-only GravityShip at e, inertial metres and m/s.
+  ;; @param end Separate predicted GravityShip at e+1. Replace on impact only.
+  ;; Recheck the chord for its actual face. A clear departure, changed
+  ;; fraction, or separating normal rate cannot produce a second debit.
+  ;; Only the live integration calls this function. Guidance and clock
+  ;; ownership stay with the caller. Never borrow the archived berth pose.
+  (func $system_rebound (param $body i32) (param $e i64) (param $fraction f64)
+      (param $start i32) (param $end i32)
+    (local $port i32) (local $face i32) (local $hit f64) (local $next i64)
+    (local $x f64) (local $y f64) (local $z f64) (local $dx f64) (local $dy f64) (local $dz f64)
+    (local $u f64) (local $v f64) (local $w f64) (local $a f64) (local $b f64) (local $c f64)
+    (local $nx f64) (local $ny f64) (local $nz f64) (local $dot f64) (local $step f64)
+    (local.set $port (call $system_port (local.get $body)))
+    (if (i32.or (i32.eqz (local.get $port)) (i64.ge_u (local.get $e) (i64.const 9223372036854775807)))
+      (then return))
+    (if (i32.eqz (i32.and (f64.ge (local.get $fraction) (f64.const 0))
+                          (f64.le (local.get $fraction) (f64.const 1)))) (then return))
+    (if (i32.eqz (i32.and (call $gravity_room (local.get $start) (i32.const 0) (i32.const 0))
+                          (call $gravity_room (local.get $end) (i32.const 0) (i32.const 0)))) (then return))
+    (if (i32.and (i32.lt_u (local.get $start) (i32.add (local.get $end) (sizeof $GravityShip)))
+                 (i32.lt_u (local.get $end) (i32.add (local.get $start) (sizeof $GravityShip)))) (then return))
+    (local.set $next (i64.add (local.get $e) (i64.const 1)))
+    (call $terminal_local (local.get $body) (local.get $e) (local.get $start))
+    local.set $w local.set $v local.set $u local.set $z local.set $y local.set $x
+    (call $terminal_local (local.get $body) (local.get $next) (local.get $end))
+    local.set $c local.set $b local.set $a local.set $dz local.set $dy local.set $dx
+    (local.set $dx (f64.sub (local.get $dx) (local.get $x)))
+    (local.set $dy (f64.sub (local.get $dy) (local.get $y)))
+    (local.set $dz (f64.sub (local.get $dz) (local.get $z)))
+    (call $opening_hit (local.get $port) (local.get $x) (local.get $y) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz))
+    local.set $face local.set $hit
+    (if (f64.ne (local.get $hit) (local.get $fraction)) (then return))
+    (local.set $x (f64.add (local.get $x) (f64.mul (local.get $hit) (local.get $dx))))
+    (local.set $y (f64.add (local.get $y) (f64.mul (local.get $hit) (local.get $dy))))
+    (local.set $z (f64.add (local.get $z) (f64.mul (local.get $hit) (local.get $dz))))
+    (if (local.get $face)
+      (then
+        ;; The sign of a mirrored slab normal cancels in n * dot(v,n).
+        (local.set $nx (f64.convert_i32_u (i32.eq (local.get $face) (i32.const 1))))
+        (local.set $ny (f64.convert_i32_u (i32.eq (local.get $face) (i32.const 2))))
+        (local.set $nz (f64.convert_i32_u (i32.eq (local.get $face) (i32.const 3)))))
+      (else
+        (call $impact_normal (f64.const 1) (local.get $x) (local.get $y) (local.get $z))
+        local.set $nz local.set $ny local.set $nx))
+    (local.set $u (call $rebound_speed (local.get $u) (local.get $a) (local.get $hit)))
+    (local.set $v (call $rebound_speed (local.get $v) (local.get $b) (local.get $hit)))
+    (local.set $w (call $rebound_speed (local.get $w) (local.get $c) (local.get $hit)))
+    (if (i32.eqz (call $gravity_finite (local.get $u) (local.get $v) (local.get $w))) (then return))
+    (local.set $dot (call $impact_project (local.get $nx) (local.get $ny) (local.get $nz)
+      (local.get $u) (local.get $v) (local.get $w)))
+    (local.set $step (call $impact_project (local.get $nx) (local.get $ny) (local.get $nz)
+      (local.get $dx) (local.get $dy) (local.get $dz)))
+    (if (i32.eqz (f64.gt (f64.mul (local.get $dot) (local.get $step)) (f64.const 0))) (then return))
+    (call $xyz (i32.add (local.get $end) (offsetof $GravityShip $vx)) (local.get $u) (local.get $v) (local.get $w))
+    (call $impact_component (i32.add (local.get $end) (offsetof $GravityShip $vx)) (local.get $nx) (local.get $dot))
+    (call $impact_component (i32.add (local.get $end) (offsetof $GravityShip $vy)) (local.get $ny) (local.get $dot))
+    (call $impact_component (i32.add (local.get $end) (offsetof $GravityShip $vz)) (local.get $nz) (local.get $dot))
+    (call $rebound_carry (local.get $body) (local.get $next) (local.get $end)
+      (local.get $x) (local.get $y) (local.get $z))
+    (call $impact_loss (f64.abs (local.get $dot))))
+)

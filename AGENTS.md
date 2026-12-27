@@ -2450,3 +2450,18 @@ signed tick and active craft before computing relative velocity. Test
 partial overlap of otherwise valid sample headers in both directions.
 For a moving socket, check the sign of angular transport with a numerical
 derivative. A measurement alone cannot authorize capture.
+
+### Tracked timeline and moon return · 27 December 2026
+
+Run the [tracked flight controls](docs/system-flight.md#tracked-career-in-the-local-game).
+Keep the legacy diagnostic separate. For a transfer compare the actual
+epoch, position, velocity, orientation, hull, orders, reserve and weather
+on either side of every change of frame. An orbit picker must preserve
+the entire save. Check the last mismatched tick, the first eligible tick
+and a cold restart before Latch. Repeat with and without a valid reply.
+
+A return to the departure station missed a free repair on a different
+route. Compare both destinations. Test the leak before service, on
+shore air, after reload and one tick after the next undocking. Preserve
+ordinary lane inspections. In narrow landscape test actual glyph bounds
+on the first briefing line as well as button reach and stability.

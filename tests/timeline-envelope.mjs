@@ -174,7 +174,16 @@ const pair=edit(bound(11,1,2,[[F,F+60,8,0,0],[F+60,F+120,-8,0,0]]),b=>b.writeDou
 accept('adjacent, opposing burns at budget',pair)
 bad('opposite thrust still costs fuel',b=>b.writeDoubleLE(15.999,land+96),pair)
 for(const age of [89n,90n,7289n,7290n]){
-  const b=bound(13,1,1,[],age)
+  const farAway=bound(13,1,1,[],age)
+  refuse('valid stamp cannot secure far from Mill '+age,farAway)
+  const b=edit(farAway,bytes=>{
+    const [x,z,vx,vz]=[0,1,2,3].map(i=>cold.system_body(4,E,i))
+    const angle=Math.atan2(cold.system_axis(E,1),cold.system_axis(E,0))
+    doubles(bytes,land,[x,0,z,vx,0,vz])
+    doubles(bytes,pose,[Math.cos(angle/2),0,-Math.sin(angle/2),0,0,0,0])
+  })
+  bad('moving too fast '+age,bytes=>bytes.writeDoubleLE(2.01,land+32),b)
+  bad('wrong roll '+age,bytes=>doubles(bytes,pose,[0,1,0,0]),b)
   if(age===89n||age===7290n)refuse('unpermitted securing '+age,b)
   else accept('permitted securing '+age,b)
 }

@@ -51,7 +51,7 @@
   (func $berth_available (result i32)
     (i32.and (call $lane_control) (call $at_home_port)))
 
-  ;; Both stations are stationary in the lane frame. Launch at zero
+  ;; Inherit the current socket velocity. Launch at zero
   ;; relative velocity, with the current fuel and no shipping order.
   (func $course_depart
     (if (i32.eqz (call $berth_available)) (then return))
@@ -76,7 +76,7 @@
     (if (i32.and (i32.ne (local.get $port) (i32.const 1)) (i32.ne (local.get $port) (i32.const 3)))
       (then (return (i32.const 0))))
     (local.set $fuel (f64.convert_i32_u (i32.load (global.get $sim_fuel))))
-    (if (f64.gt (call $speed) (f64.add (f64.const 2)
+    (if (f64.gt (call $lane_speed_to (local.get $port)) (f64.add (f64.const 2)
         (f64.div (f64.mul (local.get $fuel) (call $sim_acceleration)) (f64.const 60))))
       (then (return (i32.const 0))))
     (i32.or (f64.gt (local.get $fuel) (f64.const 0))
@@ -95,6 +95,7 @@
     (if (i32.or (i32.eqz (local.get $fuel)) (i32.gt_u (local.get $fuel) (i32.const 1500))) (then (return (i32.const 0))))
     (if (i32.lt_u (local.get $fuel) (i32.const 1500))
       (then (if (i32.load (global.get $sim_depot)) (then (return (i32.const 0))))))
+    (if (call $lane_tracked) (then (return (call $lane_at_tug (local.get $port)))))
     (i32.and (f64.eq (call $speed) (f64.const 0))
       (i32.and (f64.eq (f64.load (global.get $sim_x)) (call $sim_port_x (local.get $port)))
         (i32.and (f64.eq (f64.load (global.get $sim_y)) (f64.const 24))
@@ -152,10 +153,11 @@
 
   ;; Rejoining the departure berth is not a leg, a paid delivery, or
   ;; a new hull inspection. Return any unsent consignment to Kestrel.
-  (func $course_arrive
+  ;; @param inspection Whether this journey includes hull repair.
+  (func $course_arrive (param $inspection i32)
     (if (i32.and (i32.load (global.get $course)) (i32.const 2))
       (then (i32.store (global.get $voy_flight) (i32.const 0)))
-      (else (call $refit_arrive)))
+      (else (call $refit_arrive (local.get $inspection))))
     (i32.store (global.get $course) (i32.const 0)))
 
   ;; @param p Candidate course flags in the v6 extension.

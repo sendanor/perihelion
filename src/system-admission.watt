@@ -97,8 +97,23 @@
       (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $r))
     drop local.set $hit
     (if (local.get $hit) (then (return (i32.const 4))))
+    (call $system_match (local.get $body) (local.get $e) (local.get $ship)
+      (local.get $w) (local.get $i) (local.get $j) (local.get $k)))
+
+  ;; @param body Catalogue station.
+  ;; @param e Committed epoch of this endpoint, not the radio request time.
+  ;; @param ship Checked, read-only inertial six-vector.
+  ;; @param w Unit attitude scalar.
+  ;; @param i Rotation X.
+  ;; @param j Rotation Y.
+  ;; @param k Rotation Z.
+  ;; @returns {i32} The physical part of the barrier, also used to restore
+  ;; a securing state. A saved endpoint never supplies a fictitious chord.
+  (func $system_match (param $body i32) (param $e i64) (param $ship i32)
+      (param $w f64) (param $i f64) (param $j f64) (param $k f64) (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $u f64) (local $v f64) (local $r f64)
     (call $system_aperture (local.get $body) (local.get $e)
-      (local.get $u) (local.get $v) (local.get $r)
+      (f64.load (local.get $ship)) (f64.load offset=8 (local.get $ship)) (f64.load offset=16 (local.get $ship))
       (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vx)))
       (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vy)))
       (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vz))))

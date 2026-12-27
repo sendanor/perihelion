@@ -469,6 +469,19 @@ body:not(.phone) #copy {
 .phone #shell[data-mode=landing] .notice {font-size:clamp(11px,3vw,13px)}
 /* Keep the parked action together when a work count pushes it to two lines. */
 .phone #shell[data-page="49"] .notice {text-wrap:balance}
+/* Keep target selection on the same focus path as the other dialogs.
+   The system helm reserves its middle slot for Request Dock or Latch. */
+.phone #shell[data-mode=dialog] [data-action="1218"] {grid-column:1/-1}
+.phone #shell[data-page="49"] .switches:has([data-action="1213"]) [data-action="936"] {grid-column:4}
+.phone #shell[data-page="49"] .switches:has([data-action="1213"]) button {padding:2px;letter-spacing:0}
+.phone #shell[data-page="49"]:has([data-action="1213"]) .landing-data div {display:block}
+.phone #shell[data-page="49"]:has([data-action="1213"]) .landing-data span {
+  display:grid;align-content:center;white-space:normal;line-height:1.05;height:2.1em
+}
+.phone #shell[data-page="49"]:has([data-action="1213"]) .landing-data b {font-size:clamp(11px,3.55vw,16px)}
+.phone #shell[data-page="49"]:has([data-action="1213"]) .notice {
+  padding-inline:4px;line-height:1.15;text-wrap:pretty;font-size:clamp(11px,3vw,12px)
+}
 /* Construction and rover routes use direct map taps and native buttons.
    Enlarge the 402 × 278 work area. The pointer still targets canvas pixels. */
 .phone #shell[data-mode=map] #view {width:min(100%,59dvh);aspect-ratio:402/278;align-self:center}
@@ -604,7 +617,7 @@ body:not(.phone) #copy {
 }
 @media (orientation:landscape) and (max-height:365px) {
   .phone #shell[data-page="48"] #view {width:43%}
-  .phone #shell[data-page="48"] .brief {line-height:1.2}
+  .phone #shell[data-page="48"] .brief {line-height:1.2;padding-block:2px}
 }
 @media (orientation:portrait) {
   .phone #shell[data-page="49"] .switches:has(> :nth-child(6)) {

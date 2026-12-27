@@ -1,6 +1,7 @@
 // Exercise the real host request loop with synchronous storage and a
 // controllable file read. The stub writer treats every record as opaque.
 import assert from 'node:assert/strict'
+import {resolveObjectURL} from 'node:buffer'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
@@ -15,10 +16,11 @@ const id=0xfedcba9876543210n, backup=slot+'.original.'+id
 async function host(raw=encode(original),legacy=false){
   const records=new Map([[slot,raw]])
   const events=[],ids=[0n,41n,id,43n,44n]
-  const h={records,events,ids,live:original,request:0,length:prepared.length}
+  const h={records,events,ids,live:original,request:0,length:prepared.length,downloads:[]}
   const localStorage={
     getItem(key){
       events.push(['get',key])
+      h.beforeRead?.(key)
       return records.get(key)??null
     },
     setItem(key,value){
@@ -41,12 +43,13 @@ async function host(raw=encode(original),legacy=false){
       game.storageError.value=value===1?0:value===2?2:1
       h.status=value
     },
-    unpack(n){h.live=Buffer.from(staging.subarray(0,n));return 1},
+    unpack(n){events.push(['unpack']);h.live=Buffer.from(staging.subarray(0,n));return 1},
     imported(ok){h.imported=ok},
     pack(){events.push(['pack']);staging.set(h.live);return h.live.length}
   }
   if(!legacy)Object.assign(game,{
     site_epoch:{value:5},
+    original_available(value){events.push(['offer',value]);h.offer=value},
     timeline_seed(value){events.push(['seed',value])},
     timeline_prepare(value){
       events.push(['prepare',value])
@@ -67,24 +70,25 @@ async function host(raw=encode(original),legacy=false){
   const element={style:{},classList:{toggle(){},remove(){}},click(){},addEventListener(){},
     getContext:()=>({drawImage(){},getImageData:()=>({data:[]})})}
   const picker={click(){}}
+  const link=()=>({click(){h.downloads.push({name:this.download,blob:resolveObjectURL(this.href)})}})
   const context={
-    URL,URLSearchParams,TextDecoder,atob,btoa,localStorage,navigator:{},
+    URL,URLSearchParams,TextDecoder,atob,btoa,localStorage,navigator:{},Blob,setTimeout:fn=>fn(),
     crypto:{getRandomValues(a){a[0]=ids.shift()??0n;return a}},
     document:{querySelector:s=>s==='input[type=file]'?picker:element,
-      getElementById:()=>element,createElement:()=>element,addEventListener(){}},
-    window:{addEventListener(){}},location:{search:'?display=classic'},
+      getElementById:()=>element,createElement:tag=>tag==='a'?link():element,addEventListener(){}},
+    window:{addEventListener(name,fn){if(name==='storage')h.changed=fn}},location:{search:'?display=classic'},
     fetch:async()=>({arrayBuffer(){}}),WebAssembly:{instantiate:async()=>({instance:{exports:game}})},
     Image:class{async decode(){}},ImageData:class{},offerInput:()=>({}),
     requestAnimationFrame(){},console:{error(e){throw e}}
   }
   await runInNewContext(source,context)
   h.send=request=>{h.request=request;context.outputs()}
-  h.open=()=>{
+  h.open=(data=original)=>{
     h.send(3)
     let finish
-    picker.files=[{size:original.length,arrayBuffer:()=>new Promise(resolve=>{finish=resolve})}]
+    picker.files=[{size:data.length,arrayBuffer:()=>new Promise(resolve=>{finish=resolve})}]
     const reading=picker.onchange()
-    return ()=>{finish(original);return reading}
+    return ()=>{finish(data);return reading}
   }
   return h
 }
@@ -98,7 +102,7 @@ async function host(raw=encode(original),legacy=false){
   h.send(6)
   assert.deepEqual(h.events,[
     ['get',slot],['prepare',id],['get',backup],['set',backup],['get',backup],
-    ['get',slot],['set',slot],['commit',id],['status',1]
+    ['get',slot],['set',slot],['commit',id],['offer',id],['status',1]
   ])
   await finish()
   assert.equal(h.imported,undefined)
@@ -107,6 +111,59 @@ async function host(raw=encode(original),legacy=false){
   h.send(1)
   assert.equal(h.records.get(slot),encode(h.live),'post-commit checkpoint ownership')
   assert.equal(h.records.get(backup),encode(original))
+  // The download must use the exact legacy record even after a later save.
+  h.events.length=0
+  h.send(8)
+  assert.deepEqual(h.events,[['get',slot],['get',backup]])
+  assert.equal(h.offer,id)
+  h.send(2)
+  assert.deepEqual(h.downloads.map(d=>d.name),['sunwake-original.sav','sunwake.sav'])
+  for(const [i,data] of [original,h.live].entries())
+    assert.deepEqual(Buffer.from(await h.downloads[i].blob.arrayBuffer()),data)
+}
+
+// Missing storage events cannot authorize a download either. Invalidate the
+// offer on activation and never fall back to exporting the active branch.
+for(const [name,change] of [
+  ['removed',h=>h.records.delete(backup)],
+  ['truncated',h=>h.records.set(backup,encode(original.subarray(0,-1)))],
+  ['replaced',h=>h.records.set(backup,encode(Buffer.alloc(original.length,72)))],
+  ['denied read',h=>h.beforeRead=k=>{if(k===backup)throw Error('disabled')}],
+  ['peer checkpoint',h=>h.records.set(slot,'peer')]
+]){
+  const h=await host()
+  h.send(6)
+  change(h)
+  const before=new Map(h.records)
+  h.events.length=0
+  h.send(8)
+  assert.equal(h.offer,0n,name)
+  assert.deepEqual(h.events.filter(([op])=>op!=='get'),[['offer',0n]],name)
+  assert.deepEqual(h.records,before,name)
+  assert.equal(h.live,prepared,name)
+  h.beforeRead=undefined
+  h.records.set(backup,encode(original))
+  h.records.set(slot,encode(prepared))
+  h.send(8)
+  assert.deepEqual(h.downloads,[],name)
+}
+
+for(const [name,retire] of [
+  ['same-file import',h=>h.open(prepared)()],
+  ['new career',h=>h.send(7)],
+  ['backup event',h=>h.changed({key:backup,newValue:null})],
+  ['peer event',h=>h.changed({key:slot,newValue:'peer'})],
+  ['clear event',h=>h.changed({key:null})]
+]){
+  const h=await host()
+  h.send(6)
+  h.changed({key:backup+'.other',newValue:'ignored'})
+  assert.equal(h.offer,id,name)
+  await retire(h)
+  assert.equal(h.offer,0n,name)
+  h.send(8)
+  assert.deepEqual(h.downloads,[],name)
+  assert.equal(h.records.get(backup),encode(original),name)
 }
 
 for(const [name,setup,status=0] of [
@@ -132,6 +189,9 @@ for(const [name,setup,status=0] of [
   assert.deepEqual(h.live,original,name)
   if(name==='archive collision')assert.equal(h.records.get(backup),'evidence')
   if(name==='interrupted publish'||name==='late peer')assert.equal(h.records.get(backup),encode(original))
+  h.send(8)
+  assert.equal(h.offer,undefined,name)
+  assert.deepEqual(h.downloads,[],name)
 }
 
 {
@@ -162,4 +222,4 @@ for(const [name,setup,status=0] of [
   await old.open()()
   assert.equal(old.imported,1)
 }
-console.log('PASS timeline backup, slot conflicts, delayed imports, startup and new career seeds')
+console.log('PASS timeline backup and original file, 5 read failures, 5 withdrawals, slot conflicts, delayed imports, startup and new career seeds')

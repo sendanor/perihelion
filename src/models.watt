@@ -480,7 +480,7 @@
     (local $dark i32) (local $accent i32) (local $pulse i32) (local $j i32)
     (local $y f32) (local $s f32) (local $detail i32) (local $style i32)
     (global.set $model_sign (select (f32.const 1) (f32.const -1) (local.get $mill)))
-    (global.set $model_x (f32.demote_f64 (f64.sub (select (f64.const 5600) (f64.const 0) (local.get $mill)) (f64.load (i32.const 20072)))))
+    (global.set $model_x (f32.demote_f64 (f64.sub (select (call $lane_span) (f64.const 0) (local.get $mill)) (f64.load (i32.const 20072)))))
     (global.set $model_y (f32.neg (f32.demote_f64 (f64.load (i32.const 20080)))))
     (global.set $model_z (f32.neg (f32.demote_f64 (f64.load (i32.const 20088)))))
     (if (f32.lt (call $model_dot (i32.const 20000) (global.get $model_x) (global.get $model_y) (global.get $model_z)) (f32.const -750))

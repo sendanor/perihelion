@@ -358,7 +358,7 @@
         (if (i32.eq (local.get $id) (i32.const 1105))
           (then (i32.store offset=100 (global.get $nav) (i32.const 0)) (call $nav_pay (i32.const 0)) (call $nav_stop (i32.const 4))))
         (if (i32.and (i32.eq (local.get $id) (i32.const 1106)) (call $nav_skip_ok))
-          (then (call $nav_clock) (call $nav_stop (i32.const 3)))) return))
+          (then (if (call $nav_clock) (then (call $nav_stop (i32.const 3)))))) return))
     (if (i32.and (i32.eq (local.get $s) (i32.const 5)) (i32.eq (local.get $id) (i32.const 1108)))
       (then (call $nav_stop (i32.const 4))))
     (if (i32.and (i32.eq (local.get $s) (i32.const 6)) (i32.eq (local.get $id) (i32.const 1109)))

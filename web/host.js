@@ -82,6 +82,15 @@ const slot = 'sunwake.flight';
 // two different purchases made while the simulation is stopped.
 let checkpoint = null;
 let unreadableLocal = null;
+// Only a completed switch in this tab can witness an original. Never
+// reconstruct that association by looking up an imported timeline ID.
+let originalFlight;
+
+function forgetOriginal() {
+  if (!originalFlight) return;
+  originalFlight = undefined;
+  game.original_available?.(0n);
+}
 // Accessibility settings belong to this browser, not to an exported career.
 const preferencesSlot = 'sunwake.preferences.v1';
 let lastPreferences;
@@ -174,7 +183,9 @@ async function decode(path, address, w = 640, h = 360) {
 function restore(bytes) {
   if (!bytes.length || bytes.length > staging.length) return 0;
   staging.set(bytes);
-  return game.unpack(bytes.length);
+  const ok = game.unpack(bytes.length);
+  if (ok) forgetOriginal();
+  return ok;
 }
 
 function restoreLocal(raw) {
@@ -292,6 +303,7 @@ function storeTimeline(id) {
   if (localStorage.getItem(original) !== checkpoint) return 0;
   if (localStorage.getItem(slot) !== checkpoint) return 2;
   localStorage.setItem(slot, next);
+  originalFlight = {key:original, raw:checkpoint};
   checkpoint = next;
   return 1;
 }
@@ -303,8 +315,10 @@ function switchTimeline() {
   try { status = storeTimeline(id); }
   catch { status = 0; }
   // There is no await, new pack or input between preparation and commit.
-  if (status === 1) game.timeline_commit(id);
-  else game.timeline_cancel();
+  if (status === 1) {
+    game.timeline_commit(id);
+    game.original_available?.(id);
+  } else game.timeline_cancel();
   game.storage(status);
 }
 
@@ -323,12 +337,25 @@ function photo() {
   });
 }
 
-function download() {
-  const data = packedFlight();
+// Never pack or restore a flight to download its earlier checkpoint.
+// A changed or unavailable record retires only this tab's offer.
+function downloadOriginal() {
+  const copy = originalFlight;
+  if (!copy) return;
+  let bytes;
+  try {
+    if (localStorage.getItem(slot) === checkpoint && localStorage.getItem(copy.key) === copy.raw)
+      bytes = Uint8Array.from(atob(copy.raw), c => c.charCodeAt(0));
+  } catch { /* Browser storage is no longer readable. */ }
+  if (!bytes?.length || bytes.length > staging.length) return forgetOriginal();
+  download(bytes, 'sunwake-original.sav');
+}
+
+function download(data = packedFlight(), name = 'sunwake.sav') {
   if (!data) return;
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([data]));
-  link.download = 'sunwake.sav';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
@@ -465,8 +492,15 @@ function transmit(clip, volume) {
   } catch { return false; }
 }
 
-let wasTitle = true;
+let wasTitle = true, helmDomain = 0;
 function outputs() {
+  // A station picker or a change of physical frame retires earlier holds,
+  // even when WATT stays in the same scene throughout the transition.
+  const domain = game.helm_domain?.() ?? 0;
+  if (domain !== helmDomain) {
+    helmDomain = domain;
+    release();
+  }
   const scene = game.scene.value;
   if (pendingImport && !currentPicker(pendingImport)) pendingImport = undefined;
   if (settingsConflict && scene !== 4) {
@@ -486,8 +520,10 @@ function outputs() {
   switch (game.request()) {
     case 1: persist(); break;
     case 6: switchTimeline(); break;
+    case 8: downloadOriginal(); break;
     case 7:
       pendingImport = undefined;
+      forgetOriginal();
       persist();
       seedTimeline();
       break;
@@ -547,6 +583,8 @@ function keyboardAxes() {
 
 function bind() {
   window.addEventListener('storage', e => {
+    if (originalFlight && (e.key === null || (e.key === slot && e.newValue !== checkpoint) ||
+        (e.key === originalFlight.key && e.newValue !== originalFlight.raw))) forgetOriginal();
     if (e.key === slot || e.key === null) refreshTitle();
   });
   // A suspended document may resume before a queued storage event.
@@ -695,8 +733,8 @@ function draw(now) {
     // Drop stale host time on resume and bound catch-up after a stall.
     elapsed += Math.min(now - (previous ?? now), 100);
     previous = now;
-    const keys = keyboardAxes();
     while (elapsed >= tick) {
+      const keys = keyboardAxes();
       // Preserve a quick tap between frames for exactly one simulation tick.
       game.update(keys | tapped | (deck?.axes() || 0));
       tapped = 0;

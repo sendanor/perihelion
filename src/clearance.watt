@@ -244,7 +244,7 @@
   ;; Never report a partially evaluated or failed ascent as a known peak.
   (global $trial_return_peak (mut f64) (f64.const 0))
 
-  ;; @param start First powered ascent tick in the local weather cycle.
+  ;; @param start Elapsed ticks before the first powered ascent step.
   ;; @returns 1 stable orbit, 2 depleted reserve, 0 unknown or obstructed.
   ;; Consumes the caller's scratch FlightState. Caller restores it and wind.
   ;; No gameplay clock, berth transaction or authority changes in this trial.
@@ -255,7 +255,8 @@
     (if (i32.eqz (call $ascend)) (then (return (i32.const 2))))
     (loop $step
       (call $land_departure)
-      (call $wx_apply (i32.rem_u (i32.add (local.get $start) (local.get $i)) (i32.const 144000)))
+      (if (i32.eqz (call $lunar_sample (i32.add (local.get $start) (local.get $i))))
+        (then (return (i32.const 0))))
       (local.set $result (call $climb))
       (local.set $peak (f64.max (local.get $peak) (f64.load (global.get $heat))))
       (if (call $land_hazard) (then (return (i32.const 0))))
@@ -272,7 +273,7 @@
   (func $parked_return (result i32)
     (local $result i32)
     (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
-    (local.set $result (call $return_trial (call $wx_time)))
+    (local.set $result (call $return_trial (i32.const 0)))
     (call $wx_clear)
     (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))
     (local.get $result))
@@ -280,7 +281,7 @@
   (global $trial_up (mut i32) (i32.const 0))
 
   ;; @param east Coast 0, Cape 1 or 2 for a free pin.
-  ;; @param start First descent tick in the weather cycle.
+  ;; @param start Elapsed ticks before the first descent step.
   ;; @returns Existing one-way clearance. A return estimate never gates flight.
   (func $land_trial (param $east i32) (param $start i32) (result i32)
     (call $route_trial (local.get $east) (local.get $start) (i32.const 0)))
@@ -297,7 +298,7 @@
   ;; @param east Coast 0 or Cape 1.
   ;; @returns {i32} Flight ticks to a safe capture, or zero when no route passed.
   (func $land_permit (param $east i32) (result i32)
-    (call $land_trial (local.get $east) (call $wx_time)))
+    (call $land_trial (local.get $east) (i32.const 0)))
 
   ;; Last trial only. Never read these scratch readings as live telemetry.
   (global $trial_peak (mut f64) (f64.const 0))
@@ -308,7 +309,7 @@
   ;; TODO(WX03): Replay one forecast and front throughout a cross-world journey.
   ;; TODO(FIELD02): Deferred. Compare route exposure and loaded departure before committing.
   ;; @param east Coast 0, Cape 1 or 2 for the current body vector.
-  ;; @param start Forecast phase at ignition, including any orbital coast.
+  ;; @param start Elapsed ticks before ignition, including any orbital coast.
   ;; @returns {i32} Time to safe contact in ticks, or zero for an unsafe route.
   ;; @param check_up Also measure immediate lift-off after a successful landing.
   (func $route_trial (param $east i32) (param $start i32) (param $check_up i32) (result i32)
@@ -320,7 +321,7 @@
       (then
         (block $stop (loop $trial
           (call $land_departure)
-          (call $wx_apply (i32.add (local.get $start) (local.get $i)))
+          (br_if $stop (i32.eqz (call $lunar_sample (i32.add (local.get $start) (local.get $i)))))
           (local.set $result (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
           (global.set $trial_peak (f64.max (global.get $trial_peak) (f64.load (global.get $heat))))
           (global.set $trial_hazard (call $land_hazard))
@@ -337,7 +338,8 @@
                         (call $tower_zone (global.get $target) (i32.eqz (call $wisp))))
         (then (global.set $trial_hazard (global.get $way_border)) (local.set $ok (i32.const 0))))))
     (if (i32.and (local.get $ok) (i32.eq (local.get $east) (i32.const 2)))
-      (then (call $way_weather (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1))))))
+      (then (call $way_weather (i32.add (call $wx_time)
+        (i32.add (local.get $start) (i32.add (local.get $i) (i32.const 1)))))))
     (global.set $trial_cost (f64.sub (f64.load offset=96 (global.get $clear_backup)) (f64.load (global.get $reserve))))
     ;; Keep the descent cost and peak separate from the return forecast.
     (global.set $trial_up (i32.const 0))

@@ -169,7 +169,7 @@
     (i32.const 1))
 
   (func $track (result i32)
-    (i32.trunc_sat_f64_u (f64.load (global.get $sim_x))))
+    (i32.trunc_sat_f64_u (call $lane_x)))
 
   (func $voy_tick
     (local $elapsed i32) (local $request i32)
@@ -233,7 +233,8 @@
     (i32.store (global.get $voy_years) (i32.add (i32.load (global.get $voy_years)) (i32.const 12)))
     (i32.store (global.get $voy_warpTime) (i32.const 0))
     (if (i32.eq (i32.load (global.get $voy_sector)) (i32.const 2))
-      (then (call $stamp (global.get $log_home)) (i32.store (global.get $voy_sector) (i32.const 0)))
+      (then (call $stamp (global.get $log_home)) (i32.store (global.get $voy_sector) (i32.const 0))
+        (call $lane_rejoin))
       (else
         (call $stamp (global.get $log_cross)) (i32.store (global.get $voy_sector) (i32.const 2))
         (i32.store (global.get $sim_port) (i32.const 0))

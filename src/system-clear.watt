@@ -1,0 +1,210 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "impact.watt" "impact_sphere" (func $sphere_sweep (param f64 f64 f64 f64 f64 f64 f64) (result f64)))
+
+  ;; @param x Initial displacement from a moving sphere, metres.
+  ;; @param y Initial height.
+  ;; @param z Initial depth.
+  ;; @param u Final relative X.
+  ;; @param v Final relative Y.
+  ;; @param w Final relative Z.
+  ;; @param radius Physical radius as supplied by the catalogue.
+  ;; @returns {i32} One if the whole relative chord is outside. Tangency,
+  ;; initial penetration and stationary contact all reject a proposed arc.
+  (func $sweep_above (export "sweep_above") (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (param $radius f64) (result i32)
+    (test $both_outside_cross (args -3 0 0 3 0 0 2) (expect 0))
+    (test $moving_tangent (args -3 2 0 3 2 0 2) (expect 0))
+    (test $pole (args -3 0 2.001 3 0 2.001 2) (expect 1))
+    (test $stopped (args 3 0 0 3 0 0 2) (expect 1))
+    (test $stopped_touch (args 2 0 0 2 0 0 2) (expect 0))
+    (test $before (args 3 0 0 4 0 0 2) (expect 1))
+    (test $after (args 4 0 0 3 0 0 2) (expect 1))
+    (local $d f64) (local $t f64)
+    (local.set $u (f64.sub (local.get $u) (local.get $x)))
+    (local.set $v (f64.sub (local.get $v) (local.get $y)))
+    (local.set $w (f64.sub (local.get $w) (local.get $z)))
+    (local.set $d (f64.add (f64.mul (local.get $u) (local.get $u))
+      (f64.add (f64.mul (local.get $v) (local.get $v)) (f64.mul (local.get $w) (local.get $w)))))
+    (if (i32.eqz (f64.lt (local.get $d) (f64.const inf))) (then (return (i32.const 0))))
+    (if (f64.gt (local.get $d) (f64.const 0)) (then
+      (local.set $t (f64.neg (f64.add (f64.mul (local.get $x) (local.get $u))
+        (f64.add (f64.mul (local.get $y) (local.get $v)) (f64.mul (local.get $z) (local.get $w))))))
+      (local.set $t (f64.min (f64.const 1) (f64.max (f64.const 0) (f64.div (local.get $t) (local.get $d)))))
+      (local.set $x (f64.add (local.get $x) (f64.mul (local.get $t) (local.get $u))))
+      (local.set $y (f64.add (local.get $y) (f64.mul (local.get $t) (local.get $v))))
+      (local.set $z (f64.add (local.get $z) (f64.mul (local.get $t) (local.get $w))))))
+    (f64.gt (f64.add (f64.mul (local.get $x) (local.get $x))
+      (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))
+      (f64.mul (local.get $radius) (local.get $radius))))
+
+  ;; @returns {f64} Upper bound in metres on the displacement from an
+  ;; opening's rotating base. Infinity disables the fast path. Check once
+  ;; per prediction, without sampled phases or assuming a minimum orbit.
+  ;; For a harmonic matrix M, ||M||F bounds its largest singular value and
+  ;; |det M|/||M||F bounds the smallest from below. Subtract the constant
+  ;; and all higher harmonics from the latter for a separation certificate.
+  (func $sweep_shell (result f64)
+    (local $u f64) (local $v f64) (local $a f64) (local $b f64)
+    (local $c f64) (local $d f64) (local $length f64) (local $bound f64)
+    (local $lo f64) (local $speed f64) (local $omega f64) (local $rotation f64)
+    (local $harmonic i32) (local $n i32) (local $period i64) (local $hi i64)
+    (call $sys_series) local.set $n drop local.set $v local.set $u
+    (if (i32.eqz (local.get $n)) (then (return (f64.const inf))))
+    (local.set $bound (f64.add (f64.abs (local.get $u)) (f64.abs (local.get $v))))
+    (local.set $lo (f64.neg (local.get $bound)))
+    (loop $term
+      (local.set $harmonic (i32.add (local.get $harmonic) (i32.const 1)))
+      (call $sys_harmonic (local.get $harmonic)) local.set $d local.set $c local.set $b local.set $a
+      (local.set $length (f64.sqrt (f64.add
+        (f64.add (f64.mul (local.get $a) (local.get $a)) (f64.mul (local.get $b) (local.get $b)))
+        (f64.add (f64.mul (local.get $c) (local.get $c)) (f64.mul (local.get $d) (local.get $d))))))
+      (if (i32.eq (local.get $harmonic) (i32.const 1))
+        (then (local.set $lo (f64.add (local.get $lo)
+          (f64.div (f64.abs (f64.sub (f64.mul (local.get $a) (local.get $d))
+            (f64.mul (local.get $b) (local.get $c)))) (local.get $length)))))
+        (else (local.set $lo (f64.sub (local.get $lo) (local.get $length)))))
+      (local.set $bound (f64.add (local.get $bound) (local.get $length)))
+      (local.set $speed (f64.add (local.get $speed) (f64.mul (local.get $length) (f64.convert_i32_u (local.get $harmonic)))))
+      (br_if $term (i32.lt_u (local.get $harmonic) (local.get $n))))
+    ;; Bound both angular increments by 7 (> 2 pi) times turns per tick.
+    ;; Adding one to the upper Q128 word covers the low limb and truncation.
+    (call $sys_increment) drop local.set $hi
+    (call $sys_rotation) drop local.set $period
+    (local.set $omega (f64.mul (f64.const 7) (f64.div
+      (f64.add (f64.convert_i64_u (local.get $hi)) (f64.const 1)) (f64.const 18446744073709551616))))
+    (local.set $rotation (f64.div (f64.const 7) (f64.convert_i64_u (local.get $period))))
+    (local.set $speed (f64.add (f64.mul (local.get $speed) (local.get $omega))
+      (f64.mul (local.get $bound) (local.get $rotation))))
+    (if (i32.eqz (i32.and (f64.gt (local.get $lo) (f64.const 1024))
+          (i32.and (f64.lt (local.get $speed) (f64.const 1))
+            (f64.lt (local.get $rotation) (f64.const 0.000015625)))))
+      (then (return (f64.const inf))))
+    (f64.add (local.get $bound) (f64.const 1)))
+
+  ;; @param shell Result of sweep_shell for this catalogue.
+  ;; @param e Earlier tick of the interval.
+  ;; @param x Initial X in metres.
+  ;; @param y Initial Y in metres.
+  ;; @param z Initial Z in metres.
+  ;; @param travel L1 upper bound on the ship's one-tick displacement.
+  ;; @returns {i32} One when the exact station query is required.
+  ;; A validated base travels under 7 m and the chord adds under 1 m.
+  ;; With separation >1024 m and chord drift <1 m the local basis changes
+  ;; by less than 2/1024 in operator norm. At initial station range r the
+  ;; local chord therefore stays farther than r - travel - 8 - 2r/1024.
+  ;; r > 2*(travel + 1024) excludes every station profile, including the
+  ;; four-metre envelope. Unknown track or changed bounds always fall back.
+  (func $sweep_near (param $shell f64) (param $e i64)
+      (param $x f64) (param $y f64) (param $z f64) (param $travel f64) (result i32)
+    (local $body i32) (local $track i32) (local $u f64) (local $v f64)
+    (local $cx f64) (local $cz f64) (local $bound f64)
+    (if (i32.eqz (f64.lt (local.get $shell) (f64.const inf))) (then (return (i32.const 1))))
+    (loop $station
+      (if (i32.ge_u (local.get $body) (call $sys_catalog_size)) (then (return (i32.const 0))))
+      (local.set $body (i32.add (local.get $body) (i32.const 1)))
+      (br_if $station (i32.eqz (call $system_port (local.get $body))))
+      (call $sys_catalog (local.get $body)) local.set $track local.set $v local.set $u drop drop
+      (if (i32.or (i32.gt_u (i32.sub (local.get $track) (i32.const 1)) (i32.const 1))
+            (i32.eqz (f64.lt (f64.add (f64.abs (local.get $u)) (f64.abs (local.get $v))) (f64.const 400000))))
+        (then (return (i32.const 1))))
+      (call $sys_rotate (local.get $e) (local.get $u) (local.get $v) (f64.const 0) (f64.const 0))
+      drop drop local.set $cz local.set $cx
+      (local.set $bound (f64.mul (f64.const 2) (f64.add (local.get $travel) (f64.const 1024))))
+      (if (i32.eq (local.get $track) (i32.const 2))
+        (then (local.set $bound (f64.add (local.get $bound) (local.get $shell)))))
+      (br_if $station (f64.gt (f64.abs (f64.sub (local.get $x) (local.get $cx))) (local.get $bound)))
+      (br_if $station (f64.gt (f64.abs (local.get $y)) (local.get $bound)))
+      (br_if $station (f64.gt (f64.abs (f64.sub (local.get $z) (local.get $cz))) (local.get $bound))))
+    (i32.const 1))
+
+  ;; @param rows The exact prepared GravityBody rows from system_advance at e.
+  ;; @param count Number of those rows, checked by the caller.
+  ;; @param x Initial barycentric X in metres.
+  ;; @param y Initial barycentric Y.
+  ;; @param z Initial barycentric Z.
+  ;; @param u Final barycentric X.
+  ;; @param v Final barycentric Y.
+  ;; @param w Final barycentric Z.
+  ;; @param plan One to reject a vacuum trial at contact or in lunar air.
+  ;; @returns {i32 f64} First crossed body and entry fraction for live flight,
+  ;; or zero and -1 when clear. A trial needs only the first unsafe body ID.
+  ;; Match system_sources' ascending positive-GM rows even across massless IDs.
+  (func $sweep_ground (param $rows i32) (param $count i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (param $plan i32) (result i32 f64)
+    (local $a f64) (local $b f64) (local $c f64) (local $d f64) (local $f f64) (local $g f64)
+    (local $r f64) (local $r2 f64) (local $t f64) (local $body i32) (local $hit i32) (local $first f64)
+    (local.set $first (f64.const -1))
+    (loop $mass
+      (if (i32.eqz (local.get $count)) (then (return (local.get $hit) (local.get $first))))
+      (local.set $body (i32.add (local.get $body) (i32.const 1)))
+      (br_if $mass (f64.eq (call $system_mu (local.get $body)) (f64.const 0)))
+      (local.set $r (f64.load offset=8 (local.get $rows)))
+      (local.set $a (f64.sub (local.get $x) (f64.load offset=16 (local.get $rows))))
+      (local.set $b (f64.sub (local.get $y) (f64.load offset=24 (local.get $rows))))
+      (local.set $c (f64.sub (local.get $z) (f64.load offset=32 (local.get $rows))))
+      (local.set $d (f64.sub (local.get $u) (f64.load offset=40 (local.get $rows))))
+      (local.set $f (f64.sub (local.get $v) (f64.load offset=48 (local.get $rows))))
+      (local.set $g (f64.sub (local.get $w) (f64.load offset=56 (local.get $rows))))
+      (local.set $r2 (f64.add (f64.mul (local.get $a) (local.get $a))
+        (f64.add (f64.mul (local.get $b) (local.get $b)) (f64.mul (local.get $c) (local.get $c)))))
+      (if (local.get $plan)
+        (then
+          ;; wind_fraction samples the start, reaching zero at 1.2 km.
+          ;; This is a forecast validity check, never a collision surface.
+          (if (i32.and (i32.eq (local.get $body) (i32.const 2))
+                       (f64.lt (f64.sqrt (local.get $r2)) (f64.add (local.get $r) (f64.const 1200))))
+            (then (return (local.get $body) (f64.const -1))))
+          (if (i32.eqz (call $sweep_above (local.get $a) (local.get $b) (local.get $c)
+                (local.get $d) (local.get $f) (local.get $g) (local.get $r)))
+            (then (return (local.get $body) (f64.const -1)))))
+        (else
+          (local.set $d (f64.sub (local.get $d) (local.get $a)))
+          (local.set $f (f64.sub (local.get $f) (local.get $b)))
+          (local.set $g (f64.sub (local.get $g) (local.get $c)))
+          (local.set $t (call $sphere_sweep (local.get $a) (local.get $b) (local.get $c)
+            (local.get $d) (local.get $f) (local.get $g) (local.get $r)))
+          ;; A carried point can round just inside its sphere. Constrain
+          ;; only further inward motion, without ejecting an old overlap.
+          (if (f64.lt (local.get $r2) (f64.mul (local.get $r) (local.get $r)))
+            (then
+              (if (f64.lt (f64.add (f64.mul (local.get $a) (local.get $d))
+                    (f64.add (f64.mul (local.get $b) (local.get $f)) (f64.mul (local.get $c) (local.get $g))))
+                    (f64.const 0))
+                (then (local.set $t (f64.const 0))))))
+          (if (i32.and (f64.ge (local.get $t) (f64.const 0))
+                (i32.or (i32.eqz (local.get $hit)) (f64.lt (local.get $t) (local.get $first))))
+            (then (local.set $first (local.get $t)) (local.set $hit (local.get $body))))))
+      (local.set $rows (i32.add (local.get $rows) (sizeof $GravityBody)))
+      (local.set $count (i32.sub (local.get $count) (i32.const 1)))
+      (br $mass))
+    (local.get $hit) (local.get $first))
+
+  ;; @param rows Checked trajectory scratch from the immediately preceding step.
+  ;; @param shell Conservative broad phase from sweep_shell. Infinity forces exact.
+  ;; @param e Tick before that step.
+  ;; @param x Earlier barycentric X.
+  ;; @param y Earlier barycentric Y.
+  ;; @param z Earlier barycentric Z.
+  ;; @param ship Predicted ship at e+1 in checked scratch.
+  ;; @returns {i32} One for an unobstructed physical tick. No authority changes.
+  (func $sweep_clear (param $rows i32) (param $shell f64) (param $e i64) (param $x f64)
+      (param $y f64) (param $z f64) (param $ship i32) (result i32)
+    (local $u f64) (local $v f64) (local $w f64) (local $travel f64) (local $hazard i32)
+    (local.set $u (f64.load (local.get $ship)))
+    (local.set $v (f64.load offset=8 (local.get $ship)))
+    (local.set $w (f64.load offset=16 (local.get $ship)))
+    (call $sweep_ground (local.get $rows) (call $system_source_count)
+      (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $w) (i32.const 1))
+    drop local.set $hazard
+    (if (local.get $hazard) (then (return (i32.const 0))))
+    (local.set $travel (f64.add (f64.abs (f64.sub (local.get $u) (local.get $x)))
+      (f64.add (f64.abs (f64.sub (local.get $v) (local.get $y))) (f64.abs (f64.sub (local.get $w) (local.get $z))))))
+    (if (i32.eqz (call $sweep_near (local.get $shell) (local.get $e) (local.get $x)
+        (local.get $y) (local.get $z) (local.get $travel))) (then (return (i32.const 1))))
+    (call $system_contact (local.get $e) (local.get $x) (local.get $y) (local.get $z)
+      (local.get $u) (local.get $v) (local.get $w))
+    drop i32.eqz)
+)

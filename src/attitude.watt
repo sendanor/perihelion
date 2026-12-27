@@ -1,0 +1,199 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Flight attitude is 56 bytes. Ship forward/right/down to inertial XYZ
+  ;; as unit wxyz, followed by inertial angular velocity XYZ in rad/s.
+  ;; One lane steering unit is 1/1024 degree in one 60 Hz interval.
+  (global $attitude_unit f64 (f64.const 0.0010226538585904274))
+
+  ;; Hamilton product. Apply the right operand first.
+  (func $attitude_product (param $a f64) (param $b f64) (param $c f64) (param $d f64)
+      (param $w f64) (param $x f64) (param $y f64) (param $z f64) (result f64 f64 f64 f64)
+    (f64.sub (f64.sub (f64.mul (local.get $a) (local.get $w)) (f64.mul (local.get $b) (local.get $x)))
+             (f64.add (f64.mul (local.get $c) (local.get $y)) (f64.mul (local.get $d) (local.get $z))))
+    (f64.add (f64.add (f64.mul (local.get $a) (local.get $x)) (f64.mul (local.get $b) (local.get $w)))
+             (f64.sub (f64.mul (local.get $c) (local.get $z)) (f64.mul (local.get $d) (local.get $y))))
+    (f64.add (f64.add (f64.mul (local.get $a) (local.get $y)) (f64.mul (local.get $c) (local.get $w)))
+             (f64.sub (f64.mul (local.get $d) (local.get $x)) (f64.mul (local.get $b) (local.get $z))))
+    (f64.add (f64.add (f64.mul (local.get $a) (local.get $z)) (f64.mul (local.get $d) (local.get $w)))
+             (f64.sub (f64.mul (local.get $b) (local.get $y)) (f64.mul (local.get $c) (local.get $x)))))
+
+  ;; Read the quaternion or its conjugate. No renderer or temporary memory.
+  (func $attitude_q (param $p i32) (param $sign f64) (result f64 f64 f64 f64)
+    (f64.load (local.get $p))
+    (f64.mul (local.get $sign) (f64.load offset=8 (local.get $p)))
+    (f64.mul (local.get $sign) (f64.load offset=16 (local.get $p)))
+    (f64.mul (local.get $sign) (f64.load offset=24 (local.get $p))))
+
+  ;; Pair the squared components as in system_alignment.
+  (func $attitude_norm2 (param $w f64) (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (f64.add (f64.add (call $sq (local.get $w)) (call $sq (local.get $x)))
+             (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))))
+
+  ;; Rotate with q (0,v) inverse(q), reversing for sign -1. Divide out
+  ;; even accepted unit roundoff so it cannot change the measured rate.
+  (func $attitude_map (param $p i32) (param $x f64) (param $y f64) (param $z f64) (param $sign f64)
+      (result f64 f64 f64)
+    (local $n f64)
+    (local.set $n (call $attitude_norm2 (call $attitude_q (local.get $p) (f64.const 1))))
+    (call $attitude_product (call $attitude_q (local.get $p) (local.get $sign))
+      (call $attitude_product (f64.const 0) (local.get $x) (local.get $y) (local.get $z)
+        (call $attitude_q (local.get $p) (f64.neg (local.get $sign)))))
+    local.set $z local.set $y local.set $x drop
+    (f64.div (local.get $x) (local.get $n)) (f64.div (local.get $y) (local.get $n))
+    (f64.div (local.get $z) (local.get $n)))
+
+  ;; Transform any ship vector to inertial axes. No translation or spin term.
+  (func $attitude_rotate (param $p i32) (param $x f64) (param $y f64) (param $z f64) (result f64 f64 f64)
+    (call $attitude_map (local.get $p) (local.get $x) (local.get $y) (local.get $z) (f64.const 1)))
+
+  ;; Unit nose vector for the drive.
+  (func $attitude_axis (param $p i32) (result f64 f64 f64)
+    (call $attitude_rotate (local.get $p) (f64.const 1) (f64.const 0) (f64.const 0)))
+
+  ;; Body rates are roll, negative pitch and yaw. They are never lane state.
+  (func $attitude_rates (param $p i32) (result f64 f64 f64)
+    (call $attitude_map (local.get $p) (f64.load offset=32 (local.get $p))
+      (f64.load offset=40 (local.get $p)) (f64.load offset=48 (local.get $p)) (f64.const -1)))
+
+  ;; @param x Roll in rad/s.
+  ;; @param y Negative pitch in rad/s.
+  ;; @param z Yaw in rad/s.
+  ;; @returns {i32} Each axis allows 90 degrees/s. Allow 16 binary64 spacings
+  ;; at one for roundoff from the quaternion projection, as in system_alignment.
+  (func $attitude_limits (export "attitude_limits") (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (test $full_diagonal (args 1.5707963267948966 -1.5707963267948966 1.5707963267948966) (expect 1))
+    (test $bad_bank (args -1.571 0 0) (expect 0))
+    (test $bad_elevation (args 0 1.571 0) (expect 0))
+    (test $bad_yaw (args 0 0 1.571) (expect 0))
+    (f64.le (f64.max (f64.abs (local.get $x)) (f64.max (f64.abs (local.get $y)) (f64.abs (local.get $z))))
+      (f64.add (f64.const 1.5707963267948966) (f64.const 3.552713678800501e-15))))
+
+  ;; @param p A staged attitude after the unit quaternion check.
+  ;; @returns {i32} A rate inside the same ship-axis limits used for steering.
+  (func $attitude_rate_valid (param $p i32) (result i32)
+    (call $attitude_limits (call $attitude_rates (local.get $p))))
+
+  ;; Normalize every composed rotation, including the analytical opening frame.
+  (func $attitude_write (param $p i32) (param $w f64) (param $x f64) (param $y f64) (param $z f64)
+    (local $n f64)
+    (local.set $n (f64.sqrt (call $attitude_norm2 (local.get $w) (local.get $x) (local.get $y) (local.get $z))))
+    (f64.store (local.get $p) (f64.div (local.get $w) (local.get $n)))
+    (f64.store offset=8 (local.get $p) (f64.div (local.get $x) (local.get $n)))
+    (f64.store offset=16 (local.get $p) (f64.div (local.get $y) (local.get $n)))
+    (f64.store offset=24 (local.get $p) (f64.div (local.get $z) (local.get $n))))
+
+  ;; Qy(-phi), then a local half-turn about down at Haven. Compute the
+  ;; larger half-angle component first to avoid division near the poles.
+  (func $attitude_goal (param $body i32) (param $e i64) (result f64 f64 f64 f64)
+    (local $c f64) (local $a f64) (local $b f64) (local $w f64) (local $y f64)
+    (local.set $c (call $system_axis (local.get $e) (i32.const 0)))
+    (local.set $a (f64.sqrt (f64.mul (f64.const 0.5) (f64.add (f64.const 1) (f64.abs (local.get $c))))))
+    (local.set $b (f64.div (call $system_axis (local.get $e) (i32.const 1)) (f64.mul (f64.const -2) (local.get $a))))
+    (local.set $w (select (local.get $a) (local.get $b) (f64.ge (local.get $c) (f64.const 0))))
+    (local.set $y (select (local.get $b) (local.get $a) (f64.ge (local.get $c) (f64.const 0))))
+    (if (i32.eq (local.get $body) (i32.const 3))
+      (then f64.const 0 local.get $y f64.const 0 local.get $w return))
+    local.get $w f64.const 0 local.get $y f64.const 0)
+
+  ;; @param p Destination attitude at a physically occupied socket only.
+  ;; @param body Haven 3 or Mill 4. Other bodies leave the record untouched.
+  ;; @param e Committed nonnegative world tick.
+  (func $attitude_here (param $p i32) (param $body i32) (param $e i64)
+    (if (i32.or (i64.lt_s (local.get $e) (i64.const 0))
+        (i32.gt_u (i32.sub (local.get $body) (i32.const 3)) (i32.const 1))) (then return))
+    (call $attitude_write (local.get $p) (call $attitude_goal (local.get $body) (local.get $e)))
+    (call $xyz (i32.add (local.get $p) (i32.const 32))
+      (f64.const 0) (call $system_axis (local.get $e) (i32.const 4)) (f64.const 0)))
+
+  ;; Shared lane acceleration and release easing in 1/1024 degree/tick.
+  (func $attitude_ease (param $rate f64) (param $input i32) (result f64)
+    (f64.mul (global.get $attitude_unit) (f64.convert_i32_s (call $steer_next
+      (i32.trunc_sat_f64_s (f64.nearest (f64.div (local.get $rate) (global.get $attitude_unit)))) (local.get $input)))))
+
+  ;; Express the error and current rate relative to the moving opening.
+  ;; Like steer_guide, aim to close one eighth of the gap in one tick.
+  (func $attitude_follow (param $rate f64) (param $spin f64) (param $gap f64) (result f64)
+    (local $input i32)
+    (local.set $input (call $clamp (i32.trunc_sat_f64_s (f64.div (local.get $gap)
+      (f64.mul (global.get $attitude_unit) (f64.const 8)))) (i32.const -1536) (i32.const 1536)))
+    (f64.max (f64.const -1.5707963267948966) (f64.min (f64.const 1.5707963267948966)
+      (f64.add (local.get $spin) (call $attitude_ease (f64.sub (local.get $rate) (local.get $spin)) (local.get $input))))))
+
+  ;; One exponential-map step about the actual body rate. The same axis
+  ;; is invariant under its own rotation, so store its inertial value once.
+  ;; Half angle is at most sqrt(3)*pi/240. Use sin(t)/t through degree 6.
+  (func $attitude_step (param $p i32) (param $x f64) (param $y f64) (param $z f64)
+    (local $t f64) (local $s f64)
+    ;; No rotation means no renormalization drift on a neutral hold.
+    (if (i32.and (f64.eq (local.get $x) (f64.const 0))
+        (i32.and (f64.eq (local.get $y) (f64.const 0)) (f64.eq (local.get $z) (f64.const 0))))
+      (then (memory.fill (i32.add (local.get $p) (i32.const 32)) (i32.const 0) (i32.const 24)) return))
+    (call $xyz (i32.add (local.get $p) (i32.const 32)) (call $attitude_rotate
+      (local.get $p) (local.get $x) (local.get $y) (local.get $z)))
+    (local.set $t (f64.div (f64.add (call $sq (local.get $x))
+      (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))) (f64.const 14400)))
+    (local.set $s (f64.div (f64.sub (f64.const 1) (f64.mul (local.get $t)
+      (f64.sub (f64.const 0.16666666666666666) (f64.mul (local.get $t)
+        (f64.sub (f64.const 0.008333333333333333) (f64.div (local.get $t) (f64.const 5040))))))) (f64.const 120)))
+    (call $attitude_write (local.get $p) (call $attitude_product
+      (call $attitude_q (local.get $p) (f64.const 1))
+      (f64.sqrt (f64.sub (f64.const 1) (f64.mul (f64.const 14400) (f64.mul (local.get $t) (call $sq (local.get $s))))))
+      (f64.mul (local.get $s) (local.get $x)) (f64.mul (local.get $s) (local.get $y)) (f64.mul (local.get $s) (local.get $z)))))
+
+  ;; @param p Valid live attitude. This is the only mutable state.
+  ;; @param body Zero for manual, 3 or 4 for guidance. Other IDs do nothing.
+  ;; @param e Earlier world tick. The opening is evaluated at E+1.
+  ;; @param keys Yaw 1/2, bank 4/8 and pitch 16/32. The drive owns 64/128.
+  (func $attitude_turn (param $p i32) (param $body i32) (param $e i64) (param $keys i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $w f64)
+    (local $a f64) (local $b f64) (local $c f64) (local $d f64)
+    (local $i f64) (local $j f64) (local $k f64) (local $sign f64) (local $spin f64)
+    (local $u f64) (local $v f64) (local $r f64)
+    (if (i64.ge_u (local.get $e) (i64.const 9223372036854775807)) (then return))
+    (call $attitude_rates (local.get $p)) local.set $z local.set $y local.set $x
+    (if (i32.eqz (local.get $body)) (then
+      (call $attitude_step (local.get $p)
+        (call $attitude_ease (local.get $x) (call $steer_input (local.get $keys) (i32.const 4) (i32.const 0)))
+        (call $attitude_ease (local.get $y) (i32.sub (i32.const 0)
+          (call $steer_input (local.get $keys) (i32.const 16) (global.get $steer_y))))
+        (call $attitude_ease (local.get $z) (call $steer_input (local.get $keys) (i32.const 1) (global.get $steer_x))))
+      return))
+    (if (i32.gt_u (i32.sub (local.get $body) (i32.const 3)) (i32.const 1)) (then return))
+    (local.set $e (i64.add (local.get $e) (i64.const 1)))
+    (call $attitude_goal (local.get $body) (local.get $e)) local.set $d local.set $c local.set $b local.set $a
+    (call $attitude_product (call $attitude_q (local.get $p) (f64.const -1))
+      (local.get $a) (local.get $b) (local.get $c) (local.get $d))
+    local.set $k local.set $j local.set $i local.set $w
+    ;; At exactly half a turn, break the tie with the first nonzero
+    ;; vector component. Equivalent q and -q must command the same turn.
+    (if (f64.eq (local.get $w) (f64.const 0)) (then
+      (local.set $w (select (local.get $i)
+        (select (local.get $j) (local.get $k) (f64.ne (local.get $j) (f64.const 0)))
+        (f64.ne (local.get $i) (f64.const 0))))))
+    (local.set $sign (select (f64.const -1) (f64.const 1) (f64.lt (local.get $w) (f64.const 0))))
+    (local.set $spin (call $system_axis (local.get $e) (i32.const 4)))
+    (call $attitude_map (local.get $p) (f64.const 0) (local.get $spin) (f64.const 0) (f64.const -1))
+    local.set $r local.set $v local.set $u
+    ;; 120*imag is the signed small-angle gap in rad/s for a 60 Hz tick.
+    (local.set $w (f64.mul (f64.const 120) (local.get $sign)))
+    (local.set $i (f64.sub (f64.mul (local.get $i) (local.get $w)) (local.get $u)))
+    (local.set $j (f64.sub (f64.mul (local.get $j) (local.get $w)) (local.get $v)))
+    (local.set $k (f64.sub (f64.mul (local.get $k) (local.get $w)) (local.get $r)))
+    (local.set $x (call $attitude_follow (local.get $x) (local.get $u) (local.get $i)))
+    (local.set $y (call $attitude_follow (local.get $y) (local.get $v) (local.get $j)))
+    (local.set $z (call $attitude_follow (local.get $z) (local.get $r) (local.get $k)))
+    ;; Complete only the last sub-eight-unit increment with the rate
+    ;; already matched on every axis. No replacement of position or velocity.
+    (if (i32.and (f64.lt (f64.max (f64.abs (local.get $i)) (f64.max (f64.abs (local.get $j)) (f64.abs (local.get $k))))
+        (f64.mul (global.get $attitude_unit) (f64.const 8)))
+        (i32.and (f64.eq (local.get $x) (local.get $u))
+          (i32.and (f64.eq (local.get $y) (local.get $v)) (f64.eq (local.get $z) (local.get $r)))))
+      (then
+        (call $attitude_write (local.get $p) (f64.mul (local.get $sign) (local.get $a))
+          (f64.mul (local.get $sign) (local.get $b)) (f64.mul (local.get $sign) (local.get $c)) (f64.mul (local.get $sign) (local.get $d)))
+        (call $xyz (i32.add (local.get $p) (i32.const 32)) (f64.const 0) (local.get $spin) (f64.const 0))
+        return))
+    (call $attitude_step (local.get $p) (local.get $x) (local.get $y) (local.get $z)))
+)

@@ -1,0 +1,34 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param e Endpoint of a local step, in signed 60 Hz world ticks.
+  ;; @returns {f64 f64} Moon minus giant in inertial X,Z metres.
+  ;; Both centres have Y=0. The translating lunar axes do not rotate.
+  (func $tide_arm (param $e i64) (result f64 f64)
+    (local $x f64) (local $z f64) (local $u f64) (local $v f64)
+    (call $system_center (i32.const 2) (local.get $e)) drop drop local.set $z local.set $x
+    (call $system_center (i32.const 1) (local.get $e)) drop drop local.set $v local.set $u
+    (f64.sub (local.get $x) (local.get $u)) (f64.sub (local.get $z) (local.get $v)))
+
+  ;; @param elapsed Actual step zero or full elapsed trial ticks from now.
+  ;; @returns {i32} Zero if a bound trial would exceed its clock budget.
+  ;; Sample before F advances. Elapsed includes both coast and descent for
+  ;; a return trial. The local weather phase may wrap or have another origin.
+  ;; The caller clears the transient forces with wx_clear after its run.
+  (func $lunar_sample (param $elapsed i32) (result i32)
+    (local $e i64) (local $x f64) (local $z f64)
+    (global.set $tide_mu (f64.const 0))
+    (if (i32.and (call $bound_excursion) (i32.eqz (call $wisp))) (then
+      (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.add (local.get $elapsed) (i32.const 1))))
+        (then (return (i32.const 0))))
+      (local.set $e (i64.add (call $timeline_now) (i64.extend_i32_u (local.get $elapsed))))
+      (global.set $tide_mu (call $system_mu (i32.const 1)))
+      (call $tide_arm (local.get $e)) local.set $z local.set $x
+      (call $tide_delta (local.get $x) (local.get $z))
+      global.set $tide_z global.set $tide_y global.set $tide_x
+      (call $tide_arm (i64.add (local.get $e) (i64.const 1)))
+      global.set $tide_next_z global.set $tide_next_x))
+    (call $wx_apply (i32.rem_u (i32.add (call $wx_time) (local.get $elapsed)) (i32.const 144000)))
+    (i32.const 1))
+)

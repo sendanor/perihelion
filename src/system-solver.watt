@@ -1,0 +1,376 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; @param dx Euclidean separation in metres.
+  ;; @param dv Euclidean velocity error in metres per second.
+  ;; @returns {i32} A fitted transfer endpoint. This never approves capture.
+  (func $shot_ready (param $dx f64) (param $dv f64) (result i32)
+    (i32.and (f64.le (local.get $dx) (f64.const 0.005)) (f64.le (local.get $dv) (f64.const 0.00001))))
+
+  ;; FL06 two finite burns. XYZ, Vxyz and acceleration use barycentric SI.
+  ;; The burn command itself is constant in rotating UVW. Burn bounds are
+  ;; half-open tick indices from the caller's known departure epoch.
+
+  ;; @param p A 24-byte vector in checked workspace.
+  ;; @returns {f64} Euclidean magnitude. Nonfinite results fail the limit checks.
+  (func $shoot_norm (param $p i32) (result f64)
+    (local $x f64) (local $y f64) (local $z f64)
+    (local.set $x (f64.load (local.get $p)))
+    (local.set $y (f64.load offset=8 (local.get $p)))
+    (local.set $z (f64.load offset=16 (local.get $p)))
+    (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x))
+      (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))))
+
+  ;; @param p Checked 32-byte command.
+  ;; @returns {f64} Thrust magnitude times ticks, infinity if infeasible.
+  ;; Sum both burns before dividing once by 60, as in flight_plan_valid.
+  (func $shoot_cost (param $p i32) (result f64)
+    (local $a f64)
+    (local.set $a (call $shoot_norm (i32.add (local.get $p) (i32.const 8))))
+    (if (i32.eqz (i32.and (f64.gt (local.get $a) (f64.const 0)) (f64.le (local.get $a) (f64.const 8))))
+      (then (return (f64.const inf))))
+    (f64.mul (local.get $a) (f64.convert_i32_u
+      (i32.sub (i32.load offset=4 (local.get $p)) (i32.load (local.get $p))))))
+
+  ;; @param cmd A checked burn command, or zero to coast.
+  ;; @param e Earlier endpoint in whole 60 Hz ticks.
+  ;; @param n Positive number of ticks in the interval.
+  ;; @returns {f64 f64 f64} Applied inertial acceleration in m/s² at its midpoint.
+  ;; This same rotation is required during forward replay. W points along Y.
+  (func $shoot_command (param $cmd i32) (param $e i64) (param $n i32) (result f64 f64 f64)
+    (local $u f64) (local $v f64) (local $s f64) (local $c f64) (local $t f64) (local $period i64)
+    (if (i32.eqz (local.get $cmd)) (then f64.const 0 f64.const 0 f64.const 0 return))
+    (call $sys_rotation) drop local.set $period
+    (local.set $t (f64.div
+      (f64.add (f64.convert_i64_u (i64.rem_u (local.get $e) (local.get $period)))
+        (f64.mul (f64.convert_i32_u (local.get $n)) (f64.const 0.5)))
+      (f64.convert_i64_u (local.get $period))))
+    (local.set $s (call $sys_sin (local.get $t)))
+    (local.set $c (call $sys_sin (f64.add (local.get $t) (f64.const 0.25))))
+    (local.set $u (f64.load offset=8 (local.get $cmd)))
+    (local.set $v (f64.load offset=16 (local.get $cmd)))
+    (f64.add (f64.mul (local.get $s) (local.get $u)) (f64.mul (local.get $c) (local.get $v)))
+    (f64.load offset=24 (local.get $cmd))
+    (f64.sub (f64.mul (local.get $c) (local.get $u)) (f64.mul (local.get $s) (local.get $v))))
+
+  ;; @param ship Checked temporary six-vector.
+  ;; @param h Signed stride in ticks, or reciprocal after the step.
+  ;; Only the velocity changes units. All values remain in scratch.
+  (func $shoot_scale (param $ship i32) (param $h f64)
+    (f64.store offset=24 (local.get $ship) (f64.mul (f64.load offset=24 (local.get $ship)) (local.get $h)))
+    (f64.store offset=32 (local.get $ship) (f64.mul (f64.load offset=32 (local.get $ship)) (local.get $h)))
+    (f64.store offset=40 (local.get $ship) (f64.mul (f64.load offset=40 (local.get $ship)) (local.get $h))))
+
+  ;; @param ship Trial ship, followed by disjoint checked workspace elsewhere.
+  ;; @param rows Enough room for every positive GM entry, validated at entry.
+  ;; @param a First endpoint tick in shooting order.
+  ;; @param b Last endpoint tick in shooting order.
+  ;; @param ax Applied inertial X acceleration.
+  ;; @param ay Applied inertial Y acceleration.
+  ;; @param az Applied inertial Z acceleration.
+  ;; @returns {i32} One if the estimator advanced. Never advances game state.
+  ;; For a signed h-tick estimate use the actual Verlet kernel with velocity
+  ;; scaled by h and GM and thrust scaled by h². Evaluate both moving endpoints
+  ;; at their true epochs. h = -1 reverses a single tick up to roundoff.
+  (func $shoot_estimate (param $ship i32) (param $rows i32) (param $a i64) (param $b i64)
+      (param $ax f64) (param $ay f64) (param $az f64) (result i32)
+    (local $h f64) (local $square f64) (local $gm f64) (local $radius f64)
+    (local $p i32) (local $body i32) (local $count i32)
+    (local.set $h (f64.convert_i64_s (i64.sub (local.get $b) (local.get $a))))
+    (local.set $square (f64.mul (local.get $h) (local.get $h)))
+    (local.set $p (local.get $rows))
+    (block $done (loop $source
+      (br_if $done (i32.ge_u (local.get $body) (call $sys_catalog_size)))
+      (local.set $body (i32.add (local.get $body) (i32.const 1)))
+      (call $sys_catalog (local.get $body)) drop drop drop local.set $radius local.set $gm
+      (br_if $source (f64.eq (local.get $gm) (f64.const 0)))
+      (f64.store (local.get $p) (f64.mul (local.get $gm) (local.get $square)))
+      (f64.store offset=8 (local.get $p) (local.get $radius))
+      (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $x)) (local.get $body) (local.get $a))
+      (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $next_x)) (local.get $body) (local.get $b))
+      (local.set $p (i32.add (local.get $p) (sizeof $GravityBody)))
+      (local.set $count (i32.add (local.get $count) (i32.const 1)))
+      (br $source)))
+    (call $shoot_scale (local.get $ship) (local.get $h))
+    (if (i32.eqz (call $gravity_tick (local.get $ship) (local.get $rows) (local.get $count)
+          (f64.mul (local.get $ax) (local.get $square)) (f64.mul (local.get $ay) (local.get $square))
+          (f64.mul (local.get $az) (local.get $square)))) (then (return (i32.const 0))))
+    (call $shoot_scale (local.get $ship) (f64.div (f64.const 1) (local.get $h)))
+    (i32.const 1))
+
+  ;; @param w Checked workspace.
+  ;; @param epoch Actual tick at departure.
+  ;; @param ticks Full flight length in ticks.
+  ;; @param stride Largest step, clipped to every burn boundary.
+  ;; @param reverse One to shoot from the goal toward the real start.
+  ;; @returns {i32} One if the endpoint at w+368 is finite.
+  (func $shoot_trace (param $w i32) (param $epoch i64) (param $ticks i32)
+      (param $stride i32) (param $reverse i32) (result i32)
+    (local $ship i32) (local $rows i32) (local $first i32) (local $second i32)
+    (local $i i32) (local $edge i32) (local $cmd i32) (local $n i32)
+    (local $a i64) (local $b i64)
+    (local $forward i32) (local $clear i32) (local $shell f64)
+    (local $x f64) (local $y f64) (local $z f64)
+    ;; An obstructed Newton probe may still yield a safe new iterate.
+    ;; Only a converged, chronologically verified trace can publish a fit.
+    (local.set $forward (i32.and (i32.eqz (local.get $reverse)) (i32.eq (local.get $stride) (i32.const 1))))
+    (if (local.get $forward) (then
+      (local.set $clear (i32.const 1))
+      (local.set $shell (call $sweep_shell))))
+    (local.set $ship (i32.add (local.get $w) (i32.const 368)))
+    (local.set $rows (i32.add (local.get $w) (i32.const 800)))
+    (local.set $first (i32.add (local.get $w) (i32.const 304)))
+    (local.set $second (i32.add (local.get $first) (i32.const 32)))
+    (memory.copy (local.get $ship)
+      (i32.add (local.get $w) (select (i32.const 48) (i32.const 0) (local.get $reverse))) (i32.const 48))
+    (local.set $i (select (local.get $ticks) (i32.const 0) (local.get $reverse)))
+    (loop $span
+      (local.set $cmd (i32.const 0))
+      (block $chosen
+        (if (local.get $reverse) (then
+          (local.set $edge (i32.load offset=4 (local.get $second)))
+          (br_if $chosen (i32.gt_u (local.get $i) (local.get $edge)))
+          (local.set $edge (i32.load (local.get $second)))
+          (if (i32.gt_u (local.get $i) (local.get $edge)) (then (local.set $cmd (local.get $second)) (br $chosen)))
+          (local.set $edge (i32.load offset=4 (local.get $first)))
+          (br_if $chosen (i32.gt_u (local.get $i) (local.get $edge)))
+          (local.set $edge (i32.load (local.get $first)))
+          (if (i32.gt_u (local.get $i) (local.get $edge)) (then (local.set $cmd (local.get $first)) (br $chosen)))
+          (local.set $edge (i32.const 0))
+          (br $chosen)))
+        (local.set $edge (i32.load (local.get $first)))
+        (br_if $chosen (i32.lt_u (local.get $i) (local.get $edge)))
+        (local.set $edge (i32.load offset=4 (local.get $first)))
+        (if (i32.lt_u (local.get $i) (local.get $edge)) (then (local.set $cmd (local.get $first)) (br $chosen)))
+        (local.set $edge (i32.load (local.get $second)))
+        (br_if $chosen (i32.lt_u (local.get $i) (local.get $edge)))
+        (local.set $edge (i32.load offset=4 (local.get $second)))
+        (if (i32.lt_u (local.get $i) (local.get $edge)) (then (local.set $cmd (local.get $second)) (br $chosen)))
+        (local.set $edge (local.get $ticks)))
+      (loop $step
+        (local.set $n (select (i32.sub (local.get $i) (local.get $edge))
+          (i32.sub (local.get $edge) (local.get $i)) (local.get $reverse)))
+        (local.set $n (select (local.get $n) (local.get $stride) (i32.lt_u (local.get $n) (local.get $stride))))
+        (local.set $a (i64.add (local.get $epoch) (i64.extend_i32_u (local.get $i))))
+        (local.set $i (select (i32.sub (local.get $i) (local.get $n))
+          (i32.add (local.get $i) (local.get $n)) (local.get $reverse)))
+        (local.set $b (i64.add (local.get $epoch) (i64.extend_i32_u (local.get $i))))
+        (if (i32.and (i32.eqz (local.get $reverse)) (i32.eq (local.get $n) (i32.const 1)))
+          (then
+            (local.set $x (f64.load (local.get $ship)))
+            (local.set $y (f64.load offset=8 (local.get $ship)))
+            (local.set $z (f64.load offset=16 (local.get $ship)))
+            (if (i32.eqz (call $system_advance (local.get $ship) (local.get $rows) (local.get $a)
+                (call $shoot_command (local.get $cmd) (local.get $a) (local.get $n)))) (then (return (i32.const 0))))
+            (if (local.get $clear) (then
+              (local.set $clear (call $sweep_clear (local.get $rows) (local.get $shell) (local.get $a)
+                (local.get $x) (local.get $y) (local.get $z) (local.get $ship))))))
+          (else
+            (if (i32.eqz (call $shoot_estimate (local.get $ship) (local.get $rows) (local.get $a) (local.get $b)
+                (call $shoot_command (local.get $cmd) (select (local.get $b) (local.get $a) (local.get $reverse))
+                  (local.get $n)))) (then (return (i32.const 0))))))
+        (br_if $step (i32.ne (local.get $i) (local.get $edge))))
+      (br_if $span (i32.ne (local.get $i) (select (i32.const 0) (local.get $ticks) (local.get $reverse)))))
+    (i32.store offset=992 (local.get $w) (local.get $clear))
+    (i32.const 1))
+
+  ;; @param m Start of the checked 6 by 7 augmented matrix in row order.
+  ;; @returns {i32} One if partial pivoting succeeds. The last column then
+  ;; contains the UVW corrections. Singular or nonfinite pivots stop the fit.
+  (func $shoot_eliminate (param $m i32) (result i32)
+    (local $a i32) (local $b i32) (local $end i32) (local $best i32) (local $k i32) (local $i i32)
+    (local $v f64) (local $x f64)
+    (local.set $end (i32.add (local.get $m) (i32.const 336)))
+    (local.set $a (local.get $m))
+    (loop $pivot
+      (local.set $best (local.get $a))
+      (local.set $b (local.get $a))
+      (loop $scan
+        (if (f64.gt (f64.abs (f64.load (i32.add (local.get $b) (local.get $k))))
+                    (f64.abs (f64.load (i32.add (local.get $best) (local.get $k)))))
+          (then (local.set $best (local.get $b))))
+        (local.set $b (i32.add (local.get $b) (i32.const 56)))
+        (br_if $scan (i32.lt_u (local.get $b) (local.get $end))))
+      (local.set $v (f64.load (i32.add (local.get $best) (local.get $k))))
+      (if (i32.eqz (i32.and (f64.gt (f64.abs (local.get $v)) (f64.const 1e-12))
+            (f64.lt (f64.abs (local.get $v)) (f64.const inf)))) (then (return (i32.const 0))))
+      (local.set $i (local.get $k))
+      (loop $normalize
+        (local.set $x (f64.load (i32.add (local.get $best) (local.get $i))))
+        (f64.store (i32.add (local.get $best) (local.get $i)) (f64.load (i32.add (local.get $a) (local.get $i))))
+        (f64.store (i32.add (local.get $a) (local.get $i)) (f64.div (local.get $x) (local.get $v)))
+        (local.set $i (i32.add (local.get $i) (i32.const 8)))
+        (br_if $normalize (i32.lt_u (local.get $i) (i32.const 56))))
+      (local.set $b (local.get $m))
+      (loop $row
+        (if (i32.ne (local.get $a) (local.get $b)) (then
+          (local.set $v (f64.load (i32.add (local.get $b) (local.get $k))))
+          (local.set $i (local.get $k))
+          (loop $subtract
+            (f64.store (i32.add (local.get $b) (local.get $i))
+              (f64.sub (f64.load (i32.add (local.get $b) (local.get $i)))
+                (f64.mul (local.get $v) (f64.load (i32.add (local.get $a) (local.get $i))))))
+            (local.set $i (i32.add (local.get $i) (i32.const 8)))
+            (br_if $subtract (i32.lt_u (local.get $i) (i32.const 56))))))
+        (local.set $b (i32.add (local.get $b) (i32.const 56)))
+        (br_if $row (i32.lt_u (local.get $b) (local.get $end))))
+      (local.set $k (i32.add (local.get $k) (i32.const 8)))
+      (local.set $a (i32.add (local.get $a) (i32.const 56)))
+      (br_if $pivot (i32.lt_u (local.get $a) (local.get $end))))
+    (i32.const 1))
+
+  ;; @param w Checked workspace.
+  ;; @param k Byte index in the six-column vector, from 0 to 40.
+  ;; @returns {i32} Address of this component in the working burn pair.
+  (func $shoot_component (param $w i32) (param $k i32) (result i32)
+    (i32.add (i32.add (local.get $w) (local.get $k))
+      (select (i32.const 312) (i32.const 320) (i32.lt_u (local.get $k) (i32.const 24)))))
+
+  ;; @param w Checked workspace with residuals in the last matrix column.
+  ;; @param e Departure epoch.
+  ;; @param ticks Scheduled leg duration.
+  ;; @param reverse Shoot from the desired state when the goal is more sensitive.
+  ;; @returns {i32} One on an update. The 12-tick estimate is confined to
+  ;; derivatives. Subtract the matching coarse baseline to cancel its bias.
+  (func $shoot_refine (param $w i32) (param $e i64) (param $ticks i32) (param $reverse i32) (result i32)
+    (local $p i32) (local $i i32) (local $k i32) (local $m i32) (local $row i32) (local $v f64)
+    (local.set $m (i32.add (local.get $w) (i32.const 464)))
+    (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 12) (local.get $reverse)))
+      (then (return (i32.const 0))))
+    (memory.copy (i32.add (local.get $w) (i32.const 416)) (i32.add (local.get $w) (i32.const 368)) (i32.const 48))
+    (loop $column
+      (local.set $p (call $shoot_component (local.get $w) (local.get $k)))
+      (local.set $v (f64.load (local.get $p)))
+      (f64.store (local.get $p) (f64.add (local.get $v) (f64.const 1e-7)))
+      (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 12) (local.get $reverse)))
+        (then (return (i32.const 0))))
+      (f64.store (local.get $p) (local.get $v))
+      (local.set $row (local.get $m))
+      (local.set $i (local.get $w))
+      (loop $slope
+        (f64.store (i32.add (local.get $row) (local.get $k))
+          (f64.div (f64.sub (f64.load offset=368 (local.get $i)) (f64.load offset=416 (local.get $i))) (f64.const 1e-7)))
+        (local.set $i (i32.add (local.get $i) (i32.const 8)))
+        (local.set $row (i32.add (local.get $row) (i32.const 56)))
+        (br_if $slope (i32.lt_u (local.get $row) (i32.add (local.get $m) (i32.const 336)))))
+      (local.set $k (i32.add (local.get $k) (i32.const 8)))
+      (br_if $column (i32.lt_u (local.get $k) (i32.const 48))))
+    (if (i32.eqz (call $shoot_eliminate (local.get $m))) (then (return (i32.const 0))))
+    (local.set $k (i32.const 0))
+    (loop $adjust
+      (local.set $p (call $shoot_component (local.get $w) (local.get $k)))
+      (f64.store (local.get $p) (f64.add (f64.load (local.get $p)) (f64.load offset=48 (local.get $m))))
+      (local.set $m (i32.add (local.get $m) (i32.const 56)))
+      (local.set $k (i32.add (local.get $k) (i32.const 8)))
+      (br_if $adjust (i32.lt_u (local.get $k) (i32.const 48))))
+    (i32.const 1))
+
+  ;; @param w Checked workspace after a trace.
+  ;; @param reverse Select the corresponding endpoint to compare.
+  ;; @returns {f64 f64} Position and speed error in m and m/s. Place the
+  ;; signed correction on the right hand side of the linear system.
+  (func $shoot_miss (param $w i32) (param $reverse i32) (result f64 f64)
+    (local $j i32) (local $p i32) (local $rhs i32) (local $r f64)
+    (local.set $p (i32.add (local.get $w) (select (i32.const 0) (i32.const 48) (local.get $reverse))))
+    (local.set $rhs (i32.add (local.get $w) (i32.const 512)))
+    (loop $diff
+      (local.set $r (f64.sub (f64.load (i32.add (local.get $p) (local.get $j)))
+        (f64.load offset=368 (i32.add (local.get $w) (local.get $j)))))
+      (f64.store (local.get $rhs) (local.get $r))
+      (f64.store offset=416 (i32.add (local.get $w) (local.get $j)) (local.get $r))
+      (local.set $rhs (i32.add (local.get $rhs) (i32.const 56)))
+      (local.set $j (i32.add (local.get $j) (i32.const 8)))
+      (br_if $diff (i32.lt_u (local.get $j) (i32.const 48))))
+    (call $shoot_norm (i32.add (local.get $w) (i32.const 416)))
+    (call $shoot_norm (i32.add (local.get $w) (i32.const 440))))
+
+  ;; @param w Checked workspace, no other memory touched.
+  ;; @param e Common known nonnegative 60 Hz departure tick.
+  ;; @param ticks Flight length in ticks, 2 through 360000.
+  ;; @param budget Remaining m/s allocated to the pair by the caller.
+  ;; @param reverse One fits the departure residual by backwards propagation.
+  ;; @returns {i32} One for a forward-verified fit with clear station and surface sweeps.
+  ;; The caller must separately assess other traffic, load, resources,
+  ;; permissions, terminal guidance and any actual state changes.
+  (func $shoot_pair (param $w i32) (param $e i64) (param $ticks i32) (param $budget f64)
+      (param $reverse i32) (result i32)
+    (local $pairs i32) (local $count i32) (local $n i32)
+    (local $cost f64) (local $dx f64) (local $dv f64)
+    (if (i32.or (i32.eqz (memory.size))
+        (i32.gt_u (local.get $w) (i32.sub (i32.shl (memory.size) (i32.const 16)) (i32.const 1024))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.gt_u (local.get $ticks) (i32.const 360000))
+          (i64.gt_u (local.get $e) (i64.sub (i64.const 9223372036854775807) (i64.extend_i32_u (local.get $ticks)))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (i32.and (f64.ge (local.get $budget) (f64.const 0)) (f64.lt (local.get $budget) (f64.const inf))))
+      (then (return (i32.const 0))))
+    (local.set $count (call $system_source_count))
+    (if (i32.gt_u (i32.sub (local.get $count) (i32.const 1)) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.or (i32.ge_u (i32.load offset=96 (local.get $w)) (i32.load offset=100 (local.get $w)))
+         (i32.or (i32.gt_u (i32.load offset=100 (local.get $w)) (i32.load offset=128 (local.get $w)))
+           (i32.or (i32.ge_u (i32.load offset=128 (local.get $w)) (i32.load offset=132 (local.get $w)))
+             (i32.gt_u (i32.load offset=132 (local.get $w)) (local.get $ticks)))))
+      (then (return (i32.const 0))))
+    (loop $validate
+      (if (i32.eqz (f64.lt (call $shoot_norm (i32.add (local.get $w) (local.get $n))) (f64.const inf)))
+        (then (return (i32.const 0))))
+      (local.set $n (i32.add (local.get $n) (i32.const 24)))
+      (br_if $validate (i32.lt_u (local.get $n) (i32.const 96))))
+    (local.set $n (i32.const 0))
+    (local.set $pairs (i32.add (local.get $w) (i32.const 304)))
+    (memory.copy (local.get $pairs) (i32.add (local.get $w) (i32.const 96)) (i32.const 64))
+    (loop $try
+      (local.set $cost (f64.div (f64.add (call $shoot_cost (local.get $pairs))
+        (call $shoot_cost (i32.add (local.get $pairs) (i32.const 32)))) (f64.const 60)))
+      (if (i32.eqz (f64.lt (local.get $cost) (f64.const inf))) (then (return (i32.const 0))))
+      (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 1) (local.get $reverse)))
+        (then (return (i32.const 0))))
+      (call $shoot_miss (local.get $w) (local.get $reverse)) local.set $dv local.set $dx
+      (block $adjust
+        (if (local.get $reverse) (then
+          (br_if $adjust (i32.or (f64.gt (local.get $dx) (f64.const 1e-5)) (f64.gt (local.get $dv) (f64.const 1e-8))))
+          (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 1) (i32.const 0)))
+            (then (return (i32.const 0))))
+          (call $shoot_miss (local.get $w) (i32.const 0)) local.set $dv local.set $dx))
+        (if (i32.eqz (call $shot_ready (local.get $dx) (local.get $dv)))
+          (then (br_if $adjust (i32.eqz (local.get $reverse))) (return (i32.const 0))))
+        (if (i32.eqz (i32.load offset=992 (local.get $w))) (then (return (i32.const 0))))
+        (if (f64.gt (local.get $cost) (local.get $budget)) (then (return (i32.const 0))))
+        (memory.copy (i32.add (local.get $w) (i32.const 160)) (local.get $pairs) (i32.const 64))
+        (memory.copy (i32.add (local.get $w) (i32.const 224)) (i32.add (local.get $w) (i32.const 368)) (i32.const 48))
+        (f64.store offset=272 (local.get $w) (local.get $cost))
+        (f64.store offset=280 (local.get $w) (local.get $dx))
+        (f64.store offset=288 (local.get $w) (local.get $dv))
+        (i32.store offset=296 (local.get $w) (local.get $n))
+        (return (i32.const 1)))
+      (if (i32.ge_u (local.get $n) (i32.const 5)) (then (return (i32.const 0))))
+      (if (i32.eqz (call $shoot_refine (local.get $w) (local.get $e) (local.get $ticks) (local.get $reverse)))
+        (then (return (i32.const 0))))
+      (local.set $n (i32.add (local.get $n) (i32.const 1)))
+      (br $try))
+    (i32.const 0))
+
+  ;; @param w Caller-owned 1024 bytes. At +0 actual XYZ and Vxyz, at +48
+  ;; desired moving endpoint at e+ticks. Each is six f64 in inertial SI.
+  ;; At +96 and +128 chronological records [i32 start, i32 end, f64 U,V,W].
+  ;; @param e Real departure epoch.
+  ;; @param ticks Duration including any leading and trailing coasts.
+  ;; @param budget Available m/s for these two burns.
+  ;; @returns {i32} One publishes the pair at +160, the forward-integrated
+  ;; endpoint at +224, cost and error norms at +272,+280,+288 and the i32
+  ;; correction count at +296. Zero leaves those output bytes unchanged.
+  ;; Bytes +304 through +1023 are temporary and undefined on return.
+  (func $shoot (param $w i32) (param $e i64) (param $ticks i32) (param $budget f64) (result i32)
+    (call $shoot_pair (local.get $w) (local.get $e) (local.get $ticks) (local.get $budget) (i32.const 0)))
+
+  ;; @param w Same workspace and chronological inputs as shoot.
+  ;; @param e Real departure epoch.
+  ;; @param ticks Duration including any leading and trailing coasts.
+  ;; @param budget Available m/s for these two burns.
+  ;; @returns {i32} Same forward check and outputs. Fit backwards for an
+  ;; arrival in a strong curved gravity field. Never reverse the real ship.
+  (func $shoot_reverse (param $w i32) (param $e i64) (param $ticks i32)
+      (param $budget f64) (result i32)
+    (call $shoot_pair (local.get $w) (local.get $e) (local.get $ticks) (local.get $budget) (i32.const 1)))
+)

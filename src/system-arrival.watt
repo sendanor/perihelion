@@ -1,0 +1,184 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Alert pointers and selection controls belong to the current frame.
+  ;; The file contains physical and radio state, never a button press.
+  (global $travel_alert (mut i32) (i32.const 0))
+  (data (i32.const 5452300) "APPROACH / REQUEST CLEARANCE\00")
+  (data (i32.const 5452340) "WAIT FOR TRAFFIC\00")
+  (data (i32.const 5452380) "CLEARED / MATCH MOTION\00")
+  (data (i32.const 5452420) "EXPIRED / CALL AGAIN\00")
+  (data (i32.const 5452460) "MATCHING SOCKET / WAIT\00")
+  (data (i32.const 5452500) "MATCHED / CONFIRM DOCK\00")
+  (data (i32.const 5452540) "MANUAL / PLAN CANCELLED\00")
+  (data (i32.const 5452580) "DRIVE EMPTY / COAST\00")
+
+  ;; @param body Selected physical body.
+  ;; @returns {f64} Metres to its centre at the current model tick.
+  (func $transit_range (param $body i32) (result f64)
+    (local $x f64) (local $z f64)
+    (call $system_center (local.get $body) (call $timeline_now)) drop drop local.set $z local.set $x
+    (call $sim_length (f64.sub (f64.load (global.get $position)) (local.get $x))
+      (f64.load offset=8 (global.get $position))
+      (f64.sub (f64.load offset=16 (global.get $position)) (local.get $z))))
+
+  ;; @returns {i32} A player may accelerate only the unpowered transfer.
+  ;; Every tick, even the last of a partial batch, uses both moving bodies
+  ;; and the same swept geometry. Terminal guidance always runs in real time.
+  (func $transit_can_speed (result i32)
+    (local $b i32)
+    (if (i32.ne (call $landing) (i32.const 11)) (then (return (i32.const 0))))
+    (if (call $active_order) (then (return (i32.const 0))))
+    (if (f64.ge (f64.load (global.get $heat)) (f64.const 1800)) (then (return (i32.const 0))))
+    (loop $body
+      (local.set $b (i32.add (local.get $b) (i32.const 1)))
+      (if (f64.le (call $transit_range (local.get $b))
+            (select (f64.const 1200) (f64.add (call $system_radius (local.get $b)) (f64.const 1200))
+              (call $system_port (local.get $b))))
+        (then (return (i32.const 0))))
+      (br_if $body (i32.lt_u (local.get $b) (call $sys_catalog_size))))
+    (i32.const 1))
+
+  ;; @param previous Previous inertial pose in this actual step.
+  ;; @returns {i32} A granted physical approach for this registered hull.
+  ;; In particular a past payment, radio row or saved stage cannot authorize it.
+  (func $latch_allowed (param $previous i32) (result i32)
+    (local $p i32)
+    (local.set $p (global.get $attitude_record))
+    (i32.eq (i32.const 1) (call $system_admission (call $pilot_body)
+      (i32.sub (i32.load8_u offset=26 (global.get $timeline)) (i32.const 1))
+      (call $petrel) (i32.load (global.get $rig))
+      (call $berth_word) (call $berth_stamp) (i32.const 1) (call $timeline_now)
+      (global.get $position) (f64.load (local.get $previous)) (f64.load offset=8 (local.get $previous))
+      (f64.load offset=16 (local.get $previous)) (f64.load (local.get $p))
+      (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p)) (f64.load offset=24 (local.get $p)))))
+
+  ;; @param body Selected station.
+  ;; @param e Tick of both observed records.
+  ;; @param ship Inertial XYZ and velocity.
+  ;; @param p Adjacent quaternion and turn rates.
+  ;; @returns {i32} Revalidate a live or restored endpoint with the same rule.
+  (func $socket_state (param $body i32) (param $e i64) (param $ship i32) (param $p i32) (result i32)
+    (i32.eqz (call $system_match (local.get $body) (local.get $e) (local.get $ship)
+      (f64.load (local.get $p)) (f64.load offset=8 (local.get $p))
+      (f64.load offset=16 (local.get $p)) (f64.load offset=24 (local.get $p)))))
+
+  ;; @returns {i32} Stage and current socket motion agree. A command at
+  ;; rest has no travel segment. Recheck the state at this exact epoch.
+  (func $socket_matched (result i32)
+    (if (i32.ne (call $landing) (i32.const 13)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $terminal_settled (call $pilot_body) (call $timeline_now)
+      (i32.const 0) (global.get $position))) (then (return (i32.const 0))))
+    (if (i32.ne (call $pilot_radio) (i32.const 2)) (then (return (i32.const 0))))
+    (if (i32.ne (i32.load8_u offset=26 (global.get $timeline)) (i32.add (call $petrel) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $rig_config (i32.load (global.get $rig)))) (then (return (i32.const 0))))
+    (call $socket_state (call $pilot_body) (call $timeline_now) (global.get $position) (global.get $attitude_record)))
+
+  ;; @returns {i32} Status for the selected station. Never grant by proximity.
+  (func $pilot_notice (result i32)
+    (local $s i32)
+    (if (global.get $travel_alert) (then (return (global.get $travel_alert))))
+    (if (i32.eq (call $landing) (i32.const 13))
+      (then (return (select (i32.const 5452500) (i32.const 5452460) (call $socket_matched)))))
+    (local.set $s (call $pilot_radio))
+    (if (i32.ge_s (local.get $s) (i32.const 0))
+      (then (return (i32.add (i32.const 5452300) (i32.mul (local.get $s) (i32.const 40))))))
+    (if (f64.eq (f64.load (global.get $reserve)) (f64.const 0)) (then (return (i32.const 5452580))))
+    (select (i32.const 5452540) (i32.const 0) (i32.eq (call $pilot_owner) (i32.const 3))))
+
+  ;; @param stage New physical owner. Retire held taps at a handoff.
+  (func $transit_stage (param $stage i32)
+    (call $clock_stop)
+    (call $land_stage_set (local.get $stage))
+    (global.set $travel_alert (i32.const 0)))
+
+  ;; @param p A live six-vector in the same frame and epoch as the fitted goal.
+  ;; @returns {i32} Use the forward check's tolerance for controller handover.
+  (func $at_shot_goal (param $p i32) (result i32)
+    (call $shot_ready (f64.sqrt (call $anchor_dist2 (local.get $p) (global.get $shoot_goal)))
+      (f64.sqrt (call $anchor_dist2 (i32.add (local.get $p) (i32.const 24))
+        (i32.add (global.get $shoot_goal) (i32.const 24))))))
+
+  ;; @returns {i32} A manual pilot can fly inside the approach zone.
+  ;; A fitted arc can also finish a few millimetres outside the mouth.
+  ;; This selects the terminal controller only. Permission, alignment,
+  ;; speed, position and final confirmation remain separate checks.
+  (func $at_approach (result i32)
+    (if (f64.le (call $transit_range (call $pilot_body)) (f64.const 1200))
+      (then (return (i32.const 1))))
+    (if (i32.ne (call $pilot_owner) (i32.const 2)) (then (return (i32.const 0))))
+    (call $port_goal (global.get $shoot_goal) (call $pilot_body) (call $timeline_now) (i32.const 1))
+    (call $at_shot_goal (global.get $position)))
+
+  ;; The real previous and current poses are both available here. Do not
+  ;; turn an entry to the envelope into a payment or stop the controller.
+  (func $arrival_check
+    (local $stage i32) (local $next i32)
+    (local.set $stage (call $landing))
+    (if (i32.eq (local.get $stage) (i32.const 10))
+      (then
+        (if (i32.eq (call $pilot_owner) (i32.const 1))
+          (then
+            (if (call $terminal_settled (call $departure_body) (call $timeline_now)
+                (i32.const 1) (global.get $position))
+              (then (call $exit_terminal))))
+          (else
+            ;; No refit or automatic burn when the pilot flies clear by hand.
+            (if (f64.ge (call $transit_range (call $departure_body)) (f64.const 1200))
+              (then (call $transit_stage (i32.const 11))))))
+        return))
+    (if (i32.eq (local.get $stage) (i32.const 11))
+      (then
+        (if (i32.eq (call $pilot_body) (i32.const 2)) (then (call $lunar_entry) return))
+        (if (i32.or (i32.eqz (call $pilot_body)) (call $next_order)) (then return))
+        (if (call $at_approach)
+          (then
+            (if (i32.eq (call $pilot_owner) (i32.const 2))
+              (then (i32.store8 offset=25 (global.get $timeline) (i32.const 1))))
+            (call $berth_clear (i32.const 32))
+            (call $transit_stage (i32.const 12))))
+        return))
+    (local.set $next (select (i32.const 13) (i32.const 12) (call $latch_allowed (global.get $drift_ship))))
+    (if (i32.ne (local.get $stage) (local.get $next))
+      (then (call $transit_stage (local.get $next)))))
+
+  ;; Clear the physical owner and fold F only after final confirmation.
+  ;; The ledger, rig wear and depot transfer use the same arrival rules
+  ;; as a lane docking. A latch provides air and fuel only. Hull leaks
+  ;; persist, and the separate courier claim remains voluntary.
+  (func $secure_ship
+    (local $port i32) (local $here i32)
+    (if (i32.eqz (call $socket_matched)) (then return))
+    (local.set $port (call $system_port (call $pilot_body)))
+    (local.set $here (i32.ne (local.get $port) (i32.load (global.get $sim_port))))
+    (call $wx_add (i32.load (global.get $land_clock)))
+    (memory.fill (global.get $position) (i32.const 0) (i32.const 128))
+    (memory.fill (global.get $attitude_record) (i32.const 0) (i32.const 120))
+    (i32.store offset=24 (global.get $timeline) (i32.const 0))
+    (call $grid_clear)
+    (call $course_release)
+    (i32.store (global.get $course) (select (i32.const 2) (i32.const 0) (local.get $here)))
+    (call $berth_latch (i32.const 1) (i32.const 0) (i32.const 0))
+    (call $settle)
+    (call $charter_report)
+    (call $rig_arrival)
+    (global.set $cue (i32.const 4))
+    (global.set $io (i32.const 1))
+    (call $go (i32.const 1)))
+
+  ;; Request, or renew after expiry, for the shown target at the real tick.
+  (func $approach_call
+    (local $port i32) (local $word i32)
+    (if (i32.ne (call $landing) (i32.const 12)) (then return))
+    (local.set $port (call $system_port (call $pilot_body)))
+    (local.set $word (call $radio_command (local.get $port) (call $petrel)
+      (call $berth_word) (call $berth_stamp) (call $timeline_now)
+      (call $radio_address (local.get $port) (call $petrel)) (i32.const 2)))
+    (if (i32.lt_s (local.get $word) (i32.const 0)) (then return))
+    (i32.store (global.get $berth_log) (i32.or (local.get $word) (i32.const 32)))
+    (i64.store offset=4 (global.get $berth_log) (call $timeline_now))
+    (global.set $io (i32.const 1))
+    (call $clock_stop))
+)

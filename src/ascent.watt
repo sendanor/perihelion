@@ -3,7 +3,7 @@
 
 (module
   ;; Begin a launch from the surface, or reverse a descent in free flight.
-  ;; The 120-byte flight record already contains every input needed on reload.
+  ;; Bound flights also resample the giant at the restored world epoch.
   (func $ascend (export "ascend") (result i32)
     (local $scale f64)
     (if (i32.or (i32.gt_u (i32.load (global.get $contact)) (i32.const 1))
@@ -35,6 +35,14 @@
         (f64.min (f64.mul (f64.const 0.75) (f64.abs (local.get $error)))
           (f64.sqrt (f64.mul (f64.const 6) (f64.abs (local.get $error))))))
       (local.get $error)))
+
+  ;; @param i Byte offset of X, Y or Z in a vector.
+  ;; @param a Commanded tangential acceleration in m/s².
+  ;; @returns {f64} Include tide compensation in the single limited burn.
+  ;; A completed climb still coasts its final interval without any burn.
+  (func $climb_feed (param $i i32) (param $a f64) (result f64)
+    (if (f64.eq (global.get $tide_mu) (f64.const 0)) (then (return (local.get $a))))
+    (f64.sub (local.get $a) (call $tide_axis (local.get $i))))
 
   ;; Build the inertial thrust from a radial command and a tangential one.
   ;; Preserve the current orbital plane. From rest, depart eastward.
@@ -97,11 +105,11 @@
     (call $manual)
     (if (call $tick
         (f64.add (f64.mul (local.get $radial) (f64.load (global.get $position)))
-          (f64.mul (local.get $lateral) (local.get $tx)))
+          (call $climb_feed (i32.const 0) (f64.mul (local.get $lateral) (local.get $tx))))
         (f64.add (f64.mul (local.get $radial) (f64.load offset=8 (global.get $position)))
-          (f64.mul (local.get $lateral) (local.get $ty)))
+          (call $climb_feed (i32.const 8) (f64.mul (local.get $lateral) (local.get $ty))))
         (f64.add (f64.mul (local.get $radial) (f64.load offset=16 (global.get $position)))
-          (f64.mul (local.get $lateral) (local.get $tz))))
+          (call $climb_feed (i32.const 16) (f64.mul (local.get $lateral) (local.get $tz)))))
       (then (return (i32.const 2))))
     (select (i32.const 0) (i32.const 2)
       (f64.gt (f64.load (global.get $reserve)) (f64.const 0)))))

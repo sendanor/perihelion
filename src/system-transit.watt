@@ -1,0 +1,240 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Scratch is always overwritten before use. Only the canonical L,
+  ;; its attitude and remaining instructions enter a save.
+  (global $field_rows i32 (i32.const 5454000))
+  (global $drift_ship i32 (i32.const 5455000))
+  (global $next_ship i32 (i32.const 5455048))
+  (global $next_pose i32 (i32.const 5455096))
+  (global $next_force i32 (i32.const 5455152))
+  (global $first_order i32 (i32.const 5451056))
+  (global $second_order i32 (i32.const 5451088))
+
+  ;; @returns {i32} The registered hull owns every local and global phase.
+  (func $bound_excursion (result i32)
+    (i32.ne (i32.load8_u offset=26 (global.get $timeline)) (i32.const 0)))
+
+  ;; @returns {i32} A bound excursion in the inertial flight frame.
+  (func $outside (result i32) (i32.ge_u (call $landing) (i32.const 10)))
+
+  ;; @returns {i32} Which owner may issue acceleration this tick.
+  (func $pilot_owner (result i32) (i32.load8_u offset=25 (global.get $timeline)))
+
+  ;; @param target Stable destination code. Only Mill and Haven are berths.
+  ;; @returns {i32} Catalogue body. All lunar sites are on the same moon.
+  (func $destination_body (param $target i32) (result i32)
+    (if (i32.eq (local.get $target) (i32.const 1)) (then (return (i32.const 4))))
+    (if (i32.eq (local.get $target) (i32.const 3)) (then (return (i32.const 3))))
+    (select (i32.const 2) (i32.const 0) (i32.le_u (i32.sub (local.get $target) (i32.const 2)) (i32.const 3))))
+
+  ;; @returns {i32} Current target, never inferred from the contract.
+  (func $pilot_body (result i32)
+    (call $destination_body (i32.load8_u offset=24 (global.get $timeline))))
+
+  ;; @returns {i32} Station with the occupied departure socket in stage 10.
+  (func $departure_body (result i32)
+    (select (i32.const 4) (i32.const 3) (i32.and (i32.load (global.get $sim_port)) (i32.const 2))))
+
+  ;; @returns {i32} The selected station's current grant, on the world clock.
+  (func $pilot_radio (result i32)
+    (if (i32.lt_u (call $landing) (i32.const 12)) (then (return (i32.const -1))))
+    (call $system_radio (call $pilot_body) (call $petrel) (call $berth_word)
+      (call $berth_stamp) (call $timeline_now)))
+
+  ;; @returns {i32} First command, if any, otherwise zero.
+  (func $next_order (result i32)
+    (select (global.get $first_order) (i32.const 0) (i32.load8_u offset=27 (global.get $timeline))))
+
+  ;; @returns {i32} Exact inclusive ignition boundary, or zero to coast.
+  (func $active_order (result i32)
+    (if (call $next_order)
+      (then (if (i32.eq (i32.load (global.get $first_order)) (i32.load (global.get $land_clock)))
+        (then (return (global.get $first_order))))))
+    (i32.const 0))
+
+  ;; Release authority without changing momentum, time, attitude or reserves.
+  ;; @param mode 0 for manual input, 3 for a deliberate cancellation.
+  (func $flight_cut (param $mode i32)
+    (call $clock_stop)
+    (i32.store8 offset=25 (global.get $timeline) (local.get $mode))
+    (i32.store8 offset=27 (global.get $timeline) (i32.const 0))
+    (memory.fill (global.get $first_order) (i32.const 0) (i32.const 64))
+    (global.set $io (i32.const 1)))
+
+  ;; Advance an accepted burn exactly one F tick. The saved start is the
+  ;; next unconsumed tick. Delete, rather than replay, a completed order.
+  (func $consume_order
+    (local $n i32)
+    (i32.store (global.get $first_order) (i32.load (global.get $land_clock)))
+    (if (i32.lt_u (i32.load (global.get $first_order)) (i32.load offset=4 (global.get $first_order)))
+      (then return))
+    (local.set $n (i32.sub (i32.load8_u offset=27 (global.get $timeline)) (i32.const 1)))
+    (i32.store8 offset=27 (global.get $timeline) (local.get $n))
+    (memory.copy (global.get $first_order) (global.get $second_order) (i32.const 32))
+    (memory.fill (global.get $second_order) (i32.const 0) (i32.const 32))
+    (call $clock_stop)
+    (global.set $io (i32.const 1)))
+
+  ;; @returns {i32} Terminal controller's real reference station.
+  (func $terminal_body (result i32)
+    (select (call $departure_body) (call $pilot_body) (i32.eq (call $landing) (i32.const 10))))
+
+  ;; @param e Current world tick before movement.
+  ;; @param keys Pilot inputs for this tick only.
+  ;; @returns {f64 f64 f64} Requested acceleration in inertial m/s².
+  (func $inertial_drive (param $e i64) (param $keys i32) (result f64 f64 f64)
+    (local $x f64) (local $y f64) (local $z f64) (local $d f64)
+    (if (i32.eq (call $pilot_owner) (i32.const 2))
+      (then (return (call $shoot_command (call $active_order) (local.get $e) (i32.const 1)))))
+    (if (i32.eq (call $pilot_owner) (i32.const 1))
+      (then
+        (memory.copy (global.get $drift_ship) (global.get $position) (sizeof $GravityShip))
+        (if (i32.eqz (call $system_advance (global.get $drift_ship) (global.get $field_rows)
+             (local.get $e) (f64.const 0) (f64.const 0) (f64.const 0)))
+          (then f64.const nan f64.const nan f64.const nan return))
+        (return (call $terminal_guide (call $terminal_body) (local.get $e)
+          (i32.eq (call $landing) (i32.const 10)) (global.get $position) (global.get $drift_ship)))))
+    (local.set $d (call $land_input (local.get $keys) (i32.const 128) (i32.const 64)))
+    (call $attitude_axis (global.get $next_pose)) local.set $z local.set $y local.set $x
+    (f64.mul (local.get $d) (local.get $x))
+    (f64.mul (local.get $d) (local.get $y))
+    (f64.mul (local.get $d) (local.get $z)))
+
+  ;; @param e Tick before movement.
+  ;; @returns {f64 f64 f64 f64} Atmospheric acceleration in inertial m/s² and
+  ;; next thermal load. The lunar wind acts even with no destination selected.
+  ;; Only the velocity origin changes. Gravity stays with system_advance.
+  (func $transit_air (param $e i64) (result f64 f64 f64 f64)
+    (local $p i32) (local $fraction f64) (local $drag f64) (local $heat f64)
+    (local $x f64) (local $y f64) (local $z f64)
+    (local.set $p (global.get $drift_ship))
+    (memory.copy (local.get $p) (global.get $position) (sizeof $GravityShip))
+    (call $moon_translate (local.get $p) (local.get $e) (f64.const -1))
+    (local.set $fraction (call $wind_fraction (f64.sub (call $length (local.get $p)) (call $system_radius (i32.const 2)))))
+    (if (f64.eq (local.get $fraction) (f64.const 0))
+      (then
+        f64.const 0 f64.const 0 f64.const 0
+        (f64.mul (f64.const 0.999) (f64.load (global.get $heat))) return))
+    (call $wx_at (local.get $p) (call $wx_time))
+    (call $air_frame (i32.add (local.get $p) (offsetof $GravityShip $vx)) (local.get $fraction))
+    local.set $heat local.set $drag local.set $z local.set $y local.set $x
+    (call $wx_clear)
+    (f64.mul (local.get $x) (local.get $drag))
+    (f64.mul (local.get $y) (local.get $drag))
+    (f64.mul (local.get $z) (local.get $drag))
+    (local.get $heat))
+
+  ;; @param body First struck spherical body, independent of flight intent.
+  ;; @param e Earlier tick of the swept interval.
+  ;; @param t Entry fraction on the relative chord.
+  ;; @param p Predicted ship at e+1 in scratch, replaced by its rebound.
+  ;; Carry first contact with the centre through the rest of the tick,
+  ;; matching the station response. No landing, permission or service.
+  (func $ground_rebound (param $body i32) (param $e i64) (param $t f64) (param $p i32)
+    (local $start i32) (local $i i32) (local $a i32) (local $b i32) (local $end i64)
+    (local $n f64) (local $dot f64) (local $v i32)
+    (local.set $start (global.get $drift_ship))
+    (local.set $end (i64.add (local.get $e) (i64.const 1)))
+    (memory.copy (local.get $start) (global.get $position) (sizeof $GravityShip))
+    (call $body_translate (local.get $start) (local.get $body) (local.get $e) (f64.const -1))
+    (call $body_translate (local.get $p) (local.get $body) (local.get $end) (f64.const -1))
+    ;; Interpolate both relative position and pre-impact velocity.
+    (loop $contact
+      (local.set $a (i32.add (local.get $start) (local.get $i)))
+      (local.set $b (i32.add (local.get $p) (local.get $i)))
+      (f64.store (local.get $b) (call $rebound_speed (f64.load (local.get $a)) (f64.load (local.get $b)) (local.get $t)))
+      (local.set $i (i32.add (local.get $i) (i32.const 8)))
+      (br_if $contact (i32.lt_u (local.get $i) (sizeof $GravityShip))))
+    (local.set $v (i32.add (local.get $p) (offsetof $GravityShip $vx)))
+    (local.set $n (f64.div (f64.const 1) (call $length (local.get $p))))
+    (local.set $dot (f64.mul (local.get $n) (call $descent_dot (local.get $p) (local.get $v))))
+    (if (f64.lt (local.get $dot) (f64.const 0))
+      (then
+        (local.set $i (i32.const 0))
+        (loop $axis
+          (call $impact_component (i32.add (local.get $v) (local.get $i))
+            (f64.mul (local.get $n) (f64.load (i32.add (local.get $p) (local.get $i)))) (local.get $dot))
+          (local.set $i (i32.add (local.get $i) (i32.const 8)))
+          (br_if $axis (i32.lt_u (local.get $i) (i32.const 24))))
+        (call $impact_loss (f64.neg (local.get $dot)))))
+    (call $body_translate (local.get $p) (local.get $body) (local.get $end) (f64.const 1)))
+
+  ;; @param e Earlier of the two consecutive committed ticks.
+  ;; @param keys Steering and thrust inputs, never read from a save.
+  ;; @returns {i32} A complete physical tick. Reject before charging any
+  ;; account if a clock, acceleration or gravity sample is invalid.
+  (func $transit_step (param $e i64) (param $keys i32) (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $heat f64) (local $mag f64)
+    (local $scale f64) (local $hit i32) (local $frac f64) (local $station i32)
+    (local $ground i32) (local $cross f64) (local $ax f64) (local $ay f64) (local $az f64)
+    (local $order i32) (local $t i32) (local $p i32) (local $call i32)
+    (local.set $t (i32.load (global.get $land_clock)))
+    (if (i32.or (i32.eq (local.get $t) (i32.const -1))
+          (i64.ge_u (local.get $e) (i64.const 9223372036854775807))) (then (return (i32.const 0))))
+    (local.set $call (call $pilot_radio))
+    (if (call $pilot_input (local.get $keys))
+      (then (if (call $pilot_owner) (then (call $flight_cut (i32.const 0))))))
+    (if (i32.eq (call $pilot_owner) (i32.const 1))
+      (then (local.set $station (call $terminal_body))))
+    (local.set $order (call $active_order))
+    (memory.copy (global.get $next_pose) (global.get $attitude_record) (i32.const 56))
+    (call $attitude_turn (global.get $next_pose) (local.get $station) (local.get $e) (local.get $keys))
+    (call $inertial_drive (local.get $e) (local.get $keys))
+    local.set $z local.set $y local.set $x
+    (call $transit_air (local.get $e))
+    local.set $heat local.set $az local.set $ay local.set $ax
+    ;; Reject a non-representable heat record before any resource debit.
+    (if (i32.eqz (f64.le (local.get $heat) (f64.const 1000000))) (then (return (i32.const 0))))
+    (local.set $mag (call $sim_length (local.get $x) (local.get $y) (local.get $z)))
+    (local.set $scale (call $drive_scale (local.get $mag) (local.get $heat)))
+    (local.set $x (f64.mul (local.get $x) (local.get $scale)))
+    (local.set $y (f64.mul (local.get $y) (local.get $scale)))
+    (local.set $z (f64.mul (local.get $z) (local.get $scale)))
+    (local.set $p (global.get $next_ship))
+    (memory.copy (local.get $p) (global.get $position) (sizeof $GravityShip))
+    (if (i32.eqz (call $system_advance (local.get $p) (global.get $field_rows) (local.get $e)
+          (select (f64.add (local.get $x) (local.get $ax)) (local.get $x) (f64.ne (local.get $ax) (f64.const 0)))
+          (select (f64.add (local.get $y) (local.get $ay)) (local.get $y) (f64.ne (local.get $ay) (f64.const 0)))
+          (select (f64.add (local.get $z) (local.get $az)) (local.get $z) (f64.ne (local.get $az) (f64.const 0))))) (then (return (i32.const 0))))
+    (call $system_contact (local.get $e)
+      (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
+      (f64.load offset=16 (global.get $position))
+      (f64.load (local.get $p)) (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p)))
+    local.set $frac local.set $hit
+    (if (i32.lt_s (local.get $hit) (i32.const 0)) (then (return (i32.const 0))))
+    (call $sweep_ground (global.get $field_rows) (call $system_source_count)
+      (f64.load (global.get $position)) (f64.load offset=8 (global.get $position))
+      (f64.load offset=16 (global.get $position)) (f64.load (local.get $p))
+      (f64.load offset=8 (local.get $p)) (f64.load offset=16 (local.get $p)) (i32.const 0))
+    local.set $cross local.set $ground
+    (if (i32.and (i32.ne (local.get $ground) (i32.const 0))
+          (i32.or (i32.eqz (local.get $hit)) (f64.le (local.get $cross) (local.get $frac))))
+      (then (local.set $hit (local.get $ground)) (local.set $frac (local.get $cross))))
+    (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
+    (call $xyz (global.get $burn) (local.get $x) (local.get $y) (local.get $z))
+    (call $drive_charge (local.get $mag) (local.get $scale))
+    (f64.store (global.get $heat) (local.get $heat))
+    (memory.copy (global.get $attitude_record) (global.get $next_pose) (i32.const 56))
+    (if (local.get $hit)
+      (then
+        (if (call $system_port (local.get $hit))
+          (then (call $system_rebound (local.get $hit) (local.get $e) (local.get $frac)
+            (global.get $position) (local.get $p)))
+          (else (call $ground_rebound (local.get $hit) (local.get $e) (local.get $frac) (local.get $p))))
+        (call $flight_cut (i32.const 3))))
+    (memory.copy (global.get $drift_ship) (global.get $position) (sizeof $GravityShip))
+    (memory.copy (global.get $position) (local.get $p) (sizeof $GravityShip))
+    (local.set $t (i32.add (local.get $t) (i32.const 1)))
+    (i32.store (global.get $land_clock) (local.get $t))
+    (if (i32.eqz (i32.rem_u (local.get $t) (i32.const 300))) (then (global.set $io (i32.const 1))))
+    (if (i32.and (i32.ne (local.get $order) (i32.const 0)) (i32.eqz (local.get $hit)))
+      (then
+        (call $consume_order)
+        (if (f64.lt (local.get $scale) (f64.const 0.9999999999999964)) (then (call $flight_cut (i32.const 3))))))
+    (if (i32.or (i32.ne (local.get $call) (call $pilot_radio))
+          (i32.and (i32.eqz (local.get $order)) (i32.ne (call $active_order) (i32.const 0))))
+      (then (call $clock_stop)))
+    (i32.const 1))
+)

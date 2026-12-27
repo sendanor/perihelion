@@ -7,7 +7,8 @@
   ;; Set the preview and move keyboard focus to the same beacon.
   (func $beacon_select (param $id i32)
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 994)) (i32.const 2))
-      (then (global.set $beacon_choice (i32.sub (local.get $id) (i32.const 994)))
+      (then (if (call $moon_departure) (then (global.set $warning (i32.const 0))))
+        (global.set $beacon_choice (i32.sub (local.get $id) (i32.const 994)))
         (global.set $item (global.get $beacon_choice)))))
 
   ;; @param depth Distance toward the polar camera in metres. The focal

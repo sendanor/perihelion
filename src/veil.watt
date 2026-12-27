@@ -106,6 +106,7 @@
         (i32.store (global.get $visits) (i32.add (i32.load (global.get $visits)) (i32.const 1)))
         (i32.store (global.get $lastWorld) (call $system_id))
         (i64.store (i32.const 4096) (i64.const 0))
+        (call $lane_rejoin)
         (call $select_world (i32.load (global.get $lastWorld)))
         (global.set $cue (i32.const 2))
         (call $go (i32.const 23)) return))

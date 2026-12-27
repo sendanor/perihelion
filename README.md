@@ -755,6 +755,12 @@ Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 `node tests/collision-browser.mjs` against the local server. The desktop
 flight uses real elapsed time and can take several minutes.
 
+After `npm test`, run `node tests/timeline-browser.mjs`, `node tests/brief-browser.mjs`
+and `node tests/system-browser.mjs` against the local server. Check the original
+download, rejected write, launch warning, interrupted controls and moving
+approach. [Tracked flight evidence](docs/system-flight.md#tracked-career-in-the-local-game)
+includes the dated and undated controls.
+
 After `npm test`, run `node tests/rate-release-browser.mjs` offline against the
 local server. Hold Time across a permit, braking and ignition, and three orbit controls
 across suit isolation. Release must leave the following tick at 1×. A new
@@ -1181,11 +1187,22 @@ a lift, select **Build lift** separately.
 
 ![Coast selected on the rotating landing globe in landscape mode](docs/landing-globe.png)
 
+In the local build, new careers have a shared timeline. To keep an older
+career, continue it normally. To start a dated copy, dock with permission
+at Haven or Kestrel Mill, then open **Pause → Create Timeline Copy** before
+leaving or reloading. Export first. Confirm **Start Timeline** or cancel.
+Use **Download Original** in that session to keep the previous save outside
+the browser. A restored berth by itself cannot authorize the copy.
+
 1. Open **Lander** and pick either globe marker or a preview button.
    Check the terrain, descent budget, heat and return reserve. Use the
    corresponding **Auto** button or **Manual** for the selected beacon.
-   Both file a landing request. **Silent / Manual** lets you fly without
-   filing. See [surface radio](#surface-radio) for permission to land elsewhere.
+   In a dated career the ship must first leave the station. A single
+   800 m/s allowance covers both transfers, descent, ascent and docking.
+   If no safe arc is available, change the departure time and retry.
+   Automatic guidance checks descent in lunar orbit. On manual transfer,
+   request clearance before landing. **Silent / Manual** leaves that call
+   to you. See [surface radio](#surface-radio) for permission to land elsewhere.
 2. Take control with WASD or the touch stick. Use R to lift and Q to
    descend, or hold the matching touch controls. Press F for guidance.
    Press **T** or tap **Time** for 2× or 4× on a guided descent.
@@ -1223,8 +1240,19 @@ a lift, select **Build lift** separately.
    The lander files for clearance and coasts to the chosen approach.
    Press **T** or tap **Time** up to 128× while waiting. The clock slows
    to 1× for the radio reply and again when the engines start.
-   **Abort** during the coast holds the current orbit. **End sortie**
-   leaves the lander for the regional survey.
+   **Abort** during the planned re-entry coast holds the current orbit.
+8. To return in a dated career, choose **Choose Station** after lift-off.
+   Select **Haven** or **Kestrel Mill**. Check the recipient on your contract.
+   **Target** changes the destination. **Cut Plan** releases guidance.
+   Press **F** to request guidance again. **Time** shows the current rate.
+   Tap it or press **T** to cycle 1×, 2×, 4×, 32× and 128× on a clear coast.
+   Keep 1× throughout if you prefer. A burn, new hazard, manual takeover
+   or station approach brings the clock back to 1×.
+9. On approach choose **Request Dock**. Renew an expired call. Wait for
+   the ship to match the moving socket, then confirm **Latch**. Shore air
+   resumes, but a leaking hull still needs repair. Collect any eligible
+   delivery separately. Older undated careers retain **End Sortie** for
+   local recovery. It cannot grant a new timeline.
 
 ![Return from orbit with both approach windows on a phone](docs/return-pass.png)
 

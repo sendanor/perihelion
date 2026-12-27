@@ -397,7 +397,7 @@
     (if (i32.eq (local.get $id) (i32.const 53))
       (then
         (call $pilotPage (i32.const 49200))
-        (call $copy (i32.const 49240) (i32.const 49280) (i32.const 49320))
+        (call $copy (i32.const 49240) (call $lane_label (i32.const 49280) (i32.const 0) (call $timeline_active)) (i32.const 49320))
         (local.set $label (i32.const 49360)))
       (else (if (i32.eq (local.get $id) (i32.const 54))
         (then
@@ -407,7 +407,7 @@
         (else (if (i32.eq (local.get $id) (i32.const 60))
           (then
             (call $pilotPage (i32.const 49532))
-            (call $copy (select (i32.const 49596) (i32.const 49628) (i32.load (global.get $voy_sector))) (i32.const 49724) (i32.const 49788))
+            (call $copy (select (i32.const 49596) (i32.const 49628) (i32.load (global.get $voy_sector))) (call $lane_label (i32.const 49724) (i32.const 0) (call $lane_tracked)) (i32.const 49788))
             (local.set $label (i32.const 49848)))
           (else
             (call $pilotPage (i32.const 49564))
@@ -513,7 +513,7 @@
         (i32.store (global.get $voy_origin) (i32.sub (local.get $id) (i32.const 50)))
         (call $timeline_new) return))
     (if (i32.eq (local.get $id) (i32.const 80)) (then (call $go (i32.const 14)) return))
-    (if (i32.eq (local.get $id) (i32.const 82)) (then (call $go (i32.const 15)) return))
+    (if (i32.eq (local.get $id) (i32.const 82)) (then (if (i32.eqz (call $bound_excursion)) (then (call $go (i32.const 15)))) return))
     (if (i32.eq (local.get $id) (i32.const 83)) (then (call $rescue) return))
     (if (i32.eq (local.get $id) (i32.const 52)) (then (call $go (i32.const 1)) return))
     (if (i32.eq (local.get $id) (i32.const 55)) (then (call $tune_begin) return))

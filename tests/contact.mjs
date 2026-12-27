@@ -1,7 +1,7 @@
 // Pell contact. Simulate repeated visits, silence and ownership at a berth.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
+const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
   g.init(1)
@@ -60,12 +60,36 @@ refuse(362)
 sample(2,1800)
 sample(1,1799)
 check(0)
+refuse(360) // At Pell, but short of the sample.
 sample(1,1800)
 check(1)
+assert.match(radio(),/A MINERAL CHIME OR SOMETHING LISTENING\?.*SEND TWO FLASHES/)
+// Replay the first possible return with and without the high-tide reference.
+const firstSample = g
+reload()
+g.advance(1)
+sample(1,1800)
+check(1)
+refuse(361)
+g=firstSample
 accept(360,2)
+refuse(360)
 refuse(361)
 sample(1,2450)
 check(2)
+const silent = radio()
+assert.match(silent,/NO REPLY YET\. BOTH THEORIES STILL FIT\./)
+assert.doesNotMatch(silent,/SEND (TWO|THREE) FLASHES/)
+const waiting = g
+reload()
+g.advance(1)
+refuse(361) // Time alone cannot substitute for the return observation.
+sample(1,1799)
+check(2)
+sample(1,1800)
+check(3)
+assert.match(radio(),/TWO TONES\. HIGH TIDE\. A DELAYED ECHO\?.*SEND THREE FLASHES AT LOW TIDE/)
+g=waiting
 reload()
 g.advance(2)
 sample(3,1800)
@@ -76,6 +100,8 @@ check(3)
 refuse(362)
 reject(12,1) // No instant reply.
 accept(361,4)
+refuse(361)
+assert.match(radio(),/THREE TONES\. A NEW SIGN MARKS LOW TIDE\./)
 refuse(366)
 accept(362,5)
 for (const id of [363,364,365]) refuse(id)

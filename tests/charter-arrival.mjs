@@ -76,6 +76,10 @@ function leg(start,port,time,depot,spent,cash){
     writeFileSync('build/charter-arrival-'+port+'.sav',guided.receipt)
   }
   assert.deepEqual(ledger(ready),ledger(fast),'no arrival at velocity match alone')
+  // The target, clearance and velocity are all correct, but the ship is free.
+  g.passage_act(753)
+  assert.equal(g.passage_cash(),cash)
+  assert.deepEqual(save(),ready,'no payment before the physical latch')
   key(22)
   assert.equal(g.dock_ready(),0)
   const wrong=save()

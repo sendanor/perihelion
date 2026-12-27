@@ -1,6 +1,7 @@
 // Tern observatory. Simulate a Veil arrival and exercise the shipping adapter.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { actionIds, continueSave, snapshot as packed, textRuns } from './game-io.mjs'
 
 const mod = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
@@ -147,3 +148,97 @@ for (const kg of [2,6]) {
   if (kg===2) reject(52,6)
 }
 console.log('PASS Tern optical calibration, budgets, dated readings, supply isolation, finite repairs and offline copy')
+
+// A real 6 kg vane leaves two local windows. Take the direct ferry back
+// at each two-year expiry. No memory edits or calendar jumps on this route.
+const key = k => { g.frame(0); g.key(k) }
+const choose = (...ids) => {
+  for (const id of ids) {
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id), 'missing choice ' + id)
+    g.site_touch(g.scene.value,id,g.site_epoch.value)
+  }
+}
+const step = n => { while (n--) g.update(0) }
+function dock() {
+  key(7)
+  for (let i=0; i<7500 && mem().getUint32(44,true)!==2; i++) step(1)
+  assert.equal(mem().getUint32(44,true),2)
+  key(1)
+}
+function visit(year) {
+  choose(281,285,288)
+  step(240)
+  assert.deepEqual([g.system_id(),g.year()],[2,year])
+  dock()
+  choose(294,297)
+}
+function home() {
+  choose(100,100,293)
+  step(240)
+  assert.equal(g.system_id(),0)
+}
+function reopen() {
+  const file = packed(g)
+  g = new WebAssembly.Instance(mod).exports
+  continueSave(g,file)
+  assert.deepEqual(packed(g),file)
+  key(1)
+  choose(294,297)
+}
+function panel(kg,made,year,phase) {
+  g.hd.value=1
+  g.frame(0)
+  const rows=textRuns(g)
+  for (const [label,value] of [['GLASS KG',kg],['WINDOWS MADE',made],['LAST YEAR',year],['PHASE',phase]]) {
+    const i=rows.indexOf(label)
+    assert.ok(i>=0 && rows[i+1]===String(value),label)
+  }
+  return rows
+}
+function noRepair() {
+  const file=packed(g)
+  assert.ok(!actionIds(g).includes(470))
+  g.request()
+  g.relic_act(470)
+  assert.equal(g.request(),0)
+  assert.deepEqual(packed(g),file)
+}
+g = new WebAssembly.Instance(mod).exports
+g.boot(0)
+for (let i=0; i<4; i++) key(1)
+dock()
+step(180)
+key(19)
+choose(108)
+visit(1)
+choose(461,463)
+const balance=g.funds()
+choose(465)
+assert.equal(g.funds(),balance-1)
+choose(468,469)
+assert.equal(g.funds(),balance+3)
+home()
+visit(3)
+choose(470)
+home()
+visit(5)
+panel(2,1,4,word(60))
+const wallet=g.funds()
+choose(470)
+assert.equal(g.funds(),wallet)
+panel(0,2,5,word(60))
+noRepair()
+reopen()
+panel(0,2,5,word(60))
+home()
+const last=word(60)
+assert.equal(word(56),7) // The year-six observation is stored as year + 1.
+visit(7)
+for (let pass=0; pass<2; pass++) {
+  if (pass) reopen()
+  assert.deepEqual([word(56),word(60)],[7,last])
+  assert.ok(panel(0,2,6,last).includes('NO GLASS LEFT. THE FINAL READING IS SAFE.'))
+  noRepair()
+}
+console.log('PASS Tern last 2 kg spent once, year-six phase retained and no repair live or cold at year seven')

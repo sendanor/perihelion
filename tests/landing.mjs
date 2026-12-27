@@ -361,23 +361,30 @@ act(971)
 assert.ok(Math.hypot(168-px(),32-py())<7,'direct drive to crystal')
 fixture('crystal')
 // The Coast crystal at (168, 32) m is reachable at exactly 7 m.
-// One f32 step west of 161 m (2^-16 m), action 971 must still say Brake.
+// One f32 step west at x=161 spans 32 steps at a radius of 7.
+// An exact north offset adds 2^-18 to the squared range. Its rounded
+// distance is the first representable f32 above 7 m.
 const manualDrive=g
-for(const [east,label,aboard] of [[161-2**-16,'BRAKE',0],[161,'SAMPLE',1]]){
+for(const [east,north,range,label,aboard] of [
+  [161-2**-16,32,7+2**-16,'BRAKE',0],
+  [161,32+2**-9,7+2**-21,'BRAKE',0],
+  [161,32,7,'SAMPLE',1]
+]){
   const stopped=snapshot(manualDrive)
   const lander=excursionOffset(stopped)+2304
   const pose=new DataView(stopped.buffer)
   pose.setFloat32(lander+132,east,true)
-  pose.setFloat32(lander+136,32,true)
+  pose.setFloat32(lander+136,north,true)
   reseal(stopped)
   reload(stopped)
   assert.equal(px(),east)
-  assert.equal(py(),32)
+  assert.equal(py(),north)
+  assert.equal(Math.fround(Math.hypot(168-px(),32-py())),range)
   g.hd.value=1
   frame()
-  assert.ok(textRuns(g).includes(label),'Expected '+label+' at easting '+east+' m')
+  assert.ok(textRuns(g).includes(label),'Expected '+label+' at range '+range+' m')
   act(971)
-  assert.equal(core(),aboard,'Sample at easting '+east+' m')
+  assert.equal(core(),aboard,'Sample at range '+range+' m')
   assert.equal(money(),before,'Only unloading pays')
   if(!aboard)assert.deepEqual(save(),stopped)
 }

@@ -79,3 +79,36 @@ The actual touch test keeps the original 8200 ms manual burn. The shorter
 --short-burn control is separate. Run tests/collision-browser.mjs in its
 ordinary, --wings and --mill modes, plus tests/save-warning-browser.mjs,
 to check the warning, target, radio and instruments while offline.
+
+## First frame after impact
+
+Keep the pilot and drive model unchanged. A collision can clear an alarm
+or instantly replace it with a new prediction. The phone samples ordinary
+instruments at 32 ms intervals, while a rendered flight frame may be just
+16 ms after the preceding one. The WATT alarm publishes its time in tenths
+of a second and the addresses of its object, direction and advice. If one
+changes, refresh the whole instrument panel for that frame.
+
+To recreate the C12814 fixture, follow the original 3da70e9 Kestrel route
+above and save at C12814 after engaging F at C11026. The file SHA-256 is
+`fa1604d8e7f953fe281a8d03d9bc83e9963eac3a788e91248cbe9c659e18a19c`.
+Hold pitch up for 60 ticks and coast for 67 more. On the next tick the
+ship rebounds at C12942 and the next impact changes from 0.1 to 4.4 s.
+For the other case resume the C13027 save and let guidance run for 13
+ticks. On the following tick at C13041 the old warning must disappear.
+
+Serve the local package. Run `node tests/alarm-frame-browser.mjs`.
+The test generates the two last pre-impact checkpoints with the shipping
+Wasm. It advances the game callback by 17 or 32 ms in a real offline page
+and compares the first contact frame with a new page restored from the
+game's own saved result. Check the full telemetry, slot and warning. The
+clock is controlled for ordering, so this is not a device timing study.
+
+On 27 December 2026 Chrome 159 showed stale readings at 17 ms on
+7e0d077 for both cases and both orientations, with fresh readings
+at 32 ms. The isolated host candidate da2b9725a5294c9f showed the
+correct time and instruments on all eight first frames at 390 × 844
+and 568 × 320. Each checkpoint matched the direct game replay and
+survived offline reload. Independent advancing-frame checks observed
+one stale callback on the old host and immediate updates in three
+new runs. No change to the packaged flight module.

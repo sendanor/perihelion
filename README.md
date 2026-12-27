@@ -741,6 +741,9 @@ Generate the extra approach saves with `node tests/lock.mjs --fixtures`,
 Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 `node tests/collision-browser.mjs` against the local server. The desktop
 flight uses real elapsed time and can take several minutes.
+Run `node tests/alarm-frame-browser.mjs` to check the first phone frame
+after a rebound. It uses two old Kestrel approaches, a 17 or 32 ms interval
+and an ordinary offline reload of each impact checkpoint.
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and

@@ -1365,6 +1365,20 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     if(event)setText(task.firstChild,caption(actions.get(event)));
   }
+  // A rebound can replace a countdown or remove it between ordinary
+  // telemetry samples. Present all four WATT fields from the same frame.
+  let alarmTime=-1,alarmName,alarmBearing,alarmAction;
+  function alarmChanged(){
+    const t=game.alarm_time.value;
+    if(t<0 && alarmTime<0)return false;
+    const name=game.alarm_name.value,bearing=game.alarm_bearing.value,action=game.alarm_action.value;
+    const changed=t!==alarmTime || name!==alarmName || bearing!==alarmBearing || action!==alarmAction;
+    alarmTime=t;
+    alarmName=name;
+    alarmBearing=bearing;
+    alarmAction=action;
+    return changed;
+  }
   function render(){
     const feedbackChanged=panelFeedback();
     if(!active){
@@ -1503,7 +1517,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const worksLines=s===50?lines():null;
     if(worksLines)setText(worksTitle,worksLines.find(r=>r.x===16&&r.y===12)?.t||'');
     if(mode==='passage')passageStatus();
-    if(!changed && !helmChanged && now<readAt)return;
+    const newAlarm=mode==='flight' && alarmChanged();
+    if(!changed && !helmChanged && !newAlarm && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);

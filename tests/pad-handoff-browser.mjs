@@ -50,6 +50,10 @@ async function run(slot,space){
       await page.waitForTimeout(210)
     }else await button(1).waitFor()
     assert.equal(digest(await saved()),hash)
+    if(process.argv.includes('--gray')){
+      await client.send('Emulation.setEmulatedVisionDeficiency',{type:'achromatopsia'})
+      await page.emulateMedia({reducedMotion:'reduce'})
+    }
     let contact
     if(desktop){
       await page.keyboard.press('Enter')
@@ -95,7 +99,12 @@ async function run(slot,space){
           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===n
       }))
       if(space)await page.keyboard.press('Enter')
-      else await works.tap()
+      else {
+        // A locator may move the tap to another visible part of the button.
+        // Exercise the same physical centre whose hit target we checked.
+        const r=await works.boundingBox()
+        await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+      }
       await button(949).waitFor()
     }
     const editor=await saved()

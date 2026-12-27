@@ -462,6 +462,9 @@ body > #headset {position:fixed;top:max(12px,env(safe-area-inset-top));right:12p
   display:block;color:white;font-size:clamp(13px,4vw,16px);font-variant-numeric:tabular-nums;
 }
 .phone #shell[data-mode=landing] .switches {grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+/* In grayscale the transformed lander canvas can intercept taps beyond
+   the cropped view. Keep the parked command row above that canvas. */
+.phone #shell[data-mode=landing][data-page="49"] .switches:has(> [data-action="938"]) {z-index:1}
 .phone #shell[data-mode=landing] .switches button {overflow-wrap:anywhere}
 /* Keep the logging tap over the inert receipt when Site Works appears. */
 .phone #shell[data-page="49"] .switches:has([data-action="1205"]) {grid-template-columns:repeat(5,minmax(0,1fr))}

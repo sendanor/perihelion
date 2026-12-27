@@ -312,6 +312,7 @@
       (then (return (f64.const 2) (i32.const 0))))
     (local.get $t) (local.get $axis))
 
+  ;; TODO(FL01): Compare predicted first contact with actual swept collisions.
   ;; First physical entry among both stations and the six rendered lanes.
   ;; Results are fraction, port or passage ID, and signed axis (positive for traffic).
   ;; Simultaneous hits prefer solid station geometry, then lower lane ID.

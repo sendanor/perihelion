@@ -15,6 +15,7 @@
       (call $descent_dot (global.get $velocity) (global.get $velocity))
       (call $sq (call $pilot_radial))))))
 
+  ;; TODO(FIELD01): Carry the observed pin and true terrain clearance through descent.
   ;; p = (r * vt)^2 / mu. Eccentricity components in the local frame
   ;; are p/r - 1 and -r * vt * vr / mu. Reject an ellipse that looks
   ;; circular at the apoapsis but whose next pass enters the atmosphere.

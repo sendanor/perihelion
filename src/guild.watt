@@ -16,9 +16,13 @@
   (global $gd_stamp i32 (i32.const 7101820))
 
   (func $gd_fits (param $p i32) (param $kitId i32) (result i32)
+    ;; TODO(012): Deferred. Compare cultural hull constraints and recovery in one encounter.
     (i32.and (i32.ne (local.get $kitId) (i32.const 0))
       (i32.or (i32.load offset=4 (local.get $p))
         (i32.eq (local.get $kitId) (i32.add (i32.const 1) (i32.and (i32.load (local.get $p)) (i32.const 1)))))))
+  ;; TODO(011): Deferred. Separate origin choices from charter representation and access.
+  ;; TODO(080): Deferred. Separate competing service prices from port authority.
+  ;; TODO(CIV01): Deferred. Recheck local coverage during a disruption.
   ;; The guild holds the deed. Shoal retains visiting rights, Foundry
   ;; withdraws its tender if a salvage ruling displaces it without a sale.
   ;; After three years the export licences lapse, even if the staff stay.
@@ -90,6 +94,7 @@
     (global.set $io (i32.const 1)))
 
   (func $guild_act (export "guild_act") (param $id i32)
+    ;; TODO(CIV05): Deferred. Apply only accepted terms to port service and stock.
     (local $s i32) (local $h i32) (local $contested i32)
     (if (i32.eqz (i32.and (i32.load (global.get $charter)) (call $at_home_port))) (then return))
     (local.set $s (i32.load (global.get $gd_phase)))

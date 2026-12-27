@@ -161,6 +161,7 @@
     (call $panel_result (global.get $success) (local.get $label))
     (global.set $item (i32.const 0))
     (global.set $count (i32.const 0)))
+  ;; TODO(FIELD06): Deferred. Persist surface disturbance and access after removal and weather.
   ;; Advance the local weather clock and one 60 Hz tick of paid work.
   ;; A refund review freezes both. On completion invalidate old quotes,
   ;; check the base claim, start the next paid piece and request a save.

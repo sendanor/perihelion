@@ -211,6 +211,7 @@
     (global.set $count (i32.const 0))
     (global.set $io (i32.const 1)))
 
+  ;; TODO(FL06N): Carry the current hull state through departure and guidance handoff.
   ;; @param id Approach action, 931 Coast, 932 Cape or 933 manual at the chosen pin.
   ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
@@ -391,6 +392,7 @@
         (global.set $pass_ready (i32.const 0))
         (call $go (i32.const 48)) return))
     (if (i32.or
+          ;; TODO(FL06P): Blocked. Keep the live sortie until verified physical capture and single service.
           (i32.and (i32.eq (local.get $id) (i32.const 1181)) (i32.eq (local.get $s) (i32.const 4)))
           (i32.and (i32.eq (local.get $id) (i32.const 937)) (i32.eq (local.get $s) (i32.const 5))))
       (then
@@ -447,6 +449,7 @@
         (then (call $land_realtime) return))
       (br_if $batch (local.tee $left (i32.sub (local.get $left) (i32.const 1))))))
 
+  ;; TODO(FL06): Verify a continuous flight across every boundary from orbit to the selected berth.
   ;; @param keys Held pilot controls for a 60 Hz simulation tick.
   ;; Advance the active excursion. A soft contact is provisional until the
   ;; obstacle, water and rescue checks have settled the final stage.

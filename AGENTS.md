@@ -121,7 +121,10 @@ absolute paths, agent conversations or machine credentials.
 - Use [controller experiments](docs/controllers.md) for feasibility checks.
   Track emulation and physical acceptance separately in PLAN.md.
 - Keep [PLAN.md](PLAN.md) as one flat Cookbook-based checklist. Give each
-  item a testable definition of done. Step through it in small iterations,
+  item a stable ID and a testable definition of done. Keep one matching
+  `TODO(ID)` at the responsible function or nearest integration check for
+  each open item. Record partial evidence separately and retain the
+  [primary round mapping](docs/round-map.md). Step through it in small iterations,
   merge tested modules into `develop` and update it alongside this file and
   README. Exercise the game yourself in Chrome, including manual flight.
   Separate measured results from plans.

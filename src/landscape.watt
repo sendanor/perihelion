@@ -612,6 +612,7 @@
       (f32.max (local.get $tilt) (f32.mul (f32.add (local.get $h) (f32.const 4.4)) (f32.const 0.125)))
       (local.get $weight)))
 
+  ;; TODO(X05): Decision. Record the cost and benefit of each scale alternative.
   ;; Planet tangent forms the camera's level frame. A gentle tilt toward
   ;; nadir as the pilot flares keeps the pad visible down to contact.
   (func $landscape
@@ -627,6 +628,7 @@
     (call $land_render (i32.const 1) (local.get $x) (local.get $y) (local.get $co) (local.get $si)
       (local.get $sx) (local.get $sy) (local.get $spent)))
 
+  ;; TODO(M03): Compare unlabelled sites on two planets through motion and construction.
   ;; Cast terrain rays, then render the meshes and their shadows into
   ;; the same depth buffer. All three passes share one focal length.
   (func $land_render (param $drive i32) (param $rx f32) (param $ry f32) (param $co f32) (param $si f32)

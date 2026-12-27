@@ -102,6 +102,8 @@
       (f32.demote_f64 (f64.sub (local.get $mx) (local.get $sx))) (f32.demote_f64 (f64.sub (local.get $my) (local.get $sy)))
       (f32.demote_f64 (f64.add (f64.mul (local.get $u) (local.get $u)) (f64.mul (local.get $v) (local.get $v))))))
 
+  ;; TODO(M02): Follow moving destinations and installations from different bearings.
+  ;; TODO(H04): Study. Verify stereo projection and unchanged flight before timing real headset trials.
   ;; A berth camera shows the current port. Flight uses the pilot seat.
   (func $space (param $time i32)
     (local $progress i32)

@@ -211,6 +211,7 @@
       (br $next)))
     (call $bug_parent (local.get $start)))
 
+  ;; TODO(053): Planned fieldwork. Future site. Measure vent recovery on the actual site after coring and restoration.
   ;; Return the cell containing this region's crystal for route planning.
   (func $bug_mine (result i32) (call $bug_cell (f32.const 168) (call $bug_lode)))
   ;; Return the cell containing the ship's actual touchdown point.
@@ -225,6 +226,7 @@
     (i32.store offset=12 (global.get $bug) (i32.const 0))
     (i32.store offset=16 (global.get $bug) (i32.const 0))
     (i32.store offset=24 (global.get $bug) (i32.const 0)))
+  ;; TODO(FIELD07): Deferred. Keep instrument failures separate from transfer of driving authority.
   ;; Brake and select the goal cell. Start waypoint (1) or crew (2) steering from the current cell.
   ;; If the route fails, leave the rover stopped in manual mode and warn the pilot.
   (func $bug_order (param $mode i32) (param $goal i32)
@@ -236,6 +238,7 @@
     (i32.store offset=24 (global.get $bug)
       (select (call $bug_parent (call $bug_here)) (call $bug_here)
         (call $bug_barrier (call $bug_x) (call $bug_y) (call $bug_here)))))
+  ;; TODO(FIELD04): Deferred. Enforce one holder and real hatch access at each transport change.
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
   ;; Face the crystal, select the current objective and open the driving view.
   (func $bug_deploy
@@ -271,6 +274,7 @@
   (func $bug_lab (param $p i32) (result i32)
     (if (call $surface_lab (local.get $p)) (then (return (i32.const 1))))
     (i32.or (call $deep_lab (local.get $p) (i32.const 0)) (call $deep_lab (local.get $p) (i32.const 1))))
+  ;; TODO(FIELD05): Deferred. Reconcile physical samples and received readings without duplicate credit.
   ;; Within 7 m of an untouched crystal, mark the core aboard, select the ship and request a save.
   ;; Ignore repeated or out-of-range attempts.
   (func $bug_collect

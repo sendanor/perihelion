@@ -199,6 +199,7 @@
   (data (i32.const 6986100) "LAB READY. BOOK A TEAM TO TEST AN ECHO.\00")
   (data (i32.const 6986150) "CREW ON STRIKE. REPAIR THE DISH AND CHARTER.\00")
   (func $forge_acquire (param $way i32)
+    ;; TODO(ROOM02): Deferred. Resolve bench contention and room access from actual occupancy.
     (local $cash i32) (local $ore i32)
     (if (i32.load (global.get $forge_phase)) (then return))
     (if (i32.and (i32.eqz (i32.load (global.get $forge_tenure))) (i32.ne (call $site) (i32.const 0)))
@@ -224,6 +225,7 @@
     (if (i32.eq (local.get $way) (i32.const 5)) (then (i32.store (global.get $forge_dispute) (i32.const 1)))))
 
   (func $foundry_act (export "foundry_act") (param $id i32)
+    ;; TODO(087): Deferred. Trace one workshop order through installation on another ship.
     (local $refund i32)
     (global.set $warning (i32.const 0))
     (if (call $flying) (then return))
@@ -248,6 +250,7 @@
         (if (i32.load (global.get $forge_first)) (then (local.set $refund (i32.sub (local.get $refund) (i32.const 1)))))
         (call $forge_refund (local.get $refund))
         (i32.store (global.get $forge_phase) (i32.const 0)) (i32.store (global.get $forge_first) (i32.const 0)) (i32.store (global.get $forge_delay) (i32.const 0)) return))
+    ;; TODO(098): Reserve shared stock once across competing remote orders.
     (if (i32.eq (local.get $id) (i32.const 149))
       (then
         (if (i32.lt_u (call $forge_stock) (i32.const 8)) (then (call $panel_result (global.get $blocked) (i32.const 50184) (; ONLY TWO PLATES LEFT. ORDER REFUSED. ;)) return))

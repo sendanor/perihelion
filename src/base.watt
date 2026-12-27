@@ -13,6 +13,7 @@
   ;; @returns {i32} Station ID 1 or 2 for the current site pointer. Call only with a real site selected.
   (func $base_index (result i32)
     (select (i32.const 2) (i32.const 1) (i32.eq (global.get $foot_base) (i32.const 7103072))))
+  ;; TODO(F06): Settle installation title and access independently.
   ;; Stamp the current founder and year on first local registration. Preserve ownership on return.
   (func $base_claim (param $p i32)
     (if (i32.load offset=364 (local.get $p)) (then return))

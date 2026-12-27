@@ -193,6 +193,8 @@
     (i32.and (i32.ge_u (local.get $stock) (local.get $price))
       (i32.ge_u (i32.sub (local.get $stock) (local.get $price)) (i32.const 15))))
   (func $contact_act (export "contact_act") (param $id i32)
+    ;; TODO(025): Deferred. Distinguish a delayed response from an inert process by repeat sampling.
+    ;; TODO(056): Planned fieldwork. Future site. Keep local consent and maintenance rights with the physically reached society.
     (local $s i32) (local $rate i32)
     (if (i32.eqz (call $pell_here)) (then return))
     (local.set $s (call $pell_stage))

@@ -59,6 +59,8 @@
   ;; 48 installation year, 52 survey tick, 56 signal response.
   (global $lume i32 (i32.const 7100256))
 
+  ;; TODO(036): Decision. Check consent, cost, causal order and save isolation for optional exchange.
+  ;; TODO(065): Decision. Check capacity, consent and receipt dates before extending archive exchange.
   ;; Fixed causal chain. Lume 12 depends only on Lume 11. Our 13 requires 12.
   ;; The sender's year 2600 is never compared with the receiving calendar.
   (func $lume_receive (export "lume_receive") (param $parent i32) (result i32)
@@ -78,8 +80,10 @@
     (i32.add (call $lume_curve (i32.sub (call $seam_law (i32.const 0)) (i32.const 40)) (local.get $x))
       (i32.eq (local.get $x) (i32.const 2))))
   (func $lume_fit (param $first i32) (result i32)
+    ;; TODO(066): Decision. Require local confirmation of a transferred physical relation.
     (call $lume_curve (i32.mul (local.get $first) (i32.const 2)) (i32.const 2)))
   (func $lume_lost (param $mb i32) (param $age i32) (result i32)
+    ;; TODO(022): Deferred. Track independent sources for an archived custom.
     (i32.and (i32.eq (local.get $mb) (i32.const 55)) (i32.ge_u (local.get $age) (i32.const 5))))
 
   (func $archive_valid (export "archive_valid") (param $p i32) (param $year i32) (result i32)
@@ -150,6 +154,7 @@
     (call $lume_lost (i32.load (global.get $lume)) (i32.sub (call $year) (i32.load offset=16 (global.get $lume)))))
 
   (func $archive_act (export "archive_act") (param $id i32)
+    ;; TODO(X04): Decision. Test consent, causal order and isolation before considering any exchange.
     (local $first i32) (local $mb i32)
     (if (call $flying) (then return))
     (global.set $warning (i32.const 0))

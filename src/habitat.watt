@@ -79,6 +79,7 @@
   (func $lum_loss (param $plan i32) (result i32)
     (select (i32.const 50) (select (i32.const 60) (i32.const 100)
       (i32.eq (local.get $plan) (i32.const 3))) (i32.eq (local.get $plan) (i32.const 2))))
+  ;; TODO(071): Deferred. Budget water recovery and power for each occupant group.
   ;; @param plan 1 for worn filters, 2 for restored filters, 3 for local ice.
   ;; @param days Completed days, including the day the tanker arrived.
   ;; @param tank 1 after the single 300 kg delivery, 0 before it.
@@ -198,6 +199,8 @@
       (then (call $lum_set (i32.const 8) (i32.const 3)))))
   (func $habitat_tick)
   (func $habitat_act (export "habitat_act") (param $id i32)
+    ;; TODO(070): Deferred. Preserve district history and property rights through conversion.
+    ;; TODO(PANEL07): Deferred. Validate escape paths, escort availability and refuge capacity.
     (local $plan i32) (local $day i32)
     (if (i32.eqz (call $lum (i32.const 0))) (then
       (if (i32.le_u (i32.sub (local.get $id) (i32.const 400)) (i32.const 1)) (then

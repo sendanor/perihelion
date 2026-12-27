@@ -81,6 +81,7 @@
   (func $wing_fire (param $zone i32)
     (call $defence_hit (select (i32.const 3) (i32.const 2) (i32.eq (local.get $zone) (i32.const 2)))))
 
+  ;; TODO(AT07): Resolve the controlling authority at actual boundary crossings.
   ;; Manual intrusions only. Give a pilot three seconds to request clearance,
   ;; climb or abort. Respond once to a sustained incursion in the same district.
   (func $wing_tick

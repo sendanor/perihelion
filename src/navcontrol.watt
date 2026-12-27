@@ -102,6 +102,7 @@
   (func $thorn_held (result i32)
     (i32.load8_u offset=108 (global.get $nav)))
 
+  ;; TODO(F04c2): Fly through the moving opening and connect excavated rooms.
   ;; @param line Live tether in the moving reference frame.
   ;; @returns {i32} A stopped pilot at the end of the inward feed can reach the hatch.
   (func $thorn_inside (param $line i32) (result i32)
@@ -163,6 +164,7 @@
     (if (i32.eq (i32.load8_u (local.get $arm)) (i32.const 5)) (then (return (i32.const 1233))))
     (select (i32.const 1232) (i32.const 0) (i32.ge_u (call $ore) (global.get $pallet_ore))))
 
+  ;; TODO(F05b): Use one orbital prediction for building, approach and service.
   ;; @param id Command presented at a licensed remote berth. Stamp the survey,
   ;; not the current tick, so a cancelled departure cannot replenish the slot.
   (func $crane_act (param $id i32)

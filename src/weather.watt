@@ -23,6 +23,7 @@
     (select (f64.const 30000) (f64.const 24000)
       (i32.eq (unwrap $Climate (local.get $climate)) (i32.const 3))))
 
+  ;; TODO(WX01): Drive local visibility and flight forces from the same weather field.
   ;; @param world Climate profile. Airless and unknown worlds have no front.
   ;; @param t Planetary clock, 60 Hz. At full speed one cycle lasts 40 minutes.
   ;; @param x Surface easting, metres on the reference sphere.

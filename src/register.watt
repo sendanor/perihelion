@@ -81,6 +81,7 @@
       (local.set $a (i32.add (local.get $a) (i32.const 4)))
       (local.set $b (i32.add (local.get $b) (i32.const 4)))
       (br_if $swap (local.tee $n (i32.sub (local.get $n) (i32.const 4))))))
+  ;; TODO(F01d.0): Decision. Trace hull identity and reserves through every control transfer.
   ;; Exchange the two kits, fits and journals, then seed the draft from
   ;; the newly active fit. The caller checks local ownership and saves.
   (func $board_other

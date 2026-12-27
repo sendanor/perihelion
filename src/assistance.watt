@@ -133,6 +133,7 @@
     ;; No clear departure from an embedded position in an older save.
     (local.get $x) (local.get $y) (local.get $z) (f64.const -1))
 
+  ;; TODO(PANEL08): Deferred. Record forecast age and the last viable rescue departure.
   ;; @returns {i32} Estimated ticks to the mooring including any bends,
   ;; or -1 if the station blocks all proposed legs. A clear shortcut can
   ;; reduce time en route. Reading this value cannot initiate a tow.
@@ -161,6 +162,7 @@
       (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
       (call $aid_set (i32.const 5)))))
 
+  ;; TODO(AT04b): Require fresh consent and reconcile donor and pilot inventories.
   ;; @param n Accepted amount. Revalidate at completion, then commit both
   ;; sides once. A changed offer never substitutes a smaller transfer.
   (func $aid_deliver (param $n i32)
@@ -176,6 +178,7 @@
         (call $repair_hull)))
     (call $aid_set (i32.const 5)))
 
+  ;; TODO(AT04a): Deliver a dated distress report and verify a physically reachable response.
   ;; Advance after player physics, never from drawing. Leave 1 second for
   ;; the reply and at least one tick between the answer and rendezvous.
   (func $aid_tick
@@ -194,6 +197,7 @@
     (if (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (local.get $age) (global.get $aid_service_ticks)))
       (then (call $aid_deliver (i32.load offset=40 (global.get $aid))))))
 
+  ;; TODO(CIV02): Deferred. Reconcile responder promises and actual services on diversion.
   ;; Require a displayed and still valid quote. Stop autopilot only when
   ;; the player actually accepts towing. Refuelling never steers the ship.
   (func $aid_accept

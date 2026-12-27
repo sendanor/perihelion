@@ -225,8 +225,8 @@
 
   (func $foundry_act (export "foundry_act") (param $id i32)
     (local $refund i32)
+    (if (i32.eqz (call $station_control)) (then return))
     (global.set $warning (i32.const 0))
-    (if (call $flying) (then return))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 140)) (i32.const 5))
       (then (call $forge_acquire (i32.sub (local.get $id) (i32.const 139))) return))
     (if (i32.eqz (i32.load (global.get $forge_tenure))) (then return))

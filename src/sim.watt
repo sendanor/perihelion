@@ -265,7 +265,8 @@
   ;; One edge-triggered pilot command. The observation path cannot alter stock.
   (func $command (export "command") (param $id i32)
     (local $pulse i32) (local $want i32)
-    (if (i32.eq (local.get $id) (i32.const 1)) (then (call $sim_action) (return)))
+    (if (i32.eq (local.get $id) (i32.const 1))
+      (then (if (call $lane_control) (then (call $sim_action))) return))
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 2)) (i32.const 2))
       (then
         (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))

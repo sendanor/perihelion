@@ -41,6 +41,37 @@ on an unpaid bag during the sortie has no effect at ticks 0, 60, 3368,
 flight and defeats the check after that point. This is a separate open
 failure. No world mapping, travel time or save format changed.
 
+## Second launch and local charter operations
+
+The same registered test now opens the real year-two convoy window with
+99, 104, 211 and 216. Check that quarry access (111, 114), a bench (140),
+a convoy (180), a decade (212, 216) and the original corridor context
+command (1) work at the station and survive a reload. Fork the same save
+into an underway corridor ship, timed crossing, descent, pre-burn window
+and transfer. Context still belongs to the flying corridor ship. The
+remaining 24 attempts must preserve the state, menu and write request.
+
+On `bbb2003` one refusal already worked. Nineteen orders changed remote
+station data and four launches changed the stored lane port from 2 to 3.
+All four launch results failed a fresh import. These were direct Wasm
+operations, with no demonstrated way to do this through the normal menu.
+
+On `2a1bb8ef4dac43ee` all 24 attempts are refused. The local operations
+require the ship to be stationary at a lane berth in the original system.
+The six campaign services additionally require delivery progress. The
+primitive context command checks who controls the ship without requiring
+a berth, so normal capture, approach and first delivery still work.
+The shared predicate is only for initiating commands. It does not settle
+contracts, supply air or change the reader.
+
+The combined test produced SHA-256
+`4dcada8a21979d5ee57a43c8b7f02a7f03d0ecb84c611e66fabe99900b41f8be`.
+The original and current readers round-tripped 156 synthetic saves each
+and rejected 624 truncated or damaged inputs in total without changing
+the active save. The four named flight traces remained byte-identical.
+The `--require-capture` failure in [named flight](named-flight.md) remains
+open for both sites.
+
 ## Reproduce the original finding
 
 Use the same frozen game and synthetic fixture as [Named return](named-return.md).
@@ -161,3 +192,20 @@ arrival effects in their original order. Restrict services without blocking
 a legal return, cancellation, recovery or a legitimate historic save.
 A current-mooring check cannot by itself fix 1181 once the active state
 has been erased. The physical return still needs its own accepted design.
+
+### Local verification
+
+The native and pinned C3 builds agree on all six game and six ledger
+units and on both linked modules. Game unit 5 passed 73 guest checks.
+The game SHA-256 is
+`86deeff0744c2bb71ff5d96badc8d78c851be9feeec646d5edf7856edd33816c`.
+The source lint baseline passed. The focused run executed 36 commands
+from the test chain and the new registered command. It did not execute
+the full release suite.
+
+Chrome 159, `node tests/orbits-browser.mjs`, local server with the
+browser offline after the worker activated. Touch and keyboard reached
+Nacre at tick 44045. Touch also returned through the existing orbital
+planner at 300210. Each leg used 63 fuel. The intervening pause, reload,
+cancel, permission and capture controls passed. These checks cover
+the existing planner only. They do not prove a continuous surface return.

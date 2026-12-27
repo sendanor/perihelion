@@ -335,3 +335,62 @@ if(strict){
   guard('free orbit')
   console.log(JSON.stringify({checks,legal:legal.size,closedPlannerMass:900}))
 }
+
+// Phase-four context and the four local charter panels also expose
+// low-level operations. Open a real convoy window, then fork at the
+// departure berth. No scene IDs or fields are patched in these tests.
+if(strict){
+  cold(dock)
+  act(99,104,211,216)
+  const open=save()
+  assert.deepEqual([g.year(),g.funds(),g.convoy_window(g.year())],[2,6,2])
+  const routes=new Map()
+  cold(open)
+  act(1120)
+  tick(1)
+  routes.set('corridor',save())
+  cold(open)
+  act(99,108,282,287,286,289)
+  tick(1)
+  routes.set('crossing',save())
+  routes.set('descent',descend(open))
+  routes.set('pre-burn',windowAtNacre(open))
+  routes.set('transfer',startTransfer(open))
+  const operations=[
+    ['quarry_act',[111,114],()=>assert.equal(g.funds(),5)],
+    ['foundry_act',[140],()=>assert.equal(word(3392),1)],
+    ['convoy_act',[180],()=>assert.equal(g.funds(),5)],
+    ['calendar_act',[212,216],()=>assert.equal(g.year(),12)],
+    ['command',[1],()=>assert.equal(word(44),3)]
+  ]
+  const errors=[]
+  let denied=0
+  for(const [name,ids,positive] of operations){
+    cold(open)
+    for(const id of ids)g[name](id)
+    assert.notEqual(sha(save()),sha(open),name)
+    positive()
+    cold(save())
+    positive()
+    for(const [route,bytes] of routes){
+      // A flying corridor ship still owns its approach and dock command.
+      if(route==='corridor'&&name==='command')continue
+      cold(bytes)
+      g.frame(0)
+      const scene=g.scene.value,options=actionIds(g)
+      g.request()
+      for(const id of ids)g[name](id)
+      const result=save(),io=g.request()
+      if(sha(result)!==sha(bytes)||g.scene.value!==scene||io!==0){
+        errors.push({route,name,io,readable:importSave(fresh(),result)})
+        continue
+      }
+      assert.deepEqual(result,bytes)
+      assert.deepEqual(actionIds(g),options)
+      denied++
+    }
+  }
+  console.log(JSON.stringify({orders:operations.length,denied,errors}))
+  assert.deepEqual(errors,[],'A second command path reused the stored berth')
+  assert.equal(denied,24)
+}

@@ -1,11 +1,24 @@
 // Check original module declarations. Linking and compacting discard their comments.
 // Run strict on every file. Only two specific kinds of existing debt can be retained.
-import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {createBuildScratch} from './test-scratch.mjs'
+import { execFile, spawnSync } from 'node:child_process'
 import { promisify } from 'node:util'
+import { randomUUID } from 'node:crypto'
+import { readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 
-const run = promisify(execFile)
+// Preserve each live lease while the compiler reads that directory. The
+// isolated gate test supplies its own outer lease on descriptor three.
+const execute = promisify(execFile)
+const leases = process.env.SUNWAKE_LINT_FIXTURE_FD === '3' ? [3] : []
+async function run(command,args,options) {
+  if (!leases.length) return execute(command,args,options)
+  const result = spawnSync(command,args,{
+    ...options, encoding:'utf8', stdio:['ignore','pipe','pipe',...leases]
+  })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw Object.assign(Error('WATT ' + args.join(' ') + '\n' + result.stderr),result,{code:result.status})
+  return result
+}
 const cli = process.env.SOURCE_WATT || '../watt/target/debug/watt'
 const baseline = 'scripts/source-lint.txt'
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
@@ -94,8 +107,9 @@ async function lint(files, probe = false) {
 
 // An older CLI or a checker that silently ignores style must never clear the baseline.
 async function checkCompiler() {
-  mkdirSync('build', { recursive: true })
-  const dir = mkdtempSync('build/source-probe-')
+  const scratch = createBuildScratch('source-probe')
+  const {dir} = scratch
+  leases.push(scratch.fd)
   const file = dir + '/probe.watt'
   const clean = dir + '/clean.watt'
   const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n\n'
@@ -108,7 +122,8 @@ async function checkCompiler() {
     if (probe.length !== 2 || !probe.includes(file + ' MISSING_DOC $probe') || !probe.includes(file + ' NO_INLINE_TEST $probe'))
       throw Error('Expected both style diagnostics for an unlinked export')
   } finally {
-    rmSync(dir, { recursive: true })
+    leases.pop()
+    scratch.close()
   }
 }
 

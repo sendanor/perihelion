@@ -658,6 +658,29 @@ for an existing module, `--prune` checks that file individually. The list
 is replaced only after the new file has been written and flushed.
 `npm run test:source` checks the gate against the actual style checker.
 
+### Disposable test files
+
+The compiler probes, coverage mutations, cache and lint fixtures, synthetic
+Gate D transcripts, rejected sound inputs and Firefox replay profiles use
+[private run directories](scripts/test-scratch.mjs). Each run closes its
+own directory on completion, failure or a handled interruption. WATT probes
+stay inside the workspace under `build/`. Other fixtures use the system
+temporary directory. Both use a private Sunwake subdirectory per user.
+Keep release files, reports, screenshots, shared fixtures, the unit cache
+and explicit operator output outside these disposable directories.
+
+On Linux with `flock`, the next run in the same root can recover a killed
+run only after acquiring its lock and verifying the owner marker and
+directory identities. Compiler children inherit the lease. Without the
+lock tool, cleanup is local to the creating process. After a hard kill
+those directories require manual review. Unmarked files and older build
+directories are never candidates for automatic removal.
+
+Run `npm run test:cleanup` to exercise normal exits, errors, signals, an
+active sibling and inherited child lock, orphan recovery, directory
+substitution and the fallback without a lock tool. The test reports if
+orphan recovery could not be exercised.
+
 Run `node tests/startup-browser.mjs` on the local server. On a normal
 and delayed first frame, check that the title can take input when the
 loading notice disappears. Check the first key on HD and Classic and

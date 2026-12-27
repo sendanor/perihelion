@@ -1,5 +1,6 @@
 // The success paths run in build, edges, intercept and strata. Prove a
 // genuinely uncovered statement fails independently of assertion results.
+import {createBuildScratch} from '../scripts/test-scratch.mjs'
 import assert from 'node:assert/strict'
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {execFileSync,spawnSync} from 'node:child_process'
@@ -7,10 +8,12 @@ const sibling='../watt/target/debug/watt'
 const watt=process.env.WATT || (existsSync(sibling)?sibling:'watt')
 const disk=process.argv[2]==='--wattle'?process.argv[3]:null
 if(process.argv.length>2)assert.ok(disk,'Usage: node tests/coverage-thresholds.mjs [--wattle DISK]')
-const env={...process.env,LLVM_PROFILE_FILE:'build/compiler-%p.profraw'}
+const scratch=createBuildScratch('thresholds')
+const probes=scratch.dir+'/'
+const env={...process.env,LLVM_PROFILE_FILE:probes+'compiler-%p.profraw'}
+const stdio=['ignore','pipe','pipe',scratch.fd]
 // TODO(095): Study. Reconcile R04 critical-line gaps with a separate S01 device presentation report.
 function check(path,status,failure,total=18){
-  const stdio=['ignore','pipe','pipe']
   let args=['test',path,'--coverage']
   if(disk){
     const file=path.split('/').at(-1)
@@ -33,7 +36,7 @@ const sources=new Map()
 function sourceIndex(path){
   if(!sources.has(path)){
     const source=readFileSync(path)
-    const {symbols}=JSON.parse(execFileSync(watt,['query',path,'--format','json'],{env,stdio:['ignore','pipe','pipe']}))
+    const {symbols}=JSON.parse(execFileSync(watt,['query',path,'--format','json'],{env,stdio}))
     sources.set(path,{source,symbols})
   }
   return sources.get(path)
@@ -65,7 +68,7 @@ function pure(file,names,types=[]){
 function isolate(name,body){
   const header=readFileSync('src/register.watt','utf8').split('\n').slice(0,2).join('\n')
   const source=header+'\n;; @coverage lines >= 100%\n(module\n'+body+')\n'
-  writeFileSync('build/'+name+'-check.watt',source)
+  writeFileSync(probes+name+'-check.watt',source)
   return source
 }
 // Add exports and cases to the test copy only. Neither private function
@@ -175,11 +178,14 @@ const rocks=isolate('outcrop',
   fixtureFunction('outcrop','rock_inside',[
     ['west','-8',1],['outside','-8.000001',0],['inside','7.999999',1],['east','8',0]
   ]))
-writeFileSync('build/samples.watt',readFileSync('src/samples.watt'))
+writeFileSync(probes+'flight.watt',readFileSync('src/flight.watt'))
+writeFileSync(probes+'samples.watt',readFileSync('src/samples.watt'))
 // The isolated negative transfer copy imports the same prediction source.
-writeFileSync('build/ephemeris.watt',readFileSync('src/ephemeris.watt'))
+writeFileSync(probes+'ephemeris.watt',readFileSync('src/ephemeris.watt'))
 for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'rover-label-check':10,'obstacle-check':9,'polar-check':4,'reticle-check':7,'duration-check':1,'journal-check':5,'pass-check':8,'optics-check':23,controller:4,flight:17,samples:18,ephemeris:45,transfer:123,gravity:68,siteframe:48,flyby:39,traffic:48,jurisdiction:23,radiopath:35,impact:159,salvo:4,lifesupport:21,weather:27,intercept:28,'strata-check':86,'icepath-check':148,'footprint-check':83,'descent-check':180})){
-  const path=(name.endsWith('-check')?'build/':'src/')+name+'.watt'
+  // Four shared positive inputs come from earlier suites. Only mutate private copies.
+  const path=(['strata-check','icepath-check','footprint-check','descent-check'].includes(name)
+    ? 'build/' : name.endsWith('-check') ? probes : 'src/')+name+'.watt'
   const source=readFileSync(path,'utf8').trimEnd()
   if(disk || ['outcrop-check','survey-check','rover-label-check','obstacle-check','polar-check','reticle-check','salvo','lifesupport','weather','duration-check','journal-check','pass-check','optics-check'].includes(name)){
     const result=check(path,0)
@@ -187,7 +193,7 @@ for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'r
   }
   assert.match(source,/^;; @coverage lines >= 100%$/m)
   assert.ok(source.endsWith(')'))
-  const file='build/'+name+'-miss.watt'
+  const file=probes+name+'-miss.watt'
   const altered=source.slice(0,-1)+'\n  (func (export "uncovered") (result i32) (i32.const 0))\n)\n'
   writeFileSync(file,altered)
   const log=check(file,1)
@@ -198,90 +204,90 @@ for(const [name,count] of Object.entries({'outcrop-check':8,'survey-check':25,'r
 
 const wrongEdge=rocks.replace('(f32.lt (local.get $d)', '(f32.le (local.get $d)')
 assert.notEqual(wrongEdge,rocks)
-writeFileSync('build/outcrop-inclusive.watt',wrongEdge)
-check('build/outcrop-inclusive.watt',1,'rock_inside@east',8)
+writeFileSync(probes+'outcrop-inclusive.watt',wrongEdge)
+check(probes+'outcrop-inclusive.watt',1,'rock_inside@east',8)
 
 const exclusive=survey.replace('(f64.le (local.get $distance2)', '(f64.lt (local.get $distance2)')
 assert.notEqual(exclusive,survey)
-writeFileSync('build/survey-exclusive.watt',exclusive)
-check('build/survey-exclusive.watt',1,'anchor_valid@exact',25)
+writeFileSync(probes+'survey-exclusive.watt',exclusive)
+check(probes+'survey-exclusive.watt',1,'anchor_valid@exact',25)
 const preferB=survey.replace('(f64.lt (local.get $b)', '(f64.le (local.get $b)')
 assert.notEqual(preferB,survey)
-writeFileSync('build/survey-tie.watt',preferB)
-check('build/survey-tie.watt',1,'anchor_closest@tie',25)
+writeFileSync(probes+'survey-tie.watt',preferB)
+check(probes+'survey-tie.watt',1,'anchor_closest@tie',25)
 console.log('PASS survey rejects an exclusive boundary and a reversed tie at full coverage')
 
 const reversedThrust=polar.replace('(expect -8)','(expect 8)')
 assert.notEqual(reversedThrust,polar)
-writeFileSync('build/polar-reversed.watt',reversedThrust)
-check('build/polar-reversed.watt',1,'grid_thrust@right',4)
+writeFileSync(probes+'polar-reversed.watt',reversedThrust)
+check(probes+'polar-reversed.watt',1,'grid_thrust@right',4)
 console.log('PASS polar thrust rejects a reversed lateral command at full coverage')
 
 const clipped=reticle.replace('(f64.lt (local.get $depth)', '(f64.le (local.get $depth)')
 assert.notEqual(clipped,reticle)
-writeFileSync('build/reticle-edge.watt',clipped)
-check('build/reticle-edge.watt',1,'eye_clipped@visible_boundary',7)
+writeFileSync(probes+'reticle-edge.watt',clipped)
+check(probes+'reticle-edge.watt',1,'eye_clipped@visible_boundary',7)
 console.log('PASS eye-plane equality is visible even at the exact clipping threshold')
 
 const narrow=optics.replace('(f32.max (f32.const 0.2)', '(f32.max (f32.const 0.25)')
 assert.notEqual(narrow,optics)
-writeFileSync('build/optics-narrow.watt',narrow)
-check('build/optics-narrow.watt',1,'lens_factor@narrow',23)
+writeFileSync(probes+'optics-narrow.watt',narrow)
+check(probes+'optics-narrow.watt',1,'lens_factor@narrow',23)
 const shifted=optics.replace('(f32.const 6000)', '(f32.const 6001)')
 assert.notEqual(shifted,optics)
-writeFileSync('build/optics-shifted.watt',shifted)
-check('build/optics-shifted.watt',1,'polar_weight@south_blend',23)
+writeFileSync(probes+'optics-shifted.watt',shifted)
+check(probes+'optics-shifted.watt',1,'polar_weight@south_blend',23)
 console.log('PASS narrow inspection FOV detects a wrong clamp even with complete line coverage')
 
 const missingCave=roverLabels.replace(/.*\(test \$cave .*\n/,'')
 assert.notEqual(missingCave,roverLabels)
-writeFileSync('build/rover-no-cave.watt',missingCave)
-assert.match(check('build/rover-no-cave.watt',1),/FAIL coverage 9\/10/)
+writeFileSync(probes+'rover-no-cave.watt',missingCave)
+assert.match(check(probes+'rover-no-cave.watt',1),/FAIL coverage 9\/10/)
 const wrongCave=roverLabels.replace('(i32.const 7005060)','(i32.const 7132040)')
 assert.notEqual(wrongCave,roverLabels)
-writeFileSync('build/rover-wrong-cave.watt',wrongCave)
-check('build/rover-wrong-cave.watt',1,'bug_label@cave',10)
+writeFileSync(probes+'rover-wrong-cave.watt',wrongCave)
+check(probes+'rover-wrong-cave.watt',1,'bug_label@cave',10)
 console.log('PASS missing cave use and incorrect boarding hint rejected')
 const wrongTangent=obstacle.replace('(f64.lt ','(f64.le ')
 assert.notEqual(wrongTangent,obstacle)
-writeFileSync('build/obstacle-wrong.watt',wrongTangent)
-check('build/obstacle-wrong.watt',1,'rover_enters@graze',9)
+writeFileSync(probes+'obstacle-wrong.watt',wrongTangent)
+check(probes+'obstacle-wrong.watt',1,'rover_enters@graze',9)
 const wrongRadius=obstacle.replace('(unwrap $RoverRadius (local.get $radius))','(local.get $radius)')
-writeFileSync('build/obstacle-unit.watt',wrongRadius)
-assert.match(check('build/obstacle-unit.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'obstacle-unit.watt',wrongRadius)
+assert.match(check(probes+'obstacle-unit.watt',2),/TYPE_MISMATCH/)
 console.log('PASS rover radius unit and exact tangent reject broken controls')
 const wrongDuration=duration.replace('$lab_duration (args 3) (expect 180)','$lab_duration (args 3) (expect 179)')
 assert.notEqual(wrongDuration,duration)
-writeFileSync('build/duration-wrong.watt',wrongDuration)
-check('build/duration-wrong.watt',1,'works_ticks@lab_duration',1)
+writeFileSync(probes+'duration-wrong.watt',wrongDuration)
+check(probes+'duration-wrong.watt',1,'works_ticks@lab_duration',1)
 const wrongUnit=duration.replace('(wrap $WorkTicks (i32.mul','(wrap $ModuleOre (i32.mul')
 assert.notEqual(wrongUnit,duration)
-writeFileSync('build/duration-unit.watt',wrongUnit)
-assert.match(check('build/duration-unit.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'duration-unit.watt',wrongUnit)
+assert.match(check(probes+'duration-unit.watt',2),/TYPE_MISMATCH/)
 console.log('PASS distinct construction time and ore units, wrong laboratory duration rejected')
 
 const reversedYears=journal.replace('(local.get $built) (local.get $now)))','(local.get $now) (local.get $built)))')
 assert.notEqual(reversedYears,journal)
-writeFileSync('build/journal-reversedYears.watt',reversedYears)
-assert.match(check('build/journal-reversedYears.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'journal-reversedYears.watt',reversedYears)
+assert.match(check(probes+'journal-reversedYears.watt',2),/TYPE_MISMATCH/)
 const wrongYear=journal.replace('$before_build (args 1 2 4) (expect 0)','$before_build (args 1 2 4) (expect 1)')
 assert.notEqual(wrongYear,journal)
-writeFileSync('build/journal-wrong.watt',wrongYear)
-check('build/journal-wrong.watt',1,'book_year_valid@before_build',5)
+writeFileSync(probes+'journal-wrong.watt',wrongYear)
+check(probes+'journal-wrong.watt',1,'book_year_valid@before_build',5)
 console.log('PASS distinct hull and save years, pre-construction event rejected')
 
 const flyby=readFileSync('src/flyby.watt','utf8')
 const laneAsTarget=flyby.replace('(call $flyby_age (local.get $id)', '(call $flyby_age (wrap $Lane (i32.const 0))')
 assert.notEqual(laneAsTarget,flyby)
-writeFileSync('build/lane-as-target.watt',laneAsTarget)
-assert.match(check('build/lane-as-target.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'lane-as-target.watt',laneAsTarget)
+assert.match(check(probes+'lane-as-target.watt',2),/TYPE_MISMATCH/)
 console.log('PASS lane cannot replace the identity of a passing ship')
 
 const orbit=readFileSync('src/ephemeris.watt','utf8')
 const stopped=orbit.replace('(f64.const 376.99111843077515)','(f64.const 0)')
 assert.notEqual(stopped,orbit)
-writeFileSync('build/orbit-stopped.watt',stopped)
-const stationary=check('build/orbit-stopped.watt',1,'state@eastbound',45)
+writeFileSync(probes+'orbit-stopped.watt',stopped)
+const stationary=check(probes+'orbit-stopped.watt',1,'state@eastbound',45)
 assert.match(stationary,/FAIL test_state@southbound/)
 console.log('PASS both nonzero velocity directions reject a stationary target')
 
@@ -297,15 +303,15 @@ for(const [id,before,after,test] of [
 ]){
   const altered=samples.replaceAll(before,after)
   assert.notEqual(altered,samples)
-  const path='build/samples-'+id+'.watt'
+  const path=probes+'samples-'+id+'.watt'
   writeFileSync(path,altered)
   check(path,1,test)
   console.log('PASS',test,'catches',id,'mutation')
 }
 const wrong=samples.replace('(wrap $Weight (local.get $f))','(wrap $Sample (local.get $f))')
 assert.notEqual(wrong,samples)
-writeFileSync('build/wrong-sample.watt',wrong)
-assert.match(check('build/wrong-sample.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'wrong-sample.watt',wrong)
+assert.match(check(probes+'wrong-sample.watt',2),/TYPE_MISMATCH/)
 console.log('PASS interpolating with a sample in place of a weight fails at compile time')
 
 // A station ID must never become a valid hull argument by accident.
@@ -313,8 +319,8 @@ const traffic=readFileSync('src/traffic.watt','utf8')
 const swapped=traffic.replace('(wrap $Approach (local.get $port)) (wrap $Hull (local.get $ship))',
   '(wrap $Hull (local.get $ship)) (wrap $Approach (local.get $port))')
 assert.notEqual(swapped,traffic)
-writeFileSync('build/wrong-address.watt',swapped)
-assert.match(check('build/wrong-address.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'wrong-address.watt',swapped)
+assert.match(check(probes+'wrong-address.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping approach and hull rejected before execution')
 
 // Exchanging actual land and planned clearance would cite the wrong tower.
@@ -322,16 +328,16 @@ const surface=readFileSync('src/jurisdiction.watt','utf8')
 const reversed=surface.replace('(wrap $District (local.get $zone)) (wrap $Grant (local.get $grant))',
   '(wrap $Grant (local.get $grant)) (wrap $District (local.get $zone))')
 assert.notEqual(reversed,surface)
-writeFileSync('build/wrong-district.watt',reversed)
-assert.match(check('build/wrong-district.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'wrong-district.watt',reversed)
+assert.match(check(probes+'wrong-district.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping actual district and granted clearance rejected before execution')
 
 // A physical body radius and a transmitter range must not be interchanged.
 const pathSource=readFileSync('src/radiopath.watt','utf8')
 const mixed=pathSource.replace('(unwrap $RadioRange (local.get $reach))','(unwrap $RadioRange (local.get $radius))')
 assert.notEqual(mixed,pathSource)
-writeFileSync('build/wrong-radio-range.watt',mixed)
-assert.match(check('build/wrong-radio-range.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'wrong-radio-range.watt',mixed)
+assert.match(check(probes+'wrong-radio-range.watt',2),/TYPE_MISMATCH/)
 console.log('PASS body radius cannot serve as radio range')
 
 
@@ -340,40 +346,41 @@ const salvo=readFileSync('src/salvo.watt','utf8')
 const exchange=salvo.replace('(wrap $Weapon (local.get $kind)) (wrap $Shield (local.get $shield))',
   '(wrap $Shield (local.get $shield)) (wrap $Weapon (local.get $kind))')
 assert.notEqual(exchange,salvo)
-writeFileSync('build/wrong-salvo.watt',exchange)
-assert.match(check('build/wrong-salvo.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'wrong-salvo.watt',exchange)
+assert.match(check(probes+'wrong-salvo.watt',2),/TYPE_MISMATCH/)
 console.log('PASS swapping station weapon and shield rejected before execution')
 
 const life=readFileSync('src/lifesupport.watt','utf8')
 const swappedCrew=life.replace('(wrap $Battery (local.get $cell)) (wrap $Occupants (local.get $people))',
   '(wrap $Occupants (local.get $people)) (wrap $Battery (local.get $cell))')
 assert.notEqual(swappedCrew,life)
-writeFileSync('build/life-units.watt',swappedCrew)
-assert.match(check('build/life-units.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'life-units.watt',swappedCrew)
+assert.match(check(probes+'life-units.watt',2),/TYPE_MISMATCH/)
 const wrongAir=life.replace('$crew (args 0 3) (expect 60)','$crew (args 0 3) (expect 61)')
 assert.notEqual(wrongAir,life)
-writeFileSync('build/life-time.watt',wrongAir)
-check('build/life-time.watt',1,'endurance@crew',21)
+writeFileSync(probes+'life-time.watt',wrongAir)
+check(probes+'life-time.watt',1,'endurance@crew',21)
 console.log('PASS distinct battery and crew units, wrong emergency duration rejected')
 
 const weather=readFileSync('src/weather.watt','utf8')
 const climateAsTime=weather.replace('(wrap $WeatherTick (local.get $t))','(wrap $Climate (local.get $t))')
 assert.notEqual(climateAsTime,weather)
-writeFileSync('build/weather-clock.watt',climateAsTime)
-assert.match(check('build/weather-clock.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'weather-clock.watt',climateAsTime)
+assert.match(check(probes+'weather-clock.watt',2),/TYPE_MISMATCH/)
 const lateLightning=weather.replace('(i32.const 780)','(i32.const 781)')
 assert.notEqual(lateLightning,weather)
-writeFileSync('build/weather-late.watt',lateLightning)
-check('build/weather-late.watt',1,'kind@storm',27)
+writeFileSync(probes+'weather-late.watt',lateLightning)
+check(probes+'weather-late.watt',1,'kind@storm',27)
 console.log('PASS climate cannot replace time, lightning threshold remains inclusive')
 
 const surfaceFrame=readFileSync('src/siteframe.watt','utf8')
 const swappedAxes=surfaceFrame.replace('(unwrap $SurveyLeft (local.get $left))','(unwrap $SurveyLeft (local.get $forward))')
 assert.notEqual(swappedAxes,surfaceFrame)
-writeFileSync('build/patch-swapped.watt',swappedAxes)
-assert.match(check('build/patch-swapped.watt',2),/TYPE_MISMATCH/)
+writeFileSync(probes+'patch-swapped.watt',swappedAxes)
+assert.match(check(probes+'patch-swapped.watt',2),/TYPE_MISMATCH/)
 const reflectedBack=surfaceFrame.replace('(expect -4)','(expect 4)')
 assert.notEqual(reflectedBack,surfaceFrame)
-writeFileSync('build/patch-reflected.watt',reflectedBack)
-check('build/patch-reflected.watt',1,'patch_world@back',48)
+writeFileSync(probes+'patch-reflected.watt',reflectedBack)
+check(probes+'patch-reflected.watt',1,'patch_world@back',48)
 console.log('PASS distinct site axes and signed far hemisphere at full coverage')
+scratch.close()

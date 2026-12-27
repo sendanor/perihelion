@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { compact, originalToken } from '../scripts/compact.mjs'
 import { assemble, compilerByte } from '../scripts/sources.mjs'
+import {createBuildScratch} from '../scripts/test-scratch.mjs'
 
 const sibling = '../watt/target/debug/watt'
 const cli = process.env.WATT || (existsSync(sibling) ? sibling : 'watt')
-const dir = 'build/compact'
-mkdirSync(dir, {recursive:true})
+const scratch = createBuildScratch('compact')
+const dir = scratch.dir
 
 const prefix = `;; Copyright Sendanor <info@sendanor.fi>
 ;; SPDX-License-Identifier: FSL-1.1-MIT
@@ -18,11 +19,12 @@ function compile(name, code) {
   const base = dir + '/' + name
   writeFileSync(base + '.watt', prefix + code + ')\n')
   execFileSync(cli, ['build', base + '.watt', '-o', base + '.wasm'], {
-    stdio:'inherit', env:{...process.env, LLVM_PROFILE_FILE:dir + '/compiler-%p.profraw'}
+    stdio:['inherit','inherit','inherit',scratch.fd], env:{...process.env, LLVM_PROFILE_FILE:dir + '/compiler-%p.profraw'}
   })
   return new WebAssembly.Instance(new WebAssembly.Module(readFileSync(base + '.wasm'))).exports
 }
 
+try {
 // Number all parameters first, including each member of an anonymous group.
 // Check actual Wasm execution independently of the shape of the generated text.
 const source = `
@@ -173,7 +175,7 @@ for(const [kind,target] of [['named','$inner'],['numbered','2']]){
   const name='cross-'+kind
   assert.equal(compile(name,first.source).probe(),12)
   execFileSync(cli,['test',dir+'/'+name+'.watt'],{
-    stdio:'inherit',env:{...process.env,LLVM_PROFILE_FILE:dir+'/compiler-%p.profraw'}
+    stdio:['inherit','inherit','inherit',scratch.fd],env:{...process.env,LLVM_PROFILE_FILE:dir+'/compiler-%p.profraw'}
   })
 }
 console.log('PASS named and numeric transitive calls across compiler units')
@@ -194,7 +196,7 @@ assert.equal(compile('window',entry.replace('i64.sub','i32.sub')).convoy_window(
 const bad = dir + '/bad-window.watt'
 writeFileSync(bad, prefix + entry + ')\n')
 const result = spawnSync(cli,['build',bad,'-o',dir + '/bad-window.wasm'],{
-  stdio:['ignore','inherit','pipe'], encoding:'utf8',
+  stdio:['ignore','inherit','pipe',scratch.fd], encoding:'utf8',
   env:{...process.env,LLVM_PROFILE_FILE:dir + '/compiler-%p.profraw'}
 })
 assert.equal(result.status,2,result.stderr)
@@ -234,3 +236,6 @@ assert.ok(body.includes('$sim_advance') && body.includes('unreachable'))
 assert.equal(find(body.indexOf('$sim_advance')),undefined)
 assert.equal(find(body.indexOf('unreachable')),undefined)
 console.log('PASS WATT compiler bytes map to original UTF-8 tokens across modules, locals and stack order')
+} finally {
+  scratch.close()
+}

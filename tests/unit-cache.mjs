@@ -1,20 +1,37 @@
 // Exercise the real CLI on tiny source, suite and target files in a private root.
 // Supply a second native WATT executable to check replacement at the same path.
+import {createScratch} from '../scripts/test-scratch.mjs'
 import assert from 'node:assert/strict'
 import child, {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {syncBuiltinESMExports} from 'node:module'
-import {closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
+import {closeSync, copyFileSync, mkdirSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {gameImports} from '../scripts/modules.mjs'
 import {unitRunner} from '../scripts/unit-cache.mjs'
 
+// The test already instruments spawnSync below. Keep the directory lease
+// open in the real WATT children too, including the standalone reader.
+function inheritLease(child, sync, fd) {
+  const saved = {}
+  for (const name of ['spawnSync','execFileSync']) {
+    saved[name] = child[name]
+    child[name] = (path,args,options={})=>{
+      const stdio = options.stdio ?? 'pipe'
+      const streams = Array.isArray(stdio) ? stdio : [stdio,stdio,stdio]
+      return saved[name](path,args,{...options,stdio:[...streams,fd]})
+    }
+  }
+  sync()
+  return ()=>{ Object.assign(child,saved); sync() }
+}
+
 const original = process.cwd()
 const watt = resolve(process.env.WATT || '../watt/target/debug/watt')
 const other = process.argv[2] && resolve(process.argv[2])
-const root = mkdtempSync(join(tmpdir(),'sunwake-cache-'))
+const scratch = createScratch('unit-cache')
+const root = scratch.dir
 const cli = join(root,'watt')
 const header = ';; Copyright Sendanor <info@sendanor.fi>\n;; SPDX-License-Identifier: FSL-1.1-MIT\n\n'
 const source = 'build/game-1.watt', unit = 'build/game-1.wasm', suite = 'build/suite-1.wasm'
@@ -161,7 +178,10 @@ function checkStandalone() {
     (test $start (args 0) (expect 0))
     (i32.mul (local.get $count) (call $year))))`)
   const helper=pathToFileURL(join(original,'tests/orbital-module.mjs'))
-  const script=`import {orbitalModule} from "${helper}"
+  const script=`import child from 'node:child_process'
+    import {syncBuiltinESMExports} from 'node:module'
+    import {orbitalModule} from "${helper}"
+    ;(${inheritLease})(child,syncBuiltinESMExports,3)
     console.log("years", (await orbitalModule("transfer"))().elapsed(1))`
   function run(year,hit,enabled='1') {
     const fd=openSync('standalone.log','w')
@@ -188,6 +208,7 @@ function checkStandalone() {
   console.log('PASS standalone lint and build, live coverage, dependency change and bypass')
 }
 
+const restore = inheritLease(child,syncBuiltinESMExports,scratch.fd)
 try {
   process.chdir(root)
   copyFileSync(watt,cli)
@@ -289,6 +310,7 @@ try {
   }
   console.log('PASS cached unit, imports, lint, live tests, flags, bypass, failed inputs and repair')
 } finally {
+  restore()
   process.chdir(original)
-  rmSync(root,{recursive:true,force:true})
+  scratch.close()
 }

@@ -3,7 +3,8 @@
 // Nothing in the integrator or orbit solver may depend on two force rows.
 import {strict as assert} from 'node:assert'
 import {execFileSync} from 'node:child_process'
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
+import {createBuildScratch} from '../scripts/test-scratch.mjs'
 import {reference} from './system-flight.mjs'
 
 export function checkSources(cli){
@@ -14,15 +15,18 @@ export function checkSources(cli){
     '(if (i32.eq (local.get $body) (i32.const 5)) (then (local.set $body (i32.const 2))))\n    (block $giant')
   assert.notEqual(five,original)
   assert.notEqual(second,five)
-  const file=mkdtempSync('build/row-')
-  // Put the source beside its import-source neighbours.
-  const source=file+'.watt',binary=file+'/probe.wasm'
-  function trial(text){
-    writeFileSync(source,text)
-    execFileSync(cli,['build',source,'-o',binary],{stdio:'inherit'})
-    return new WebAssembly.Instance(new WebAssembly.Module(readFileSync(binary))).exports
-  }
+  const scratch=createBuildScratch('row')
   try{
+    // Keep the whole probe, including system-model's import-source neighbours,
+    // inside one owned directory. Never create a sibling in the shared build.
+    for(const lib of ['ephemeris','traffic','impact','flight'])
+      copyFileSync('build/'+lib+'.watt',scratch.dir+'/'+lib+'.watt')
+    const source=scratch.dir+'/probe.watt',binary=scratch.dir+'/probe.wasm'
+    function trial(text){
+      writeFileSync(source,text)
+      execFileSync(cli,['build',source,'-o',binary],{stdio:['inherit','inherit','inherit',scratch.fd]})
+      return new WebAssembly.Instance(new WebAssembly.Module(readFileSync(binary))).exports
+    }
     const g=trial(second)
     assert.equal(g.system_source_count(),3)
     const memory=Buffer.from(g.memory.buffer)
@@ -49,7 +53,6 @@ export function checkSources(cli){
     }
     console.log('PASS third force after two massless rows, exact scratch boundary, absent row and invalid radius')
   }finally{
-    rmSync(source,{force:true})
-    rmSync(file,{recursive:true,force:true})
+    scratch.close()
   }
 }

@@ -1,13 +1,15 @@
 // TODO(AUD07): Deferred. Verify approval and fallback before enabling any additional clip.
 // Reject damaged or substituted files before packaging. The negative
 // controls never enter dist. Passing them cannot approve a recording.
+import {createScratch} from '../scripts/test-scratch.mjs'
 import assert from 'node:assert/strict'
-import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
+import {writeFileSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {masters,original} from '../scripts/sound-input.mjs'
 import {digest,inventory} from '../scripts/assets.mjs'
 if(process.argv.includes('--recordings'))assert.ok(process.env.SOUND_INPUT,'Set SOUND_INPUT to reviewed recordings')
-const temp=mkdtempSync('build/sound-invalid-')
+const scratch=createScratch('sound-invalid')
+const temp=scratch.dir
 try{
   for(const entry of Object.values(masters)){
     const path=join(temp,entry.name)
@@ -17,7 +19,7 @@ try{
       assert.throws(()=>original(temp,entry),/Wrong Sound master/)
     }
   }
-}finally{rmSync(temp,{recursive:true})}
+}finally{scratch.close()}
 console.log('PASS missing, truncated and substituted masters rejected')
 if(process.env.SOUND_INPUT){
   const host=readFileSync('dist/'+inventory('dist')['host.js'],'utf8')

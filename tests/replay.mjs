@@ -139,12 +139,10 @@ if (process.argv.includes('--browser')) {
 if (process.argv.includes('--firefox')) {
   const {createServer}=await import('node:http')
   const {spawn}=await import('node:child_process')
-  const {mkdtempSync,rmSync}=await import('node:fs')
-  const {tmpdir}=await import('node:os')
-  const {join}=await import('node:path')
+  const {createScratch}=await import('../scripts/test-scratch.mjs')
+  const {constants}=await import('node:os')
   const {once}=await import('node:events')
   const {randomUUID}=await import('node:crypto')
-  const profile=mkdtempSync(join(tmpdir(),'sunwake-replay-'))
   const route='/'+randomUUID()
   const report=Promise.withResolvers()
   const server=createServer((req,res)=>{
@@ -163,22 +161,50 @@ if (process.argv.includes('--firefox')) {
       try{report.resolve(JSON.parse(body))}catch(e){report.reject(e)}
     })
   })
-  server.listen(0,'127.0.0.1')
-  await once(server,'listening')
-  const url='http://127.0.0.1:'+server.address().port+route
-  const proc=spawn(process.env.FIREFOX_PATH || 'firefox',['--headless','--no-remote','--profile',profile,url],{stdio:'ignore'})
-  const stop=once(proc,'exit').catch(e=>{report.reject(e)})
-  const timer=setTimeout(()=>report.reject(Error('Firefox replay timed out')),30000)
+  const signals=['SIGHUP','SIGINT','SIGTERM']
+  let interrupted
+  function cancel(signal){
+    interrupted??=signal
+    report.reject(Error('Firefox replay interrupted by '+signal))
+  }
   try {
-    const {ua,trace,error}=await report.promise
-    if(error)throw Error(error)
-    assert.match(ua,/Firefox/)
-    verify(ua,trace)
-    assert.deepEqual(trace,local)
+    server.listen(0,'127.0.0.1')
+    await once(server,'listening')
+    const url='http://127.0.0.1:'+server.address().port+route
+    for(const signal of signals)process.on(signal,cancel)
+    const scratch=createScratch('replay')
+    try {
+      // Share the lease with the profile owner, even if this driver dies.
+      const proc=spawn(process.env.FIREFOX_PATH || 'firefox',
+        ['--headless','--no-remote','--profile',scratch.dir,url],
+        {stdio:['ignore','ignore','ignore',scratch.fd]})
+      proc.on('error',report.reject)
+      const closed=new Promise(resolve=>proc.once('close',(code,signal)=>{
+        report.reject(Error('Firefox closed before reporting: '+(signal??code)))
+        resolve()
+      }))
+      const timer=setTimeout(()=>report.reject(Error('Firefox replay timed out')),30000)
+      try {
+        const {ua,trace,error}=await report.promise
+        if(error)throw Error(error)
+        assert.match(ua,/Firefox/)
+        verify(ua,trace)
+        assert.deepEqual(trace,local)
+      } finally {
+        clearTimeout(timer)
+        // A failed spawn also emits close. Never signal an exited child.
+        const live=()=>proc.pid && proc.exitCode===null && proc.signalCode===null
+        if(live())proc.kill()
+        const force=setTimeout(()=>{if(live())proc.kill('SIGKILL')},5000)
+        try { await closed } finally { clearTimeout(force) }
+      }
+    } finally {
+      scratch.close()
+    }
   } finally {
-    clearTimeout(timer)
     server.close()
-    if(proc.pid){proc.kill();await stop}
-    rmSync(profile,{recursive:true,force:true})
+    server.closeAllConnections()
+    for(const signal of signals)process.off(signal,cancel)
+    if(interrupted)process.exit(128+constants.signals[interrupted])
   }
 }

@@ -1,11 +1,12 @@
 // Exercise the gate against the real checker without editing the game or its allowlist.
+import {createScratch} from '../scripts/test-scratch.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { closeSync, openSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, openSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-mkdirSync('build', { recursive: true })
-const cwd = mkdtempSync('build/source-lint-test-')
+const scratch = createScratch('source-lint')
+const cwd = scratch.dir
 const cli = process.env.SOURCE_WATT || '../watt/target/debug/watt'
 const executable = cli.includes('/') ? resolve(cli) : cli
 const baseline = cwd + '/scripts/source-lint.txt'
@@ -26,7 +27,7 @@ function check(body, code, message, source = executable, env = {}) {
   const fd = openSync(log, 'w')
   try {
     const result = spawnSync(process.execPath, [resolve('scripts/source-lint.mjs'), '--prune'], {
-      cwd, stdio: ['ignore', fd, fd], env: { ...process.env, ...env, SOURCE_WATT: source }
+      cwd, stdio: ['ignore', fd, fd, scratch.fd], env: { ...process.env, ...env, SOURCE_WATT: source, SUNWAKE_LINT_FIXTURE_FD: '3' }
     })
     if (result.error) throw result.error
     const output = readFileSync(log, 'utf8')
@@ -102,5 +103,5 @@ try {
   assert.equal(saved(), allowed)
   console.log('Source lint rejects new names, new rules, truncated reports and unsupported compilers. Only resolved findings can be pruned.')
 } finally {
-  rmSync(cwd, { recursive: true })
+  scratch.close()
 }

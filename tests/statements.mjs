@@ -1,6 +1,7 @@
 import {execFileSync} from 'node:child_process'
-import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {checkLines} from '../scripts/check-lines.mjs'
+import {createBuildScratch} from '../scripts/test-scratch.mjs'
 // An explicit map, independent of either probe representation. Two
 // statements on line 5 must share an ID and both need a probe.
 import assert from 'node:assert/strict'
@@ -50,8 +51,6 @@ console.log('PASS missed lines, inconsistent counts and an empty report fail the
 // Execute both spellings of a return path. These probes are ordinary
 // zero-result instructions, so live values must remain on the Wasm stack.
 const cli=process.env.WATT || (existsSync('../watt/target/debug/watt')?'../watt/target/debug/watt':'watt')
-const dir='build/statement-probe'
-mkdirSync(dir,{recursive:true})
 const variants=[]
 for(const [name,last] of [['folded','(i32.const 9)'],['stack','i32.const 9']]){
   for(const kind of ['memory','global']){
@@ -75,8 +74,11 @@ const sequence=data.measure('pair',`(func (export "pair") (result i32) (local $a
   local.get $a
   local.get $b
   i32.sub)`)
-const target=dir+'/variants'
-writeFileSync(target+'.watt',`;; Copyright Sendanor <info@sendanor.fi>
+const scratch=createBuildScratch('statements')
+let g
+try {
+  const target=scratch.dir+'/variants'
+  writeFileSync(target+'.watt',`;; Copyright Sendanor <info@sendanor.fi>
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 (module
   (memory (export "memory") 1)
@@ -84,10 +86,13 @@ writeFileSync(target+'.watt',`;; Copyright Sendanor <info@sendanor.fi>
   (func $values (result i32 i32) (i32.const 55) (i32.const 8))
   ${sequence}
   ${variants.map(v=>v.code).join('\n')})`)
-execFileSync(cli,['build',target+'.watt','-o',target+'.wasm'],{
-  stdio:'inherit',env:{...process.env,LLVM_PROFILE_FILE:dir+'/compiler-%p.profraw'}
-})
-const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(target+'.wasm'))).exports
+  execFileSync(cli,['build',target+'.watt','-o',target+'.wasm'],{
+    stdio:['inherit','inherit','inherit',scratch.fd],env:{...process.env,LLVM_PROFILE_FILE:scratch.dir+'/compiler-%p.profraw'}
+  })
+  g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(target+'.wasm'))).exports
+} finally {
+  scratch.close()
+}
 const bytes=new Uint8Array(g.memory.buffer)
 assert.equal(g.pair(),47)
 assert.equal(data.count,5)

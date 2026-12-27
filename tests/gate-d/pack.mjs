@@ -9,11 +9,11 @@ for(const [name,hash] of Object.entries(pins)){
   if(digest(readFileSync(join(source(name),name.split('/')[1])))!==hash)throw Error('Wrong source '+name)
 }
 mkdirSync(out)
-for(const dir of ['dist','cases','tests','tests/gate-d'])mkdirSync(join(out,dir))
+for(const dir of ['dist','cases','scripts','tests','tests/gate-d'])mkdirSync(join(out,dir))
 for(const name of Object.keys(pins)){
   copyFileSync(join(source(name),name.split('/')[1]),join(out,name))
   verified(out,name)
 }
-for(const file of ['../save-envelope.mjs','pins.json','protocol.mjs','run.mjs','score.mjs','checks.mjs','README.md']){
+for(const file of ['../../scripts/test-scratch.mjs','../save-envelope.mjs','pins.json','protocol.mjs','run.mjs','score.mjs','checks.mjs','README.md']){
   copyFileSync(new URL(file,import.meta.url),join(out,file==='README.md'?file:'tests/gate-d/'+file))
 }

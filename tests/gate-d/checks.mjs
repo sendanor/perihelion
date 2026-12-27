@@ -17,12 +17,13 @@ console.log('PASS synthetic paired scoring and wrong checkpoint rejection')
 
 // Exercise the actual operator scoring process with a disposable transcript.
 import {score} from './score.mjs'
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {tmpdir} from 'node:os'
+import {createScratch} from '../../scripts/test-scratch.mjs'
 import {digest,phases,expected} from './protocol.mjs'
-const tmp=mkdtempSync(join(tmpdir(),'gate-d-synthetic-'))
+const scratch=createScratch('gate-d')
 try{
+  const tmp=scratch.dir
   const path=join(tmp,'P1')
   mkdirSync(path)
   const [name,width,height,touch]=roster.P1
@@ -58,4 +59,4 @@ try{
   assert.equal(result.complete,0)
   assert.equal(result.assigned,5)
   console.log('PASS 20 inconsistent records rejected, isolated operator scoring, assisted, missing and blank controls')
-}finally{rmSync(tmp,{recursive:true,force:true})}
+}finally{scratch.close()}

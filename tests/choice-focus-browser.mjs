@@ -28,12 +28,27 @@ function checkpoints(pilot){
   tap(15)
   for(let n=0;n<180;n++)g.update(0)
   assert.equal(word(60),5)
-  return {signal,freight:snapshot(g)}
+  const freight=snapshot(g)
+  // Reach Echo, tune the relay, hail it and look through the shutter.
+  for(const id of [15,54,84])tap(id)
+  g.key(7)
+  for(let n=0;n<4200 && word(44)!==0;n++)g.update(0)
+  assert.equal(word(44),0)
+  tap(15)
+  tap(55)
+  g.frame(0)
+  for(let i=0;i<17;i++)g.key(6)
+  g.key(1)
+  tap(56)
+  tap(57)
+  return {signal,freight,lark:snapshot(g)}
 }
 const saves=[checkpoints(0),checkpoints(1)]
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 async function trial(width,height,pilot,kind,key){
-  const seed=Buffer.from(saves[pilot][kind==='freight'?'freight':'signal']).toString('base64')
+  const journal=['freight','journal','lark'].includes(kind)
+  const checkpoint=kind==='lark'?'lark':journal?'freight':'signal'
+  const seed=Buffer.from(saves[pilot][checkpoint]).toString('base64')
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
   const errors=[]
   page.setDefaultTimeout(4500)
@@ -43,6 +58,21 @@ async function trial(width,height,pilot,kind,key){
   const press=async code=>page.keyboard.press(code)
   const saved=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
   const read=()=>page.evaluate(()=>window.current())
+  // Compare departures and journal saves with the same direct WATT
+  // command at the same tick. The clock stops only inside the journal.
+  const commandSave=(time,id)=>{
+    const g=new WebAssembly.Instance(code).exports
+    continueSave(g,Buffer.from(seed,'base64'))
+    const clock=()=>new DataView(g.memory.buffer).getUint32(0,true)
+    assert.ok(time>=clock() && time-clock()<600)
+    for(let n=time-clock();n>0;n--)g.update(0)
+    for(const action of [15,id]){
+      g.frame(0)
+      assert.ok(actionIds(g).includes(action))
+      g.touch_action(g.scene.value,action)
+    }
+    return Buffer.from(snapshot(g)).toString('base64')
+  }
   const focused=async n=>{
     const b=button(n)
     assert.ok(await b.evaluate(el=>{
@@ -51,7 +81,7 @@ async function trial(width,height,pilot,kind,key){
         r.top>=0 && r.bottom<=innerHeight && r.height>=44 &&
         el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     }),'no visible focus on '+n)
-    if(kind==='freight')
+    if(journal)
       assert.equal(await page.evaluate(()=>window.journalSelection()),n,'canvas and button disagree')
   }
   const offline=async raw=>{
@@ -88,7 +118,83 @@ async function trial(width,height,pilot,kind,key){
     await page.context().setOffline(true)
     await offline(seed)
     await tap(1)
-    if(kind==='freight'){
+    if(kind==='journal'){
+      await tap(15)
+      await button(54).waitFor()
+      const before=await read(),initial=await saved()
+      assert.deepEqual([before.scene,before.port,before.cargo],[10,2,0])
+      await press('Tab')
+      await focused(54)
+      await press(key)
+      await button(84).waitFor()
+      assert.equal((await button(84).innerText()).trim(),'UNDOCK TO ECHO')
+      await press('Tab')
+      await focused(64)
+      await press(key)
+      await button(54).waitFor()
+      // Three Tabs used to select Free Flight behind the first highlighted row.
+      for(const id of [54,53,52]){
+        await press('Tab')
+        await focused(id)
+      }
+      assert.deepEqual(await read(),before)
+      await press(key)
+      await button(15).waitFor()
+      assert.equal((await read()).port,2)
+      assert.equal(await saved(),initial)
+      await tap(15)
+      await button(54).waitFor()
+      await press('Shift+Tab')
+      await focused(1120)
+      await page.keyboard.down('Space')
+      await press('ArrowUp')
+      await page.keyboard.up('Space')
+      await focused(52)
+      assert.equal((await read()).port,2)
+      assert.equal(await saved(),initial)
+      await press('ArrowDown')
+      await focused(1120)
+      const departure=await read()
+      await press(key)
+      await button(1121).waitFor()
+      const flight=await read()
+      assert.deepEqual([flight.port,flight.mode,flight.cargo,flight.yaw],[3,0,0,180])
+      for(const field of ['funds','fuel','motion'])assert.deepEqual(flight[field],before[field])
+      assert.equal(await saved(),commandSave(departure.time,1120),'free departure')
+      assert.deepEqual(await page.evaluate(()=>window.activated),['54','64','52','1120'])
+      await press('Escape')
+      await button(8).waitFor()
+      const raw=await saved()
+      assert.notEqual(raw,initial)
+      await offline(raw)
+      await tap(1)
+      await button(1121).waitFor()
+      const resumed=await read()
+      assert.deepEqual([resumed.port,resumed.mode,resumed.cargo],[3,0,0])
+    }else if(kind==='lark'){
+      await tap(15)
+      await button(59).waitFor()
+      const before=await read(),initial=await saved()
+      await press('Enter')
+      await focused(59)
+      assert.equal(await saved(),initial)
+      // Repeating the opening key must not launch the first trigger.
+      await page.keyboard.down('Enter')
+      await button(61).waitFor()
+      await page.keyboard.down('Enter')
+      await page.keyboard.up('Enter')
+      for(const id of [61,62,63,64]){
+        await press('Tab')
+        await focused(id)
+      }
+      await press(key)
+      await button(59).waitFor()
+      assert.deepEqual(await read(),before)
+      const checkpoint=commandSave(before.time,59)
+      assert.equal(await saved(),checkpoint,'opening Lark saves the current tick')
+      assert.deepEqual(await page.evaluate(()=>window.activated),['59','64'])
+      await offline(checkpoint)
+    }else if(kind==='freight'){
       await tap(15)
       await tap(53)
       await button(84).waitFor()
@@ -180,7 +286,9 @@ async function trial(width,height,pilot,kind,key){
 const failures=[]
 try{
   for(const [w,h,p,key] of [[568,320,0,'Enter'],[320,568,1,'Space'],[390,844,0,'Space'],[844,390,1,'Enter']]){
-    for(const kind of ['freight','private','share','defer','rotate']){
+    const kinds=['journal','lark']
+    if(!process.argv.includes('--journal'))kinds.push('freight','private','share','defer','rotate')
+    for(const kind of kinds){
       try{await trial(w,h,p,kind,key)}catch(e){failures.push([w,kind,e.message.slice(0,200)])}
     }
   }

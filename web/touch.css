@@ -1191,6 +1191,9 @@ dialog.panorama {
   .phone #shell[data-page="12"] .choices button {min-height:44px; padding:4px; font-size:12px}
 }
 
+/* Leave room for fractional line heights when the browser scrolls
+   the next journal choice into view on a short screen. */
+.phone #shell[data-page="10"] #deck {scroll-padding-block:4px}
 /* Keep the keyboard outline inside the clipped edge of the deck. */
 .phone #deck .decision button:focus-visible,
 .phone #deck .panel-return button:focus-visible,

@@ -689,6 +689,10 @@ docking. A fresh press on the flight controls must still take over.
 Run `node tests/choice-focus-browser.mjs` to check a keyboard on the
 touch deck. Compare the journal and the active button, then check the
 saved survey decision after a rotation and a cold start.
+Use `--journal` for the Kestrel list and the Lark trigger sheet alone.
+At Kestrel, Tab once to preview Echo or three times to return to the
+berth. Shift+Tab from the unfocused list highlights Free Flight.
+Press Enter or Space separately to confirm the visible choice.
 
 Run `node tests/menu-focus-browser.mjs` and `node tests/restart-browser.mjs`
 for the title, pause, guide, settings, rescue and pilot controls.

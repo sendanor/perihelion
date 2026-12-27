@@ -637,9 +637,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
-  // Every charter list has a WATT cursor, even when it has no pending
-  // offer. Globe directions still rotate the surface under the marker.
-  const cursorMenu=s=>(charterMenu(s) && !globe(s)) || s===55 || s===58;
+  // The journal list, its route confirmation and the Lark editor all
+  // use the same cursor. Globe directions still rotate the surface.
+  const cursorMenu=s=>s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
   // Move only the cursor. WATT still authorizes each activation.
   function alignCursor(){
     if(cursorIndex<0 || game.actionCount.value!==actions.size)return;
@@ -650,7 +650,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || cursorMenu(s) || s===57 || s===59 || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || cursorMenu(s) || s===57 || s===59 || clearance(s) || dialog(s) ||
       (s===50 && actions.has(960));
   }
   function pinReturn(back,label){
@@ -736,7 +736,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
           if(press && b!==target)press.movedTo=target;
           b.classList.toggle('primary',b===target);
         }
-        if((s===10 || cursorMenu(s)) && screen()===s && actions.size===buttons.length){
+        if(cursorMenu(s) && screen()===s && actions.size===buttons.length){
           cursorIndex=index;
           alignCursor();
         }

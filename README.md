@@ -333,7 +333,9 @@ in your save after the radio closes. A later descent must preserve both
 that record and the cabin reading.
 
 If you resume a [Veil ferry or Lyra crossing](docs/passage-restore.md),
-the trip continues immediately. Flight controls return on arrival.
+the trip continues immediately. The phone display shows the arrival
+year on the ferry. On the Lyra crossing it shows world years and ship
+seconds side by side. Flight controls return on arrival.
 
 Before committing to a burn, select **Back** or press **B**. On a
 return plan this leaves you at the body you visited. After ignition,

@@ -156,8 +156,31 @@ body.phone {
   }
 }
 .phone #shell[data-mode=passage] #deck {display:none}
-.phone #shell[data-mode=passage] #view {height:100%}
-.phone #shell[data-mode=passage] canvas {max-height:100%}
+.phone #shell[data-mode=passage] #view {height:100%;container-type:size;grid-template:100% / 100%}
+.phone #shell[data-mode=passage] canvas {height:100%;max-height:100%}
+/* The upper 32 of 360 rows contain the crossing instruments. Align
+   their bottom with the fitted picture, including any letterboxing.
+   The portrait title grows into empty sky above the image. */
+.passage-readout {display:none}
+.phone #shell[data-mode=passage] .passage-readout {
+  position:absolute;inset-inline:0;pointer-events:none;
+  bottom:calc(50% + min(23.125cqw,41.11111cqh));min-height:min(5cqw,8.889cqh);
+  display:flex;align-items:center;justify-content:center;gap:3cqw;
+  background:#050b15;color:var(--ice);font-size:clamp(12px,2.4cqw,17px);
+  line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;
+}
+.passage-readout strong {color:var(--glow);letter-spacing:.04em}
+.passage-readout > span {white-space:nowrap}
+.passage-readout b {color:#fff;margin-inline-start:.45em}
+.passage-readout > span:nth-child(2):not(:last-child) b {color:var(--gold)}
+@container (aspect-ratio < 6/5) {
+  .phone #shell[data-mode=passage] .passage-readout {
+    flex-wrap:wrap;gap:10px 6cqw;padding:4px 0 15px;
+    text-align:center;font-size:clamp(14px,4cqw,18px)
+  }
+  .passage-readout strong {flex-basis:100%;font-size:clamp(17px,5cqw,22px)}
+}
+
 .phone #shell:is([data-mode=berth],[data-mode=flight]) #view {height:29%; container-type:size}
 .phone #shell:is([data-mode=berth],[data-mode=flight]) canvas {
   position:absolute; width:max(100%,275cqh); max-height:none;

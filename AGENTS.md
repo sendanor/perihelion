@@ -2382,3 +2382,9 @@ and its browser companion. Rejoin the saved activity before accepting
 input, retain the first scheduler step, and compare the final bytes
 with uninterrupted travel. Keep new purchases independent of restore
 timing. Pair live unpack with imported before returning to browser input.
+
+For passage captions keep the fitted 16:9 picture inside an explicit
+grid track. On an 844 × 390 phone an intrinsic grid row moved the
+instrument edge by 7.53 CSS pixels. Compare the rendered edge and the
+first moving row after rotation. Use the current WATT text every paint.
+An 80 ms briefing cache can miss the visible clock transition.

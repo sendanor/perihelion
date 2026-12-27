@@ -469,6 +469,33 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     return runs;
   }
+  // Both passages publish one heading followed by label/value pairs.
+  // Read the displayed row on every paint, even with reduced motion.
+  // Keep the text accessible without declaring a ticking live region.
+  const crossing=node('div','passage-readout');
+  function passageStatus(){
+    const row=lines().filter(r=>r.y===13);
+    if(row.length!==3 && row.length!==5){
+      crossing.remove();
+      return;
+    }
+    const count=(row.length-1)/2;
+    if(crossing.childElementCount!==count+1){
+      crossing.replaceChildren(node('strong',''));
+      for(let i=0;i<count;i++){
+        const pair=node('span','');
+        pair.append(node('span',''),node('b',''));
+        crossing.append(pair);
+      }
+    }
+    setText(crossing.firstChild,row[0].t);
+    for(let i=1;i<=count;i++){
+      const pair=crossing.children[i];
+      setText(pair.firstChild,row[i*2-1].t);
+      setText(pair.lastChild,row[i*2].t);
+    }
+    if(!crossing.isConnected)canvas.parentElement.append(crossing);
+  }
   function scanActions(){
     actions.clear();
     for(let i=0;i<game.actionCount.value;i++){
@@ -1408,6 +1435,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
         (s===48 && game.system_id()===3?' Wisp ice. Tap the surface or mark the centre. No permit needed.':s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
+        mode==='passage'?'Sunwake Quest.':
         s===56?(dueling()?'Drag the sky or stick to steer. Hold the engine controls to change speed.':'Encounter result.'):
         s===63?'Orbital flight. Projected path and moving targets. Flight data and actions follow.':
         s===62?'Icefall gallery. Orange marks your position, white the exit and mint a store.':
@@ -1420,6 +1448,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
         s===53?'Live model of completed buildings and stored ore.':
         s===52?'Tap the map to set a waypoint.':s===50?'Tap the terrain or plan to select a plot.':
         'Sunwake Quest. Drag the sky to steer in flight.');
+      if(mode!=='passage')crossing.remove();
       if(mode==='contacts')buildContacts();
       else if(mode==='flight')buildFlight();
       else if(mode==='landing')buildLanding();
@@ -1469,6 +1498,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     // action list. Read it even between slower telemetry refreshes.
     const worksLines=s===50?lines():null;
     if(worksLines)setText(worksTitle,worksLines.find(r=>r.x===16&&r.y===12)?.t||'');
+    if(mode==='passage')passageStatus();
     if(!changed && !helmChanged && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);

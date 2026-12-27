@@ -15,6 +15,33 @@ const wasm=file(process.env.GAME_WASM||'build/game.wasm')
 const code=new WebAssembly.Module(wasm)
 const fresh=()=>new WebAssembly.Instance(code).exports
 const expected={11:file('build/cross-11.sav'),27:file('build/cross-27.sav')}
+// Verify actual drawn DOM text and the edge of the moving WATT field.
+// The original strip occupies rows 0..31 of a 640 by 360 picture.
+async function readout(page,scene,timer){
+  const displayed=await page.evaluate(()=>{
+    const row=document.querySelector('.passage-readout')
+    if(!row)return null
+    const box=row.getBoundingClientRect()
+    const canvas=document.querySelector('#view canvas').getBoundingClientRect()
+    const field=canvas.top+canvas.height/2-Math.min(canvas.height,canvas.width*9/16)*148/360
+    const labels=[...row.querySelectorAll('strong,span>span,b')]
+    const bounds=labels.map(el=>el.getBoundingClientRect())
+    return {
+      text:labels.map(el=>el.textContent.replace(/\s+/g,' ')),
+      size:Math.min(...labels.map(el=>parseFloat(getComputedStyle(el).fontSize))),
+      edge:Math.abs(box.bottom-field),
+      inert:getComputedStyle(row).pointerEvents==='none' && !row.querySelector('button,[tabindex],[aria-live]'),
+      fits:box.top>=0 && box.bottom<=innerHeight && bounds.every((r,i)=>
+        r.width>0 && r.left>=0 && r.right<=innerWidth && r.top>=box.top-1 && r.bottom<=box.bottom+1 &&
+        bounds.slice(i+1).every(b=>b.left>=r.right || b.top>=r.bottom || b.right<=r.left || b.bottom<=r.top))
+    }
+  })
+  assert.ok(displayed,'Missing passage readout')
+  assert.deepEqual(displayed.text,scene===27?['CROSSING THE VEIL','ARRIVAL YEAR','1']:
+    ['LYRA / OUTBOUND PASSAGE','WORLD YEARS',String(Math.floor(timer/35)),'SHIP SECONDS',String(Math.floor(timer/60))])
+  assert.ok(displayed.size>=13 && displayed.fits && displayed.inert && displayed.edge<=1,JSON.stringify(displayed))
+}
+
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 console.log(browser.version(),sha(wasm))
 try{
@@ -101,6 +128,19 @@ try{
       assert.equal(scene===27?start.ferry:start.gate,scene===27?121:209)
       assert.deepEqual(await slot(),bytes)
       await capture('entry')
+      if(!prior){
+        await readout(page,scene,start.gate)
+        if(!picker){
+          for(const [w,h] of [[568,320],[390,844],[844,390],[320,568]]){
+            await page.setViewportSize({width:w,height:h})
+            await page.waitForFunction(()=>window.innerWidth===document.documentElement.clientWidth)
+            await readout(page,scene,start.gate)
+            await capture('turn-'+w)
+          }
+          assert.deepEqual(await state(),start)
+          assert.deepEqual(await slot(),bytes)
+        }
+      }
       await page.keyboard.press(scene===27?'u':'Enter')
       const after=await state()
       assert.equal(after.updates,0)
@@ -133,7 +173,11 @@ try{
           assert.deepEqual(await state(),{...start,updates:1})
           // Feed up to five ticks per paint, below the host catch-up limit.
           const left=scene===27 ? 240-start.ferry+1 : 420-start.gate+1
-          for(let i=0;i<left;i+=5)await step(Math.min(5,left-i))
+          for(let i=0;i<left;i+=5){
+            await step(Math.min(5,left-i))
+            if(i+5<left)await readout(page,scene,start.gate+i+5)
+          }
+          assert.equal(await page.locator('.passage-readout').count(),0)
           const final=await state()
           assert.equal(final.scene,1)
           assert.equal(final.updates,1+left)

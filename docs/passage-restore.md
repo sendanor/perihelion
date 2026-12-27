@@ -59,3 +59,28 @@ candidate, both cold arrivals matched the engine replay. A separate
 Enter and U events between updates. The previous build loaded the
 cockpit and wrote the same invalid slot. The candidate kept the original
 Veil file. The test demonstrates the risk. Its frequency in play is unknown.
+
+## Phone readouts
+
+The default phone view reuses the visible heading and one or two
+label/value pairs in WATT row 13. The upper 32 of 360 rows belong to
+the instruments. Grow toward the empty portrait margin. Keep the
+motion field and progress bar clear. Refresh before the ordinary
+briefing throttle, keep the readout out of the tab order and remove
+it on arrival. The engine retains the clocks, text, controls and save.
+
+Run the browser command above on the packaged site with the matching
+game. Use the same command against ac054b9 for the negative control.
+The old page has no readable companion to the canvas label. On the new
+page the test checks current numbers, fit, overlap, pointer transparency
+and the image boundary at 320 × 568, 568 × 320, 390 × 844 and 844 × 390.
+Check the controls and saved bytes before and after the rotations.
+Verify the next offline opening and arrival against uninterrupted play.
+
+Chrome 159 on the same ff8b939d game passed both Continue and Import
+for each trip. The previous heading and clocks occupied four bright
+pixel rows at 320 × 568. The new two lines used 13 and 10. Landscape
+at 568 × 320 went from seven rows to ten. Count full rows above the
+image boundary with any RGB channel above 75. For each of the four
+matched frames, pixels strictly inside the motion field through the
+bottom of the screen were identical. These are emulated phone layouts.

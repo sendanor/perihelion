@@ -64,7 +64,7 @@ charter.advance(18)
 charter.convoy_act(180)
 const dispatch=snapshot(charter)
 try {
-  for(const year of [21,18]){
+  for(const year of [21,18,20]){
     const g=cold(dispatch)
     g.advance(year-18)
     // Open the Veil before booking to retain the crew record on disk.

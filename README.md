@@ -688,6 +688,21 @@ executable as the first argument also tests compiler replacement at one path.
 
 ## Verification
 
+The [calendar check](tests/calendar-order.mjs) follows the landing fixtures.
+It compares each completed charter year in a jump with ordinary annual
+waits, including cold recovery, and checks the cap at year 999. Node's
+local inspector observes the linked year store without a debug export.
+If the compiler changes that instruction, review the probe before relying
+on the result. Comparing only the final balance missed a reversed payment.
+
+After the native checks, serve the local package with `node scripts/serve.mjs`.
+With the browser setup below, run `node tests/score-fault-browser.mjs` and
+`node tests/title-crop-browser.mjs`. The first uses `build/mayday-clear.sav`
+and checks flight, radio and a fresh block after an audio failure. The
+second checks both new and saved careers offline at 320 × 568 and
+390 × 844 in both orientations. Set `TITLE_EVIDENCE` to an existing empty
+directory to retain all eight screenshots.
+
 `npm test` includes 30 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)

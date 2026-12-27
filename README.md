@@ -24,7 +24,9 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v51](docs/verification.md#sites-v51).
+The [public game](https://sunwake.quest/) is on [v52](docs/verification.md#sites-v52).
+On approach to Coast, follow the pressure door as it rises over the horizon.
+The range readout still measures distance to the pad.
 If a Mayday tone fails, you can still read the radio and return to flight.
 After landing, lift your finger and tap **Site Works** to manage the pad.
 The control stays accessible when you rotate the phone.

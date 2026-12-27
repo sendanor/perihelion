@@ -6,13 +6,24 @@
 
 ## 27 December 2026
 
+### v52 · Coast approach, Lumen shifts and the Pell signal
+
+[Play v52](https://sunwake.quest/) or [resume at the original address](https://sunwake.jheusala.chatgpt.site/).
+The [Coast gate](#task-view03) stays visible as its roof clears the horizon.
+[Lumen](#task-071) checks water, power and cooling before each shift.
+At [Pell](#task-025), compare the predicted mineral echo with the delayed signal.
+The save format is unchanged.
+
+**Current release.** [R06](#task-r06) passed for build `ee38c6bb419435ab` from `bdda546d`.
+The [release review](docs/verification.md#sites-v52) covers both public origins and upgrades from v51.
+
 ### v51 · Mayday audio and Site Works
 
-[Play v51](https://sunwake.quest/) or [resume at the original address](https://sunwake.jheusala.chatgpt.site/). The [release review](docs/verification.md#sites-v51) covers build `eb82262081af2b04` from `afb4d54f`, including both public upgrades from v50.
+The [v51 release review](docs/verification.md#sites-v51) covers build `eb82262081af2b04` from `afb4d54f`, including both public upgrades from v50.
 
 An instrument tone that cannot start or stop no longer freezes the [Mayday controls](#task-panel04). A pilot can read a muted reply and distinguish it from a lost signal. After touchdown, [Site Works](#task-gc2) receives a fresh tap when the phone turns sideways, including in the simulated grayscale check. Existing careers keep the same save format.
 
-**Current release.** [R06](#task-r06) passed separately on both origins. Authorization for the official Sites helper’s hidden input covered v51 only.
+**Previous release.** [R06](#task-r06) passed separately on both origins. Authorization for the official Sites helper’s hidden input covered v51 only.
 
 ### v50 · Settled docking and repair messages
 

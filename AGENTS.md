@@ -2547,3 +2547,12 @@ Compare a muted reply with a missing reply on the same tick. A caption
 requires a real delivery. For a cropped canvas, check the hit target at the
 button centre after rotation and actually tap it. A correct focus ring can
 coexist with a canvas that intercepts the tap. See [v51 evidence](docs/verification.md#sites-v51).
+
+## Sites v52 · 27 December 2026
+
+Check the Coast gate on the desktop approach at tick 2584 as well as
+at touchdown. At 199.605 m the old range label covered all 25 visible
+ice pixels. Test the roof separately when the centre passes below
+the horizon. Keep the range and bearing tied to the pad.
+See the [Coast comparison](docs/freeze-results.md#following-the-coast-pressure-door)
+and [v52 evidence](docs/verification.md#sites-v52).

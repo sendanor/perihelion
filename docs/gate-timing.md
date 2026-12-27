@@ -165,3 +165,56 @@ the old CLI printed the WebAssembly validation prefix. The newer CLI
 reads target metadata before loading the module. The exact stderr check
 failed. Retain the existing hash guard and source fallback. This comparison
 does not establish six-suite compiler, source or diagnostic equivalence.
+
+## v52 cold measurements on 27 December 2026
+
+Run `bdda546d` used the same compiler, 161 command positions and 163
+saved inputs as v51. The game and some tests changed. This is a comparison
+of complete checks on one host. It does not isolate a code speedup.
+The cold shell took 849.701 s, up from 751.291 s. The 161 Node commands
+occupied 840.583 s, up from 742.761 s. Nested timings overlap these totals.
+
+| Command | v51 s | v52 s | Peak Node KiB v51 → v52 |
+| --- | ---: | ---: | ---: |
+| C001 build and test | 164.562 | 195.018 | 356,372 → 396,336 |
+| C082 system route | 83.332 | 82.853 | 123,324 → 123,508 |
+| C105 coverage thresholds | 47.597 | 93.728 | 99,716 → 61,136 |
+
+All 143 native compiler calls have individual timings and memory readings.
+Six linked-suite checks took 95.705 s in C001, up from 78.135 s. The six
+standalone pairs took 38.527 s. The traces do not separate engine setup
+from test execution. Keep the pinned compiler and every linked check.
+
+C105 used a single worker despite requesting up to two. The guard checks
+the scratch lease, CPU availability and 2.5 GiB of process-available
+memory. The shell began with 2,253,676 KiB of system memory available.
+The decision-time sample was not recorded. All 20 queries ran in 6.003 s.
+The 74 coverage calls occupied 87.648 s with no overlap. In v51 those
+calls occupied 42.011 s with 41.184 s of overlap. Both runs yielded the
+same counts of expected statuses, 13 successes, 49 exits with status 1
+and 12 with status 2. Preserve each diagnostic and record the guard inputs
+at the next required run. A second cold run solely for timing would not
+change this acceptance decision.
+
+The six game units and six ledger units took part in a separate guest
+check lasting 42.587 s. Its two links matched the native builds exactly.
+
+The 26 local checks using the browser harness took 578.024 s
+in successful child processes against 574.238 s in v51. The dedicated
+offline inspection of the changed views took another 15.290 s. Both
+timing sets exclude the separate upgrade tests and S51 sample.
+The v52 total also excludes the incomplete first attempt at command 21.
+The launcher returned 143 before the final rebound case finished. No
+application error was recorded. The next invocation rechecked the first
+20 results by digest and completed the last six commands, including a
+fresh run of all five loaded approach cases.
+
+| Selected check | v51 s | v52 s |
+| --- | ---: | ---: |
+| Manual arrival | 81.504 | 81.296 |
+| Two pad contacts | 97.701 | 97.992 |
+| Loaded approach and rebound | 68.503 | 69.004 |
+
+These checks include flight, input holds and real browser rendering.
+Compare each physical endpoint before considering changes to waiting
+or scheduling. Keep actual travel and every independent cold resume.

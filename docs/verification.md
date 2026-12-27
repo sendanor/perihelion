@@ -6141,3 +6141,127 @@ the cause of the delay.
 | --- | --- |
 | Upgrade log | `353fb772e253531efa503c4d7591b648cbb7a466a0441b8b59d887ebd7040e02` |
 | Native save check | `09eddc9947e35b2099926a2c3c88c0cf14372c6eedaf1d65a4108578534bdc91` |
+
+## Sites v52
+
+Approaching Coast, the range label now clears the pressure door.
+The roof stays visible while the moon hides the lower part of the gate.
+Lumen checks water, electricity and heat rejection together before each
+shift. Pell shows the predicted mineral echo alongside the later return.
+The save format is unchanged. The release is public on both origins.
+
+| Identity | Value |
+| --- | --- |
+| Source | `bdda546d0a038b89eb4f2305b249108745646c1b77534f9ef043518608592001` |
+| Build | `ee38c6bb419435ab` |
+| Wasm SHA-256 | `d6800aa35873a0f953292a4a79dc536e54435ef32d9b0e8b4b328b69a73158a3` |
+| Ordered distribution manifest | `755fbc8623e1baccbe3ec7b352cf65a235c81731219499c294368674e3421e3b` |
+| Checked ZIP SHA-256 | `d486cb760434d6a09a5fc2e74325e77acd1703f47ae65feb1e876dc6df68d5e3` |
+| Source manifest, 755 files | `adbe7e2029c4048a136f4c5eed0f9c0e5ab1524f67532e127d157447e8437e22` |
+| WATT c710564 | `107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81` |
+| Dedicated Sites source | `aa85a114ced8411e60017d4170ea30bcce60966e` |
+| Archive SHA-256 | `0a9d44ee47334881fea4887390631e7ef9b89591f1097b1091221c48866a95e7` |
+| Saved content | `sha256:33a4fd85455cea62a4a430cdafb3b85550ba827a36b04e172dbc8fbbb0f30f41` |
+| Deployment | `appgdep_6b3188f694dc81918fd9cb7d940c2282` succeeded at 2026-12-27T21:54:08.813451+00:00 |
+
+### Reproducing the gate
+
+Use Node 24.24.0, npm 11.21.3, the pinned compiler and the two recordings
+from `assets/sound`. Enable the timing preloader and GNU time as described
+in the [timing report](gate-timing.md). Run
+`SUNWAKE_CACHE=0 SUNWAKE_FRESH_PAIR=1 SUNWAKE_NATIVE_JOBS=2 npm test`.
+The source, fixtures and compiler were checked before and after the run.
+All 161 commands completed in order in one cold run with 2,643 PASS
+lines. Elapsed shell time was 849.701 s. Native, guest and browser checks ran in sequence.
+
+C001 took 195.018 s, C082 took 82.853 s and C105 took 93.728 s.
+The 74 coverage checks ran sequentially under the existing guard.
+The timing report separates nested calls and wall time.
+
+The guest comparison used `WATT_COMPILER_FUEL=100000000000` with
+120,000 ms compiler and command timeouts. Six game and six ledger units
+and both linked binaries matched the native builds. All 87 guest checks
+passed. The measured guest interval was 42.587 seconds. Readers exchanged
+163 saves with v51 in both directions. Each corruption and truncation
+left the active state intact across 652 refusals.
+
+### Play and update
+
+Repackage with `node scripts/package.mjs` and the verified v51 distribution
+directory as its argument. Both the old game and host remain available to
+the old page. All 15 files and seven integrity fields matched the reviewed
+ZIP. With Node gzip level 9 per file the eight cached assets and worker took
+1,682,188 bytes. All 13 current files took 2,420,365 bytes and the full set
+with fallback files took 3,014,822 bytes. The game has zero imports and
+reserves 149 fixed pages or 9,764,864 bytes.
+
+Two Node runs, Chrome 159 and Firefox 157 independently matched the
+120,000-tick fixture. All twelve damaged comparisons failed. The 26
+commands included old and current approach saves, cold return, mixed
+controls, manual docking, rescue, maximum saves and both pad landings.
+The collision images at 640 and 1280 matched v51 exactly.
+The first browser invocation finished 20 commands before a process
+interruption (status 143). The other six passed after verifying those
+20 results and restarting at the incomplete loaded arrival check.
+
+An additional 21 offline views covered Lumen, Pell and the Coast approach.
+At 199.605 m altitude, 25 ice samples at x=320–330 remained clear of the
+range label at x=378. Its 218 m reading still referred to the pad.
+Across four phone layouts, 16 reports showed every measured line
+and the action centres remained reachable. On desktop some Lumen
+labels have lower contrast over the rings. The quantities and prices
+have separate backgrounds. This check measured layout and interaction.
+
+Independent Chrome checks covered three rollout scenarios and eleven
+update outcomes, including reuse of two unchanged touch assets.
+The S51 sample used the loaded yard, offline HD at 844 × 390, with
+10 seconds of warmup and 1,141 animation intervals in 30.0155 seconds.
+The callback p95 was 33.4 ms and the maximum was 50.0 ms, matching
+v51. The drawing p95 rose from 22.2 to 24.6 ms. These callback
+intervals do not satisfy the 33.3 ms device target. The raw sample
+SHA-256 was `b666d0af072cc568e3ab2f7b7c4448de6a8b838465467db648de8f737d900b12`.
+
+S01 needs Pi presentation measurements. S02–S04 remain unrun
+and S05 remains undecided and unrun. Browser simulation gives no
+physical controller, headset or participant results.
+
+### Public upgrade and offline play
+
+The existing Site retained public access to [sunwake.quest](https://sunwake.quest/)
+and the [original address](https://sunwake.jheusala.chatgpt.site/).
+Each address keeps its own browser storage. At both origins a fresh
+anonymous Chrome profile verified all 15 files, loaded a pilot, launched
+and resumed offline. With JavaScript disabled, both preview images,
+metadata, the license, robots.txt and sitemap.xml matched. At
+sunwake.quest a hosting challenge script could not load after going
+offline. The saved game resumed. The public log SHA-256 was
+`a9c3552c48b1d66e4dd23be1e20525b0c9e899227d18fa310ca3a7126f3a67be`.
+
+Independent QA upgraded an existing v51 test profile on each origin.
+The old cache continued serving the previous game during installation.
+Each cache contained the eight expected entries. Closing the last old
+tab let the new worker take over. After a full restart offline, Continue
+used the saved career on each origin. Both accounts retained the original
+cargo result of five cells consumed. Node reproduced both original saves
+byte for byte and matched both new save digests.
+
+| Origin | Before upgrade | After offline play | New save SHA-256 prefix |
+| --- | ---: | ---: | --- |
+| sunwake.quest | 6018 | 6300 | `b1440326` |
+| sunwake.jheusala.chatgpt.site | 6300 | 6600 | `1c11079d` |
+
+The two sequential upgrade checks took 150.185 seconds. In the order
+above, the update requests took 59.211 and 59.282 seconds to reach
+the installing event. Installation took another 296 and 521 ms. Most elapsed
+time preceded installation. The measurements do not identify the cause.
+Separate worker script requests took 50 and 54 ms. The two early
+observations of registration on each origin caught `InvalidStateError`
+during setup. The checks after the document was ready used the actual
+worker lifecycle. Neither upgrade logged a page error.
+
+| Independent evidence | SHA-256 |
+| --- | --- |
+| Upgrade log | `5f04a292095d405bf7b5bddf0e2f777ee6321f1d7640c655fea13ccc9cd4893c` |
+| Native save check | `8d83d5296761c84f4c56b0e1d50bf271a52a386a32c4f6e79b3334b5c1cda667` |
+| Local QA archive | `7d53f2c9202713cabd9f47d6e311bfc8d5cad85f328ae844ac193c08305fd9d7` |
+| Public upgrade archive | `53f7bbbd22abf908a6f513e1a984beda3bdb88d6e80d54c5798bad647b105e8c` |

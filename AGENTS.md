@@ -291,6 +291,26 @@ Follow specific recipes for work in each area.
 
 ## Evidence before expansion
 
+Use focused tests while changing a feature. For each frozen playable
+candidate, coordinate one fresh full acceptance run between development
+and independent QA. Share one record with the exact source and base build,
+toolchain and runtime versions, settings, fixture hashes, commands in order,
+exit status, elapsed time, logs and output digests. QA verifies that
+identity, samples the behavior independently and reproduces risky cases
+and failures. Preserve failed attempts. Resume interrupted checks from
+verified inputs where possible. A change to a relevant input invalidates
+the affected evidence. A changed playable candidate still needs the full
+R06 gate. Documentation alone needs a diff and impact check. Keep distinct
+runtime, coverage, device, user and public upgrade checks separate.
+
+When any step takes minutes, start a lightweight parallel investigation
+from the existing logs. Coordinate with anyone already investigating it.
+Record the dominant measured cost, uncertainty and a concrete improvement
+to test. Keep delivery moving. Capture missing phase times on the next
+required run. Compare before and after with the same inputs, conditions
+and acceptance checks. Count overlapping and nested processes only once
+in wall time. Keep real-time flight and offline activation waits intact.
+
 Run `npm test` and browser verification documented in README. Keep adjacent WATT
 tests, independent tests and a deliberately wrong expectation as a negative
 control. Aim for 95% critical physics and economy line coverage where measurable.

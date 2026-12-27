@@ -14,7 +14,7 @@
   ;; @returns {i32} Quarter turns counterclockwise from east. Zero outside.
   (func $ice_dir (result i32) (i32.load8_u offset=169 (global.get $position)))
 
-  ;; HOLD(055): Planned fieldwork. Future site. Verify under-ice repair and launch prerequisites where the pilot can physically arrive.
+  ;; NOTE(055): Follow the existing Pell checks in contact.watt. Preserve this historical fieldwork reference.
   ;; HOLD(FIELD03): Deferred. Bind cave readings to the measured passage and station.
   ;; @returns {i32} Sensor state 0..4, including retrieval and payment after departure.
   (func $ice_sensor (result i32) (i32.load8_u offset=171 (global.get $position)))

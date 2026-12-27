@@ -940,7 +940,7 @@
   ;; Draw the start menu and offer continuation only when a validated save exists.
   (func $title
     (local $y i32) (local $i i32) (local $p i32) (local $x i32)
-    ;; TODO(VIEW05): Match the title courier to the Cutter and protect the portrait crop.
+    ;; TODO(VIEW05): Keep the courier inside both phone crops and verify contrast. Compare the bow, ribs and cyan trim against the Cutter.
     ;; Detail. The long nose and red bands in web/title.png recall an X-wing.
     ;; Give the courier the shipyard Cutter's blunt bow, ribbed deck and cyan
     ;; markings. Keep both engines clear of the menu in the portrait crop.

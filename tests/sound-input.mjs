@@ -1,4 +1,4 @@
-// HOLD(AUD07): Deferred. Verify approval and fallback before enabling any additional clip.
+// TODO(AUD07): Reject substitutions and check both channels for existing clips. Keep optional pack approval and rollback gated.
 // Reject damaged or substituted files before packaging. The negative
 // controls never enter dist. Passing them cannot approve a recording.
 import {createScratch} from '../scripts/test-scratch.mjs'

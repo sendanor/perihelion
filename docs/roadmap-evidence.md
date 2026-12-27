@@ -1,6 +1,6 @@
 # Scope of the recorded evidence
 
-[Open work](../PLAN.md) · [Verified records](../CHANGELOG.md) · [History and release boundary](roadmap-history.md) · [Round index](round-map.md)
+[Started work](../PLAN.md) · [Unstarted work](../BACKLOG.md) · [Verified records](../CHANGELOG.md) · [History and release boundary](roadmap-history.md) · [Round index](round-map.md)
 
 The ID links to its single acceptance test, control and design references. For an open task the observation here is the part already demonstrated or the closest existing boundary. For a checked task it limits the claim to the evidence on record. A regression still has to pass on any new release candidate. Paths without an explicit revision refer to the local flight source at `731e016`. Read older examples on their recorded version.
 
@@ -44,10 +44,10 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-m03"></a>[M03](../PLAN.md#task-m03) | tests/regions.mjs compares eight pairs on Coast and Cape, both on one moon. tests/freeflight.mjs checks six far-side flights, tests/horizon.mjs covers water, depth and both turns, and tests/lens-browser.mjs checks five modules, drag, pinch and 44 px controls. |
 | <a id="e-019"></a>[019](../PLAN.md#task-019) | Wisp drifts with the epoch. Seeded skies and dust appear along selected routes (tests/world.mjs, tests/galaxy.mjs, tests/nebula.mjs). |
 | <a id="e-052"></a>[052](../PLAN.md#task-052) | Ridge Hall remains a dated remote observation in tests/sight.mjs. The stepped survey was removed. |
-| <a id="e-053"></a>[053](../PLAN.md#task-053) | Sampling in trail is a contact boundary only. It has no dated vent model. |
-| <a id="e-054"></a>[054](../PLAN.md#task-054) | Garden growth supplies a budget comparison only. The vent colony has no implementation. |
-| <a id="e-055"></a>[055](../PLAN.md#task-055) | The ice sensor supplies a reachability example only. It does not provide a Guild settlement. |
-| <a id="e-056"></a>[056](../PLAN.md#task-056) | The Pell consent path is an example. A surface licence and maintenance contract still needs a site. |
+| <a id="e-053"></a>[053](../BACKLOG.md#task-053) | Sampling in trail is a contact boundary only. It has no dated vent model. |
+| <a id="e-054"></a>[054](../PLAN.md#task-054) | Pell already models the 100 to 40 kW cut, the 800 W supply against 1,500 W demand and dated depletion of reserves. Verify persistent local chemistry and energy for the intended colony, including blocked growth after reserves expire. [Pell control](../tests/contact.mjs). |
+| <a id="e-055"></a>[055](../PLAN.md#task-055) | Pell produces cartridges under ice. The local press needs dissolved minerals, energy and workdays. Verify physical Brine Guild access, filter exhaustion, repair after resupply and an enforceable launch constraint. [Pell control](../tests/contact.mjs). |
+| <a id="e-056"></a>[056](../PLAN.md#task-056) | The Pell gardeners can refuse passage and condition acceptance on local ownership. Cartridge supply determines the available recorder readings after departure. Verify the surface agreement and local maintenance success or failure with and without spares. [Pell control](../tests/contact.mjs). |
 | <a id="e-m01"></a>[M01](../PLAN.md#task-m01) | tests/charter-focus-browser.mjs and tests/menu-focus-browser.mjs exercise real controls. tests/passage-restore-browser.mjs covers restored crossings. |
 | <a id="e-m01d"></a>[M01d](../PLAN.md#task-m01d) | tests/waypoint-browser.mjs --wide-return and tests/camp-view.mjs --tall cover fixed horizontal angle and control changes. Offline Chrome checks include corner brackets and the wind badge. |
 | <a id="e-ui01"></a>[UI01](../PLAN.md#task-ui01) | tests/notices-browser.mjs, tests/icewalk-browser.mjs and tests/underground-browser.mjs cover workshop taps and blocked paths. tests/sitepreview.mjs, tests/shipyard.mjs and tests/register-browser.mjs exercise order changes and repeats. docs/feedback-check.md records offline failures. |
@@ -58,7 +58,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-s03"></a>[S03](../PLAN.md#task-s03) | tests/studies.mjs covers synthetic satellite and direct scoring. |
 | <a id="e-081"></a>[081](../PLAN.md#task-081) | Plain and optional-pulse deliveries exist. tests/studies.mjs checks scoring with synthetic data. |
 | <a id="e-095"></a>[095](../PLAN.md#task-095) | tests/replay.mjs checks the pinned trace. tests/studies.mjs checks synthetic scoring. Coverage is scoped. |
-| <a id="e-s05"></a>[S05](../PLAN.md#task-s05) | The original benchmark proposal is in `731e016:PLAN.md` line 528, linked to perihelion-economy-agents. The study guide covers S01–S04. |
+| <a id="e-s05"></a>[S05](../BACKLOG.md#task-s05) | The original benchmark proposal is in `731e016:PLAN.md` line 528, linked to perihelion-economy-agents. The study guide covers S01–S04. |
 | <a id="e-f04"></a>[F04](../PLAN.md#task-f04) | tests/underground.mjs and tests/underground-browser.mjs cover buried research and limited transmission at Coast and Cape. |
 | <a id="e-f04c"></a>[F04c](../PLAN.md#task-f04c) | tests/icewalk.mjs and tests/icewalk-browser.mjs cover a Coast chamber, blocked passage, paid alternative and single retrieval after reload. |
 | <a id="e-f04c2"></a>[F04c2](../PLAN.md#task-f04c2) | tests/thorn-browser.mjs checks the matched survey, sunlight and Icefall cost. tests/thorn-entry.mjs and tests/thorn-locker.mjs cover tether entry, rim and speed stops, retraction, cold restore and a two-ore locker holding one ore. |

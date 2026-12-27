@@ -1,4 +1,4 @@
-// HOLD(GF): Blocked. Verify the same nominated presentation across the pad qualification gates.
+// TODO(GF): Blocked. Verify the same nominated presentation across the pad qualification gates.
 // Gate C. Use the paired round 191 captures from tests/pad-baseline.mjs.
 // Hold a real press through touchdown. A replacement action must not inherit it.
 import assert from 'node:assert/strict'

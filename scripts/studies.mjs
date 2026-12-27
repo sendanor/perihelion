@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-// HOLD(S02): Study. Measure first delivery and causal understanding in both groups.
+// TODO(S02): Study. Measure first delivery and causal understanding in both groups.
 export function assign(arms, size=20) {
   assert.ok(['pulse','satellite'].includes(arms))
   assert.ok(Number.isInteger(size) && size>=20)
@@ -19,8 +19,8 @@ export function assign(arms, size=20) {
   return deck.map((arm,i)=>({slot:i+1,arm,completed:null,explained:null}))
 }
 
-// HOLD(081): Study. Record the decisions after S02 and S03, keeping both scores separate.
-// HOLD(S03): Study. Compare direct and delegated observations and record voluntary return trips.
+// TODO(081): Study. Record the decisions after S02 and S03, keeping both scores separate.
+// TODO(S03): Study. Compare direct and delegated observations and record voluntary return trips.
 export function score(rows, intervention) {
   assert.ok(['pulse','satellite'].includes(intervention))
   const arms=[intervention==='pulse'?'plain':'direct',intervention]
@@ -48,7 +48,7 @@ export function score(rows, intervention) {
 // Perfetto ts values can exceed the exact JSON number range. Keep decimal
 // strings as integers. Accept legacy milliseconds only if they round-trip
 // at nanosecond resolution and adjacent nanoseconds remain distinguishable.
-// HOLD(GE): Study. Measure the pad return on the Pi using verified surface presentation times.
+// TODO(GE): Study. Measure the pad return on the Pi using verified surface presentation times.
 function presentationTimes(ms,ns){
   assert.ok((ms===undefined)!==(ns===undefined),'Supply exactly one timestamp series')
   const stamps=ms??ns
@@ -65,7 +65,7 @@ function presentationTimes(ms,ns){
   })
 }
 
-// HOLD(S01): Study. Score three complete original B compositor traces on the reference Pi.
+// TODO(S01): Study. Score three complete original B compositor traces on the reference Pi.
 export function trace(runs){
   assert.equal(runs.length,3)
   return runs.map(({presentedMs,presentedNs,peakWasmBytes,peakBrowserBytes,warmupMs})=>{

@@ -6169,7 +6169,7 @@ The save format is unchanged. The release is public on both origins.
 Use Node 24.24.0, npm 11.21.3, the pinned compiler and the two recordings
 from `assets/sound`. Enable the timing preloader and GNU time as described
 in the [timing report](gate-timing.md). Run
-`SUNWAKE_CACHE=0 SUNWAKE_FRESH_PAIR=1 SUNWAKE_NATIVE_JOBS=2 npm test`.
+`SUNWAKE_CACHE=0 SOUND_INPUT="$PWD/assets/sound" SUNWAKE_FRESH_PAIR=1 SUNWAKE_NATIVE_JOBS=2 taskset -c 0,1 npm test`.
 The source, fixtures and compiler were checked before and after the run.
 All 161 commands completed in order in one cold run with 2,643 PASS
 lines. Elapsed shell time was 849.701 s. Native, guest and browser checks ran in sequence.

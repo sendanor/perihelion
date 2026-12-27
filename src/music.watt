@@ -173,7 +173,7 @@
         (f32.div (f32.abs (f32.sub (f32.convert_i32_s (local.get $progress)) (f32.const 5000)))
           (f32.const 1250)))))
 
-  ;; TODO(AUD01): Verify the original flight mix, cue recognition and silent alternatives.
+  ;; TODO(AUD01): Recover from a failed score block without losing input. Check cue recognition and silent alternatives.
   ;; Work in audio time only. Every control input slews toward its target
   ;; so that a camera cut or burn switch cannot introduce a digital click.
   (func $music (export "music") (param $scene i32) (param $progress i32) (param $burn i32) (result i32)

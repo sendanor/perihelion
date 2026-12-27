@@ -59,8 +59,8 @@
   ;; 48 installation year, 52 survey tick, 56 signal response.
   (global $lume i32 (i32.const 7100256))
 
-  ;; HOLD(036): Decision. Check consent, cost, causal order and save isolation for optional exchange.
-  ;; HOLD(065): Decision. Check capacity, consent and receipt dates before extending archive exchange.
+  ;; TODO(036): Verify local consent, parent order and archive capacity. Linked histories still require X04.
+  ;; TODO(065): Test the 55, 60 and 65 MB receipt boundaries. Cross-career exchange still requires X04.
   ;; Fixed causal chain. Lume 12 depends only on Lume 11. Our 13 requires 12.
   ;; The sender's year 2600 is never compared with the receiving calendar.
   (func $lume_receive (export "lume_receive") (param $parent i32) (result i32)
@@ -80,7 +80,7 @@
     (i32.add (call $lume_curve (i32.sub (call $seam_law (i32.const 0)) (i32.const 40)) (local.get $x))
       (i32.eq (local.get $x) (i32.const 2))))
   (func $lume_fit (param $first i32) (result i32)
-    ;; HOLD(066): Decision. Require local confirmation of a transferred physical relation.
+    ;; TODO(066): Check calibration and a second observation before fitting the transferred relation. Keep new law profiles gated.
     (call $lume_curve (i32.mul (local.get $first) (i32.const 2)) (i32.const 2)))
   (func $lume_lost (param $mb i32) (param $age i32) (result i32)
     ;; NOTE(022) See tests/archive.mjs for the song, ledger, faded key and backup.

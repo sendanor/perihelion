@@ -148,6 +148,7 @@
   ;; Populate the fixed cockpit bands and action table for pointer and phone controls.
   (func $hud (call $flight_header (i32.const 0)))
 
+  ;; TODO(PANEL01): Check heading and relative braking data on target change. New interchangeable slots remain gated.
   ;; @param risk Imminent station strike, or zero outside cockpit flight.
   ;; Do not advertise safe braking to an already passed docking plane.
   (func $flight_header (param $risk i32)

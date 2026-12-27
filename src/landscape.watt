@@ -617,7 +617,7 @@
       (f32.max (local.get $tilt) (f32.mul (f32.add (local.get $h) (f32.const 4.4)) (f32.const 0.125)))
       (local.get $weight)))
 
-  ;; HOLD(X05): Decision. Record the cost and benefit of each scale alternative.
+  ;; TODO(X05): Time existing terrain detail across descent and check the same geometry. New scale choices need review.
   ;; Planet tangent forms the camera's level frame. A gentle tilt toward
   ;; nadir as the pilot flares keeps the pad visible down to contact.
   (func $landscape

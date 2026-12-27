@@ -1,6 +1,10 @@
 # Working on Sunwake Quest
 
-**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Finish existing playable features and approved prototypes in the Finish rows, and verify shared behavior on the same candidate. Preserve the approved physical rescue and its separate tug reserve. Hold unstarted features and unapproved alternatives. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
+**Feature freeze, 28 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Finish existing playable features and approved prototypes in the Finish rows, and verify shared behavior on the same candidate. Preserve the approved physical rescue and its separate tug reserve. Hold unstarted features and unapproved alternatives. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
+
+For each work cycle, set a bounded goal against the existing PLAN IDs. Assign independent modules and their tests to parallel workers in isolated worktrees. Reserve intersecting paths and shared state for one owner. A separate reviewer checks the exact combined commit. Record the base, changes, commands, fixtures, output hashes, timings and remaining conditions. Keep the WATT project frozen.
+
+Use focused controls while editing. Run only one heavy native, guest or browser workload at a time under memory pressure. Share one fresh full R06 run per frozen playable candidate. Recheck changed inputs and every affected gate. Keep human, hardware and independent acceptance separate. Stop at a safe checkpoint when the agreed resource guard requires it and retain exact worktree revisions, pending diffs and evidence.
 
 Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release.
 
@@ -206,10 +210,12 @@ absolute paths, agent conversations or machine credentials.
   social images with JavaScript disabled.
 - Use [controller experiments](docs/controllers.md) for feasibility checks.
   Track emulation and physical acceptance separately in PLAN.md.
-- Keep [PLAN.md](PLAN.md) as a flat checklist of open work with stable IDs
-  and testable definitions of done. Keep one `TODO(ID)` at the responsible
-  function or nearest test for each actionable row. Keep dependencies and
-  unapproved scope visible with a `HOLD(ID)` reference in the same location.
+- Keep [PLAN.md](PLAN.md) as a flat checklist of started work with stable IDs
+  and the full testable definition of done. Keep one `TODO(ID)` at the
+  responsible function or nearest test per row. Include existing prototypes,
+  test work, and outstanding device and player checks. Keep unapproved
+  extensions explicit. Only wholly unstarted rows belong in
+  [BACKLOG.md](BACKLOG.md), each with one `HOLD(ID)` at its intended location.
   Record partial evidence separately. Move fully verified work from the
   plan or any backlog to [CHANGELOG.md](CHANGELOG.md) with its ID, anchor,
   acceptance text and evidence. Retire the marker and update all incoming

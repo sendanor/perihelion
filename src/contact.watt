@@ -97,6 +97,7 @@
     (global.set $warning (i32.const 0))
     (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)))
 
+  ;; TODO(055): Check the submerged press and spent recorder cartridges. Filters, repair and launch still need evidence.
   ;; The reef guild trades grown ceramic cartridges. One shell is 100 kg.
   ;; The press needs 200 kg of dissolved minerals, 400 kWh and 20 days per
   ;; shell. A pressure chamber could use a different recipe on a dry world.
@@ -130,6 +131,7 @@
     (test (args 6 1) (expect 0))
     (test (args 6 2) (expect 6))
     (call $clamp (i32.sub (i32.const 6) (i32.mul (local.get $age) (i32.sub (i32.const 2) (local.get $rate)))) (i32.const 0) (i32.const 6)))
+  ;; TODO(054): Check 100 to 40 kW and exhausted reserves across a cold absence. Chemistry and growth remain open.
   ;; 20% locked into food, 10% of that reaches grazers. Watts.
   (func $pell_food (export "pell_food") (param $kw i32) (result i32)
     (test (args 100) (expect 2000))
@@ -241,7 +243,7 @@
   ;; or opening the private feed. Rejected actions leave the ledger intact.
   (func $contact_act (export "contact_act") (param $id i32)
     ;; NOTE(025) Compare observed and predicted returns in tests/contact.mjs.
-    ;; HOLD(056): Planned fieldwork. Future site. Keep local consent and maintenance rights with the physically reached society.
+    ;; TODO(056): Check refusal, local ownership and depleted spares after departure. Keep a new licence proposal gated.
     (local $s i32) (local $rate i32)
     (if (i32.eqz (call $pell_here)) (then return))
     (local.set $s (call $pell_stage))

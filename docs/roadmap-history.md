@@ -1,6 +1,6 @@
 # Roadmap history · 27 December 2026
 
-[Open work](../PLAN.md) · [Verified records](../CHANGELOG.md) · [Round index](round-map.md) · [Evidence and limits](roadmap-evidence.md)
+[Started work](../PLAN.md) · [Unstarted work](../BACKLOG.md) · [Verified records](../CHANGELOG.md) · [Round index](round-map.md) · [Evidence and limits](roadmap-evidence.md)
 
 ## Read the original record
 
@@ -8,6 +8,7 @@ The original lists, dated reports, proposed alternatives, first-person experimen
 
 | Revision | Meaning | Scope retained |
 | --- | --- | --- |
+| `5535df79246803ca128b108859edef6fe6b2a47f9ce0bac5694eacb6767e95b0` | After v52, before the split | 170 verified records and 143 open IDs in ten areas. The 16 Finish, 72 Verify and 55 Hold labels precede the [source review](freeze-inventory.md). |
 | `c89936012ed14e44f999a8f928ccd0eaa7c1e25ea214c60ea8139f0d44d8ae29` | Last combined list after v49 | 313 IDs. The 151 checked records moved to CHANGELOG.md with their tests. Separate local reviews closed FL06M and BUD01. The split left 105 actionable rows and 55 on hold. |
 | `9563f76` | Common baseline | Public v46 and the two independent save origins |
 | `a443aa5538d3e8cde6dab076dc1fe8ced278bcd7e3f451b08919f59130a8a3b5` | Local develop before the roadmap | All 243 IDs, including the separate Mayday comparisons |

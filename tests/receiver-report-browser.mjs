@@ -1,3 +1,4 @@
+// TODO(AUD04): Keep every accessible cue within the listener's evidence.
 // PANEL04. Use receiver-fault.mjs --fixtures, then serve the unmodified
 // package locally. Only the receiver case starts from the lost report.
 import assert from 'node:assert/strict'

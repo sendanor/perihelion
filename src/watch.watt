@@ -114,7 +114,6 @@
   ;; platform for 0..2 CR through year 987. Cancel only before dispatch.
   ;; Install a design only after its reply arrives and before proof.
   (func $watch_act (export "watch_act") (param $id i32)
-    ;; HOLD(EP04): Deferred. Distinguish optional leads from conflicting booked work.
     (local $s i32) (local $fit i32)
     (if (i32.eqz (call $charter_berth)) (then return))
     (local.set $s (i32.load (global.get $watch)))

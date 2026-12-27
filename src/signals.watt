@@ -67,7 +67,6 @@
     (global.set $io (i32.const 1))
     (global.set $cue (i32.const 3)))
 
-  ;; HOLD(PANEL02): Deferred. Preserve translation uncertainty and causal delivery dates.
   ;; Both addressees are two light-days from Tala. Processing is additional.
   (func $chorus_reply (export "chorus_reply") (param $work i32) (result i32)
     (test (args 1) (expect 345601))
@@ -81,7 +80,6 @@
     (if (i32.eq (local.get $step) (i32.const 7)) (then (return (i32.const 864000))))
     (call $chorus_reply (i32.const 2592000)))
   (func $chorus_step (param $seconds i32) (result i32)
-    ;; HOLD(AUD03): Deferred. Prioritize warnings and corrections without replaying stale lines.
     (local $i i32)
     (loop $event
       (if (i32.eq (local.get $seconds) (call $chorus_at (local.get $i))) (then (return (local.get $i))))

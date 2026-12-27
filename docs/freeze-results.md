@@ -1,6 +1,6 @@
 # What changed and what was checked in v48
 
-This index preserves the order of the checklist at `00032c2a`. Follow each ID to its [open requirement](../PLAN.md) or [verified record](../CHANGELOG.md). The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
+This index preserves the order of the checklist at `00032c2a`. Follow each ID to its [started requirement](../PLAN.md), [backlog entry](../BACKLOG.md) or [verified record](../CHANGELOG.md). The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
 
 See also the [focused v49 checks](#focused-v49-checks) and their later acceptance decisions.
 

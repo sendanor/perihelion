@@ -35,7 +35,7 @@ async function run(phone,muted,failed){
     // never the presence, contents or quality of a voice recording.
     if(mock)AudioContext.prototype.decodeAudioData=async function(){return this.createBuffer(1,48000,24000)}
     if(fail)AudioContext.prototype.decodeAudioData=async()=>{throw Error('Missing recording')}
-    // HOLD(AUD05): Measure decoded memory and presented frame intervals under load.
+    // TODO(AUD05): Measure playback and decoded memory under load. Keep real presentation timing separate.
     const decode=AudioContext.prototype.decodeAudioData
     const origins=new WeakMap()
     AudioContext.prototype.decodeAudioData=function(bytes,...rest){
@@ -98,6 +98,7 @@ async function run(phone,muted,failed){
       await button(1124).filter({hasText:'Clear'}).waitFor()
       await page.setViewportSize({width:568,height:320})
     }
+    // TODO(AUD03): Prioritize warnings and corrections without replaying stale lines.
     if(speech&&!muted&&!failed){
       // A scheduled take can still be cut short by an unrelated redraw.
       await page.waitForFunction(()=>finished.length===1)

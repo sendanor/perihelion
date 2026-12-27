@@ -1,6 +1,6 @@
 # Round checks and Code Cookbook index
 
-Use [open work](../PLAN.md) and [verified records](../CHANGELOG.md) for implementation status. These are the earlier
+Use [started work](../PLAN.md), [unstarted work](../BACKLOG.md) and [verified records](../CHANGELOG.md) for implementation status. These are the earlier
 regression targets, including numerical examples and open study designs.
 They are **test specifications**. Some use a direct module fixture or a
 controlled starting save. An example can be narrower than the design or
@@ -447,7 +447,7 @@ Revisit a layered ruin after excavation. Preserve the exposed evidence, mark los
 
 ### 053
 
-**Environmental legacy** · [053](../PLAN.md#task-053)
+**Environmental legacy** · [053](../BACKLOG.md#task-053)
 
 Compare an untreated ecosystem and local restoration from the same seed. Bound the changes by available resources and show a dated consequence on return.
 

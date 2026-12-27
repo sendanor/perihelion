@@ -33,7 +33,7 @@
   (func $berth_stamp (result i64)
     (i64.load offset=4 (global.get $berth_log)))
 
-  ;; TODO(014): Verify accessible berth cues with reviewed speech and muted controls.
+  ;; TODO(014): Check expiry and retarget during late speech decoding. Only a fresh grant may speak.
   ;; HOLD(FL06R): Deferred. Record a missed berth without granting a stale reservation.
   ;; @returns {i32} -1 off channel, 0 silent, 1 waiting, 2 granted, 3 expired, 4 scheduled.
   ;; An unchanged route from the journal has a berth booked at departure.

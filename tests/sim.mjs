@@ -221,6 +221,7 @@ for (const [offset, value, docked] of [
   assert.equal(word(44) === 2, docked, 'Docking field ' + offset + ' = ' + value)
 }
 
+// TODO(EP04): Check optional observation during a paid trip. Keep new scheduling conflicts gated.
 // Plain, postponed, dismissed, recorded privately and disclosed must agree on delivery.
 for (const [variant, choices, expected] of [[0, [5, 7], 0], [1, [], 1], [1, [6, 5], 2], [1, [5], 3], [1, [5, 7], 4]]) {
   launch(variant)

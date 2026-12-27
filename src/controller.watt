@@ -4,7 +4,7 @@
 
 (module
   ;; TODO(008): Compare both crew readings to two correctly equipped solo passes. Deferred. Apply a versioned program license and budget across assets.
-  ;; HOLD(X02): Decision. Compare bounded composition with configuring recovered software.
+  ;; TODO(X02): Check Lark version and budget refusal. Composition and distribution still need a decision.
   ;; LARK v1, recovered at Echo. Pure and bounded, no memory, imports or loops.
   ;; @param version Navigation interface version. Only 1 is supported.
   ;; @param budget Controller allowance per evaluation. Requires at least 32 units.

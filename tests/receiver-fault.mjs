@@ -87,6 +87,7 @@ for(let t=5181;t<=5240;t++){
   live.update(0)
   deaf.update(0)
 }
+// TODO(PANEL02): Compare a delivered and a lost Mist reply with the same relay. Preserve uncertainty and the observation date.
 for(const [g,stage] of [[live,2],[deaf,6]]){
   assert.equal(g.request(),1,'both outcomes checkpoint the report')
   assert.equal(g.sound(),3,'the local status cue alone is not a reply')

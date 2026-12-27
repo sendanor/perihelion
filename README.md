@@ -1103,7 +1103,8 @@ There is no runtime AI or external asset service.
 - [Voyage](src/voyage.watt), [journal](src/journal.watt), [receiver](src/receiver.watt)
   and [records](src/records.watt) connect the campaign to the flight simulation.
   The [jump](src/jump.watt) is a real-time procedural effect.
-- See [the changelog](CHANGELOG.md) for verified work, [the roadmap](PLAN.md) for open tasks,
+- See [the changelog](CHANGELOG.md) for verified work, [the roadmap](PLAN.md) for started work,
+  [the backlog](BACKLOG.md) for unstarted requirements,
   [the 200-round index](docs/round-map.md) for decisions and task IDs,
   [the original checks](docs/round-checks.md) for rounds 001–100 and [AGENTS.md](AGENTS.md)
   for design sources, playtest goals, engineering

@@ -10,11 +10,16 @@ import {createRequire} from 'node:module'
 import {join} from 'node:path'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+// A v49 control is a separate immutable flight. Never mix the two clocks.
+const previous=process.argv.includes('--v49-fixtures')
+const campaignTick=previous?4668:4680
 const folder=process.env.SYSTEM_SAVES||'build/system-views'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const wasm='game.'+sha(file(process.env.GAME_WASM||'build/game.wasm')).slice(0,16)+'.wasm'
 const seed=file(join(folder,'initial.sav'))
-assert.equal(sha(seed),'00264ddf40c5a5b9f54f18c99a373e4caea6c5756f879f252660c1e37a6b3029')
+assert.equal(sha(seed),previous?
+  '00264ddf40c5a5b9f54f18c99a373e4caea6c5756f879f252660c1e37a6b3029':
+  '03848a52976005ad061860810e0e3aaeeb9771f380f5d4866f953e7cc33217cc')
 assert.equal(seed.readUInt32LE(28),10)
 
 // A real tap invalidates the ordinary host's draw throttle. Present that
@@ -123,7 +128,7 @@ async function exercise(width,height){
   async function chart(s,label,delay,blocked=false){
     await shot(label)
     assert.deepEqual([s.scene,s.domain,s.E,s.C,s.H,s.F,s.stage,s.port,s.air,s.leak,s.delay],
-      [48,0,0,4668,6508,0,0,2,60,1,delay])
+      [48,0,0,campaignTick,6508,0,0,2,60,1,delay])
     assert.equal(s.choice,delay?'DEPART +'+delay+' MIN':'DEPART NOW')
     assert.match(s.report,/ARRIVAL WEATHER UNKNOWN/)
     assert.doesNotMatch(s.report,/AT PAD|AT CONTACT|GUIDED APPROACH|SUITS BY PAD|AUTO LIFT|PEAK HEAT/)
@@ -158,7 +163,7 @@ async function exercise(width,height){
     await shot('cape')
     assert.deepEqual([launch.scene,launch.domain,launch.port,launch.stage,launch.delay],[49,2,3,10,0])
     assert.deepEqual([launch.C,launch.H,launch.E,launch.F,launch.fuel,launch.air,launch.leak],
-      [4668,78508,72000,0,800,60,1])
+      [campaignTick,78508,72000,0,800,60,1])
     assert.deepEqual(launch.binding,[4,1,1,0])
     assert.deepEqual([launch.tank,launch.depot],[before.tank,before.depot])
     assert.ok(launch.raw && launch.raw!==before.raw,'Cape departure was not saved')

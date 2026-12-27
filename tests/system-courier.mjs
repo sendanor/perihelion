@@ -4,6 +4,7 @@
 // FL06P and 097. Play the Key cargo from a signed delivery. A pilot
 // who changed profession must return to the desk after physical arrival.
 import assert from 'node:assert/strict'
+import {settleAtOrigin} from './berth-turn.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync as file} from 'node:fs'
 import {actionIds,continueSave,snapshot} from './game-io.mjs'
@@ -47,7 +48,7 @@ function deny(){
 function at(e,s){
   assert.ok(e>=now())
   step(e-now())
-  assert.deepEqual([now(),word(7102424),word(0)],[e,s,8867])
+  assert.deepEqual([now(),word(7102424),word(0)],[e,s,8879])
   assert.deepEqual(account(),due)
   deny()
   load(save())
@@ -67,7 +68,7 @@ g.key(22);g.key(22)
 act(1124,1126)
 step(90)
 g.key(7)
-step(117)
+settleAtOrigin(g,0,8750)
 assert.equal(g.sync_ready(),1)
 g.request();g.storage(1)
 g.key(2)
@@ -82,7 +83,9 @@ g.storage(1)
 assert.equal(now(),0)
 load(save())
 act(...market,753,752)
-assert.equal(hash(save()),'cac5088d0cc3afafafaf5b195b011e7060ef4ecc95c732458e0979ccda435ba1')
+// Twelve additional lane ticks change C and its origin, cool 36 units
+// and add 24 power before launch. The excursion still starts at E=0.
+assert.equal(hash(save()),'316d95d8e919dcffc224df859928e3e5e5fdeb918cc5dcef61a30196d3b2f937')
 load(save())
 act(...market,751)
 assert.deepEqual(account(),due)
@@ -124,7 +127,7 @@ for(const target of [1217,1216]){
   if(mill){
     act(753)
     assert.deepEqual(account(),[180,2,2,0])
-    assert.equal(hash(save()),'bc64d29d522ab2e047b016caf2a0ca334f330e590cf52603849e5fdbf3152be5')
+    assert.equal(hash(save()),'f316ffba5f1dd062156b488626d229ce58e73bee8a4d754b3e72f49f0d5c3b9a')
   }else{
     assert.ok(menu().includes(754))
     assert.deepEqual(account(),[120,2,1,0])

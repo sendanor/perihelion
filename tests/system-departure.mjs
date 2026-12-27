@@ -4,6 +4,7 @@
 // Actual first deliveries, departure decisions and the manual terminal exit.
 // The lunar flight and the returning capture are covered in system-route.mjs.
 import assert from 'node:assert/strict'
+import {settleAtOrigin} from './berth-turn.mjs'
 import {readFileSync} from 'node:fs'
 import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -115,7 +116,7 @@ function mill(){
   const g=cold(readFileSync('build/air-port-3.sav'))
   act(g,1120,1121,1121,1124,1126)
   g.key(7)
-  tick(g,117)
+  settleAtOrigin(g,2,4551)
   assert.equal(g.sync_ready(),1)
   g.request()
   g.suspend()
@@ -126,7 +127,7 @@ function mill(){
   assert.equal(g.request(),6)
   assert.equal(g.timeline_prepare(456n),original.length+36)
   g.timeline_commit(456n)
-  assert.deepEqual([now(g),u(g,0),u(g,44)],[0,4668,2])
+  assert.deepEqual([now(g),u(g,0),u(g,44)],[0,4680,2])
   const legacy=cold(original)
   assert.deepEqual([legacy.timeline_active(),now(legacy),legacy.sync_ready()],[0,-1,0])
   return saved(g)

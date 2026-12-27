@@ -4,6 +4,7 @@
 // Actual permitted release, excursion and capture. Do not initialize a pose
 // or a flight stage from this test. All flight files come from the game.
 import assert from 'node:assert/strict'
+import {settleAtOrigin} from './berth-turn.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
@@ -46,7 +47,8 @@ function start(damaged){
   if(damaged)act(g,1120,1121,1121,1124,1126)
   else act(g,15,53,84)
   g.key(7)
-  once(g,damaged?117:4109)
+  if(damaged)settleAtOrigin(g,2,4551)
+  else once(g,4109)
   assert.equal(g.sync_ready(),1)
   g.request()
   g.suspend()
@@ -58,7 +60,7 @@ function start(damaged){
   assert.equal(g.timeline_prepare(456n),before+36)
   g.timeline_commit(456n)
   assert.equal(now(g),0)
-  assert.equal(saved(g).readUInt32LE(),damaged?4668:8660)
+  assert.equal(saved(g).readUInt32LE(),damaged?4680:8660)
   return saved(g)
 }
 const folder=process.env.SYSTEM_SAVES||(process.argv.includes('--fixtures')&&'build/system-views')

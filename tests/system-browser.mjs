@@ -11,14 +11,21 @@ import {createRequire} from 'node:module'
 import {join} from 'node:path'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
+// A v49 control is a separate immutable flight. Never mix the two clocks.
+const previous=process.argv.includes('--v49-fixtures')
+const campaignTick=previous?4668:4680
 const folder=process.env.SYSTEM_SAVES||'build/system-views'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const wasm='game.'+sha(file(process.env.GAME_WASM||'build/game.wasm')).slice(0,16)+'.wasm'
 const seed={}
-for(const [name,digest] of Object.entries({
+for(const [name,digest] of Object.entries(previous?{
   hold:'12381c6be96a6685b416921bdaff42110de12da73459ab0d8f11c2c2cec8da1a',
   call:'2d57d379dd801425a56b22b88ef0ccd994e3bcedb226cafadc85e43387bc6451',
   match:'32db8db7ba379bdbb3fef365ef0deddea426a897956e90b9211ab1872cdb798b'
+}:{
+  hold:'0ebb20b6c00f214a563507418743d77dbc0e54336141ee01453fba9075da3064',
+  call:'1da7b37dab684457558c943bee279d5f2743a199c5c102071b91e0fb5e12a5bb',
+  match:'5e95de8444d6a664ef8fc655998b0be4346174c9b0e92c9010637afbd1a48169'
 })){
   const b=file(join(folder,name+'.sav'))
   assert.equal(sha(b),digest,name)
@@ -139,7 +146,7 @@ async function exercise(width,height){
       performance.getEntriesByName(new URL(name,location.href).href).length>0,wasm))
     const s=await tap(1)
     assert.ok(s.raw===raw,'Continue replaced the checkpoint')
-    assert.deepEqual([s.active,s.C,s.scene,s.stage],[1,4668,stage?49:1,stage])
+    assert.deepEqual([s.active,s.C,s.scene,s.stage],[1,campaignTick,stage?49:1,stage])
     return s
   }
   // Confirm the exact in-memory flight prefix and branch against the

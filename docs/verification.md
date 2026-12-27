@@ -5493,3 +5493,45 @@ separate. Neither the local return nor the orbit experiments establish a
 physical landing-to-berth handoff. No public deployment or live acceptance
 is recorded here. Keep v46 and both origins until an approved Sites path
 and the complete release checks are available.
+
+## Phone contact follow-up
+
+Local source `42631ba2121b57a85544ba70f0be19bbe5ed6a0b8179b890d12900259665645b`
+builds `da2b9725a5294c9f`. The direct parent 6e72aee documents the
+[station return](#station-return-checks). Since 7e0d077, the only
+runtime source change is in web/touch.js. All game and ledger source,
+build scripts and package.json are unchanged. Reuse the pinned game
+`c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897`
+for this host comparison. This section does not claim another full run.
+
+- 08.49, Chrome 159 on the 7e0d077 upgrade. The independent run exited 1
+  with 8 of 9 groups and 23 of 24 cases passing. At C12942 the engine
+  reported the next impact in 4.4 s while the phone still showed 0.1 s
+  and speed 21 instead of 15 m/s. Waiting for the next instrument sample
+  hid the problem. A running clock showed one stale callback in both
+  reproductions, 16.1 and 15.8 ms. Saved bytes did not change.
+- 08.56, [first-frame controls](station-rejoin.md#first-frame-after-impact).
+  The earlier host failed the four 17 ms cases and passed the four 32 ms
+  controls. The new host passed all eight, including removal of the old
+  alert at C13041. Engine checkpoints matched the browser and cold read.
+  Independent initial C12942 checks passed three times. The flight panel
+  now refreshes on a changed WATT warning, without a second physics clock.
+- 08.59, local v46 upgrade. The three rollout controls and eleven recovery
+  checks passed. Both old tabs closed before activation, the delivery save
+  survived and the new game opened twice offline. The asset graph, 18
+  offer checks, both Veil invocations and free flight also passed. The
+  Wisp orbit fixture matched the clean reference.
+- 09.00, independent archive comparison. All 17 paths, sizes, CRCs and
+  bytes matched an independent assembly of 13 current assets plus four
+  earlier dependencies. The archive contains 5410433 bytes uncompressed.
+- 09.03, independent replay of the failed approach group on this exact
+  ZIP. All four passed with unchanged assertions on 320, 568, 390 and
+  844 px wide screens. The 390 case showed 4.4 s immediately, with all
+  four saved outcomes intact on reopen. The other eight groups were not
+  repeated on this host. Keep full release approval and live checks open.
+
+| File set | SHA-256 |
+| --- | --- |
+| Active manifest | `ebb803dfb1b7cee9f0c000ad42a2cf97d5d65f2a3ab2b1bd8171e449b2ef4f16` |
+| Upgrade manifest | `5eb4be597cd59baff310282b55d226ed670fbfea7d2b9a70b9ac97983ca9c9c1` |
+| Local test ZIP | `3bb6b0a84b8b0599b431d4bb27781e1c2486cff8cedc1fe1803d4e0f1dfb341f` |

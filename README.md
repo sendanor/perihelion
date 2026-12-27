@@ -743,7 +743,8 @@ Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 flight uses real elapsed time and can take several minutes.
 Run `node tests/alarm-frame-browser.mjs` to check the first phone frame
 after a rebound. It uses two old Kestrel approaches, a 17 or 32 ms interval
-and an ordinary offline reload of each impact checkpoint.
+and an ordinary offline reload of each impact checkpoint. See the
+[local results and scope](docs/verification.md#phone-contact-follow-up).
 
 The [orbital prediction library](src/ephemeris.watt) runs separately
 with `node tests/ephemeris.mjs`. It checks positions, velocities and

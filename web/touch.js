@@ -622,7 +622,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
-  const quoteMenu=s=>s===18 || s===22 || s===55 || s===57 || s===58 || s===59;
+  // These menus show the WATT cursor alongside native offer buttons.
+  const previewQuote=s=>s===18 || s===22 || s===29 || s===55 || s===58;
+  const quoteMenu=s=>previewQuote(s) || s===57 || s===59;
   const clearance=s=>s===64 || s===65;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
@@ -714,9 +716,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
           if(press && b!==target)press.movedTo=target;
           b.classList.toggle('primary',b===target);
         }
-        // The freight sheet, lab, clock and shipyard also show the canvas.
         // Mirror focus in WATT without issuing the highlighted command.
-        if((s===10 || s===18 || s===20 || s===22 || s===55 || s===58) && screen()===s && game.actionCount.value===buttons.length){
+        if((s===10 || s===20 || previewQuote(s)) && screen()===s && game.actionCount.value===buttons.length){
           for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
         }
       };

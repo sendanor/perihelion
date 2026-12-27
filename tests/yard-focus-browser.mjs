@@ -1,4 +1,4 @@
-// Run shipyard.mjs, register.mjs and fitters.mjs with --fixtures first.
+// Run shipyard.mjs, register.mjs, fitters.mjs and landing.mjs with --fixtures first.
 // Use a keyboard with the touch layout. Pricing and ownership belong to
 // WATT. Read the actual saved career with a fresh instance after each sale.
 import assert from 'node:assert/strict'
@@ -49,7 +49,8 @@ async function run(width,height,kind,held){
   const kit=kind==='rook'
   const research=kind.startsWith('lab-')
   const refit=kit||['service','return-kit','fitter'].includes(kind)
-  const start=research||refit?source(kit||kind==='lab-poor'?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const lumen=kind.startsWith('lumen-')
+  const start=lumen?source('land-berth'):research||refit?source(kit||kind==='lab-poor'?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -88,6 +89,15 @@ async function run(width,height,kind,held){
         sessionStorage.started='1'
       }
     },start)
+    if(lumen)await p.addInitScript(()=>{
+      const instantiate=WebAssembly.instantiate
+      WebAssembly.instantiate=async(...args)=>{
+        const result=await instantiate(...args)
+        const g=result.instance.exports
+        window.previewChoice=()=>new DataView(g.memory.buffer).getUint32(10016+20*g.actionFocus.value,true)
+        return result
+      }
+    })
     await p.goto(url)
     await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await p.context().setOffline(true)
@@ -95,6 +105,49 @@ async function run(width,height,kind,held){
     await button(1).waitFor()
     assert.ok(await slot()===start)
     await tap(1)
+    if(lumen){
+      const entry=[99,108,294,295]
+      await route(entry)
+      const before=await slot()
+      const focus=async id=>{
+        await check(id)
+        assert.equal(await p.evaluate(()=>previewChoice()),id,'preview and button disagree')
+        assert.equal(await slot()===before,true,'focus spent the grant')
+      }
+      if(held){
+        const box=await button(401).boundingBox()
+        const input=await p.context().newCDPSession(p)
+        await input.send('Input.dispatchTouchEvent',{type:'touchStart',
+          touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2,id:8}]})
+        await key('Shift+Tab')
+        await focus(100)
+        await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await p.waitForTimeout(170)
+        await focus(100)
+        await key('Enter')
+        await button(295).waitFor()
+        assert.equal(await slot()===before,true,'Back confirmed a held project')
+      }else{
+        const spine=kind==='lumen-spine'
+        // A single Tab followed by Enter previously chose New Spine
+        // while the large button still showed Convert 3 Docks.
+        await key(spine?'Enter':'Tab')
+        await focus(400)
+        if(spine){
+          await key('ArrowDown')
+          await focus(401)
+        }
+        await key(spine?'Space':'Enter')
+        await button(402).waitFor()
+        const direct=open(start)
+        align(direct,await slot())
+        act(direct,[...entry,spine?401:400])
+        await after(direct,[2,0])
+      }
+      assert.deepEqual(errors,[])
+      console.log('PASS Lumen',width,height,kind)
+      return
+    }
     if(research){
       await route([99,102])
       const before=await slot()
@@ -460,6 +513,11 @@ async function run(width,height,kind,held){
 let failures=0
 try{
   for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
+    if(process.argv.includes('--lumen')){
+      for(const kind of ['lumen-convert','lumen-spine','lumen-back'])
+        await run(w,h,kind,kind==='lumen-back')
+      continue
+    }
     const research=process.argv.includes('--research')
     if(w>h && !research && !['--held','--contracts','--refit'].some(f=>process.argv.includes(f))){
       const openings=w===568?['open-burst','open-hold','open-unarmed']:['open-burst','open-cancel']

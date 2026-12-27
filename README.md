@@ -828,6 +828,7 @@ node tests/register-keys.mjs
 node tests/yard-focus-browser.mjs
 node tests/yard-focus-browser.mjs --opening
 node tests/yard-focus-browser.mjs --research
+node tests/yard-focus-browser.mjs --lumen
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs

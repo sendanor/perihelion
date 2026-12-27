@@ -55,7 +55,9 @@ body.phone {
 }
 .phone .panel-return button {min-height:44px;padding:6px}
 .phone .panel-return button:not(.primary) {color:var(--glow);border-color:#52a7ab}
-.phone #deck:has(>.panel-return) {scroll-padding-top:54px}
+/* Leave room for the pinned exit and for fractional scroll rounding
+   below the last keyboard-focused row on a short display. */
+.phone #deck:has(>.panel-return) {scroll-padding-block:54px 4px}
 .phone .report {margin-bottom:10px}
 .phone summary {cursor:pointer;color:var(--glow);line-height:26px}
 .phone .report .brief {margin-top:12px}

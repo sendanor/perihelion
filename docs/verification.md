@@ -5650,3 +5650,131 @@ were 33.4 ms with a 50.1 ms maximum. Draw p95 was 27.5 and 27.6 ms.
 * S03 autonomy and voluntary continuation study remains unrun.
 * S04 return-visit interviews remain unrun.
 * S05 three-node economic benchmark remains undecided and unrun.
+
+## Sites v48
+
+Published on the existing public [Sunwake Quest](https://sunwake.quest/)
+and the [original Sites address](https://sunwake.jheusala.chatgpt.site/).
+The two origins still have separate saves. Return to the address used
+for the flight. Close the older tabs once the update has installed.
+Export the career before moving to another browser or origin.
+
+This build adds [excursion rescue](flight-rescue.md), gamepad and calibrated
+stick controls, a seated WebXR screen and a stationary stereo view. It repairs
+a cold-read failure after a manual burn, distinguishes steering from thrust on
+the excursion helm, checks the berth before paying for a report and quotes
+Jade's corridor tow against a moving port. The [scope review](freeze-results.md)
+relates the earlier game, the new tests and the remaining device requirements.
+
+| Item | Exact identity |
+| --- | --- |
+| Frozen game source | `00032c2ac8302cf56195b2d750fb7accacb8dd476dfa266f055114e3bee0f7e0` |
+| Build | `77af0aee3e97295c` |
+| Game Wasm SHA-256 | `5f8d2bd4ac37fcec010efe4c0fb50b9162d2f9546a7c3abc718b0aa2f0972003` |
+| 17 files, SHA-256 of ordered `sha256sum dist/*` | `1b7f9949fe30fed67ad633670b665ddeba6fade59c6144e58ec6e6d60e876b7a` |
+| Independently tested ZIP SHA-256 | `e28c3011490b1cbbcb0144a330cb172bee6cf4230ee1b5797ca25e11da7dd45b` |
+| Dedicated Sites source | `c40c822b937bc2730fba39694ebecedd6298353b` |
+| Local hosting archive SHA-256 | `6f3a6451d89409595d996ec4fe22dfca895ae8ac385687c71631ae18d44232e0` |
+| Sites storage content hash | `sha256:08a5d66f0b8e3eab2489f28aaa3dafd05605c408326a0680b2285dc854547f11` |
+| Deployment on 27 December 2026 at 17:31:31 UTC | `appgdep_6b314b687350819182071314913b3281` succeeded |
+
+### Local checks on the frozen package
+
+With `SUNWAKE_CACHE=0`, 161 commands completed in 15 min 28.025 s.
+The 2,548 PASS lines include individual examples within tests. The
+clean snapshot retained 739 source files, 59 product digests and 163
+save digests. Native and C3 agreed on all six game and six ledger units,
+both linked modules and 87 guest checks using the [v44 pins](#sites-v44).
+All 17 distribution files matched the extracted ZIP after adding the
+four [v47](#sites-v47) dependencies. Seven integrity fields matched.
+
+Two Node 24 replays, Chrome 159 and Firefox 157 independently matched
+the [120,000-tick fixture](../tests/fixtures/orbit-transfer-01.json)
+before comparison with one another. Cross-reading 156 pre-rescue
+careers in both directions and rejecting 624 malformed inputs preserved
+the expected state. A v11 rescue uses a checked extension until the
+pilot cancels or finishes the tow. The v47 reader rejected active v11
+missions and accepted the six ordinary careers sampled after release
+or arrival. It cannot continue a tow.
+
+Chrome exercised manual flight, braking, spin, contact, muted alerts,
+controller handover, pilot selection, the tracked-copy dialogue and
+both sizes of rescue offer. At 390 × 844 and 844 × 390 the player
+exported an 11,124-byte rescue, changed careers, imported the export
+and resumed offline. Truncation, 11,125 bytes, version 12 and a damaged
+inner record all left the current file intact. Independent QA repeated
+this with both the maximum v11 and a v47 10,884-byte save, checked
+the predecessor upgrade including interruption and two tabs, and ran
+the first delivery by touch for both pilots. Controller and headset
+checks used simulated devices.
+
+The 470,789-byte Wasm has no imports, 433 exports and 149 fixed pages
+(9,764,864 bytes). With Node 24.24.0 gzip level 9 per file the eight
+cached requests plus the worker total 1,680,778 bytes. The 13 current
+files total 2,418,955 bytes compressed and all 17 total 3,046,244.
+Only the initial load is below 2 MiB.
+
+### Timing and device limits
+
+At the busy S51 yard view, Chrome 159 on x86-64 Linux warmed for 10 s
+and sampled 30 s at each size. The first pair overlapped the native
+suite. Repeating the slower layout with v47 and v48 sequentially after
+the suite isolated the comparison. The concurrent outlier remains in
+the record. A single pair does not establish a performance trend.
+
+| Scene | Intervals | Callback p95 | Draw p95 |
+| --- | ---: | ---: | ---: |
+| v48 desktop 1280 × 720, concurrent | 1,055 | 33.4 ms | 26.1 ms |
+| v48 mobile layout 844 × 390, concurrent | 921 | 50.0 ms | 32.6 ms |
+| v47 mobile layout 844 × 390, sequential | 1,059 | 33.4 ms | 28.7 ms |
+| v48 mobile layout 844 × 390, sequential | 1,069 | 33.4 ms | 29.2 ms |
+
+Both sequential samples peaked at 50.1 ms. The callback p95 exceeded
+33.3 ms by 0.1 ms. Physical gamepads, flight sticks and a Quest headset
+remain unverified. Keep in-flight stereo and hand tracking disabled.
+
+- S01 remains unrun on the reference Pi. Presented intervals and browser memory are unmeasured.
+- S02 first-flight novice comparison remains unrun.
+- S03 autonomy and voluntary continuation study remains unrun.
+- S04 return-visit interviews remain unrun.
+- S05 three-node economic benchmark remains undecided and unrun.
+
+### Published package
+
+Only the static directory changed in the dedicated Sites source, starting
+from the verified v47 revision. The hosting archive included the original
+project manifest and 17 files equal to the tested ZIP. Both public roots
+loaded directly. Anonymous Chrome profiles checked all 17 files, both
+preview images, canonical metadata, crawler files and license without
+JavaScript. With the game enabled, each profile selected a pilot, launched
+and resumed offline. A hosting challenge script logged a disconnected
+request while offline on both origins. No game asset failed.
+
+In two separate existing test profiles the v47 worker remained active
+until the older page closed. Both versions had eight cached requests.
+The previous local save survived the change of worker. QA restarted
+Chrome without network access, continued, and compared the resulting
+bytes against native execution. The original delivery stayed settled at
+port 2 with all five cells consumed. Short hashes are SHA-256 prefixes
+of synthetic saves.
+
+| Origin | Last v47 save | v48 continued offline |
+| --- | --- | --- |
+| [Canonical](https://sunwake.quest/) | C4835 · `282c1034` | C5100 · `37c2f194` |
+| [Original](https://sunwake.jheusala.chatgpt.site/) | C5117 · `4b20af68` | C5400 · `00025d49` |
+
+### Follow-up on the published build
+
+A fresh four-leg offline flight caught an outdated assumption in the browser
+test. Opening a route from the journal now previews departure with Cancel
+selected. The old script waited at the Mill. With explicit confirmation of
+both departures, the same browser build exported the Echo save at sector 1,
+port 0. A separate offline session imported it, resumed during the survey,
+crossed Lyra and finished the return at year 24. Five reception checks covered
+weak, retuned and confirmed signals with keyboard and touch.
+
+At C12942 a separate test of the muted collision alert found the final
+instruction extending to x514 beyond the panel's x496 edge. In Classic the
+Contacts button covered 32 lit pixels. The selected port, countdown and
+stored career remained correct. Keep this failure against the published
+artifact when testing a repair.

@@ -5,7 +5,7 @@
   ;; +132 is shared with the stowed rover. Only ascent reads it as
   ;; a launch switch. 0 guided (including v21), 1 manual, 2 gear locked.
   (global $launch_mode i32 (i32.const 7102436))
-  ;; TODO(FIELD01): Follow the observed pin and a gap through touchdown. Check cold terrain clearance separately from radial speed.
+  ;; NOTE(FIELD01): Radial speed uses the surface normal. Height above a local obstacle is a separate reading in airglass.watt.
   ;; @returns {f64} Signed lander speed in m/s along the outward surface normal.
   (func $pilot_radial (result f64)
     (f64.div (call $descent_dot (global.get $position) (global.get $velocity))

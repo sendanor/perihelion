@@ -2,9 +2,13 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**171 verified records.** The [annual settlement check](#task-091) is local. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**172 verified records.** The [annual settlement](#task-091) and [terrain clearance](#task-field01) checks are local. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Terrain clearance on approach
+
+- [x] **FIELD01** · Local · <a id="task-field01"></a>**Follow a known pin.** **Verify.** Rotate and restore adjacent known points. Require each selected tangent to remain identifiable and a hidden point to stay masked. Zoom must not change discovery state. **Full scope.** Track an observed footprint and a gap through rotation, descent and touchdown. Distinguish clearance over a ridge from vertical speed. Check adjacent sites and horizon masking without creating discoveries by zooming. [Control](tests/waypoint-browser.mjs) · [pilot.watt](src/pilot.watt) · [R136](docs/round-map.md#r136) [R141](docs/round-map.md#r141) · [Ridge test](tests/clearance-browser.mjs) · [Measured limits](docs/freeze-results.md#observed-sites-and-ridge-clearance)
 
 ### Annual settlement order
 

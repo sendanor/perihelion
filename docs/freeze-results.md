@@ -81,7 +81,7 @@ The log line numbers refer only to those two runs.
 | [MAP03d](../PLAN.md#task-map03d) | `camp-view`, `pad-rover` | F2216–2222, F2410–2421, C, camp-pair.log | A/B 200, 30, 7 m and parked frames, contact F22158/F22145, cold turns, shared rocks, paid drafts and fixed-pose storm crops. Editor shadow only for remote terrain. |
 | [MAP03](../PLAN.md#task-map03) | `camp`, `pad-rover`, `waypoint-browser` | F2185–2201, F2216–2218, S, ports.log, Q | Offline desktop survey export, import and cold A/B selection. Crossed data refused. Prepaid B stayed SURVEY until 120. On [v49](verification.md#sites-v49), `--camps --fly` reached B at F22145 and A at F22158 from the exported plots. Cold contact evidence below. |
 | [M03](../PLAN.md#task-m03) | `regions`, `camp-view` | F2410–2421, F2612, C, F2604–2611 | Eight regional pairs, editor shade and picks, label-free cold turns. A/B buildings have shaded meshes. The 22–22.5 m shore stop and return used the same relief as the landing gear (F2223). The two fixed Coast and Cape regions include cast shadows. Remote A/B plots have no cast-shadow path into the flight terrain. Continuous shoreline parity under motion remains unmeasured. |
-| [FIELD01](../PLAN.md#task-field01) | `waypoint`, `siteframe` | F2172, F2177–2178, F2432–2436, F2612, verify-field.log 10–13 | 3,038 survey round trips, horizon neighbours, three cameras and hidden points. Separate preview checks preserve discoveries. The two sites are 28.778867 m apart. F2177 measured 0.000226 m at A. A separate set of 56 checks included a 90-tick wait and actual touchdown at F22158 (0.012675 m) and F22145 (0.011631 m). Inspect at 15 and 82 m preserved discovery. |
+| [FIELD01](../CHANGELOG.md#task-field01) | `waypoint`, `siteframe` | F2172, F2177–2178, F2432–2436, F2612, verify-field.log 10–13 | 3,038 survey round trips, horizon neighbours, three cameras and hidden points. Separate preview checks preserve discoveries. The two sites are 28.778867 m apart. F2177 measured 0.000226 m at A. A separate set of 56 checks included a 90-tick wait and actual touchdown at F22158 (0.012675 m) and F22145 (0.011631 m). Inspect at 15 and 82 m preserved discovery. |
 | [019](../PLAN.md#task-019) | `world`, `veil` | F2037, F2043, F2696–2708, R | Outpost 618033990 survived both reloads. Chart samples +590 m at Y1. Detour reaches −663 m at Y2. No moving interception implied. |
 | [052](../PLAN.md#task-052) | `sight`, `landing` | F2057, F2093 | Both physical core flags stayed clear after remote sighting. Dated fixes did not grant a sample. |
 | [M01d](../PLAN.md#task-m01d) | `waypoint-browser`, `helm-browser`, `waypoint` | F2179, W14–19, ports.log | Offline Wide returns at 320 and 390 with compact controls and rotation. Independent 45° touchdown speed and gear release check. |
@@ -770,3 +770,55 @@ facts. No new fields or unbounded history were added.
 
 A nonpositive wait or a wait at 999 has no effect. The largest positive
 signed wait reaches 999 and the cap survives a cold reload.
+
+## Observed sites and ridge clearance
+
+[FIELD01](../CHANGELOG.md#task-field01) uses the two local survey entries.
+The comparison covers a recorded footprint and the unrecorded space
+between known contacts. A dated, continuous coverage map and physical
+phone measurements are outside this result.
+
+### Flight and survey controls
+
+Load the landing fixtures and run [waypoint.mjs](../tests/waypoint.mjs).
+The first Coast preview on v52 offered automatic descent at (157,166).
+It missed the initial basalt flags and the flight hit rock at tick 3287.
+The correction uses the same initial outcrops in the preview and descent.
+On `65d94f96` (game `39a2fbd7`) the warning reads NO SAFE PATH. An old
+1201 cannot launch. Manual 1202 is available by deliberate selection.
+The adjacent (158,166) crosses the ridge and touches down safely at 3390.
+
+Four chart turns hid the selected pin behind the horizon. Four more
+restored it with identical direction and survey bytes. Two returns to
+contacts 28.778867 m apart missed by 0.000226 and 0.011631 m. Their
+16 m recognition areas overlap, so a separate run started at patch-far.
+Recording B two chart pixels away at x=152 produced a 57.518823 m
+separation. Panning and changing Base Ops zoom between 15 and 82 m
+left the restored save unchanged. The x=153 flight crossed the gap
+and landed at 22145, 28.778867 and 28.740015 m from the two entries.
+All 48 log bytes survived a stale recording request. Returning to B
+at 22132 missed by 0.010664 m. Both final steps matched cold restores.
+The independent check covers ten saved states and the starting fixture.
+
+### Phone readings
+
+On `97a9d460`, game `e470956e`, the rim section of the waypoint test
+passed all 60 cases. The [offline phone test](../tests/clearance-browser.mjs)
+uses the same game and the landing save in the [browser setup](../README.md).
+The first five-column layout clipped a sixth reading at 568 × 320.
+The revised layout passed 320 × 568, 568 × 320, 390 × 844, 844 × 390
+and a cold portrait reload. All twelve label and value boxes fit at
+tick 2765. The six readings stay separate while the gear is above rock.
+
+| Tick | Altitude above datum | Gear clearance | Downward speed |
+| --- | ---: | ---: | ---: |
+| 2765 | 134 m | 130 m | 22.5 m/s |
+| 2837 | 108 m | 104 m | 20.7 m/s |
+| 2838 | 107 m | Extra reading removed | 20.6 m/s |
+
+Holding the instrument refresh clock steady still let the next flight
+step remove the extra reading. The manual control kept its identity
+and all 256 flight bytes matched the direct simulation on both steps.
+The phone test used the final package `bf990e1ef3d1c063`, including
+`touch.js` from source `d70cb213` and CSS from `7e649fd1`. Its five
+captures came from one 3.801 s run.

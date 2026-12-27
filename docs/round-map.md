@@ -145,12 +145,12 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 133 | FL06Q | D | perihelion-flight-deviation-report | 9980d0e0-e1d4-4f31-bb8c-75c8098ea182 | 0 | <a id="r133"></a>[FL06Q](../PLAN.md#task-fl06q) |
 | 134 | FL06P | D | perihelion-civilian-docking-assist | bdab96e5-a3bd-4b41-8423-3b7af4f0ed7a | 0 | <a id="r134"></a>[FL06P](../CHANGELOG.md#task-fl06p) |
 | 135 | FL06R | D | perihelion-survey-flight-commitments | 95925f30-bed5-4129-a4ae-3a50d5d9e764 | 0 | <a id="r135"></a>[FL06R](../BACKLOG.md#task-fl06r) |
-| 136 | FIELD01 | M | perihelion-orbital-survey-coverage | 47ea34a6-1afc-47e4-a9bd-1cd8f8710303 | 0 | <a id="r136"></a>[FIELD01](../PLAN.md#task-field01) |
+| 136 | FIELD01 | M | perihelion-orbital-survey-coverage | 47ea34a6-1afc-47e4-a9bd-1cd8f8710303 | 0 | <a id="r136"></a>[FIELD01](../CHANGELOG.md#task-field01) |
 | 137 | FIELD02 | D | perihelion-landmark-traverse | 60e8bd47-ac56-4048-9b69-3d3ee8d36862 | 0 | <a id="r137"></a>[FIELD02](../PLAN.md#task-field02) |
 | 138 | FIELD02 | D | perihelion-landing-site-tradeoffs | ee891b1c-0d31-47db-8dbb-b88b642f5693 | 0 | <a id="r138"></a>[FIELD02](../PLAN.md#task-field02) |
 | 139 | FIELD03 | D | perihelion-cave-entrance-survey | 9d34d97d-7cc8-4990-8849-069cb24c0d37 | 0 | <a id="r139"></a>[FIELD03](../BACKLOG.md#task-field03) |
 | 140 | FIELD03 | D | perihelion-paired-field-observations | cab1928e-4491-457f-a71d-08a044529bc7 | 0 | <a id="r140"></a>[FIELD03](../BACKLOG.md#task-field03) |
-| 141 | FIELD01 | M | perihelion-descent-reference-cues | 7596fe6d-246c-4cdc-8135-534bffdf4346 | 0 | <a id="r141"></a>[FIELD01](../PLAN.md#task-field01) |
+| 141 | FIELD01 | M | perihelion-descent-reference-cues | 7596fe6d-246c-4cdc-8135-534bffdf4346 | 0 | <a id="r141"></a>[FIELD01](../CHANGELOG.md#task-field01) |
 | 142 | FIELD04 | D | perihelion-rover-to-foot | e1477a57-509a-4969-8936-074f78f1a407 | 0 | <a id="r142"></a>[FIELD04](../PLAN.md#task-field04) |
 | 143 | FIELD02 | D | perihelion-surface-light-windows | d4a7302c-4b68-4b50-89a6-2d709cb4f3ef | 0 | <a id="r143"></a>[FIELD02](../PLAN.md#task-field02) |
 | 144 | FIELD05 | D | perihelion-field-instrument-service | c2a5a1ac-913a-4588-a785-f241903652a1 | 0 | <a id="r144"></a>[FIELD05](../PLAN.md#task-field05) |

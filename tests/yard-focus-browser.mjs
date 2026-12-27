@@ -16,6 +16,24 @@ const open=raw=>{
 }
 const loadout=[99,106,1010]
 const registry=[...loadout,1040]
+const lumenRoute=[99,108,294,295]
+const wornFilters=[400,402,402,402,403]
+// Stage a real career just before a button will change under the pilot's thumb.
+// Each pair gives the action before and after the first tap.
+const trials=new Map([
+  ['lumen-tanker',[[...wornFilters,406,406,406],406,407]],
+  ['lumen-day',[[...wornFilters,406],406,406]],
+  ['lumen-start',[[],400,402]],
+  ['lumen-plan',[[400,402,402],402,403]],
+  ['lumen-lab',[[400],402,402]]
+])
+function lumenStart(kind){
+  const raw=source('land-berth')
+  if(!trials.has(kind))return raw
+  const g=open(raw)
+  act(g,[...lumenRoute,...trials.get(kind)[0]])
+  return Buffer.from(snapshot(g)).toString('base64')
+}
 function act(g,ids){
   for(const id of ids){
     g.frame(0)
@@ -50,7 +68,7 @@ async function run(width,height,kind,held){
   const research=kind.startsWith('lab-')
   const refit=kit||['service','return-kit','fitter'].includes(kind)
   const lumen=kind.startsWith('lumen-')
-  const start=lumen?source('land-berth'):research||refit?source(kit||kind==='lab-poor'?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
+  const start=lumen?lumenStart(kind):research||refit?source(kit||kind==='lab-poor'?'ship-fresh':'fit-haven'):contract?source(kind==='open-unarmed'?'ship-fresh':'ship-armed'):build?source('ship-fresh'):sale?owned:proposal
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -106,15 +124,44 @@ async function run(width,height,kind,held){
     assert.ok(await slot()===start)
     await tap(1)
     if(lumen){
-      const entry=[99,108,294,295]
-      await route(entry)
+      await route(lumenRoute)
       const before=await slot()
       const focus=async id=>{
         await check(id)
         assert.equal(await p.evaluate(()=>previewChoice()),id,'preview and button disagree')
         assert.equal(await slot()===before,true,'focus spent the grant')
       }
-      if(held){
+      if(trials.has(kind)){
+        const [,first,next]=trials.get(kind)
+        const box=await button(first).boundingBox()
+        const x=box.x+box.width/2,y=box.y+box.height/2
+        await p.evaluate(()=>{
+          window.presses=[]
+          for(const type of ['pointerdown','pointerup'])window.addEventListener(type,
+            e=>presses.push([e.timeStamp,Number(e.target.closest('button')?.dataset.action)]),true)
+        })
+        await p.touchscreen.tap(x,y)
+        await p.waitForTimeout(120)
+        const firstSave=await slot()
+        await p.touchscreen.tap(x,y)
+        await p.waitForTimeout(140)
+        const direct=open(start)
+        align(direct,firstSave)
+        act(direct,[...lumenRoute,first])
+        assert.ok(firstSave===Buffer.from(snapshot(direct)).toString('base64'),'first tap')
+        const events=await p.evaluate(()=>presses)
+        assert.deepEqual(events.slice(0,3).map(e=>e[1]),[first,first,next])
+        const delay=events[2][0]-events[1][0]
+        assert.ok(delay>0 && delay<350)
+        console.log('Lumen repeat',width,height,first,next,Math.round(delay))
+        if(first!==next){
+          assert.ok(await slot()===firstSave,'tap inherited a different Lumen action')
+          await p.waitForTimeout(400)
+          await p.touchscreen.tap(x,y)
+        }
+        act(direct,[next])
+        await after(direct,[2,0])
+      }else if(held){
         const box=await button(401).boundingBox()
         const input=await p.context().newCDPSession(p)
         await input.send('Input.dispatchTouchEvent',{type:'touchStart',
@@ -141,7 +188,7 @@ async function run(width,height,kind,held){
         await button(402).waitFor()
         const direct=open(start)
         align(direct,await slot())
-        act(direct,[...entry,spine?401:400])
+        act(direct,[...lumenRoute,spine?401:400])
         await after(direct,[2,0])
       }
       assert.deepEqual(errors,[])
@@ -513,6 +560,15 @@ async function run(width,height,kind,held){
 let failures=0
 try{
   for(const [w,h] of [[320,568],[568,320],[390,844],[844,390]]){
+    if(process.argv.includes('--grant')){
+      for(const kind of (w===320||w===568)?trials.keys():['lumen-tanker']){
+        try{await run(w,h,kind,false)}catch(e){
+          failures++
+          console.error('FAIL',w,kind,e.message,e.stack.split('\n').find(l=>l.includes('    at ')))
+        }
+      }
+      continue
+    }
     if(process.argv.includes('--lumen')){
       for(const kind of ['lumen-convert','lumen-spine','lumen-back'])
         await run(w,h,kind,kind==='lumen-back')

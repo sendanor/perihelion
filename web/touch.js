@@ -75,8 +75,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   const nearbyRepeat=(e,prior)=>e.detail && nearbyPress(e,prior);
   // Only guard a quote when a different action has replaced it.
   // Radio Back and a rejected order remain available immediately.
+  const lumenAction=id=>id>=400 && id<=411;
   function replacedOrder(id,target) {
     if(!id || actions.has(id))return false;
+    // Consecutive build steps and days can share a button. A changed
+    // offer, including the tanker on day five, needs its own press.
+    if(lumenAction(id))return screen()===29 && lumenAction(target);
     if(id===1128)return screen()===64 && target===1130;
     if(id===1136)return screen()===65 && target===1137;
     if(id===1018)return screen()===57 && target>=1020 && target<=1024;
@@ -128,7 +132,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   },true);
   function command(id,label,cls='') {
     const s=screen();
-    const order=(s===22 && id===1050 || s===59 && id>=1051 && id<=1055 ||
+    const order=(s===22 && id===1050 || s===29 && lumenAction(id) || s===59 && id>=1051 && id<=1055 ||
       s===55 && id===1018 || s===64 && id===1128 || s===65 && id===1136) ? id : 0;
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.

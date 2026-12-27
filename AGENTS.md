@@ -2353,3 +2353,17 @@ the 44-pixel Build button extended to y = 568.0625. Scrolling another
 20 pixels produced the same 6,424 button pixels. A small bottom
 scroll inset kept the full box within the viewport and preserved
 the strict visibility check.
+
+### Check the first screen after a transition
+
+A key or pointer event can refresh an idle title. After a second tab
+saves, inspect Continue and the old-save warning on return from Guide
+or Settings before pressing anything else. Compare Pause export with
+the old local copy and cold Continue with the newer shared slot.
+
+A refusal can leave every button label unchanged. For example, try a
+four-credit Kite fit with two credits. Wait for a new WATT site revision
+and a populated action table, then check the focused button, visible
+outline, cursor and unchanged save. Reuse the original action order
+before Back moves into the pinned strip. On a phone title the first
+Enter only focuses Continue. Verify it before the second press.

@@ -42,8 +42,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   let drawnAt=-Infinity, stick=null, mask=0, pulse=0, last='', readAt=0, mode='', active=false;
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
   let shownSite, shownEpoch, traffic, life, air, loop, drives;
+  let cursorIndex=-1;
   const actions=new Map();
-  let hasOffers=false;
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
   const driving=()=>screen()===51;
@@ -471,10 +471,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   }
   function scanActions(){
     actions.clear();
-    hasOffers=false;
     for(let i=0;i<game.actionCount.value;i++){
       const p=10000+i*20;
-      hasOffers ||= !!game.offer_key(word(p+16));
       actions.set(word(p+16),textAt(word(10640+i*4)));
     }
   }
@@ -635,18 +633,24 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
   }
   const globe=s=>s===17||s===23||s===48;
+  const charterMenu=s=>(s>=16 && s<=20) || (s>=22 && s<=26) || (s>=28 && s<=46);
   // The phone crops or hides the canvas in these menus. Its cursor must
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
-  // These menus show the WATT cursor alongside native offer buttons.
-  const previewQuote=s=>hasOffers || s===18 || s===22 || s===29 || s===55 || s===58;
-  const quoteMenu=s=>previewQuote(s) || s===57 || s===59;
+  // Every charter list has a WATT cursor, even when it has no pending
+  // offer. Globe directions still rotate the surface under the marker.
+  const cursorMenu=s=>(charterMenu(s) && !globe(s)) || s===55 || s===58;
+  // Move only the cursor. WATT still authorizes each activation.
+  function alignCursor(){
+    if(cursorIndex<0 || game.actionCount.value!==actions.size)return;
+    for(let n=0;n<actions.size && cursorIndex!==game.actionFocus.value;n++)game.key(12);
+  }
   const clearance=s=>s===64 || s===65;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
   function decision(){
     const s=screen();
     // Keep arrows and WASD available to the plot editor outside review.
-    return s===0 || s===9 || s===20 || quoteMenu(s) || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
+    return s===0 || s===9 || cursorMenu(s) || s===57 || s===59 || clearance(s) || dialog(s) || (s===10 && actions.has(84)) ||
       (s===50 && actions.has(960));
   }
   function pinReturn(back,label){
@@ -732,9 +736,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
           if(press && b!==target)press.movedTo=target;
           b.classList.toggle('primary',b===target);
         }
-        // Mirror focus in WATT without issuing the highlighted command.
-        if((s===10 || s===20 || previewQuote(s)) && screen()===s && game.actionCount.value===buttons.length){
-          for(let n=0;n<buttons.length && index!==game.actionFocus.value;n++)game.key(12);
+        if((s===10 || cursorMenu(s)) && screen()===s && actions.size===buttons.length){
+          cursorIndex=index;
+          alignCursor();
         }
       };
       // Neither pilot is selected until the player focuses a portrait.
@@ -809,8 +813,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(!actions.has(80))controls.append(shortcut(18,'Ship record'));
       controls.append(shortcut(20,'Photo mode'));
     }
-    if(s>=16 && s<=46 && s!==27 && calendarReview(s) && !actions.has(100))controls.append(shortcut(2,'Back'));
-    if(s>=16 && s<=46 && s!==27 && !calendarReview(s)){
+    if(calendarReview(s) && !actions.has(100))controls.append(shortcut(2,'Back'));
+    if(charterMenu(s) && !calendarReview(s)){
       // Keep the existing return action outside the scrolling action
       // list and report. On a short phone, even a closed charter report
       // can otherwise put the last button below the fold.
@@ -1338,8 +1342,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       const scene=screen();
       // Next Target, Plan Home and End Scan identify stationary reports.
       // Exclude the running orbital clock and ordinary flight telemetry.
-      const charterMenu=scene>=16 && scene<=46 && scene!==27;
-      const menuExit=charterMenu?100:scene===55?1019:scene===57?1029:0;
+      const menuExit=charterMenu(scene)?100:scene===55?1019:scene===57?1029:0;
       if(scene===63 || scene===48 || scene===66 || menuExit)scanActions();
       const iceLog=scene===23 && actions.has(299);
       const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
@@ -1397,6 +1400,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       const report=!last && prev===String(s) && deck.querySelector('details.report[open]');
       if(report)reading={top:deck.scrollTop,focused:report.firstChild===document.activeElement};
       release();
+      cursorIndex=-1;
       if(deck.contains(feedback) && !sitePage(s))shell.append(feedback);
       deck.replaceChildren();
       shell.dataset.mode=mode;
@@ -1427,6 +1431,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;
       last=key;
+    }else if(shownSite!==game.site_epoch.value){
+      // A refused purchase can reset the canvas cursor without changing
+      // a single label. The same focused button still owns the selection.
+      alignCursor();
     }
     if(landingTime){
       const title=actions.get(1180);

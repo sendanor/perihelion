@@ -649,6 +649,10 @@ and exercise the five other departures with
 `--hold` to move focus to Cancel before releasing a held Undock button.
 
 Run `node tests/charter-exit-browser.mjs` after the landing fixtures.
+Run `node tests/charter-focus-browser.mjs` against the same server to
+compare the focused phone button, WATT cursor and saved decision. This
+walks the ordinary Charter lists, including their pinned returns. Use
+`node tests/globes-browser.mjs` for the separate globe controls.
 With `FIELD_ROVER_CONTROL` set to the last public Wasm that supports
 the old grid, run `node tests/invalid-title-browser.mjs`. Check the
 unreadable-save warning, blocked backup and offline restart.
@@ -663,10 +667,13 @@ offline tabs at the same address. Check the idle title, an active site and
 Pause before and after the other tab saves a sample or a crane order.
 Repeat with `--missed` to withhold storage and focus notifications.
 After generating the landing, shipyard and fitter fixtures, run
-`node tests/import-order-browser.mjs`. It delays one real file read.
+`node tests/import-order-browser.mjs`. It delays one real file read
+and also checks ordinary menu returns with no import pending.
 Verify that returning to the same menu, continuing the flight, choosing
 another file or saving in a second tab cannot revive a stale import.
 Check the in-memory flight, the export and a cold offline reload.
+When another tab saves during Guide or Settings, check Continue and
+the warning immediately on return, before any new key or tap.
 Run `node tests/flight-tabs-browser.mjs` to pause one approach while another
 tab delivers the same freight. Check the paid receipt after a cold start
 and replay the exported approach separately. For a short landscape phone,

@@ -2473,3 +2473,21 @@ Keep the frozen package in `dist/` and the matching comparison file in
 profile cannot verify a waiting update. Keep separate synthetic prior
 profiles, close their old tabs and compare each save before Continue
 on a cold offline restart. See the [v47 results](docs/verification.md#sites-v47).
+
+## Excursion rescue and controllers · 27 December 2026
+
+- Keep the radio checks on both ends of the wait. In `tests/tow-radio.mjs`,
+  a station appearing after transmission missed the call. A station that
+  heard it can lose sight of the pilot before the reply. Accepting a
+  quote, linking after intercept and latching with permission each need
+  fresh control input. Test a dry cancellation before counting a rescue.
+- Compare the result of a button with the saved reserve in the current
+  scene. A plausible roll on the corridor helm used fuel on the excursion
+  helm. Use the actual helm mapping and reject malformed axes before
+  clamping. Require neutral controls after a disconnect or source change.
+- Preserve exact tick and price boundaries. Near the Mill the initial
+  distance was just under 240 m. The moving destination took 61 ticks,
+  so the rounded-up ETA is two seconds. Keep both sides of that change
+  in `tests/jade-moving.mjs`. Distinguish the maximum 11,124-byte active
+  tow from a 10,884-byte pre-rescue save and re-export after each failed
+  import. See the [v48 checks](docs/verification.md#sites-v48).

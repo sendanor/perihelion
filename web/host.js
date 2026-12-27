@@ -401,25 +401,37 @@ picker.onchange = async () => {
 let nextBlock = 0, musicBus;
 function streamScore() {
   if (audio?.state !== 'running') return;
-  if (!musicBus) {
-    musicBus = audio.createGain();
-    musicBus.connect(audio.destination);
-  }
   const level = game.volume() / 3;
-  if (musicBus.gain.value !== level) musicBus.gain.setTargetAtTime(level, audio.currentTime, 0.02);
+  try {
+    if (!musicBus) {
+      const bus = audio.createGain();
+      bus.connect(audio.destination);
+      musicBus = bus;
+    }
+    if (musicBus.gain.value !== level) musicBus.gain.setTargetAtTime(level, audio.currentTime, 0.02);
+  } catch { return; }
   if (!level) return;
   const scene = game.scene.value;
   const progress = scene === 5 ? game.transit.value : game.progress();
   const burn = new DataView(game.memory.buffer).getUint32(136, true);
   while (nextBlock < audio.currentTime + 0.10) {
-    const source = audio.createBufferSource();
-    const block = source.buffer = audio.createBuffer(1, 4096, 24000);
     const ptr = game.music(scene, progress, burn);
-    block.copyToChannel(new Float32Array(game.memory.buffer, ptr, 4096), 0);
-    source.connect(musicBus);
-    nextBlock = Math.max(nextBlock, audio.currentTime + 0.01);
-    source.start(nextBlock);
-    nextBlock += block.duration;
+    const samples = new Float32Array(game.memory.buffer, ptr, 4096);
+    // WATT already consumed this block. Skip its slot on Web Audio failure
+    // and schedule fresh samples on the next pass without stalling flight.
+    const rate = 24000, start = Math.max(nextBlock, audio.currentTime + 0.01);
+    nextBlock = start + samples.length / rate;
+    let source;
+    try {
+      source = audio.createBufferSource();
+      const block = source.buffer = audio.createBuffer(1, samples.length, rate);
+      block.copyToChannel(samples, 0);
+      source.connect(musicBus);
+      source.start(start);
+    } catch {
+      try { source?.disconnect(); } catch { /* Already detached. */ }
+      return;
+    }
   }
 }
 

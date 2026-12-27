@@ -156,6 +156,8 @@ absolute paths, agent conversations or machine credentials.
   The same navigation receipt can close to different lane ports. Check
   the actual port, contract and permission, then [restore and cancel
   the plan](docs/return-orbit.md) before comparing the final approach.
+  Compare the displayed return total against both actual impulse debits.
+  A zero extra reserve on the final leg does not make that leg free.
 - Keep one-key and one-tap target cycling accessible in active flight.
   Maintain real velocity, position and fuel when retargeting. The creator
   requires gravity from all physical bodies, especially passing moons.

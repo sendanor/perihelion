@@ -133,10 +133,16 @@ async function flight(mobile){
       await page.setViewportSize({width,height})
       await page.waitForTimeout(320)
       await checkDeck(plot)
+      if(name==='plan'){
+        const report=(await page.locator('.brief').innerText()).replace(/\s+/g,' ')
+        assert.match(report,/RETURN RESERVE 63\b/)
+      }
       if(name==='home-plan'){
         const report=(await page.locator('.brief').innerText()).replace(/\s+/g,' ')
         assert.match(report,/RETURN ORBIT/)
         assert.match(report,/INBOUND/)
+        assert.match(report,/BURN FUEL 31 CAPTURE FUEL 32 RETURN TOTAL 63\b/)
+        assert.doesNotMatch(report,/RETURN RESERVE|RETURN FUEL/)
         assert.doesNotMatch(report,/HOME|KESTREL|HAVEN/)
       }
       await snap(name+'-'+width)

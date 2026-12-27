@@ -17,10 +17,10 @@ tick 300210 but different lane berths on closing the planner. Preserve
 that distinction. The physical mapping of the planner and lane is still
 open under the [system frame rules](system-frames-v1.md).
 
-## Reproduce
+## Initial label revision at 43d6769
 
 Use the repository's pinned compiler, build environment and synthetic
-fixtures. Compare the game at parent 6016cac with the game in this change.
+fixtures. Compare the game at parent 6016cac with 43d6769.
 Save the parent binary before rebuilding.
 
 ```sh
@@ -61,7 +61,7 @@ node tests/paused-report-browser.mjs --crane-report
   still had no permit.
 - That first revision (bc2bd6e1) passed the mobile transcript checks but
   failed the new cockpit geometry check. Return Orbit extended to x396.
-  The reply began at x377. The final build changes only two code bytes in
+  The reply began at x377. The aligned build changes only two code bytes in
   the radio row, starting the reply at x404. Independent cold replays
   covered silence, answer, grant and docking on each of Nacre and Return
   Orbit. All eight kept the same saves and choices. The widest reply
@@ -80,7 +80,7 @@ independent profiles. Stage a synthetic receipt at document start only
 once. Establish worker control before disconnecting. Check the actual
 response source and persisted bytes before Continue.
 
-On the final build in Chrome 159, the desktop test started from the
+On the aligned build in Chrome 159, the desktop test started from the
 Nacre coast return at tick 300210. The receipt SHA-256 was
 `c5f1b32701b4374c0fda3584a2a6a9aec7b8c38d0981af6e942c6243c065590a`.
 The worker served the disconnected reload. Enter resumed the same
@@ -95,3 +95,46 @@ emulations. The crane keyboard case was not rerun after alignment.
 This change provides no link between the two flight models. In particular,
 End Sortie still restores a stored berth without flying the missing leg.
 The distinct full regression, upgrade and release gates remain open.
+
+## Reserve and return cost · FL06i
+
+In 43d6769, a Nacre coasting return quoted 31 for injection and 32
+for capture. The additional reserve was correctly zero on the last leg
+but the row said Return Fuel 0. A powered return also showed zero.
+A player could read this as a free trip.
+
+Keep the cost calculation and storage unchanged. Show **Return Reserve**
+outbound, equal to the additional coast allowance on either route. Show
+**Return Total** inbound, from the same nav_need used by the departure
+check. Verify both deductions, even when the displayed coast price
+differs from the chosen powered price.
+
+| Nacre route | Outbound minimum | Inbound minimum | Inbound charges |
+| --- | ---: | ---: | ---: |
+| Coast | 126 | 63 | 31 + 32 |
+| Powered | 249 | 186 | 93 + 93 |
+
+Independent checks accepted each minimum and rejected one unit less
+in isolated memory copies. On the ordinary trip cancellation restored
+the original receipt with no debit. The Vesper powered plan separates
+the 138 reserve from the 218 return cost. The three targets and both
+route types retain the earlier arrival dates, impulse prices, cumulative
+charges and exact radio receipt. The previous game fails the updated
+test at the outbound reserve label.
+
+Build `9dbc204f09fd9ae1` uses the same pinned compiler. The new label
+changed all generated compilation inputs. All six game and six ledger
+units were checked again against C3. Links match the native game
+`6a173eb5e49dcf90ee4bbebd98d9bd8a8edbbc4d6d77bb6d50aace535dc0019b`
+and ledger `f4574df36557a766991f641a661a4e964acbd74efb1bbed0996b8580d637cd28`.
+All 73 inline guest checks passed. The direct station probe produced
+the same output. Both this and the original pre-label reader reproduced
+156 archived saves each with 624 atomic refusals across both readers.
+
+Chrome 159 on the final local build passed the independent mobile flight
+and desktop receipt checks. The mobile test inspected both directions
+at 320 × 568, 568 × 320, 390 × 844 and 844 × 390. Return Reserve 63
+on the outbound plot became Return Total 63 on the inbound plot beside
+the 31 and 32 impulses. Both legs actually consumed 63. The desktop
+offline receipt retained the 792, 808 and 1084 pixel coordinates.
+These checks cover the fare display and the earlier layout issue only.

@@ -289,6 +289,10 @@ In [v28](docs/verification.md#sites-v28), after the first delivery, open **Front
 Choose **Next Target** to visit Nacre, Vesper or the uncrewed rock Thorn.
 **Swap Route** compares a coast with a powered flight. Check the arrival
 time and fuel. Missing an early window can make the cheaper route quicker.
+On the outbound plan, **Return Reserve** is the extra fuel you need to
+keep for a coasting return. On the inbound plan, **Return Total** is the
+selected burn plus capture. For example, a Cutter coasting back from
+Nacre needs 31 + 32 = 63 units. Planning or cancelling spends none.
 
 ![Cutter plotting a transfer to Nacre](docs/orbit.png)
 

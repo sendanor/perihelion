@@ -57,7 +57,8 @@
   (data (i32.const 7146776) "VELOCITY MATCHED\00")
   (data (i32.const 7146808) "MINT SHIP   AMBER ROUTE\00")
   (data (i32.const 7146840) "GOLD ARRIVAL   VIOLET DARK\00")
-  (data (i32.const 7146872) "RETURN FUEL\00")
+  (data (i32.const 7146872) "RETURN RESERVE\00")
+  (data (i32.const 7146888) "RETURN TOTAL\00")
   (data (i32.const 7146904) "RESERVED FUEL LOW\00")
   (data (i32.const 7146936) "END OF FLIGHT CLOCK\00")
   (data (i32.const 7146968) "SURVEY TICK\00")
@@ -168,7 +169,11 @@
     (call $nav_countdown (call $nav_delay (call $nav_fast)) (i32.const 1))
     (call $nav_read (i32.const 166) (i32.const 7147512) (call $nav_price (call $nav_fast) (i32.const 0)))
     (call $nav_read (i32.const 188) (i32.const 7147544) (call $nav_price (call $nav_fast) (i32.const 1)))
-    (call $nav_read (i32.const 210) (i32.const 7146872) (select (i32.const 0) (call $nav_total (i32.const 0)) (call $nav_inbound)))
+    ;; Outbound must retain the cheaper coast fare. On the way back,
+    ;; quote the two selected burns together, with no second reserve.
+    (if (call $nav_inbound)
+      (then (call $nav_read (i32.const 210) (i32.const 7146888) (call $nav_need)))
+      (else (call $nav_read (i32.const 210) (i32.const 7146872) (call $nav_total (i32.const 0)))))
     (call $nav_line (i32.const 232) (select (i32.const 7146424) (i32.const 7146456) (call $nav_light)) (global.get $cyan))
     (local.set $last (i32.load (call $nav_log (call $nav_track))))
     (if (call $nav_afford)

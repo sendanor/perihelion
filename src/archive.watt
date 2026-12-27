@@ -153,6 +153,9 @@
   (func $lume_faded (result i32)
     (call $lume_lost (i32.load (global.get $lume)) (i32.sub (call $year) (i32.load offset=16 (global.get $lume)))))
 
+  ;; @param id Berth action 660..669 for Lume's archive, analysis or sensor.
+  ;; Reject a payload over 60 MB before booking delivery. Require the Seam
+  ;; report and both archive readings before spending one credit on the sensor.
   (func $archive_act (export "archive_act") (param $id i32)
     ;; TODO(X04): Decision. Test consent, causal order and isolation before considering any exchange.
     (local $first i32) (local $mb i32)
@@ -204,6 +207,9 @@
     (global.set $io (i32.const 1))
     (global.set $cue (i32.const 3)))
 
+  ;; Sample the armed Lume sensor once in flight, in whole-metre bins
+  ;; -100..100 about the current lane midpoint. Wait for power and heat
+  ;; margin before charging the bus, saving the tick and awarding 3 CR.
   (func $archive_tick (export "archive_tick")
     (if (i32.or (i32.eqz (i32.load offset=48 (global.get $lume))) (i32.load offset=52 (global.get $lume))) (then return))
     (if (i32.or (i32.eqz (call $flying)) (i32.eqz (i32.load (i32.const 0)))) (then return))

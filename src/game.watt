@@ -96,6 +96,7 @@
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
     (local $passage i32)
+    (call $distress_reset)
     (global.set $route_pick (i32.const 0))
     (if (i32.gt_u (i32.sub (local.get $to) (i32.const 1)) (i32.const 1)) (then (call $sync_reset)))
     (global.set $timeline_pending (i64.const 0))
@@ -219,6 +220,14 @@
     (if (i32.and (i32.ne (global.get $site_drawn) (global.get $site_epoch))
                  (i32.eq (global.get $accepted_choice) (local.get $id)))
       (then return))
+    ;; Only a freshly published choice can bind or complete an order.
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 1240)) (i32.const 12)) (then
+      (if (i32.ne (global.get $scene) (i32.const 49)) (then return))
+      (if (i32.ne (global.get $site_drawn) (global.get $site_epoch)) (then return))
+      (if (i32.lt_s (call $action_index (local.get $id)) (i32.const 0)) (then return))
+      (call $site_changed)
+      (call $rescue_action (local.get $id)) return))
+    (if (call $rescue_guard (local.get $id)) (then return))
     ;; Global flight owns the helm exclusively until a physical handoff.
     (if (i32.and (i32.or (call $outside) (global.get $route_pick)) (i32.eq (global.get $scene) (i32.const 49)))
       (then (call $site_changed) (call $land_act (local.get $id)) return))
@@ -359,6 +368,9 @@
     (test $command_review (args 335) (expect 333))
     (test $crew_release (args 337) (expect 333))
     (test $independent_skiff (args 338) (expect 0))
+    (if (i32.or (i32.eq (local.get $id) (i32.const 1242))
+         (i32.or (i32.eq (local.get $id) (i32.const 1244)) (i32.eq (local.get $id) (i32.const 1246))))
+      (then (return (i32.const 1242))))
     (if (i32.eq (local.get $id) (i32.const 105)) (then (return (i32.const 105))))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 146)) (i32.const 3)) (then (return (i32.const 146))))
     (if (i32.lt_u (i32.sub (local.get $id) (i32.const 149)) (i32.const 2)) (then (return (i32.const 149))))
@@ -590,7 +602,9 @@
     (if (i32.and (i32.eq (global.get $scene) (i32.const 65)) (i32.eq (local.get $id) (i32.const 2)))
       (then (call $go (i32.const 49)) return))
     (if (i32.and (i32.eq (global.get $scene) (i32.const 49)) (i32.eq (local.get $id) (i32.const 24)))
-      (then (call $tower_open) return))
+      (then
+        (if (i32.eqz (i32.or (call $tow_open) (i32.or (call $tug_phase) (global.get $distress_state))))
+          (then (call $tower_open))) return))
     (if (i32.and (i32.or (i32.eq (global.get $scene) (i32.const 64)) (i32.eq (global.get $scene) (i32.const 69)))
         (i32.eq (local.get $id) (i32.const 2)))
       (then (call $go (i32.const 1)) return))

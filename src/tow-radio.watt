@@ -1,0 +1,130 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Station rescue channel at 450 MHz. Isotropic antennas (0 dBi)
+  ;; at 1 W and a receiver threshold of -110 dBm = 1e-14 W. No relay.
+  ;; @returns {f64 f64 f64 f64 f64 f64} Ship to station, then station to
+  ;; ship. Each direction supplies carrier Hz, transmitted W, minimum W.
+  (func $tow_radio_pair (result f64 f64 f64 f64 f64 f64)
+    f64.const 450000000 f64.const 1 f64.const 1e-14
+    f64.const 450000000 f64.const 1 f64.const 1e-14)
+
+  ;; @param hz Matched channel in hertz. Zero for incompatible radios.
+  ;; @param watts Available transmit power in watts.
+  ;; @param threshold Receiver threshold in watts. Zero for an offline receiver.
+  ;; @returns {f64} One-way free-space reach in metres, or zero when unavailable.
+  (func $tow_link_metres (export "tow_link_metres") (param $hz f64) (param $watts f64) (param $threshold f64) (result f64)
+    (test $incompatible (args 0 1 1) (expect 0))
+    (test $no_power (args 450000000 0 1) (expect 0))
+    (test $receiver_off (args 450000000 1 0) (expect 0))
+    (test $unit_wavelength (args 299792458 1 1) (expect 0.07957747154594767))
+    (test $four_times_power (args 299792458 4 1) (expect 0.15915494309189535))
+    (local $d f64)
+    (if (i32.eqz (i32.and (call $gravity_finite (local.get $hz) (local.get $watts) (local.get $threshold))
+          (f64.gt (f64.min (local.get $hz) (f64.min (local.get $watts) (local.get $threshold))) (f64.const 0))))
+      (then (return (f64.const 0))))
+    (local.set $d (f64.mul
+      (f64.div (f64.div (f64.const 299792458) (local.get $hz)) (f64.const 12.566370614359172))
+      (f64.sqrt (f64.div (local.get $watts) (local.get $threshold)))))
+    (select (local.get $d) (f64.const 0) (f64.lt (local.get $d) (f64.const inf))))
+
+  ;; @returns {f64} Outbound range in metres. Reception never implies a reply.
+  (func $tow_remote_range (result f64)
+    (call $tow_radio_pair) drop drop drop
+    call $tow_link_metres)
+
+  ;; @returns {f64} Return range in metres. Sample again at the actual reply.
+  (func $tow_reply_range (result f64)
+    (local $hz f64) (local $watts f64) (local $threshold f64)
+    (call $tow_radio_pair) local.set $threshold local.set $watts local.set $hz drop drop drop
+    (call $tow_link_metres (local.get $hz) (local.get $watts) (local.get $threshold)))
+
+  ;; @param x,y,z Transmitter relative to one body centre in metres.
+  ;; @param dx,dy,dz Displacement to receiver in inertial metres.
+  ;; @param radius Opaque sphere radius in metres.
+  ;; @returns {i32} Clear path including tangency, even at either endpoint.
+  ;; Project onto the finite segment. Allow the same 1 nm rounding at a
+  ;; limb as the lane radio, without introducing its 8 km limit or Kite.
+  (func $tow_visible (export "tow_visible") (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (param $radius f64) (result i32)
+    (test $through_moon (args 0 0 -12000 0 0 24000 10000) (expect 0))
+    (test $grazing_giant (args -250000 40000 0 500000 0 0 40000) (expect 1))
+    (test $below_limb (args -250000 39999.999999 0 500000 0 0 40000) (expect 0))
+    (test $near_side (args 0 12000 0 0 -2000 0 10000) (expect 1))
+    (test $far_side (args 0 12000 0 0 -22000 0 10000) (expect 0))
+    (test $inside_receiver (args 12000 0 0 -2001 0 0 10000) (expect 0))
+    (test $same_point (args 0 0 12000 0 0 0 10000) (expect 1))
+    (local $d2 f64) (local $t f64)
+    (local.set $d2 (f64.add (f64.mul (local.get $dx) (local.get $dx))
+      (f64.add (f64.mul (local.get $dy) (local.get $dy)) (f64.mul (local.get $dz) (local.get $dz)))))
+    (if (f64.gt (local.get $d2) (f64.const 0)) (then
+      (local.set $t (f64.neg (f64.div (f64.add (f64.mul (local.get $x) (local.get $dx))
+        (f64.add (f64.mul (local.get $y) (local.get $dy)) (f64.mul (local.get $z) (local.get $dz))))
+        (local.get $d2))))
+      (local.set $t (f64.max (f64.const 0) (f64.min (f64.const 1) (local.get $t))))))
+    (local.set $x (f64.add (local.get $x) (f64.mul (local.get $dx) (local.get $t))))
+    (local.set $y (f64.add (local.get $y) (f64.mul (local.get $dy) (local.get $t))))
+    (local.set $z (f64.add (local.get $z) (f64.mul (local.get $dz) (local.get $t))))
+    (local.set $radius (f64.sub (local.get $radius) (f64.const 1e-9)))
+    (f64.ge (f64.add (f64.mul (local.get $x) (local.get $x))
+      (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z))))
+      (f64.mul (local.get $radius) (local.get $radius))))
+
+  ;; @param p Read-only inertial GravityShip, XYZ metres and XYZ m/s.
+  ;; @param e Common 60 Hz system epoch. Negative means unknown.
+  ;; @param reach One-way range for this real listener, in metres.
+  ;; @param x,y,z Other antenna in inertial metres at e. The caller must
+  ;; establish presence, power and channel compatibility independently.
+  ;; @returns {i32} One if within range and clear of both moving primaries.
+  ;; Invalid state, unknown time or an unavailable link returns zero.
+  (func $tow_receiver (param $p i32) (param $e i64) (param $reach f64)
+      (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (local $a f64) (local $b f64) (local $c f64) (local $cx f64) (local $cz f64)
+    (local $body i32)
+    (if (i32.or (i64.lt_s (local.get $e) (i64.const 0))
+        (i32.eqz (i32.and (f64.gt (local.get $reach) (f64.const 0)) (f64.lt (local.get $reach) (f64.const inf)))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.eqz (memory.size))
+        (i32.eqz (call $gravity_room (local.get $p) (i32.const 0) (i32.const 0))))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $gravity_finite (f64.load offset=24 (local.get $p))
+        (f64.load offset=32 (local.get $p)) (f64.load offset=40 (local.get $p))))
+      (then (return (i32.const 0))))
+    (local.set $a (f64.load (local.get $p)))
+    (local.set $b (f64.load offset=8 (local.get $p)))
+    (local.set $c (f64.load offset=16 (local.get $p)))
+    (local.set $x (f64.sub (local.get $x) (local.get $a)))
+    (local.set $y (f64.sub (local.get $y) (local.get $b)))
+    (local.set $z (f64.sub (local.get $z) (local.get $c)))
+    (if (i32.eqz (f64.le (f64.sqrt (f64.add (f64.mul (local.get $x) (local.get $x))
+          (f64.add (f64.mul (local.get $y) (local.get $y)) (f64.mul (local.get $z) (local.get $z)))))
+        (local.get $reach))) (then (return (i32.const 0))))
+    (local.set $body (i32.const 1))
+    (loop $occluder
+      (call $system_center (local.get $body) (local.get $e)) drop drop local.set $cz local.set $cx
+      (if (i32.eqz (call $tow_visible
+          (f64.sub (local.get $a) (local.get $cx)) (local.get $b) (f64.sub (local.get $c) (local.get $cz))
+          (local.get $x) (local.get $y) (local.get $z) (call $system_radius (local.get $body))))
+        (then (return (i32.const 0))))
+      (br_if $occluder (i32.eq (local.tee $body (i32.add (local.get $body) (i32.const 1))) (i32.const 2))))
+    (i32.const 1))
+
+  ;; @param p Read-only 48-byte inertial ship record.
+  ;; @param e System tick shared by ship, stations and opaque bodies.
+  ;; @param reach One-way station link range in metres.
+  ;; Jade is dispatched from one of the two ports. No independent
+  ;; tug pose exists at call time. Lane responders and clearance towers
+  ;; have no defined system rescue channel.
+  ;; @returns {i32} Mill bit 1 and Haven bit 2. A path is neither a
+  ;; transmission nor acknowledgement, dispatch, clearance or service.
+  (func $tow_reception (param $p i32) (param $e i64) (param $reach f64) (result i32)
+    (local $x f64) (local $z f64) (local $mill i32)
+    (call $system_center (i32.const 4) (local.get $e)) drop drop local.set $z local.set $x
+    (local.set $mill (call $tow_receiver (local.get $p) (local.get $e) (local.get $reach)
+      (local.get $x) (f64.const 0) (local.get $z)))
+    (call $system_center (i32.const 3) (local.get $e)) drop drop local.set $z local.set $x
+    (i32.or (local.get $mill)
+      (i32.shl (call $tow_receiver (local.get $p) (local.get $e) (local.get $reach)
+        (local.get $x) (f64.const 0) (local.get $z)) (i32.const 1))))
+)

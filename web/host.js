@@ -294,7 +294,11 @@ function storeTimeline(id) {
   if (!id || !checkpoint || unreadableLocal !== null) return 0;
   if (localStorage.getItem(slot) !== checkpoint) return 2;
   if (game.storageError.value) return 0;
-  const data = stagedFlight(game.timeline_prepare(id));
+  // The opt-in copy at berth cannot include an active tow. Keep the
+  // pre-tow v10 limit even though staging also serves larger saves.
+  const length = game.timeline_prepare(id);
+  if (length > 10884) return 0;
+  const data = stagedFlight(length);
   if (!data) return 0;
   const next = btoa(String.fromCharCode(...data));
   const original = slot + '.original.' + id;
@@ -911,8 +915,9 @@ async function start() {
   await decode("portraits.png", 4194304, 432, 432);
   // 180 bytes plus up to ten events of 36 bytes, plus 876 for v4, 4100 for v5 and 4096 for v6.
   // Optional trailers add 72 for v7, 12 for v8 and 1032 for the v9 survey workshops.
-  // Up to 10728 legacy bytes plus attitude, two burns and the v10 footer.
-  staging = new Uint8Array(game.memory.buffer, 5440000, 10884);
+  // v10 adds 56 attitude bytes, up to 64 for pilot burns and a 36-byte footer.
+  // An active v11 tow replaces pilot burns with up to 304 bytes of tug state.
+  staging = new Uint8Array(game.memory.buffer, 5440000, 11124);
   pixels = new ImageData(new Uint8ClampedArray(game.memory.buffer, 65536, 640 * 360 * 4), 640, 360);
   let valid = 0;
   try {

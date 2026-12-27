@@ -137,6 +137,9 @@
       (i32.and (i32.ge_u (call $stamp_year) (i32.add (i32.load (global.get $bell_signed)) (i32.const 20)))
         (i32.eqz (i32.or (i32.load (global.get $bell_leave)) (i32.load (global.get $bell_chair)))))))
 
+  ;; @param id Crew action 330..343 at a charter berth. Reviewing terms
+  ;; changes the page only. Transfer the chair on confirmation from that
+  ;; page while eligible. Reserve dispatch credits before dating a launch.
   (func $crew_act (export "crew_act") (param $id i32)
     ;; TODO(EP02): Deferred. Keep personal projects and refusals with their actual crew member.
     (local $v i32)

@@ -322,5 +322,7 @@
           (then (call $panel (i32.const 8) (i32.const 49) (i32.const 344) (i32.const 21))))
         (call $text (i32.const 16) (i32.const 56) (local.get $message) (global.get $orange))))
     (call $sortie_warning)
-    (call $sys_controls))
+    (if (call $tow_phase) (then (call $tow_bar) return))
+    (call $sys_controls)
+    (call $tow_button))
 )

@@ -56,7 +56,7 @@
     (test $ordinary_input_before_launch (args) (expect 0))
     (if (i32.eqz (call $bound_excursion)) (then (return (i32.const 0))))
     (if (i32.ne (global.get $scene) (i32.const 49)) (then (return (i32.const 0))))
-    (select (i32.const 3) (select (i32.const 2) (i32.const 1) (call $outside)) (global.get $route_pick)))
+    (select (i32.const 3) (select (i32.const 2) (i32.const 1) (call $outside)) (i32.or (global.get $route_pick) (call $tow_open))))
 
   ;; @param pin Named beacon 0/1 or a confirmed point from the map (2).
   ;; The same saved coordinates accompany the ship through both frames.

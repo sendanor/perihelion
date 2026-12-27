@@ -90,6 +90,9 @@
   (func $relay_gap (result i32)
     (i32.and (i32.ne (i32.load (global.get $tideLatest)) (i32.const 0))
       (i32.lt_u (i32.load (global.get $tideLatest)) (call $year))))
+  ;; During a gap in Vell's letters, record the first domestic flyby
+  ;; in whole-metre bins -400..400 about the current midpoint. Save the
+  ;; charter year once. Observing the gap does not repair the relay.
   (func $relay_tick (export "relay_tick")
     (if (i32.or (i32.load (global.get $tideSeen)) (i32.eqz (call $relay_gap))) (then return))
     (if (i32.or (call $system_id) (i32.or (i32.load (global.get $voy_sector)) (i32.eqz (call $flying)))) (then return))
@@ -209,6 +212,9 @@
   (func $relay_row (param $y i32) (param $ptr i32) (param $v i32)
     (call $relay_note (local.get $y) (local.get $ptr))
     (call $number (i32.const 581) (local.get $y) (local.get $v) (global.get $gold)))
+  ;; @param now Display time in milliseconds for the relay dish.
+  ;; Read the latest tide letter and gap report to offer actions at home.
+  ;; Keep the repair choices hidden until the pilot has observed the fault.
   (func $relay_draw (export "relay_draw") (param $now i32)
     (local $first i32) (local $latest i32) (local $cell i32) (local $due i32)
     (local.set $first (i32.load (global.get $tideFirst)))

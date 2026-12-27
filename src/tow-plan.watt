@@ -1,0 +1,345 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Private quote, its simulated copy, and a reversible lunar forecast.
+  ;; The live tug, campaign, command clocks and input state are never a solver buffer.
+  (global $tow_quote i32 (i32.const 5457040))
+  (global $tow_trial i32 (i32.const 5457336))
+  (global $tow_backup i32 (i32.const 5457632))
+
+  (global $tow_lunar i32 (i32.const 5457752))
+
+  ;; The offer modal owns these volatile cursors and the normal 1024-byte
+  ;; shooting workspace. Discard them on cancel, load or suspension.
+  ;; Stages 1 pilot forecast, 2 exit, 3 fit outbound, 4 rendezvous,
+  ;; 5 loaded coast, 6 fit inbound, 7 final approach. Zero means idle.
+  (global $tow_task (mut i32) (i32.const 0))
+  (global $tow_output (mut i32) (i32.const 0))
+  (global $tow_age (mut i32) (i32.const 0))
+  (global $tow_reverse (mut i32) (i32.const 0))
+  (global $tow_progress (mut i32) (i32.const 0))
+  (global $tow_iterations (mut i32) (i32.const 0))
+  (global $tow_slope (mut i32) (i32.const 0))
+  (global $tow_original (mut f64) (f64.const 0))
+
+  ;; @param p Inertial XYZ and velocity at dispatch, overwritten with the predicted encounter.
+  ;; @param e Signed dispatch epoch with the whole duration already checked.
+  ;; @param n Positive coast duration in 60 Hz ticks.
+  ;; @returns {i32} A neutral pilot trajectory clear of ground, air and stations.
+  ;; Stop at the first contact. The pilot can request a new quote after a rebound.
+  (func $tow_drift (param $p i32) (param $e i64) (param $n i32) (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $shell f64)
+    (local.set $shell (call $sweep_shell))
+    (loop $step
+      (local.set $x (f64.load (local.get $p)))
+      (local.set $y (f64.load offset=8 (local.get $p)))
+      (local.set $z (f64.load offset=16 (local.get $p)))
+      (if (i32.eqz (call $system_advance (local.get $p) (global.get $field_rows) (local.get $e)
+            (f64.const 0) (f64.const 0) (f64.const 0))) (then (return (i32.const 0))))
+      (if (i32.eqz (call $sweep_clear (global.get $field_rows) (local.get $shell) (local.get $e)
+            (local.get $x) (local.get $y) (local.get $z) (local.get $p))) (then (return (i32.const 0))))
+      (local.set $e (i64.add (local.get $e) (i64.const 1)))
+      (br_if $step (local.tee $n (i32.sub (local.get $n) (i32.const 1)))))
+    (i32.const 1))
+
+  ;; @param p Destination six-vector after this segment.
+  ;; @param e Actual dispatch epoch.
+  ;; @param n Positive tick count in this segment.
+  ;; @returns {i32} One if a released lunar pilot can coast to the meeting.
+  ;; The real lunar gravity kicks round differently from a barycentric replay.
+  ;; Run the normal integrator with tides, restoring its complete input on every exit.
+  ;; Reject atmospheric entry, contact and leaving this frame during the chase.
+  (func $tow_predict (param $p i32) (param $e i64) (param $n i32) (result i32)
+    (local $i i32) (local $ok i32) (local $r f64)
+    (local.set $i (global.get $tow_age))
+    (if (call $outside) (then (return (call $tow_drift (local.get $p)
+      (i64.add (local.get $e) (i64.extend_i32_u (local.get $i))) (local.get $n)))))
+    (if (i32.or (i32.ne (call $landing) (i32.const 1)) (i32.load (global.get $automatic)))
+      (then (return (i32.const 0))))
+    (memory.copy (global.get $tow_backup) (global.get $position) (i32.const 120))
+    (memory.copy (global.get $position) (global.get $tow_lunar) (i32.const 120))
+    (local.set $n (i32.add (local.get $i) (local.get $n)))
+    (block $stop
+      (loop $step
+        (br_if $stop (i32.eqz (call $lunar_sample (local.get $i))))
+        (br_if $stop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
+        (local.set $r (call $length (global.get $position)))
+        (br_if $stop (i32.eqz (i32.and (f64.ge (local.get $r) (f64.const 11200))
+          (f64.le (local.get $r) (f64.const 22000)))))
+        (br_if $step (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (local.get $n))))
+      (memory.copy (global.get $tow_lunar) (global.get $position) (i32.const 120))
+      (memory.copy (local.get $p) (global.get $position) (sizeof $GravityShip))
+      (call $moon_translate (local.get $p) (i64.add (local.get $e) (i64.extend_i32_u (local.get $n))) (f64.const 1))
+      (local.set $ok (i32.const 1)))
+    (memory.copy (global.get $position) (global.get $tow_backup) (i32.const 120))
+    (call $wx_clear)
+    (local.get $ok))
+
+  ;; @param q Draft itinerary whose current task selects a transfer leg.
+  ;; @returns {i32} Zero on failure, one while fitting, two when verified.
+  ;; Do one bounded segment of an exact trajectory, its coarse baseline or
+  ;; one of the six slope probes. Never split the 12-tick derivative stride.
+  ;; The regular solver accepts 5 mm. A tug needs a tighter limit because
+  ;; it has just two finite acceleration steps left for the final correction.
+  (func $tow_fit (param $q i32) (result i32)
+    (local $w i32) (local $n i32) (local $age i32) (local $e i64)
+    (local $s i32) (local $p i32) (local $k i32) (local $dx f64) (local $dv f64)
+    (local.set $w (global.get $shoot_work))
+    (if (i32.eq (global.get $tow_task) (i32.const 3))
+      (then
+        (local.set $age (i32.const 10800))
+        (local.set $n (i32.sub (i32.load offset=16 (local.get $q)) (local.get $age))))
+      (else
+        (local.set $age (i32.load offset=20 (local.get $q)))
+        (local.set $n (i32.sub (i32.sub (i32.load offset=24 (local.get $q)) (i32.const 10800)) (local.get $age)))))
+    (local.set $e (i64.add (i64.load (local.get $q)) (i64.extend_i32_u (local.get $age))))
+    (local.set $s (global.get $tow_slope))
+    (if (i32.ge_u (local.get $s) (i32.const 2)) (then
+      (local.set $k (i32.mul (i32.sub (local.get $s) (i32.const 2)) (i32.const 8)))
+      (local.set $p (call $shoot_component (local.get $w) (local.get $k)))
+      (if (i32.eqz (global.get $tow_progress)) (then
+        (global.set $tow_original (f64.load (local.get $p)))
+        (f64.store (local.get $p) (f64.add (global.get $tow_original) (f64.const 1e-7)))))))
+    (global.set $tow_progress (call $shoot_segment (local.get $w) (local.get $e) (local.get $n)
+      (select (i32.const 12) (i32.const 1) (local.get $s)) (global.get $tow_reverse)
+      (global.get $tow_progress)
+      (select (i32.const 8192) (i32.const 4096) (i32.or (local.get $s) (global.get $tow_reverse)))))
+    (if (i32.eqz (global.get $tow_progress)) (then (return (i32.const 0))))
+    (if (i32.ne (global.get $tow_progress) (local.get $n)) (then (return (i32.const 1))))
+    (global.set $tow_progress (i32.const 0))
+    (if (local.get $s) (then
+      (if (i32.eq (local.get $s) (i32.const 1))
+        (then (memory.copy (i32.add (local.get $w) (i32.const 416)) (i32.add (local.get $w) (i32.const 368)) (i32.const 48)))
+        (else
+          (f64.store (local.get $p) (global.get $tow_original))
+          (call $shoot_column (local.get $w) (local.get $k))))
+      (if (i32.eq (local.get $s) (i32.const 7)) (then
+        (global.set $tow_slope (i32.const 0))
+        (return (call $shoot_apply (local.get $w)))))
+      (global.set $tow_slope (i32.add (local.get $s) (i32.const 1)))
+      (return (i32.const 1))))
+    (call $shoot_miss (local.get $w) (global.get $tow_reverse)) local.set $dv local.set $dx
+    (if (global.get $tow_reverse)
+      (then
+        (if (i32.and (f64.le (local.get $dx) (f64.const 1e-5)) (f64.le (local.get $dv) (f64.const 1e-8)))
+          (then (global.set $tow_reverse (i32.const 0)) (return (i32.const 1)))))
+      (else
+        (if (i32.and (f64.lt (local.get $dx) (f64.const 0.000005))
+                     (f64.lt (local.get $dv) (f64.const 0.000001))) (then
+          (if (i32.eqz (i32.load offset=992 (local.get $w))) (then (return (i32.const 0))))
+          (memory.copy (global.get $shoot_solution) (i32.add (local.get $w) (i32.const 304)) (i32.const 64))
+          (return (i32.const 2))))))
+    (if (i32.ge_u (global.get $tow_iterations) (i32.const 7)) (then (return (i32.const 0))))
+    (global.set $tow_iterations (i32.add (global.get $tow_iterations) (i32.const 1)))
+    (global.set $tow_slope (i32.const 1))
+    (i32.const 1))
+
+  ;; @param p First of two 32-byte orders.
+  ;; @param start Earlier dispatch-relative edge of the fitted leg.
+  ;; @param kg Moving mass including the carried hull on return.
+  ;; @returns {i32} Both actual thrusts fit the engine. Each leg starts with
+  ;; fresh relative order dates, so offset all four edges exactly once.
+  (func $tow_orders (param $p i32) (param $start i32) (param $kg i32) (result i32)
+    (local $k i32) (local $cmd i32) (local $force f64)
+    (memory.copy (local.get $p) (global.get $shoot_solution) (i32.const 64))
+    (loop $order
+      (local.set $cmd (i32.add (local.get $p) (local.get $k)))
+      (local.set $force (f64.mul (call $shoot_norm (i32.add (local.get $cmd) (i32.const 8)))
+        (f64.convert_i32_u (local.get $kg))))
+      (if (i32.eqz (i32.and (f64.gt (local.get $force) (f64.const 0)) (f64.le (local.get $force) (f64.const 7600))))
+        (then (return (i32.const 0))))
+      (i32.store (local.get $cmd) (i32.add (i32.load (local.get $cmd)) (local.get $start)))
+      (i32.store offset=4 (local.get $cmd) (i32.add (i32.load offset=4 (local.get $cmd)) (local.get $start)))
+      (br_if $order (i32.lt_u (local.tee $k (i32.add (local.get $k) (i32.const 32))) (i32.const 64))))
+    (i32.const 1))
+
+  ;; @param a E at the first uncommitted tick.
+  ;; @param b E of the desired future state, strictly after a.
+  ;; @returns {i32} A complete real controller trace on a disposable copy.
+  ;; Both terminal arcs, every coast, the trim pair, thrust limit, debit and
+  ;; moving swept contact checks follow the same path as an accepted call.
+  (func $tow_preview (param $a i64) (param $b i64) (result i32)
+    (loop $step
+      (if (i32.eqz (call $tow_motion (global.get $tow_trial) (local.get $a)))
+        (then (return (i32.const 0))))
+      (br_if $step (i64.lt_u (local.tee $a (i64.add (local.get $a) (i64.const 1))) (local.get $b))))
+    (i32.const 1))
+
+  ;; @param q Proposal in private scratch.
+  ;; @param out Nonzero for outbound. Only the starting guesses and pulse
+  ;; widths come from a reference orbit. Fit between the actual terminal
+  ;; exit and the moving pilot, or the coupled pair and the moving gate.
+  ;; A heavier load requires longer pulses and a fresh loaded fit.
+  (func $tow_guess (param $q i32) (param $out i32)
+    (local $a i32) (local $n i32) (local $gate i64)
+    (global.set $tow_reverse (local.get $out))
+    (global.set $tow_iterations (i32.const 0))
+    (global.set $tow_progress (i32.const 0))
+    (global.set $tow_slope (i32.const 0))
+    (local.set $a (i32.add (global.get $shoot_work) (i32.const 304)))
+    (memory.copy (global.get $shoot_work) (i32.add (global.get $tow_trial) (i32.const 40)) (sizeof $GravityShip))
+    (if (local.get $out) (then
+      (local.set $n (i32.sub (i32.load offset=16 (local.get $q)) (i32.const 10800)))
+      (memory.copy (global.get $shoot_goal) (i32.add (local.get $q) (i32.const 88)) (sizeof $GravityShip))
+      (call $guess_burn (local.get $a) (i32.const 0) (i32.const 540)
+        (f64.const 4.63543121) (f64.const 4.86838734) (f64.const 0))
+      (call $guess_burn (i32.add (local.get $a) (i32.const 32)) (i32.sub (local.get $n) (i32.const 735)) (local.get $n)
+        (f64.const 0.56335151) (f64.const 7.14041391) (f64.const 0))
+      return))
+    (local.set $n (i32.sub (i32.load offset=24 (local.get $q)) (i32.const 10800)))
+    (local.set $gate (i64.add (i64.load (local.get $q)) (i64.extend_i32_u (local.get $n))))
+    (call $port_goal (global.get $shoot_goal) (i32.load8_u offset=14 (local.get $q)) (local.get $gate) (i32.const 1))
+    (local.set $n (i32.sub (local.get $n) (i32.load offset=20 (local.get $q))))
+    (if (i32.gt_u (i32.load16_u offset=8 (local.get $q)) (i32.const 1040))
+      (then
+        (call $guess_burn (local.get $a) (i32.const 0) (i32.const 3000)
+          (f64.const -0.78360064) (f64.const 2.25364001) (f64.const 0))
+        (call $guess_burn (i32.add (local.get $a) (i32.const 32)) (i32.sub (local.get $n) (i32.const 630)) (local.get $n)
+          (f64.const -1.81993740) (f64.const -0.65631456) (f64.const 0)))
+      (else
+        (call $guess_burn (local.get $a) (i32.const 0) (i32.const 1828)
+          (f64.const -1.14987685) (f64.const 3.55776251) (f64.const 0))
+        (call $guess_burn (i32.add (local.get $a) (i32.const 32)) (i32.sub (local.get $n) (i32.const 378)) (local.get $n)
+          (f64.const -3.02528452) (f64.const -1.10708035) (f64.const 0)))))
+
+  ;; @param q Scratch proposal containing relative meeting and arrival times.
+  ;; @returns {i32} Resume the numerical fit, then copy both thrust commands
+  ;; into the dry run in dispatch time. A successful fit is still provisional
+  ;; until every real motion update also succeeds.
+  (func $tow_transfer (param $q i32) (result i32)
+    (local $ok i32) (local $offset i32) (local $mass i32)
+    (local.set $ok (call $tow_fit (local.get $q)))
+    (if (i32.ne (local.get $ok) (i32.const 2)) (then (return (local.get $ok))))
+    (local.set $mass (i32.const 990))
+    (local.set $offset (i32.const 136))
+    (if (i32.eq (global.get $tow_task) (i32.const 6)) (then
+      (local.set $mass (i32.add (local.get $mass) (i32.load16_u offset=8 (local.get $q))))
+      (local.set $offset (i32.const 200))))
+    (if (i32.eqz (call $tow_orders (i32.add (local.get $q) (local.get $offset)) (global.get $tow_age) (local.get $mass)))
+      (then (return (i32.const 0))))
+    (memory.copy (i32.add (global.get $tow_trial) (local.get $offset)) (i32.add (local.get $q) (local.get $offset)) (i32.const 64))
+    (global.set $tow_task (i32.add (global.get $tow_task) (i32.const 1)))
+    (i32.const 1))
+
+  ;; @param q Private itinerary.
+  ;; @param meet Delay before intercept, in ticks.
+  ;; @param turn Delay before starting the loaded departure.
+  ;; @param end Full duration through arrival at the socket.
+  ;; @returns {i32} Initialize a trial only if its entire time span fits.
+  (func $tow_schedule (param $q i32) (param $meet i32) (param $turn i32) (param $end i32) (result i32)
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (local.get $end))) (then (return (i32.const 0))))
+    (i32.store offset=16 (local.get $q) (local.get $meet))
+    (i32.store offset=20 (local.get $q) (local.get $turn))
+    (i32.store offset=24 (local.get $q) (local.get $end))
+    (i32.store8 offset=30 (local.get $q) (select (i32.const 4) (i32.const 0) (i32.ne (local.get $meet) (local.get $turn))))
+    (memory.copy (i32.add (local.get $q) (i32.const 88)) (global.get $position) (sizeof $GravityShip))
+    (memory.copy (global.get $tow_lunar) (global.get $position) (i32.const 120))
+    (global.set $tow_age (i32.const 0))
+    (global.set $tow_task (i32.const 1))
+    (i32.const 1))
+
+  ;; @param q Frozen dispatch itinerary. The pilot clock remains paused.
+  ;; @returns {i32} Zero on failure, one if more work remains, two at the socket.
+  ;; Only the dry run experiences the physical clamp and the loaded force cost.
+  (func $tow_segment (param $q i32) (result i32)
+    (local $task i32) (local $edge i32) (local $limit i32) (local $e i64)
+    (local $at i64) (local $goal i32) (local $far i32)
+    (local.set $task (global.get $tow_task))
+    (if (i32.or (i32.eq (local.get $task) (i32.const 3)) (i32.eq (local.get $task) (i32.const 6)))
+      (then (return (call $tow_transfer (local.get $q)))))
+    (local.set $e (i64.load (local.get $q)))
+    (local.set $goal (i32.add (local.get $q) (i32.const 88)))
+    (local.set $far (i32.load8_u offset=30 (local.get $q)))
+    (local.set $edge (i32.load offset=16 (local.get $q)))
+    (if (i32.eq (local.get $task) (i32.const 2)) (then (local.set $edge (i32.const 10800))))
+    (if (i32.eq (local.get $task) (i32.const 5)) (then (local.set $edge (i32.load offset=20 (local.get $q)))))
+    (if (i32.eq (local.get $task) (i32.const 7)) (then (local.set $edge (i32.load offset=24 (local.get $q)))))
+    (local.set $limit (i32.add (global.get $tow_age) (i32.const 4096)))
+    (if (i32.gt_u (local.get $limit) (local.get $edge)) (then (local.set $limit (local.get $edge))))
+    (if (i32.eq (local.get $task) (i32.const 1)) (then
+      (if (i32.eqz (call $tow_predict (local.get $goal) (local.get $e) (i32.sub (local.get $limit) (global.get $tow_age))))
+        (then (return (i32.const 0))))
+      (global.set $tow_age (local.get $limit))
+      (if (i32.eq (local.get $limit) (local.get $edge)) (then
+        (memory.copy (global.get $tow_trial) (local.get $q) (i32.const 288))
+        (global.set $tow_age (i32.const 0))
+        (global.set $tow_task (select (i32.const 2) (i32.const 4) (local.get $far)))))
+      (return (i32.const 1))))
+    (local.set $at (i64.add (local.get $e) (i64.extend_i32_u (local.get $limit))))
+    (if (i32.eqz (call $tow_preview (i64.add (local.get $e) (i64.extend_i32_u (global.get $tow_age))) (local.get $at)))
+      (then (return (i32.const 0))))
+    (global.set $tow_age (local.get $limit))
+    (if (i32.ne (local.get $limit) (local.get $edge)) (then (return (i32.const 1))))
+    (if (i32.eq (local.get $task) (i32.const 7))
+      (then (return (select (i32.const 2) (i32.const 0) (call $tow_at_gate (global.get $tow_trial) (local.get $at))))))
+    (if (i32.eq (local.get $task) (i32.const 4))
+      (then
+        (if (i32.eqz (call $tow_clamp (global.get $tow_trial) (local.get $goal))) (then (return (i32.const 0))))
+        (global.set $tow_task (select (i32.const 5) (i32.const 7) (local.get $far))))
+      (else
+        (call $tow_guess (local.get $q) (i32.eq (local.get $task) (i32.const 2)))
+        (global.set $tow_task (i32.add (local.get $task) (i32.const 1)))))
+    (i32.const 1))
+
+  ;; Retire an estimate without publishing any partial order or moving the pilot.
+  (func $tow_abort
+    (global.set $tow_task (i32.const 0))
+    (global.set $tow_output (i32.const 0)))
+
+  ;; @param p Caller-owned 296-byte order buffer, outside all forecast scratch.
+  ;; @param body Selected physical station, 3 Haven or 4 Mill.
+  ;; @param e Live dispatch epoch before the next 60 Hz update.
+  ;; @param kg Registered pilot hull, fitted equipment and cargo mass.
+  ;; @returns {i32} One when scheduled. No output bytes change until a successful pump.
+  ;; Consent, protected funds, fee, registration and the trailer belong to
+  ;; dispatch. No command, reserve or station right changes during a quote.
+  (func $tow_begin (param $p i32) (param $body i32) (param $e i64) (param $kg i32) (result i32)
+    (local $q i32)
+    (call $tow_abort)
+    (if (i32.or (i32.eqz (call $bound_excursion)) (i32.eqz (call $system_port (local.get $body))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i64.lt_s (local.get $e) (i64.const 0)) (i64.ne (local.get $e) (call $timeline_now)))
+      (then (return (i32.const 0))))
+    (if (i32.gt_u (i32.sub (local.get $kg) (i32.const 1)) (i32.const 65534)) (then (return (i32.const 0))))
+    (local.set $q (global.get $tow_quote))
+    (memory.fill (local.get $q) (i32.const 0) (i32.const 288))
+    (i64.store (local.get $q) (local.get $e))
+    (i32.store16 offset=8 (local.get $q) (local.get $kg))
+    (i32.store16 offset=10 (local.get $q) (i32.const 990))
+    (i32.store8 offset=14 (local.get $q) (local.get $body))
+    (i32.store8 offset=28 (local.get $q) (i32.const 1))
+    (f64.store offset=32 (local.get $q) (f64.const 800))
+    (call $port_goal (i32.add (local.get $q) (i32.const 40)) (local.get $body) (local.get $e) (i32.const 0))
+    (global.set $tow_output (local.get $p))
+    (if (call $outside) (then
+      (if (f64.le (call $transit_range (local.get $body)) (f64.const 1200))
+        (then (return (call $tow_schedule (local.get $q) (i32.const 900) (i32.const 900) (i32.const 1980)))))))
+    (call $tow_schedule (local.get $q) (i32.const 273530) (i32.const 314696) (i32.const 598496)))
+
+  ;; @returns {i32} Zero for no match, one to continue later, two when the
+  ;; complete forecast passed. Do not retain traces across a world change.
+  ;; The caller sets tariff, binding, rig and descriptor after success.
+  (func $tow_pump (result i32)
+    (local $q i32) (local $p i32) (local $ok i32)
+    (if (i32.eqz (global.get $tow_task)) (then (return (i32.const 0))))
+    (local.set $q (global.get $tow_quote))
+    (if (i64.ne (i64.load (local.get $q)) (call $timeline_now)) (then (call $tow_abort) (return (i32.const 0))))
+    (local.set $ok (call $tow_segment (local.get $q)))
+    (if (i32.eqz (local.get $ok)) (then
+      ;; Retry a local miss with a slower cubic. Always refit the moving
+      ;; encounter instead of stretching the old command dates.
+      (if (i32.eq (i32.load offset=16 (local.get $q)) (i32.const 900)) (then
+        (if (call $tow_schedule (local.get $q) (i32.const 1800) (i32.const 1800) (i32.const 3960))
+          (then (return (i32.const 1))))))
+      (call $tow_abort)
+      (return (i32.const 0))))
+    (if (i32.eq (local.get $ok) (i32.const 1)) (then (return (i32.const 1))))
+    (local.set $p (global.get $tow_output))
+    (call $tow_abort)
+    (memory.copy (local.get $p) (local.get $q) (i32.const 12))
+    (i32.store8 offset=14 (local.get $p) (i32.load8_u offset=14 (local.get $q)))
+    (memory.copy (i32.add (local.get $p) (i32.const 16)) (i32.add (local.get $q) (i32.const 16))
+      (i32.sub (call $tug_tail (local.get $q)) (i32.add (local.get $q) (i32.const 16))))
+    (i32.const 2))
+)

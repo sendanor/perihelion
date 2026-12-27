@@ -231,18 +231,12 @@
         (else (memory.fill (global.get $camps) (i32.const 0) (i32.const 1024))))))
     (local.get $ok))
 
-  ;; Exercise the entire decoder from the linked module. Pulling every
-  ;; historical validator into one inline suite exceeds the token arena.
-  ;; @param n Staged bytes. v2..v9 stay timeless. Validate the full
-  ;; envelope before the old reader reaches its first promotion.
-  ;; @returns {i32} One on complete promotion, zero with the original
-  ;; flight and the entire staging buffer preserved on rejection.
-  (func $unpack (export "unpack") (param $n i32) (result i32)
+  ;; @param n Staged v10 size including its original checksum.
+  ;; @param tow Checked v11 trailer or zero. Delay all live copies until
+  ;; the flight, optional rescue and every older envelope agree.
+  ;; @returns {i32} One on complete promotion.
+  (func $timeline_read (param $n i32) (param $tow i32) (result i32)
     (local $p i32) (local $extra i32) (local $inner i32) (local $ok i32)
-    (if (i32.eqz (call $timeline_room (local.get $n)))
-      (then (return (i32.const 0))))
-    (if (i32.ne (i32.load offset=28 (global.get $file)) (i32.const 10))
-      (then (return (call $campaign_read (local.get $n)))))
     (if (i32.lt_u (local.get $n) (i32.const 448)) (then (return (i32.const 0))))
     (local.set $p (i32.add (global.get $file) (i32.sub (local.get $n) (i32.add (sizeof $Timeline) (i32.const 4)))))
     (if (i32.ne (i32.load offset=32 (local.get $p)) (call $file_sum (i32.sub (local.get $n) (i32.const 4))))
@@ -253,7 +247,7 @@
     (local.set $n (i32.sub (local.get $n) (i32.add (i32.add (sizeof $Timeline) (i32.const 4)) (local.get $extra))))
     (local.set $inner (i32.load offset=28 (local.get $p)))
     (global.set $timeline_footer (local.get $p))
-    (if (call $timeline_validate (i32.add (global.get $file) (local.get $n)) (local.get $inner))
+    (if (call $timeline_validate (i32.add (global.get $file) (local.get $n)) (local.get $inner) (local.get $tow))
       (then
         (i32.store offset=28 (global.get $file) (local.get $inner))
         (local.set $ok (call $campaign_read (local.get $n)))
@@ -263,5 +257,29 @@
     (if (local.get $ok) (then
       (memory.copy (global.get $timeline) (local.get $p) (i32.const 28))
       (memory.copy (global.get $attitude_record) (i32.sub (local.get $p) (local.get $extra)) (local.get $extra))))
+    (local.get $ok))
+
+  ;; Exercise the decoder from the linked module. Pulling every
+  ;; historical validator into one inline suite exceeds the token arena.
+  ;; @param n Staged bytes. v2..v9 stay timeless. A v11 order must own a
+  ;; complete, dated v10. Always restore the caller's version before returning.
+  ;; @returns {i32} One on complete promotion, zero with the original
+  ;; flight and the entire staging buffer preserved on rejection.
+  (func $unpack (export "unpack") (param $n i32) (result i32)
+    (local $size i32) (local $tow i32) (local $ok i32)
+    (if (i32.eqz (call $timeline_room (local.get $n))) (then (return (i32.const 0))))
+    (if (i32.eq (i32.load offset=28 (global.get $file)) (i32.const 10))
+      (then (return (call $timeline_read (local.get $n) (i32.const 0)))))
+    (if (i32.ne (i32.load offset=28 (global.get $file)) (i32.const 11))
+      (then (return (call $campaign_read (local.get $n)))))
+    (local.set $size (call $tug_size (local.get $n)))
+    (if (i32.eqz (local.get $size)) (then (return (i32.const 0))))
+    (local.set $n (i32.sub (local.get $n) (local.get $size)))
+    (local.set $tow (i32.add (global.get $file) (local.get $n)))
+    (i32.store offset=28 (global.get $file) (i32.const 10))
+    (local.set $ok (call $timeline_read (local.get $n) (local.get $tow)))
+    (i32.store offset=28 (global.get $file) (i32.const 11))
+    (if (local.get $ok) (then
+      (memory.copy (global.get $tug) (local.get $tow) (i32.sub (local.get $size) (i32.const 8)))))
     (local.get $ok))
 )

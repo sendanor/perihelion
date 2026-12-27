@@ -1,13 +1,13 @@
 src/airglass.watt MISSING_DOC $air_glass $air_south $air_tip
-src/archive.watt MISSING_DOC $archive_act $archive_draw $archive_tick $archive_time $archive_valid $lume_button $lume_faded $lume_fit $lume_library $lume_line $lume_lost $lume_offer $lume_read
+src/archive.watt MISSING_DOC $archive_draw $archive_time $archive_valid $lume_button $lume_faded $lume_fit $lume_library $lume_line $lume_lost $lume_offer $lume_read
 src/archive.watt NO_INLINE_TEST $archive_valid
 src/ascent.watt NO_INLINE_TEST $ascend $climb
-src/beacon.watt MISSING_DOC $beacon_act $beacon_draw $beacon_tick $beacon_time $beacon_valid $linnet_arrival $linnet_chart $linnet_choice $linnet_commit $linnet_day $linnet_endurance $linnet_job $linnet_line $linnet_mission $linnet_note $linnet_payout $linnet_price $linnet_read $linnet_route $linnet_share $linnet_tow
+src/beacon.watt MISSING_DOC $beacon_draw $beacon_tick $beacon_time $beacon_valid $linnet_arrival $linnet_chart $linnet_choice $linnet_commit $linnet_day $linnet_endurance $linnet_job $linnet_line $linnet_mission $linnet_note $linnet_payout $linnet_price $linnet_read $linnet_route $linnet_share $linnet_tow
 src/beacon.watt NO_INLINE_TEST $beacon_valid
 src/beyond.watt MISSING_DOC $far_draw $far_title
-src/boundary.watt MISSING_DOC $boundary_act $boundary_draw $boundary_tick $boundary_time $boundary_valid $seam_delay $seam_energy $seam_key $seam_line $seam_offer $seam_ready
+src/boundary.watt MISSING_DOC $boundary_time $boundary_valid $seam_delay $seam_energy $seam_key $seam_line $seam_offer $seam_ready
 src/boundary.watt NO_INLINE_TEST $boundary_valid $seam_observe $seam_ready
-src/bulletin.watt MISSING_DOC $bulletin_act $bulletin_draw $bulletin_tick $bulletin_time $bulletin_valid $press_archive $press_arrived $press_choice $press_edition $press_issue_ok $press_note $press_offer $press_paid $press_port $press_ready $press_sample
+src/bulletin.watt MISSING_DOC $bulletin_act $bulletin_draw $bulletin_tick $bulletin_time $bulletin_valid $press_archive $press_arrived $press_choice $press_edition $press_issue_ok $press_note $press_offer $press_paid $press_ready $press_sample
 src/bulletin.watt NO_INLINE_TEST $bulletin_valid $press_edition $press_offer
 src/calendar.watt MISSING_DOC $cal_delta $cal_due $cal_proposal $cal_sleep $calendar_draw $calendar_init $service
 src/calendar.watt NO_INLINE_TEST $calendar_valid $service
@@ -15,13 +15,13 @@ src/camera.watt MISSING_DOC $backdrop
 src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
 src/charter.watt MISSING_DOC $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
-src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_here $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
+src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
 src/convoy.watt MISSING_DOC $convoy_draw
 src/convoy.watt NO_INLINE_TEST $convoy_stock $convoy_valid
 src/course.watt NO_INLINE_TEST $course_hold $course_idle $course_port $course_switchable
-src/crew.watt MISSING_DOC $bell_handover $bell_line $bell_option $bell_skiff $bell_team_view $bell_title $crew_act $crew_draw $crew_tick $crew_time $crew_valid
+src/crew.watt MISSING_DOC $bell_handover $bell_line $bell_option $bell_skiff $bell_team_view $bell_title $crew_draw $crew_tick $crew_time $crew_valid
 src/crew.watt NO_INLINE_TEST $crew_valid
 src/customs.watt MISSING_DOC $customs_clear $customs_site $customs_valid $seal_act $seal_bit $seal_confirm $seal_draw $seal_offer
 src/descent.watt MISSING_DOC $descent_dot $gravity_at $length $manual $orbit $sq $xyz
@@ -47,7 +47,7 @@ src/garden.watt MISSING_DOC $bud $bud_set $garden_act $garden_draw $garden_grow 
 src/garden.watt NO_INLINE_TEST $garden_light $garden_mass $garden_stock $garden_valid
 src/guild.watt MISSING_DOC $gd_cost $gd_energy $gd_fits $gd_line $guild_act $guild_draw $guild_tick $guild_time
 src/guild.watt NO_INLINE_TEST $guild_access $guild_valid
-src/habitat.watt MISSING_DOC $habitat_act $habitat_draw $habitat_tick $habitat_valid $lum $lum_button $lum_days $lum_hours $lum_line $lum_loss $lum_materials $lum_set $lum_value $lum_view
+src/habitat.watt MISSING_DOC $habitat_tick $habitat_valid $lum $lum_button $lum_days $lum_hours $lum_line $lum_loss $lum_materials $lum_set $lum_value $lum_view
 src/habitat.watt NO_INLINE_TEST $habitat_valid $lum_log
 src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_vertex $hab_walk $hab_x $hab_y
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
@@ -60,7 +60,7 @@ src/manifest.watt NO_INLINE_TEST $unpack
 src/models.watt MISSING_DOC $model_axes $model_plus $model_random
 src/music.watt NO_INLINE_TEST $music
 src/navplot.watt NO_INLINE_TEST $nav_light
-src/passage.watt MISSING_DOC $bag_dest $bag_held $bag_net $bag_paid $bag_row $bag_source $bag_valid $passage_act $passage_cash $passage_draw $passage_tick $passage_time $passage_valid $rail_access $rail_ready $trade_button $trade_note $trader_cash
+src/passage.watt MISSING_DOC $bag_dest $bag_held $bag_net $bag_paid $bag_row $bag_source $bag_valid $passage_act $passage_cash $passage_draw $passage_time $passage_valid $rail_access $rail_ready $trade_button $trade_note $trader_cash
 src/passage.watt NO_INLINE_TEST $passage_cash $passage_valid
 src/pixels.watt MISSING_DOC $box $clamp $glyph_run $logo $number $readout $text $type
 src/planet.watt MISSING_DOC $planet_blend
@@ -73,13 +73,13 @@ src/refit.watt MISSING_DOC $refit_act $refit_button $refit_draw $refit_inc $refi
 src/refit.watt NO_INLINE_TEST $refit_mass $refit_thrust $refit_valid
 src/refuge.watt MISSING_DOC $refuge $refuge_lights
 src/regolith.watt MISSING_DOC $grit_prepare $grit_shadow
-src/relay.watt MISSING_DOC $relay_act $relay_draw $relay_gap $relay_homecoming $relay_note $relay_receipt $relay_row $relay_tick $relay_time $relay_valid
+src/relay.watt MISSING_DOC $relay_act $relay_gap $relay_homecoming $relay_note $relay_receipt $relay_row $relay_time $relay_valid
 src/relay.watt NO_INLINE_TEST $relay_valid
-src/relic.watt MISSING_DOC $relic_act $relic_button $relic_date $relic_draw $relic_expiry $relic_here $relic_line $relic_page $relic_record $relic_stage $relic_stock $relic_tick $relic_time $relic_valid $relic_view $relic_wave
+src/relic.watt MISSING_DOC $relic_act $relic_button $relic_date $relic_draw $relic_expiry $relic_line $relic_page $relic_record $relic_stage $relic_stock $relic_tick $relic_time $relic_valid $relic_view $relic_wave
 src/relic.watt NO_INLINE_TEST $relic_stage $relic_valid
 src/sight.watt MISSING_DOC $lens_date $lens_delta $lens_hit $lens_key $lens_line $lens_port $lens_read $lens_ready $lens_rim $lens_x $sight_act $sight_draw $sight_tick $sight_valid
 src/sight.watt NO_INLINE_TEST $sight_valid
-src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_act $signals_draw $signals_tick $signals_time
+src/signals.watt MISSING_DOC $chorus_age $chorus_at $chorus_button $chorus_council $chorus_line $chorus_read $chorus_step $chorus_stop $chorus_write $signals_draw $signals_time
 src/signals.watt NO_INLINE_TEST $signals_valid
 src/slipmodel.watt MISSING_DOC $abeam $slip_block $slip_drive $slip_mesh $slip_model $slip_mount $slip_origin $slip_utility
 src/starlight.watt MISSING_DOC $comet $local_sky
@@ -88,13 +88,13 @@ src/strata.watt MISSING_DOC $deep_pair $deep_place
 src/strata.watt NO_INLINE_TEST $deep_kind $deep_place $deep_spent $deep_valid
 src/survey.watt MISSING_DOC $survey_act $survey_draw $survey_hud $survey_tick $survey_valid $sv_label $sv_option $sv_scope
 src/survey.watt NO_INLINE_TEST $survey_force $survey_valid
-src/tides.watt MISSING_DOC $rill_bid $rill_next $rill_open $rill_orders $rill_share $tides_act $tides_active $tides_bill $tides_cargo $tides_draw $tides_field $tides_tick $tides_valid
+src/tides.watt MISSING_DOC $rill_bid $rill_next $rill_open $rill_orders $rill_share $tides_act $tides_active $tides_bill $tides_cargo $tides_draw $tides_field $tides_valid
 src/tides.watt NO_INLINE_TEST $tides_active $tides_cargo $tides_power $tides_stock $tides_valid
 src/traces.watt MISSING_DOC $trace_observe
 src/veil.watt MISSING_DOC $chart_margin $chart_valid $direct $margin_text $remote_berth $system_id $veil_act $veil_cross $veil_draw $veil_margin $veil_name $veil_passage $veil_request
 src/veil.watt NO_INLINE_TEST $system_id
 src/voyage.watt MISSING_DOC $track $voy_cross $voy_deploy $voy_reset $voy_tick
 src/voyage.watt NO_INLINE_TEST $resume $snapshot
-src/watch.watt MISSING_DOC $watch_act $watch_age $watch_cancel $watch_claim $watch_date $watch_draw $watch_length $watch_mail $watch_note $watch_owner $watch_read $watch_team $watch_tick $watch_time $watch_valid $watch_wait
+src/watch.watt MISSING_DOC $watch_age $watch_cancel $watch_claim $watch_date $watch_draw $watch_length $watch_mail $watch_note $watch_owner $watch_read $watch_team $watch_time $watch_valid $watch_wait
 src/watch.watt NO_INLINE_TEST $watch_valid
 src/world.watt MISSING_DOC $world_drift $world_filter $world_noise $world_sample $world_seed $world_texture

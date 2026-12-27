@@ -113,6 +113,9 @@
       (br_if $reserve (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 256))))
     (i32.const 1))
 
+  ;; Date the armed Rill sample once on the domestic flight. Require
+  ;; 3D distance at most 200 m from the current lane midpoint, including
+  ;; both transverse offsets. Save the charter year plus one on success.
   (func $tides_tick (export "tides_tick")
     (if (i32.or (i32.eqz (call $rill (i32.const 0))) (call $rill (i32.const 4))) (then return))
     (if (i32.or (call $system_id) (i32.or (i32.load (global.get $voy_sector)) (i32.eqz (call $flying)))) (then return))

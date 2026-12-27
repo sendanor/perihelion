@@ -176,6 +176,9 @@
       (br_if $empty (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 4))) (i32.const 256))))
     (i32.const 1))
 
+  ;; Capture the armed eclipse recording once on the domestic lane,
+  ;; in whole-metre bins -100..100 about its current midpoint. Store the
+  ;; nonzero 60 Hz flight tick and charter year plus one for the hearing.
   (func $signals_tick (export "signals_tick")
     (if (i32.or (i32.eqz (i32.load (global.get $chorus))) (call $chorus_read (i32.const 4))) (then return))
     (if (i32.or (call $system_id) (i32.or (i32.load (global.get $voy_sector)) (i32.eqz (call $flying)))) (then return))
@@ -194,6 +197,9 @@
       (i32.store offset=24 (i32.add (global.get $chorus) (i32.mul (local.get $i) (i32.const 4))) (call $chorus_debit (local.get $i) (local.get $age)))
       (br_if $debit (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 3)))))
 
+  ;; @param id Chorus action 690..711 at a charter berth. Arm the recorder
+  ;; before the hearing. Advance only to the next requested step or dated stop.
+  ;; Record the chosen job so a second claim cannot pay it again.
   (func $signals_act (export "signals_act") (param $id i32)
     (local $step i32) (local $job i32) (local $stop i32)
     (if (i32.eqz (call $charter_berth)) (then return))

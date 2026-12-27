@@ -437,7 +437,11 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   // live call on screen when WATT withdraws powered guidance.
   const systemHelm=()=>screen()===49 && actions.has(1213);
   const piloting=()=>screen()===49 && (actions.has(934) || systemHelm());
-  const routePicker=s=>s===49 && actions.has(1218);
+  // The last two consent stops have Cancel but no Resume. Classify them
+  // from the live WATT menu, never from a cached flight stage.
+  const rescueBar=()=>screen()===49 && actions.has(1240) && !piloting();
+  const towPanel=s=>s===49 && (actions.has(1247) || actions.has(1243));
+  const flightDialog=s=>towPanel(s) || s===49 && actions.has(1218);
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
   const surfaceMap=()=>screen()===50 || screen()===52 || screen()===60;
@@ -530,7 +534,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     // A held tap may outlive two course changes and see the same port
     // again. Check the original frame, even when the element is reused.
     const addressed=s===64 || s===65 || s===66 || s===49 &&
-      [934,935,936,1131,1180,1181,1213,1214,1215,1216,1217,1218].includes(id) ||
+      (id>=1240 && id<=1251 || [934,935,936,1131,1180,1181,1213,1214,1215,1216,1217,1218].includes(id)) ||
       s===1 && [15,16,1121,1124].includes(id);
     // Commands share one press contract. The original element owns the
     // pointer, and the original frame owns the quote. Flight controls also
@@ -993,7 +997,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const rows=[];
     for(const r of runs.filter(r=>map || r.heading || !used.has(r.t)).sort((a,b)=>a.y-b.y||a.x-b.x)){
       const prev=rows.at(-1);
-      if(prev && r.y-prev.y<5)prev.t+=((s===53 && [280,444,512].includes(r.x)) || (s===48 && r.x===520) ||
+      if(prev && r.y-prev.y<5)prev.t+=((towPanel(s) && (r.x===328 || r.x===438)) || (s===53 && [280,444,512].includes(r.x)) || (s===48 && r.x===520) ||
         (s===59 && r.x===485) || (s===55 && [210,465,170,485].includes(r.x)) || (s===57 && [180,460,163,465,485].includes(r.x))?' · ':'   ')+r.t;
       else rows.push({...r});
     }
@@ -1073,7 +1077,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   const calendarReview=s=>s===20 && actions.has(216);
   // The journal list, its route confirmation and the Lark editor all
   // use the same cursor. Globe directions still rotate the surface.
-  const cursorMenu=s=>routePicker(s) || s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
+  const cursorMenu=s=>flightDialog(s) || s===10 || (charterMenu(s) && !globe(s)) || s===55 || s===58;
   // Move only the cursor. WATT still authorizes each activation.
   function alignCursor(){
     if(cursorIndex<0 || game.actionCount.value!==actions.size)return;
@@ -1182,10 +1186,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       // Capture WATT's original order before pinReturn moves Back.
       // Focus on the pinned button retires a held purchase as well.
       for(const b of buttons)b.addEventListener('focus',()=>select(b));
-      // Both reviews replace their parent in place. Start at WATT's
-      // first choice, Cancel, even when the previous page was scrolled.
-      if(routePicker(s) || s===2 && actions.has(1211)){
-        note.id=routePicker(s)?'route-terms':'copy-terms';
+      // A replacement decision starts on WATT's first non-accepting
+      // choice even when the previous page was scrolled.
+      if(flightDialog(s) || s===2 && actions.has(1211)){
+        note.id=towPanel(s)?'tow-terms':flightDialog(s)?'route-terms':'copy-terms';
         for(const b of buttons)b.setAttribute('aria-describedby',note.id);
         deck.scrollTop=0;
         buttons[0].focus({preventScroll:true});
@@ -1466,7 +1470,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       tools.append(weatherBadge);
       cropObserver.observe(weatherBadge);
     }
-    if(s===49 && piloting()){
+    if(s===49 && (piloting() || rescueBar())){
       landingTime=command(1180,'','landing-time');
       rangeBadge=node('span','pad-range');
       rangeBadge.hidden=true;
@@ -1505,7 +1509,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       canvas.setAttribute('aria-label',dry?'Coasting. Drag to turn or hold Roll.':
         'Drag the sky or stick to turn. Hold Roll, Thrust or Reverse.');
     }
-    const weather=systemHelm()?0:game.wx_kind();
+    const weather=systemHelm() || rescueBar()?0:game.wx_kind();
     weatherBadge.hidden=!weather;
     if(weather){
       const name=['','Mist','Snow','Rain','⚡ Lightning','Dust'][weather];
@@ -1544,7 +1548,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     let i=0;
     for(const [id,title] of actions){
       if(id===1180)continue;
-      // Keep five thumb targets on one row without splitting words.
+      // The sixth thumb target, if present, is the separate rescue call.
       const label=id===1205||id===1208?title:id===1131?caption(title).replace('RADIO L / ','Radio\n'):
         id===934?(manual?'Auto':'Manual'):id===936&&piloting()&&!systemHelm()?'Abort':caption(title);
       let b=controls.children[i++];
@@ -1559,7 +1563,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     while(controls.childElementCount>i)controls.lastChild.remove();
     // Keep the call/latch slot open when WATT has neither action.
-    controls.style.setProperty('--count',String(systemHelm()?5:Math.max(i,1)));
+    const slots=actions.has(1240)?6:5;
+    controls.style.setProperty('--count',String(rescueBar()?4:systemHelm()?slots:Math.max(i,1)));
   }
   function buildDuel(){
     telemetry=node('div','duel-data');
@@ -1821,7 +1826,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       if(scene===63 || scene===48 || scene===49 || scene===66 || menuExit)scanActions();
       const iceLog=scene===23 && actions.has(299);
       const orbitReport=scene===63 && (actions.has(1235) || actions.has(1236) || actions.has(1101) || actions.has(1110) || actions.has(1221));
-      const fullReport=routePicker(scene) || scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
+      const fullReport=flightDialog(scene) || scene===48 || scene===12 || scene===65 || scene===66 || orbitReport || iceLog;
       if(scene===49 || scene===51 || scene===63 || fullReport){
         // Keep the rover status and pad name, but omit changing speed.
         // On the tether expose cabin alerts, the stop reason and actions
@@ -1836,9 +1841,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
           if(scene===63)return r.y===39 || (tether && (
             r.y===52 || r.y===78 || r.y===100 || (r.y===166 && (trim || actions.has(1228) ||
               actions.has(1229) || actions.has(1230))) || r.y>=284));
-          return r.y===56 || r.y>=300;
+          return r.y===56 || r.y>=300 || scene===49 && actions.has(1240) && r.y===282;
         }).map(r=>r.t).join(' ');
-        if(tether || orbitReport || iceLog || routePicker(scene) || scene===48 || scene===66){
+        if(tether || orbitReport || iceLog || flightDialog(scene) || scene===48 || scene===66){
           const selected=[...actions.values()][game.actionFocus.value];
           if(selected)report+=' · Selected '+selected;
         }
@@ -1855,10 +1860,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     const s=screen();
     scanActions();
-    mode=s===69?'contacts':flying()?'flight':routePicker(s)?'dialog':surfaceHelm()?'landing':surfaceMap()?'map':
+    mode=s===69?'contacts':flying()?'flight':flightDialog(s)?'dialog':surfaceHelm()?'landing':surfaceMap()?'map':
       s===64||s===65||s===66?'radio':s===56?'duel':s===1?'berth':s===0?'home':s===9?'pilots':s===47?'photo':
       s===11||s===27?'passage':dialog(s)?'dialog':'panel';
-    const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting()+'|'+systemHelm():s+'|'+[...actions].join('|');
+    const key=mode==='flight'?mode:mode==='landing'?s+'|'+piloting()+'|'+systemHelm()+'|'+rescueBar():s+'|'+[...actions].join('|');
     const changed=key!==last;
     const now=performance.now();
     let reading;
@@ -1882,7 +1887,8 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       shell.dataset.page=String(s);
       canvas.setAttribute('aria-label',globe(s)?'Drag to spin the globe. Use Centre to reset.'+
         (s===48 && game.system_id()===3?' Wisp ice. Tap the surface or mark the centre. No permit needed.':s===48?' Preview Coast or Cape, or use Free pin to mark any point on the globe.':s===17?' Tap a visible site to select it.':''):
-        routePicker(s)?'Choose a destination. Cancel keeps the current course.':
+        towPanel(s)?'Mayday. Flight paused. Review the call and choose an action.':
+        flightDialog(s)?'Choose a destination. Cancel keeps the current course.':
         systemHelm()?'Drag the sky or stick to turn. Hold Roll, Thrust or Reverse.':
         piloting()?'Drag for lateral thrust. Hold Lift or Descend for vertical thrust.':driving()?'Drag to steer the rover. Hold Drive or Reverse with your other thumb.':
         mode==='passage'?'Sunwake Quest.':
@@ -1906,7 +1912,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       else buildPanel(s);
       if(option && (s===4 || option>=1011 && option<=1015))
         controls.querySelector('button[data-action="'+option+'"]')?.focus();
-      viewTools(s,prev!==String(s) || mode==='berth' || routePicker(s));
+      viewTools(s,prev!==String(s) || mode==='berth' || flightDialog(s));
       if(driving() || mode==='flight')compassCrop();
       if(prev!==String(s)||mode==='berth'||calendarReview(s))deck.scrollTop=0;
       last=key;
@@ -1931,7 +1937,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     // A wall or survey edge stops the rover without changing Brake.
     // Show the stopped speed with the first warning in that case too.
     const helmChanged=mode==='landing' &&
-      (systemHelm() || shownSite!==game.site_epoch.value || (driving() && feedbackChanged));
+      (systemHelm() || rescueBar() || shownSite!==game.site_epoch.value || (driving() && feedbackChanged));
     shownSite=game.site_epoch.value;
     // Boarding can change the destination without changing action IDs.
     // Read the live WATT slot even when the deck was reused.

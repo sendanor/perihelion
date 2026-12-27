@@ -116,21 +116,21 @@ function fly(plan,fast){
     let last=0
     while(now(g)<end){
       const before=now(g),s=stage(g)
-      const burn=memory(g)[5451147]&&u(g,5451056)===flight(g)
+      const burn=memory(g)[5451347]&&u(g,5451256)===flight(g)
       if(fast&&s===11&&!burn&&before>=last){
         if(choices(g).includes(1180)){
           act(g,1180,1180,1180,1180)
           last=end
         }else last=before+120
       }
-      const dv=reserve(g),n=memory(g)[5451147]
+      const dv=reserve(g),n=memory(g)[5451347]
       g.update(0)
       const delta=now(g)-before
       assert.ok(delta>=1&&delta<=(s===11&&!burn&&fast?128:1),name+' time '+before+' +'+delta)
       assert.ok(reserve(g)<=dv,'free propellant')
       if(delta>1)batches++
       if(fast&&delta<128&&delta>1)last=now(g)
-      if(stage(g)!==s||n!==memory(g)[5451147]||(!burn&&memory(g)[5451147]&&u(g,5451056)===flight(g))){
+      if(stage(g)!==s||n!==memory(g)[5451347]||(!burn&&memory(g)[5451347]&&u(g,5451256)===flight(g))){
         mark('boundary')
         last=now(g)
       }
@@ -197,12 +197,12 @@ function fly(plan,fast){
   act(g,1181,port)
   assert.equal(stage(g),11)
   assert.equal(reserve(g),remaining)
-  assert.equal(memory(g)[5451144],port===1217?3:1)
+  assert.equal(memory(g)[5451344],port===1217?3:1)
   if(dated)outbound(g,recovered)
   mark('station selected')
   const hand=cold(saved(g))
   act(hand,936)
-  assert.equal(memory(hand)[5451147],0)
+  assert.equal(memory(hand)[5451347],0)
   assert.deepEqual(pose(hand),pose(g))
   assert.equal(reserve(hand),remaining)
   if(!fast){
@@ -211,8 +211,8 @@ function fly(plan,fast){
     assert.equal(now(planned),hold)
     assert.deepEqual(pose(planned),pose(hand))
     assert.equal(reserve(planned),remaining)
-    assert.equal(memory(planned)[5451145],2,'guidance failed to resume')
-    assert.ok(memory(planned)[5451147]>0)
+    assert.equal(memory(planned)[5451345],2,'guidance failed to resume')
+    assert.ok(memory(planned)[5451347]>0)
     cold(saved(planned))
   }
   const manual=cold(saved(hand))
@@ -246,7 +246,7 @@ function fly(plan,fast){
     const inertial=Buffer.from(pose(g))
     act(manual,936,1213,port===1217?1216:1217)
     assert.equal(stage(manual),11)
-    assert.equal(memory(manual)[5451144],port===1217?1:3)
+    assert.equal(memory(manual)[5451344],port===1217?1:3)
     const diverted=cold(saved(manual))
     act(diverted,1213,port)
     assert.deepEqual(pose(diverted),inertial)

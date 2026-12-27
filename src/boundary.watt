@@ -94,6 +94,9 @@
     (local.set $due (i32.load offset=8 (global.get $seam)))
     (if (i32.and (i32.gt_u (local.get $due) (local.get $old)) (i32.le_u (local.get $due) (local.get $new)))
       (then (i32.store offset=12 (global.get $seam) (i32.const 1)))))
+  ;; After the probe report, date the first in-flight lens observation
+  ;; within 200 m of the midpoint along the lane axis. Award 3 CR once
+  ;; and request a checkpoint. Other passes leave the record untouched.
   (func $boundary_tick (export "boundary_tick")
     (if (i32.eqz (i32.and (call $seam_ready) (call $flying))) (then return))
     (if (i32.load offset=20 (global.get $seam)) (then return))
@@ -104,6 +107,9 @@
         (global.set $io (i32.const 1))
         (global.set $cue (i32.const 3)))))
 
+  ;; @param id Seam action 630..636 at a charter berth. A field change
+  ;; only toggles the selector. Reject a probe below 8 kWh or with a report
+  ;; due after year 999 before charging its price in credits.
   (func $boundary_act (export "boundary_act") (param $id i32)
     (local $kind i32) (local $due i32)
     (if (i32.eqz (call $charter_berth)) (then return))
@@ -187,6 +193,9 @@
     (if (i32.gt_u (local.get $cost) (call $funds))
       (then (call $seam_line (i32.add (local.get $y) (i32.const 7)) (local.get $label) (global.get $edge)) return))
     (call $seam_key (local.get $y) (local.get $label) (local.get $id)))
+  ;; @param now Display time in milliseconds for the animated rings.
+  ;; Show dated observations and register Seam choices for this frame.
+  ;; Unavailable readings stay blank and unaffordable routes have no button.
   (func $boundary_draw (export "boundary_draw") (param $now i32)
     (local $p i32) (local $route i32) (local $lens i32) (local $trip i32)
     (local $i i32) (local $y i32) (local $n i32)

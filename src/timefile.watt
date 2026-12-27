@@ -43,7 +43,8 @@
   ;; @returns {i32} Check cross-layer ownership before any inner promotion.
   ;; The original codecs still check all nested sums, exact lengths and
   ;; payloads. Stage the common tick only while validating this candidate.
-  (func $timeline_validate (param $end i32) (param $version i32) (result i32)
+  ;; @param tow Optional, structurally checked v11 trailer in the same file.
+  (func $timeline_validate (param $end i32) (param $version i32) (param $tow i32) (result i32)
     (local $g i32) (local $p i32) (local $f i32) (local $h i32)
     (if (i32.gt_u (i32.sub (local.get $version) (i32.const 3)) (i32.const 6))
       (then (return (i32.const 0))))
@@ -67,7 +68,10 @@
       (if (i32.eqz (local.get $g)) (then (return (i32.const 0))))
       (if (i32.eq (local.get $version) (i32.const 7)) (then
         (if (i32.load (i32.sub (local.get $end) (i32.const 72))) (then (return (i32.const 0))))))
-      (return (call $timeline_owner (local.get $g)))))
+      (if (i32.eqz (call $timeline_owner (local.get $g))) (then (return (i32.const 0))))
+      (if (local.get $tow) (then (return (call $tug_valid (local.get $tow) (local.get $g)))))
+      (return (i32.const 1))))
+    (if (local.get $tow) (then (return (i32.const 0))))
     ;; Wisp remains a different body's local record. Its terrain and
     ;; controller are checked by the existing landing validator.
     (if (local.get $p) (then
@@ -79,8 +83,9 @@
   (func $timeline_room (export "timeline_room") (param $n i32) (result i32)
     (test $short (args 179) (expect 0))
     (test $old (args 180) (expect 1))
-    (test $limit (args 10884) (expect 1))
-    (test $past_end (args 10885) (expect 0))
+    (test $v10 (args 10884) (expect 1))
+    (test $limit (args 11124) (expect 1))
+    (test $past_end (args 11125) (expect 0))
     (test $negative (args -1) (expect 0))
-    (i32.le_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 10704)))
+    (i32.le_u (i32.sub (local.get $n) (i32.const 180)) (i32.const 10944)))
 )

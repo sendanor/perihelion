@@ -231,7 +231,7 @@
     (global.set $count (i32.const 0))
     (global.set $io (i32.const 1)))
 
-  ;; TODO(FL06N): Restore the actual hull, angular rate and funded burns. Preserve the 800 m/s ledger through abort, exhaustion and rescue.
+  ;; TODO(FL06N): Restore the actual hull, angular rate and funded burns. Keep the excursion and tug budgets separate across v11 abort, exhaustion and rescue.
   ;; @param id Approach action, 931 Coast, 932 Cape or 933 manual at the chosen pin.
   ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.
@@ -299,9 +299,21 @@
   ;; @returns {i32} Only a guided approach or an unpowered, verified orbit may run fast.
   ;; Recheck live instruments between ticks, even if the last painted button is stale.
   (func $land_can_speed (result i32)
+    (if (i32.or (call $tow_open) (global.get $distress_state)) (then (return (i32.const 0))))
+    (if (call $tug_phase) (then
+      (if (i32.eqz (call $tow_coasting (global.get $tug) (call $timeline_now))) (then (return (i32.const 0))))))
     (if (call $outside) (then (return (call $transit_can_speed))))
     (if (i32.or (i32.ne (global.get $scene) (i32.const 49)) (i32.ne (call $landing) (i32.const 1)))
       (then (return (i32.const 0))))
+    ;; The independent tug forecast has already replayed the whole
+    ;; free coast with tides. Its passenger need not have fuel or be on
+    ;; the narrow circular orbit used for unscheduled time acceleration.
+    ;; Keep checking the real environment and stop before the next burn.
+    (if (call $tug_phase) (then
+      (if (i32.or (call $wing_zone) (global.get $warning)) (then (return (i32.const 0))))
+      (if (f64.ge (f64.load (global.get $heat)) (f64.const 1800)) (then (return (i32.const 0))))
+      (return (i32.and (f64.ge (call $length (global.get $position)) (f64.const 11200))
+        (f64.le (call $length (global.get $position)) (f64.const 22000))))))
     ;; Existing damage permits an explicit coast only. A change of cabin
     ;; state interrupts that choice even when the new state still allows it.
     (if (i32.load (global.get $automatic))
@@ -319,6 +331,7 @@
   ;; clears the flight bytes while preserving both construction records.
   (func $land_act (param $id i32)
     (local $s i32)
+    (if (call $rescue_guard (local.get $id)) (then return))
     (if (global.get $route_pick) (then (call $transit_act (local.get $id)) return))
     (if (i32.eq (local.get $id) (i32.const 1180))
       (then
@@ -469,6 +482,9 @@
   (func $land_update (param $keys i32)
     (local $left i32) (local $wait i32) (local $mode i32) (local $before i32) (local $air i32)
     (if (global.get $route_pick) (then return))
+    (if (call $tow_open) (then (call $distress_progress) return))
+    (if (i32.or (call $tug_phase) (global.get $distress_state)) (then
+      (if (call $pilot_input (local.get $keys)) (then (call $rescue_release)))))
     (if (i32.ne (global.get $land_rate) (i32.const 1))
       (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
         (then (call $clock_stop)))))
@@ -479,14 +495,19 @@
       (local.set $wait (call $tower_wait))
       (local.set $mode (call $land_control_mode))
       (local.set $before (i32.load (global.get $land_clock)))
-      (if (call $outside)
-        (then
-          (if (i32.eqz (call $transit_step (call $timeline_now) (local.get $keys)))
-            (then (call $go (i32.const 2)) return)))
-        (else (call $land_step (local.get $keys))))
+      (if (call $tug_phase)
+        (then (if (i32.eqz (call $rescue_tick)) (then return)))
+        (else
+          (if (call $outside)
+            (then
+              (if (i32.eqz (call $transit_step (call $timeline_now) (local.get $keys)))
+                (then (call $go (i32.const 2)) return)))
+            (else (call $land_step (local.get $keys))))))
       (if (i32.ne (local.get $before) (i32.load (global.get $land_clock)))
         (then (call $sortie_air)))
-      (if (call $outside) (then (call $arrival_check)))
+      (if (i32.and (call $outside) (i32.eqz (call $tug_phase))) (then (call $arrival_check)))
+      (call $distress_reply)
+      (if (call $tow_open) (then return))
       ;; A stick or keyboard takeover changes the command under a held finger.
       (if (i32.ne (local.get $mode) (call $land_control_mode)) (then (call $site_changed)))
       (if (i32.or (i32.ne (local.get $air) (call $life_fault)) (i32.eq (local.get $wait) (i32.const 1)))
@@ -752,6 +773,7 @@
     (local $s i32) (local $label i32)
     (local.set $s (call $landing))
     (global.set $pad_x (i32.const 0))
+    (if (call $tow_open) (then (call $tow_draw) return))
     (if (global.get $route_pick) (then (call $route_draw) return))
     (if (call $outside) (then (call $system_glass) return))
     (call $landscape)
@@ -771,6 +793,8 @@
           (select (i32.const 7121620) (i32.const 7121600) (call $way_active)) (call $land_range))
         (call $land_gauge (i32.const 380) (i32.const 7121700) (f64.load (global.get $reserve)))
         (call $land_gauge (i32.const 500) (i32.const 7121800) (f64.load (global.get $heat)))))
+    (if (call $tow_phase) (then (call $sortie_warning) (call $tow_bar) return))
+    (call $tow_button)
     (call $wx_strip)
     (if (call $wisp)
       (then (call $text (i32.const 16) (i32.const 304) (i32.const 5374210) (global.get $white))

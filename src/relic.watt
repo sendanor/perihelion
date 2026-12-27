@@ -8,6 +8,9 @@
   (global $relic i32 (i32.const 7168))
   (global $relic_map i32 (i32.const 0x54672310))
   (func $relic_stage (export "relic_stage") (result i32) (i32.load (global.get $relic)))
+  ;; @returns {i32} One when the charter pilot controls the lane and is
+  ;; docked at Tern (system 2, port 2). Return zero for an inactive berth
+  ;; or the same port number in a different system. Reads only.
   (func $relic_here (result i32)
     (i32.and (call $charter_berth)
       (i32.and (i32.eq (call $system_id) (i32.const 2)) (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)))))

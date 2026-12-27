@@ -67,7 +67,7 @@ function monitor(){
       E:Number(game.timeline_now()),C:u(0),F:u(7102428),stage:u(7102424),
       fuel:v.getFloat64(7102400,true),pose:[...new Float64Array(game.memory.buffer,7102304,6)],
       port:u(44),tank:u(100),depot:u(140),leak:u(7103592),repairs:u(7103836),
-      binding:[...new Uint8Array(game.memory.buffer,5451120+24,4)],
+      binding:[...new Uint8Array(game.memory.buffer,5451320+24,4)],
       menu:game.site_epoch.value,cursor:game.actionFocus.value,
       focus:Number(document.activeElement.dataset.action),
       buttons:[...document.querySelectorAll('#deck button[data-action]')].map(b=>Number(b.dataset.action)),

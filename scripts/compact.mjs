@@ -1,7 +1,8 @@
 // Half-open byte ranges written at runtime.
 const reserved = [
-  {start:5440000, end:5450884, name:'save staging'},
-  {start:5451000, end:5451148, name:'timeline and remaining burns'},
+  {start:5440000, end:5451124, name:'save staging'},
+  {start:5451200, end:5451348, name:'timeline and remaining burns'},
+  {start:5451352, end:5451944, name:'active tow and candidate step'},
   {start:5454000, end:5460000, name:'system flight work space'},
   {start:5460000, end:5461024, name:'survey workshops'},
   {start:5636096, end:5636096+640*236*4, name:'view backup'},

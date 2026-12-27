@@ -205,7 +205,7 @@
       (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
       (call $aid_set (i32.const 5)))))
 
-  ;; TODO(AT04b): Reconfirm price and arrival before towing. Reconcile elapsed time, donor and pilot inventories exactly once.
+  ;; TODO(AT04b): Reconfirm the quoted charge, rendezvous and permitted delivery. Compare both ledgers after cold cancellation and completion.
   ;; @param n Accepted amount. Revalidate at completion, then commit both
   ;; sides once. A changed offer never substitutes a smaller transfer.
   (func $aid_deliver (param $n i32)
@@ -221,7 +221,7 @@
         (call $repair_hull)))
     (call $aid_set (i32.const 5)))
 
-  ;; TODO(AT04a): Verify the entire relay reply window. Design a reachable dated intercept for a depleted off-lane craft.
+  ;; TODO(AT04a): Verify relay estimates and physical off-lane requests against both dated radio paths and the funded intercept in tow-call.watt.
   ;; Advance after player physics, never from drawing. Leave 1 second for
   ;; the reply and at least one tick between the answer and rendezvous.
   (func $aid_tick

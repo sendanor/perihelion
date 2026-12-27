@@ -28,7 +28,7 @@ function translate(system,local,e){
 // Last coast step before 11 → 1. Both massive centres move. The final
 // ascent 4 → 11 below changes origin with no elapsed time or impulse.
 export function inbound(g){
-  assert.deepEqual([stage(g),new Uint8Array(g.memory.buffer)[5451147]],[11,0])
+  assert.deepEqual([stage(g),new Uint8Array(g.memory.buffer)[5451347]],[11,0])
   const e=now(g),state=pose(g),v=state.slice(3),reserve=fuel(g)
   function field(p,t){
     const d=minus(body(t).slice(0,3),p),b=minus(body(t,-1).slice(0,3),p)

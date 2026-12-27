@@ -138,7 +138,7 @@ function sampleFinch(source,frozen){
     if(n)ship.update(0)
     // Counterfactual only. Slide the timeline's campaign origin to hold
     // Mill at the report epoch while the campaign and Kite still advance.
-    if(frozen)memory.setUint32(5451120+8,n,true)
+    if(frozen)memory.setUint32(5451320+8,n,true)
     assert.equal(memory.getUint32(0,true),22168+n)
     assert.equal(ship.timeline_now(),22168n+BigInt(frozen?0:n))
     if(frozen)assert.equal(ship.lane_span(),dated.lane_span())

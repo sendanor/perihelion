@@ -62,6 +62,9 @@
     (local.set $p (select (global.get $lightFirst) (i32.const 7716) (local.get $port)))
     (if (i32.load offset=4 (local.get $p)) (then (return (i32.const 2))))
     (i32.ne (i32.load (local.get $p)) (i32.const 0)))
+  ;; @returns {i32} Local Lantern buyer at charter berth 2, read only.
+  ;; Return 0 for Kestrel Mill, 1 for Wisp and -1 for no eligible port.
+  ;; An archived berth cannot authorize a sale during another flight.
   (func $press_port (result i32)
     (if (i32.or (i32.ne (i32.load (global.get $sim_port)) (i32.const 2)) (i32.eqz (call $charter_berth))) (then (return (i32.const -1))))
     (if (i32.eq (call $system_id) (i32.const 3)) (then (return (i32.const 1))))

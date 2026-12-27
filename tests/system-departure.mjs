@@ -54,7 +54,7 @@ function lane(g,port){
 }
 function released(g,e,assisted){
   assert.deepEqual([g.scene.value,stage(g),flight(g),now(g),g.wx_minutes()],[49,10,0,e,0])
-  assert.deepEqual([reserve(g),memory(g)[5451145],memory(g)[5451147]],[800,assisted,0])
+  assert.deepEqual([reserve(g),memory(g)[5451345],memory(g)[5451347]],[800,assisted,0])
   return cold(saved(g))
 }
 function refused(g,base,e){
@@ -99,7 +99,7 @@ for(const id of [50,51]){
     refused(c,base,e)
   }
   assert.equal(stage(c),10,'no departure in four windows for '+id)
-  assert.equal(memory(c)[5451144],pin===931?2:4)
+  assert.equal(memory(c)[5451344],pin===931?2:4)
   released(c,e+d*36000,1)
 
   act(g,15,53,84)
@@ -143,7 +143,7 @@ for(const pin of [931,932]){
     wait(g,base,0,20)
     act(g,pin)
     const launched=released(g,72000,1)
-    assert.equal(memory(launched)[5451144],4)
+    assert.equal(memory(launched)[5451344],4)
     assert.equal(now(launched),72000)
   }
 }
@@ -159,7 +159,7 @@ hand.update(64)
 resumed.update(64)
 coast.update(0)
 assert.deepEqual(saved(resumed),saved(hand),'manual exit diverged after Continue')
-assert.deepEqual([stage(hand),now(hand),flight(hand),memory(hand)[5451145]],[11,1040,1040,0])
+assert.deepEqual([stage(hand),now(hand),flight(hand),memory(hand)[5451345]],[11,1040,1040,0])
 assert.ok(reserve(hand)<reserve(coast)&&reserve(coast)<800,'reverse thrust must spend reserve')
 cold(saved(hand))
 console.log('PASS manual reverse leaves the terminal on tick 1040, including cold restart')

@@ -1,0 +1,274 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; v11 adds a live order only while a specific tug is committed. The
+  ;; pilot remains the ordinary v10 flight, including its sole 60 Hz clock.
+  ;; The final two words in the disk trailer are never live simulation data.
+
+  ;; @returns {i32} Idle 0, dispatched 1, clamped 2, at the socket 3.
+  (func $tug_phase (result i32)
+    (i32.load8_u offset=28 (global.get $tug)))
+
+  ;; Discard the order on replacement or cancellation, including spent
+  ;; commands and the last inertial trim. Do not write to caller staging.
+  (func $tug_clear
+    (memory.fill (global.get $tug) (i32.const 0) (i32.const 296)))
+
+  ;; @param p Accepted order with zero or four 32-byte commands.
+  ;; @returns {i32} Descriptor address after the 24-byte pending correction.
+  (func $tug_tail (param $p i32) (result i32)
+    (i32.add (i32.add (local.get $p) (i32.const 160))
+      (i32.shl (i32.load8_u offset=30 (local.get $p)) (i32.const 5))))
+
+  ;; @param p Live or staged order start.
+  ;; @param d Last 16 bytes on disk, or the live descriptor.
+  ;; @returns {i32} Exact length and matching profile and controller.
+  (func $tug_layout (param $p i32) (param $d i32) (result i32)
+    (local $k i32)
+    (local.set $k (i32.load8_u offset=30 (local.get $p)))
+    (if (i32.and (i32.ne (local.get $k) (i32.const 0)) (i32.ne (local.get $k) (i32.const 4)))
+      (then (return (i32.const 0))))
+    (if (i32.ne (call $tug_tail (local.get $p)) (local.get $d)) (then (return (i32.const 0))))
+    (i32.and (i32.eq (i32.load16_u (local.get $d)) (select (i32.const 304) (i32.const 176) (local.get $k)))
+      (i32.and (i32.eq (i32.load8_u offset=2 (local.get $d)) (i32.const 1))
+        (i32.eq (i32.load8_u offset=3 (local.get $d)) (select (i32.const 2) (i32.const 1) (local.get $k))))))
+
+  ;; @param n Validated v10 length. An active pilot must have no other burns.
+  ;; @returns {i32} Exact file length, or zero without offering a shortened save.
+  (func $tug_seal (param $n i32) (result i32)
+    (local $d i32) (local $s i32)
+    (if (i32.eqz (call $tug_phase)) (then (return (local.get $n))))
+    (if (i32.gt_u (i32.sub (local.get $n) (i32.const 9344)) (i32.const 1476))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.eqz (i32.load8_u offset=26 (global.get $timeline)))
+        (i32.load8_u offset=27 (global.get $timeline))) (then (return (i32.const 0))))
+    (local.set $d (call $tug_tail (global.get $tug)))
+    (if (i32.eqz (call $tug_layout (global.get $tug) (local.get $d))) (then (return (i32.const 0))))
+    (local.set $s (i32.load16_u (local.get $d)))
+    (memory.copy (i32.add (global.get $file) (local.get $n)) (global.get $tug)
+      (i32.sub (local.get $s) (i32.const 8)))
+    (local.set $n (i32.add (local.get $n) (local.get $s)))
+    (i32.store offset=5440000 (i32.sub (local.get $n) (i32.const 8)) (i32.const 10))
+    (i32.store offset=28 (global.get $file) (i32.const 11))
+    (i32.store offset=5440000 (i32.sub (local.get $n) (i32.const 4)) (call $file_sum (i32.sub (local.get $n) (i32.const 4))))
+    (local.get $n))
+
+  ;; @param n Bytes checked against staging capacity by unpack.
+  ;; @returns {i32} Complete v11 trailer size or zero. Check the length
+  ;; from the fixed end before following any candidate-dependent pointer.
+  (func $tug_size (param $n i32) (result i32)
+    (local $d i32) (local $s i32) (local $inner i32)
+    (local.set $d (i32.add (global.get $file) (i32.sub (local.get $n) (i32.const 16))))
+    (local.set $s (i32.load16_u (local.get $d)))
+    (if (i32.and (i32.ne (local.get $s) (i32.const 176)) (i32.ne (local.get $s) (i32.const 304)))
+      (then (return (i32.const 0))))
+    (local.set $inner (i32.sub (local.get $n) (local.get $s)))
+    (if (i32.gt_u (i32.sub (local.get $inner) (i32.const 9344)) (i32.const 1476))
+      (then (return (i32.const 0))))
+    (if (i32.ne (i32.load offset=8 (local.get $d)) (i32.const 10)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_layout (i32.add (global.get $file) (local.get $inner)) (local.get $d)))
+      (then (return (i32.const 0))))
+    (select (local.get $s) (i32.const 0)
+      (i32.eq (i32.load offset=12 (local.get $d)) (call $file_sum (i32.sub (local.get $n) (i32.const 4))))))
+
+  ;; @param a Inertial state of the carried pilot.
+  ;; @param b Tug state or freshly committed departure anchor.
+  ;; @returns {i32} Bit identity on six doubles, including signed zero.
+  (func $tug_same (param $a i32) (param $b i32) (result i32)
+    (local $i i32)
+    (loop $compare
+      (if (i64.ne (i64.load (i32.add (local.get $a) (local.get $i)))
+          (i64.load (i32.add (local.get $b) (local.get $i)))) (then (return (i32.const 0))))
+      (local.set $i (i32.add (local.get $i) (i32.const 8)))
+      (br_if $compare (i32.lt_u (local.get $i) (i32.const 48))))
+    (i32.const 1))
+
+  ;; @param p Inertial centre in m and velocity in m/s.
+  ;; @returns {i32} Finite norms, as required for inertial pilot flight.
+  (func $tug_vector (param $p i32) (result i32)
+    (i32.and (f64.lt (call $length (local.get $p)) (f64.const inf))
+      (f64.lt (call $length (i32.add (local.get $p) (i32.const 24))) (f64.const inf))))
+
+  ;; @param p Staged order. Times in this record are relative to acceptance.
+  ;; @param age Committed ticks since dispatch.
+  ;; @param gate Second trim endpoint, preceding any long terminal approach.
+  ;; @returns {i32} Orders without overlap, within the tug's thrust and
+  ;; funded in solo-equivalent m/s. Replace the two terminal trim steps,
+  ;; never credit a cancelling velocity vector against another command.
+  (func $tug_orders (param $p i32) (param $age i32) (param $gate i32) (result i32)
+    (local $meet i32) (local $turn i32) (local $trim i32) (local $burn i32)
+    (local $armed i32) (local $first i32) (local $last i32) (local $previous i32)
+    (local $i i32) (local $mass i32) (local $debit f64) (local $sum f64) (local $spent f64)
+    (local.set $meet (i32.load offset=16 (local.get $p)))
+    (local.set $turn (i32.load offset=20 (local.get $p)))
+    (local.set $mass (i32.add (i32.const 990) (i32.load16_u offset=8 (local.get $p))))
+    (local.set $trim (i32.sub (call $tug_tail (local.get $p)) (i32.const 24)))
+    (local.set $armed (i32.or (i32.eq (i32.add (local.get $age) (i32.const 1)) (local.get $meet))
+      (i32.eq (i32.add (local.get $age) (i32.const 1)) (local.get $gate))))
+    (if (i32.ne (i32.load8_u offset=31 (local.get $p)) (local.get $armed)) (then (return (i32.const 0))))
+    (if (local.get $armed)
+      (then (local.set $sum (call $tow_debit
+        (select (local.get $mass) (i32.const 990) (i32.ge_u (local.get $age) (local.get $meet)))
+        (call $shoot_norm (local.get $trim)))))
+      (else (if (i32.eqz (call $land_zero (local.get $trim) (call $tug_tail (local.get $p))))
+        (then (return (i32.const 0))))))
+    (local.set $burn (i32.add (local.get $p) (i32.const 136)))
+    (local.set $previous (i32.const 10800))
+    (block $done (loop $orders
+      (br_if $done (i32.eq (local.get $burn) (local.get $trim)))
+      (local.set $first (i32.load (local.get $burn)))
+      (local.set $last (i32.load offset=4 (local.get $burn)))
+      (if (i32.or (i32.lt_u (local.get $first) (local.get $previous)) (i32.ge_u (local.get $first) (local.get $last)))
+        (then (return (i32.const 0))))
+      (local.set $previous (local.get $last))
+      (if (i32.and (local.get $i) (i32.const 1))
+        (then
+          (if (i32.ne (local.get $last) (select (local.get $gate) (local.get $meet) (i32.gt_u (local.get $i) (i32.const 1))))
+            (then (return (i32.const 0))))
+          (local.set $last (i32.sub (local.get $last) (i32.const 2)))
+          (if (i32.lt_u (local.get $last) (local.get $first)) (then (return (i32.const 0)))))
+        (else
+          (if (i32.ne (local.get $first) (select (local.get $turn) (i32.const 10800) (local.get $i)))
+            (then (return (i32.const 0))))))
+      (local.set $debit (call $tow_debit
+        (select (local.get $mass) (i32.const 990) (i32.ge_u (local.get $i) (i32.const 2)))
+        (call $shoot_norm (i32.add (local.get $burn) (i32.const 8)))))
+      (if (i32.eqz (i32.and (f64.gt (local.get $debit) (f64.const 0)) (f64.lt (local.get $debit) (f64.const inf))))
+        (then (return (i32.const 0))))
+      (if (i32.lt_u (local.get $first) (local.get $age)) (then
+        (local.set $spent (f64.add (local.get $spent) (f64.mul (local.get $debit)
+          (f64.convert_i32_u (i32.sub (select (local.get $last) (local.get $age)
+            (i32.lt_u (local.get $last) (local.get $age))) (local.get $first))))))
+        (local.set $first (local.get $age))))
+      (if (i32.gt_u (local.get $last) (local.get $first))
+        (then (local.set $sum (f64.add (local.get $sum) (f64.mul (local.get $debit)
+          (f64.convert_i32_u (i32.sub (local.get $last) (local.get $first))))))))
+      (local.set $burn (i32.add (local.get $burn) (i32.const 32)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $orders)))
+    ;; Past finite orders alone must fit the amount already spent. Allow
+    ;; accumulated binary64 rounding on up to 598496 debits, never extra
+    ;; fuel to execute a future pulse. Other corrections can only cost more.
+    (if (f64.gt (f64.add (local.get $spent) (f64.load offset=32 (local.get $p))) (f64.const 800.0000001))
+      (then (return (i32.const 0))))
+    (f64.le (local.get $sum) (f64.load offset=32 (local.get $p))))
+
+  ;; @param p Checked v11 record.
+  ;; @param g Staged v6 far region, before any live writes.
+  ;; @param age Ticks elapsed since acceptance.
+  ;; @param gate Last loaded control endpoint before the long approach.
+  ;; @returns {i32} One only for coherent motion and authority. The ordinary
+  ;; berth validator additionally requires the addressed grant in stage 13.
+  (func $tug_carriage (param $p i32) (param $g i32) (param $age i32) (param $gate i32) (result i32)
+    (local $land i32) (local $stage i32) (local $phase i32) (local $meet i32)
+    (local $body i32) (local $f i32) (local $target i32) (local $near i32)
+    (local.set $land (i32.add (local.get $g) (i32.const 2304)))
+    (local.set $stage (i32.load offset=120 (local.get $land)))
+    (local.set $phase (i32.load8_u offset=28 (local.get $p)))
+    (local.set $body (i32.load8_u offset=14 (local.get $p)))
+    (local.set $meet (i32.load offset=16 (local.get $p)))
+    (local.set $f (global.get $timeline_footer))
+    (local.set $target (call $system_port (local.get $body)))
+    (if (i32.eqz (local.get $target)) (then (return (i32.const 0))))
+    (if (i32.eqz (local.get $age)) (then
+      (if (f64.ne (f64.load offset=32 (local.get $p)) (f64.const 800)) (then (return (i32.const 0))))
+      (if (i32.eqz (call $terminal_settled (local.get $body) (global.get $timeline_tick) (i32.const 0)
+          (i32.add (local.get $p) (i32.const 40)))) (then (return (i32.const 0))))))
+    ;; Exact controller boundaries have a measured endpoint. Neither
+    ;; saved intent nor the predicted rendezvous is a substitute for it.
+    (if (i32.and (i32.ne (i32.load8_u offset=30 (local.get $p)) (i32.const 0))
+        (i32.or (i32.eq (local.get $age) (i32.const 10800)) (i32.eq (local.get $age) (local.get $gate))))
+      (then (if (i32.eqz (call $terminal_settled (local.get $body) (global.get $timeline_tick) (i32.const 1)
+          (i32.add (local.get $p) (i32.const 40)))) (then (return (i32.const 0))))))
+    (if (i32.eq (local.get $age) (local.get $meet))
+      (then (if (i32.eqz (call $tow_matched (i32.add (local.get $p) (i32.const 40))
+          (i32.add (local.get $p) (i32.const 88)))) (then (return (i32.const 0))))))
+    (if (i32.or (i32.load offset=112 (local.get $land))
+        (i32.or (i32.load offset=116 (local.get $land)) (i32.load offset=172 (local.get $land))))
+      (then (return (i32.const 0))))
+    (if (i32.eq (local.get $stage) (i32.const 1))
+      (then (return (i32.and (i32.eq (i32.load8_u offset=30 (local.get $p)) (i32.const 4))
+        (i32.and (i32.eq (local.get $phase) (i32.const 1)) (i32.le_u (local.get $age) (local.get $meet)))))))
+    (if (i32.or (i32.load8_u offset=25 (local.get $f))
+        (i32.ne (i32.load8_u offset=24 (local.get $f)) (local.get $target))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $phase) (i32.const 1)) (then
+      (if (i32.and (i32.load offset=4004 (local.get $g)) (i32.const 31)) (then (return (i32.const 0))))
+      (return (i32.and (i32.le_u (local.get $age) (local.get $meet))
+        (i32.le_u (i32.sub (local.get $stage) (i32.const 11)) (i32.const 1))))))
+    (if (i32.lt_u (local.get $age) (local.get $meet)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_same (local.get $land) (i32.add (local.get $p) (i32.const 40)))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $age) (local.get $meet)) (then
+      (if (i32.eqz (call $tug_same (local.get $land) (i32.add (local.get $p) (i32.const 88)))) (then (return (i32.const 0))))))
+    (local.set $near (select (local.get $gate) (local.get $meet) (i32.load8_u offset=30 (local.get $p))))
+    (if (i32.and (i32.load offset=4004 (local.get $g)) (i32.const 31)) (then
+      (if (i64.lt_u (i64.load offset=4008 (local.get $g))
+          (i64.add (i64.load (local.get $p)) (i64.extend_i32_u (local.get $near))))
+        (then (return (i32.const 0))))))
+    (if (i32.lt_u (local.get $age) (i32.load offset=24 (local.get $p)))
+      (then (return (i32.and (i32.eq (local.get $phase) (i32.const 2))
+         (i32.eq (local.get $stage) (select (i32.const 12) (i32.const 11) (i32.ge_u (local.get $age) (local.get $near))))))))
+    (if (i32.or (i32.ne (local.get $stage) (i32.const 13)) (i32.ne (local.get $phase) (i32.const 3)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $socket_rates (i32.sub (local.get $f) (i32.const 56)) (global.get $timeline_tick)))
+      (then (return (i32.const 0))))
+    (call $terminal_settled (local.get $body) (global.get $timeline_tick) (i32.const 0) (local.get $land)))
+
+  ;; @param p Structurally checked v11 trailer after a bound v10 file.
+  ;; @param g Candidate far region with a validated flight plan.
+  ;; @returns {i32} Cross-check the quote and single clock against staged
+  ;; pilot data. Never consult a live ship or replay future flight here.
+  (func $tug_valid (param $p i32) (param $g i32) (result i32)
+    (local $f i32) (local $d i32) (local $kg i32) (local $rig i32)
+    (local $age i32) (local $meet i32) (local $turn i32) (local $end i32) (local $gate i32)
+    (local.set $d (call $tug_tail (local.get $p)))
+    (if (i32.or (i32.load8_u offset=27 (global.get $timeline_footer))
+        (i32.ne (i32.load8_u offset=26 (global.get $timeline_footer)) (i32.load8_u offset=15 (local.get $p))))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.load8_u offset=29 (local.get $p))
+        (i32.ne (i32.load16_u offset=10 (local.get $p)) (i32.const 990))) (then (return (i32.const 0))))
+    (local.set $rig (i32.load offset=3584 (local.get $g)))
+    (if (i32.ne (i32.load16_u offset=12 (local.get $p)) (local.get $rig)) (then (return (i32.const 0))))
+    (local.set $kg (i32.add (call $rig_loaded (local.get $rig) (i32.load (i32.sub (local.get $g) (i32.const 4480))))
+      (i32.mul (i32.const 40) (i32.load offset=52 (global.get $file)))))
+    (if (i32.ne (i32.load16_u offset=8 (local.get $p)) (local.get $kg)) (then (return (i32.const 0))))
+    (local.set $meet (i32.load offset=16 (local.get $p)))
+    (local.set $turn (i32.load offset=20 (local.get $p)))
+    (local.set $end (i32.load offset=24 (local.get $p)))
+    (if (i32.or (i32.lt_u (local.get $meet) (i32.const 2)) (i32.gt_u (local.get $meet) (local.get $turn)))
+      (then (return (i32.const 0))))
+    ;; Only the three schedules produced by this version of Jade are
+    ;; serializable. Reject invented deadlines even when the sums match.
+    (if (i32.load8_u offset=30 (local.get $p))
+      (then
+        (if (i32.or (i32.ne (local.get $meet) (i32.const 273530))
+              (i32.or (i32.ne (local.get $turn) (i32.const 314696)) (i32.ne (local.get $end) (i32.const 598496))))
+          (then (return (i32.const 0)))))
+      (else
+        (if (i32.ne (local.get $turn) (local.get $meet)) (then (return (i32.const 0))))
+        (if (i32.eqz (i32.or
+              (i32.and (i32.eq (local.get $meet) (i32.const 900)) (i32.eq (local.get $end) (i32.const 1980)))
+              (i32.and (i32.eq (local.get $meet) (i32.const 1800)) (i32.eq (local.get $end) (i32.const 3960)))))
+          (then (return (i32.const 0))))))
+    (local.set $gate (local.get $end))
+    (if (i32.load8_u offset=30 (local.get $p))
+      (then
+        (if (i32.le_u (local.get $end) (i32.const 10800)) (then (return (i32.const 0))))
+        (local.set $gate (i32.sub (local.get $end) (i32.const 10800))))
+      (else (if (i32.ne (local.get $meet) (local.get $turn)) (then (return (i32.const 0))))))
+    (if (i32.lt_u (local.get $gate) (i32.add (local.get $turn) (i32.const 2))) (then (return (i32.const 0))))
+    (local.set $f (i32.load offset=2428 (local.get $g)))
+    (if (i32.lt_u (local.get $f) (i32.load offset=4 (local.get $d))) (then (return (i32.const 0))))
+    (local.set $age (i32.sub (local.get $f) (i32.load offset=4 (local.get $d))))
+    (if (i32.gt_u (local.get $age) (local.get $end)) (then (return (i32.const 0))))
+    (if (i64.gt_u (i64.load (local.get $p)) (global.get $timeline_tick)) (then (return (i32.const 0))))
+    (if (i64.ne (i64.sub (global.get $timeline_tick) (i64.load (local.get $p))) (i64.extend_i32_u (local.get $age)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $timeline_span (i64.load (global.get $timeline_footer)) (i32.load offset=2484 (local.get $g))
+        (local.get $f) (i32.const 0) (i32.sub (local.get $end) (local.get $age)))) (then (return (i32.const 0))))
+    (if (i32.eqz (f64.le (f64.load offset=32 (local.get $p)) (f64.const 800))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_vector (i32.add (local.get $p) (i32.const 40)))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_vector (i32.add (local.get $p) (i32.const 88)))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_orders (local.get $p) (local.get $age) (local.get $gate))) (then (return (i32.const 0))))
+    (call $tug_carriage (local.get $p) (local.get $g) (local.get $age) (local.get $gate)))
+)

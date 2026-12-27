@@ -151,7 +151,7 @@ console.log('PASS maximum Mill return',{batches,mouth,firstReceipt,renewed})
 // A ship inside the angle window can be spinning through it. A saved turn
 // must load as a turn, not authorize capture or persist an input hold.
 const ready=save(g)
-const rates=a=>Array.from(new Float64Array(a.memory.buffer,5451032,3))
+const rates=a=>Array.from(new Float64Array(a.memory.buffer,5451232,3))
 for(const key of [1,2,4,8,16,32]){
   const live=cold(ready)
   assert.ok(choices(live).includes(1215))

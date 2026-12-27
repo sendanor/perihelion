@@ -207,6 +207,9 @@
     (if (i32.and (i32.gt_u (local.get $new) (local.get $old)) (i32.ne (call $lum (i32.const 0)) (i32.const 0)))
       (then (call $lum_set (i32.const 8) (i32.const 3)))))
   (func $habitat_tick)
+  ;; @param id Lumen Dock action 400..411 at a charter berth. Reject work
+  ;; outside the current construction, water trial or tide model phase.
+  ;; Date and pay the chart once, only after the remaining work reaches 0 Wh.
   (func $habitat_act (export "habitat_act") (param $id i32)
     ;; TODO(070): Restore paid construction and completion once. Hold broader district conversion and property transfer.
     ;; TODO(PANEL07): Deferred. Validate escape paths, escort availability and refuge capacity.
@@ -320,6 +323,9 @@
       (i32.div_u (call $lum_water (local.get $plan) (i32.const 0) (i32.const 0)) (local.get $loss)) (global.get $mint))
     (call $text (i32.const 544) (local.get $y) (i32.const 5513392) (global.get $ice)))
 
+  ;; @param now Display time in milliseconds for the rotating habitat.
+  ;; Read Lumen's live record to show the build receipt, water in kg and
+  ;; model work in Wh as each becomes available. Drawing advances no shift.
   (func $habitat_draw (export "habitat_draw") (param $now i32)
     (local $path i32) (local $built i32) (local $reuse i32) (local $days i32) (local $plan i32)
     (local $mode i32) (local $work i32) (local $heat i32) (local $left i32)

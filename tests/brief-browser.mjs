@@ -45,8 +45,8 @@ function monitor(){
     return {
       scene:game.scene.value,domain:game.helm_domain(),active:game.timeline_active(),
       E:Number(game.timeline_now()),C:u(0),H:u(7102484),F:u(7102428),stage:u(7102424),
-      fuel:v.getFloat64(7102400,true),pose:bytes(7102304,128),header:bytes(5451120,28),
-      binding:bytes(5451144,4),lane:bytes(0,176),port:u(44),tank:u(100),depot:u(140),
+      fuel:v.getFloat64(7102400,true),pose:bytes(7102304,128),header:bytes(5451320,28),
+      binding:bytes(5451344,4),lane:bytes(0,176),port:u(44),tank:u(100),depot:u(140),
       air:game.life_seconds(),leak:u(7103592),delay:game.wx_minutes(),
       report:text('#deck .brief'),status:text('.feedback[role=status] span'),
       kind:document.querySelector('.feedback')?.dataset.kind,

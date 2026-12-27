@@ -1,0 +1,192 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Cancel at the measured state. No translation, service or restoration
+  ;; of the old guidance, permission or any spent propellant is implied.
+  (func $rescue_release
+    (if (call $tug_phase) (then
+      (call $tug_clear)
+      (if (call $outside) (then (call $flight_cut (i32.const 3))))
+      (global.set $io (i32.const 1))))
+    (call $distress_reset)
+    (call $distress_panel (i32.const 0)))
+
+  ;; A dispatch starts at the selected depot, never at the player's pose.
+  ;; The fitted path is valid for this exact responder, hull and instant.
+  (func $rescue_accept
+    (local $p i32)
+    (local.set $p (global.get $distress_offer))
+    (if (i32.ne (global.get $distress_state) (i32.const 2)) (then return))
+    (if (i32.eqz (call $rescue_caller)) (then return))
+    (if (i64.ne (i64.load (local.get $p)) (call $timeline_now)) (then return))
+    (if (i32.ne (i32.load8_u offset=14 (local.get $p)) (call $tow_body)) (then return))
+    (if (i32.ne (i32.load16_u offset=8 (local.get $p)) (call $rescue_mass)) (then return))
+    (if (i32.ne (i32.load16_u offset=12 (local.get $p)) (i32.load (global.get $rig))) (then return))
+    (if (i32.ne (i32.load8_u offset=15 (local.get $p)) (i32.load8_u offset=26 (global.get $timeline))) (then return))
+    (if (call $tow_price) (then return))
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.load offset=24 (local.get $p)))) (then return))
+    (memory.copy (global.get $tug) (local.get $p) (i32.const 296))
+    (i32.store8 offset=28 (global.get $tug) (i32.const 1))
+    (if (call $outside) (then
+      (call $set_transfer (call $system_port (call $tow_body)))
+      (if (call $at_approach) (then
+        (call $berth_clear (i32.const 32))
+        (call $transit_stage (i32.const 12))))))
+    (call $distress_reset)
+    (call $distress_panel (i32.const 0))
+    (global.set $accepted_choice (i32.const 1242))
+    (global.set $io (i32.const 1)))
+
+  ;; Match both moving bodies before coupling. A lunar vessel retains its
+  ;; own controller until this decision. Convert its velocity only once.
+  (func $rescue_attach
+    (if (i32.ne (call $tow_phase) (i32.const 5)) (then return))
+    (if (i32.eqz (call $tow_clamp (global.get $tug) (call $distress_pose))) (then return))
+    (if (i32.eqz (call $outside))
+      (then (call $set_transfer (call $system_port (call $tow_body)))))
+    (if (i32.eqz (i32.load8_u offset=30 (global.get $tug))) (then
+      (call $berth_clear (i32.const 32))
+      (call $transit_stage (i32.const 12))))
+    (call $distress_panel (i32.const 0))
+    (global.set $accepted_choice (i32.const 1244))
+    (global.set $io (i32.const 1)))
+
+  ;; Count a completed tow at the lawful physical latch. The regular
+  ;; arrival code is the sole owner of the station ledger and cabin air.
+  (func $rescue_secure
+    (if (i32.ne (call $tug_phase) (i32.const 3)) (then return))
+    (if (i32.ne (call $pilot_body) (call $tow_body)) (then return))
+    (if (i32.eqz (call $socket_matched)) (then return))
+    (if (i32.eqz (call $tow_at_gate (global.get $tug) (call $timeline_now))) (then return))
+    (if (call $tow_price) (then return))
+    (call $tug_clear)
+    (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
+    (call $secure_ship)
+    (global.set $accepted_choice (i32.const 1246)))
+
+  ;; @param id Command present on the last rendered rescue page.
+  ;; Answering a call, accepting a price, coupling and securing are
+  ;; separate choices. The two mandatory decisions survive a cold load.
+  (func $rescue_action (param $id i32)
+    (local $phase i32)
+    (local.set $phase (call $tow_phase))
+    (if (i32.eq (local.get $id) (i32.const 1240))
+      (then (if (call $tow_available) (then (call $distress_panel (i32.const 1)))) return))
+    (if (i32.eqz (call $tow_open)) (then return))
+    (if (i32.eq (local.get $id) (i32.const 1243)) (then (call $rescue_release) return))
+    (if (i32.eq (local.get $id) (i32.const 1247))
+      (then
+        (if (i32.eq (local.get $phase) (i32.const 9)) (then (call $rescue_release) return))
+        (if (i32.eq (local.get $phase) (i32.const 5)) (then return))
+        (if (i32.eq (local.get $phase) (i32.const 8)) (then return))
+        (if (i32.ne (local.get $phase) (i32.const 1)) (then (call $distress_reset)))
+        (call $distress_panel (i32.const 0)) return))
+    (if (i32.eqz (local.get $phase)) (then
+      (if (i32.eq (local.get $id) (i32.const 1241)) (then (call $distress_call (i32.const 0))))
+      (if (i32.eq (local.get $id) (i32.const 1248)) (then (call $distress_call (i32.const 4))))
+      (if (i32.eq (local.get $id) (i32.const 1249)) (then (call $distress_call (i32.const 3))))
+      (global.set $accepted_choice (local.get $id)) return))
+    (if (i32.eq (local.get $id) (i32.const 1242)) (then (call $rescue_accept) return))
+    (if (i32.eq (local.get $id) (i32.const 1244)) (then (call $rescue_attach) return))
+    (if (i32.eq (local.get $id) (i32.const 1246)) (then (call $rescue_secure) return))
+    (if (i32.eq (local.get $id) (i32.const 1245))
+      (then (if (i32.eq (local.get $phase) (i32.const 7))
+        (then (call $approach_call) (call $distress_panel (i32.const 0)))) return))
+    (if (i32.eq (local.get $id) (i32.const 1250)) (then (call $distress_quote (i32.const 4))))
+    (if (i32.eq (local.get $id) (i32.const 1251)) (then (call $distress_quote (i32.const 3)))))
+
+  ;; @param id Ordinary helm command.
+  ;; @returns {i32} Consumed here. A command cannot both release the tug
+  ;; and activate the replaced underlying controller.
+  (func $rescue_guard (param $id i32) (result i32)
+    (if (i32.ne (global.get $scene) (i32.const 49)) (then (return (i32.const 0))))
+    (if (call $tow_open) (then
+      (if (i32.eq (local.get $id) (i32.const 939)) (then
+        (if (i32.or (i32.eq (call $tow_phase) (i32.const 5)) (i32.eq (call $tow_phase) (i32.const 8)))
+          (then (call $pause))
+          (else (call $rescue_action (i32.const 1247))))))
+      (return (i32.const 1))))
+    (if (i32.eqz (i32.or (call $tug_phase) (global.get $distress_state))) (then (return (i32.const 0))))
+    (if (i32.eq (local.get $id) (i32.const 939)) (then (call $pause) (return (i32.const 1))))
+    (if (i32.eq (local.get $id) (i32.const 936)) (then (call $rescue_release) (return (i32.const 1))))
+    (if (i32.eq (local.get $id) (i32.const 1180)) (then (return (i32.const 0))))
+    (if (i32.and (i32.eq (local.get $id) (i32.const 1214)) (i32.eq (call $tow_phase) (i32.const 7)))
+      (then (call $approach_call)))
+    (i32.const 1))
+
+  ;; @param e Absolute start of one already admitted 60 Hz interval.
+  ;; @returns {i32} A committed loaded interval. The tug has already
+  ;; integrated the combined mass in scratch. Do not propel the passenger
+  ;; independently or draw any of its remaining delta-v. Atmospheric flight
+  ;; cannot delegate drag to this vacuum controller.
+  (func $rescue_carry (param $e i64) (result i32)
+    (local $x f64) (local $y f64) (local $z f64) (local $h f64)
+    (local $radio i32) (local $t i32)
+    (if (i32.eqz (call $outside)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $tug_same (global.get $position) (i32.add (global.get $tug) (i32.const 40))))
+      (then (return (i32.const 0))))
+    (call $transit_air (local.get $e))
+    local.set $h local.set $z local.set $y local.set $x
+    (if (i32.or (f64.ne (local.get $x) (f64.const 0)) (i32.or (f64.ne (local.get $y) (f64.const 0))
+        (f64.ne (local.get $z) (f64.const 0)))) (then (return (i32.const 0))))
+    (if (i32.eqz (f64.le (local.get $h) (f64.const 1000000))) (then (return (i32.const 0))))
+    (local.set $radio (call $pilot_radio))
+    (memory.copy (global.get $drift_ship) (global.get $position) (sizeof $GravityShip))
+    (call $attitude_turn (global.get $attitude_record) (call $tow_body) (local.get $e) (i32.const 0))
+    (memory.copy (global.get $position) (i32.add (global.get $tug_scratch) (i32.const 40)) (sizeof $GravityShip))
+    (memory.fill (global.get $burn) (i32.const 0) (i32.const 24))
+    (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
+    (f64.store (global.get $heat) (local.get $h))
+    (local.set $t (i32.add (i32.load (global.get $land_clock)) (i32.const 1)))
+    (i32.store (global.get $land_clock) (local.get $t))
+    (if (i32.eqz (i32.rem_u (local.get $t) (i32.const 300))) (then (global.set $io (i32.const 1))))
+    (if (i32.ne (local.get $radio) (call $pilot_radio)) (then (call $clock_stop)))
+    (i32.const 1))
+
+  ;; @returns {i32} Commit one common interval or release both controllers
+  ;; before the failed step. The first leg flies two independent bodies.
+  ;; At rendezvous the measured pilot must agree with the forecast.
+  (func $rescue_tick (result i32)
+    (local $e i64) (local $next i32) (local $p i32) (local $phase i32)
+    (local.set $e (call $timeline_now))
+    (local.set $phase (call $tug_phase))
+    (local.set $p (global.get $tug_scratch))
+    (memory.copy (local.get $p) (global.get $tug) (i32.const 296))
+    (local.set $next (call $tow_motion (local.get $p) (local.get $e)))
+    (if (i32.eqz (local.get $next)) (then (call $rescue_release) (return (i32.const 0))))
+    (if (i32.eq (local.get $phase) (i32.const 1))
+      (then
+        (if (call $outside)
+          (then (if (i32.eqz (call $transit_step (local.get $e) (i32.const 0)))
+            (then (call $rescue_release) (return (i32.const 0)))))
+          (else (call $land_step (i32.const 0)))))
+      (else
+        (if (i32.eqz (call $rescue_carry (local.get $e)))
+          (then (call $rescue_release) (return (i32.const 0))))))
+    (if (i64.ne (call $timeline_now) (i64.add (local.get $e) (i64.const 1)))
+      (then (call $rescue_release) (return (i32.const 0))))
+    (memory.copy (global.get $tug) (local.get $p) (i32.const 296))
+    (if (i32.eq (local.get $phase) (i32.const 1)) (then
+      (if (i32.eqz (call $rescue_caller)) (then (call $rescue_release) (return (i32.const 1))))
+      (if (i32.eq (local.get $next) (i32.const 2)) (then
+        (if (i32.eqz (call $tow_matched (i32.add (local.get $p) (i32.const 40)) (call $distress_pose)))
+          (then (call $rescue_release) (return (i32.const 1))))
+        (call $distress_panel (i32.const 1))
+        (global.set $io (i32.const 1))))
+      (return (i32.const 1))))
+    (if (i32.and (i32.eq (call $landing) (i32.const 11)) (i32.eq (call $tow_home_left) (i32.const 10800)))
+      (then (call $berth_clear (i32.const 32)) (call $transit_stage (i32.const 12))))
+    (if (i32.eq (local.get $next) (i32.const 3)) (then
+      (if (i32.and (call $tow_at_gate (global.get $tug) (call $timeline_now))
+                   (call $latch_allowed (global.get $drift_ship))) (then
+        (call $transit_stage (i32.const 13))
+        (if (call $socket_matched) (then
+          (i32.store8 offset=28 (global.get $tug) (i32.const 3))
+          (call $distress_panel (i32.const 1))
+          (global.set $io (i32.const 1))
+          (return (i32.const 1))))
+        (call $transit_stage (i32.const 12))))
+      (call $rescue_release)))
+    (i32.const 1))
+)

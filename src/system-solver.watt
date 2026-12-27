@@ -107,6 +107,21 @@
   ;; @returns {i32} One if the endpoint at w+368 is finite.
   (func $shoot_trace (param $w i32) (param $epoch i64) (param $ticks i32)
       (param $stride i32) (param $reverse i32) (result i32)
+    (i32.ne (i32.const 0) (call $shoot_segment (local.get $w) (local.get $epoch)
+      (local.get $ticks) (local.get $stride) (local.get $reverse) (i32.const 0) (local.get $ticks))))
+
+  ;; @param w Checked, exclusively held 1024-byte workspace.
+  ;; @param epoch Actual first tick of this leg.
+  ;; @param ticks Full flight length in ticks.
+  ;; @param stride Largest step, clipped to every burn boundary.
+  ;; @param reverse One for a backward trace.
+  ;; @param done Previously completed ticks in shooting order, zero on first entry.
+  ;; @param limit Positive integration count for this call.
+  ;; @returns {i32} Cumulative simulated ticks, or zero on failure. Suspend only
+  ;; between whole integrator steps. Keep the existing endpoint and swept
+  ;; clearance flag on resume. A call boundary must never shorten a stride.
+  (func $shoot_segment (param $w i32) (param $epoch i64) (param $ticks i32)
+      (param $stride i32) (param $reverse i32) (param $done i32) (param $limit i32) (result i32)
     (local $ship i32) (local $rows i32) (local $first i32) (local $second i32)
     (local $i i32) (local $edge i32) (local $cmd i32) (local $n i32)
     (local $a i64) (local $b i64)
@@ -116,15 +131,16 @@
     ;; Only a converged, chronologically verified trace can publish a fit.
     (local.set $forward (i32.and (i32.eqz (local.get $reverse)) (i32.eq (local.get $stride) (i32.const 1))))
     (if (local.get $forward) (then
-      (local.set $clear (i32.const 1))
+      (local.set $clear (select (i32.load offset=992 (local.get $w)) (i32.const 1) (local.get $done)))
       (local.set $shell (call $sweep_shell))))
     (local.set $ship (i32.add (local.get $w) (i32.const 368)))
     (local.set $rows (i32.add (local.get $w) (i32.const 800)))
     (local.set $first (i32.add (local.get $w) (i32.const 304)))
     (local.set $second (i32.add (local.get $first) (i32.const 32)))
-    (memory.copy (local.get $ship)
-      (i32.add (local.get $w) (select (i32.const 48) (i32.const 0) (local.get $reverse))) (i32.const 48))
-    (local.set $i (select (local.get $ticks) (i32.const 0) (local.get $reverse)))
+    (if (i32.eqz (local.get $done)) (then
+      (memory.copy (local.get $ship)
+        (i32.add (local.get $w) (select (i32.const 48) (i32.const 0) (local.get $reverse))) (i32.const 48))))
+    (local.set $i (select (i32.sub (local.get $ticks) (local.get $done)) (local.get $done) (local.get $reverse)))
     (loop $span
       (local.set $cmd (i32.const 0))
       (block $chosen
@@ -170,10 +186,14 @@
             (if (i32.eqz (call $shoot_estimate (local.get $ship) (local.get $rows) (local.get $a) (local.get $b)
                 (call $shoot_command (local.get $cmd) (select (local.get $b) (local.get $a) (local.get $reverse))
                   (local.get $n)))) (then (return (i32.const 0))))))
+        (local.set $limit (i32.sub (local.get $limit) (i32.const 1)))
+        (if (i32.eqz (local.get $limit)) (then
+          (i32.store offset=992 (local.get $w) (local.get $clear))
+          (return (select (i32.sub (local.get $ticks) (local.get $i)) (local.get $i) (local.get $reverse)))))
         (br_if $step (i32.ne (local.get $i) (local.get $edge))))
       (br_if $span (i32.ne (local.get $i) (select (i32.const 0) (local.get $ticks) (local.get $reverse)))))
     (i32.store offset=992 (local.get $w) (local.get $clear))
-    (i32.const 1))
+    (local.get $ticks))
 
   ;; @param m Start of the checked 6 by 7 augmented matrix in row order.
   ;; @returns {i32} One if partial pivoting succeeds. The last column then
@@ -234,8 +254,7 @@
   ;; @returns {i32} One on an update. The 12-tick estimate is confined to
   ;; derivatives. Subtract the matching coarse baseline to cancel its bias.
   (func $shoot_refine (param $w i32) (param $e i64) (param $ticks i32) (param $reverse i32) (result i32)
-    (local $p i32) (local $i i32) (local $k i32) (local $m i32) (local $row i32) (local $v f64)
-    (local.set $m (i32.add (local.get $w) (i32.const 464)))
+    (local $p i32) (local $k i32) (local $v f64)
     (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 12) (local.get $reverse)))
       (then (return (i32.const 0))))
     (memory.copy (i32.add (local.get $w) (i32.const 416)) (i32.add (local.get $w) (i32.const 368)) (i32.const 48))
@@ -246,18 +265,32 @@
       (if (i32.eqz (call $shoot_trace (local.get $w) (local.get $e) (local.get $ticks) (i32.const 12) (local.get $reverse)))
         (then (return (i32.const 0))))
       (f64.store (local.get $p) (local.get $v))
-      (local.set $row (local.get $m))
-      (local.set $i (local.get $w))
-      (loop $slope
-        (f64.store (i32.add (local.get $row) (local.get $k))
-          (f64.div (f64.sub (f64.load offset=368 (local.get $i)) (f64.load offset=416 (local.get $i))) (f64.const 1e-7)))
-        (local.set $i (i32.add (local.get $i) (i32.const 8)))
-        (local.set $row (i32.add (local.get $row) (i32.const 56)))
-        (br_if $slope (i32.lt_u (local.get $row) (i32.add (local.get $m) (i32.const 336)))))
+      (call $shoot_column (local.get $w) (local.get $k))
       (local.set $k (i32.add (local.get $k) (i32.const 8)))
       (br_if $column (i32.lt_u (local.get $k) (i32.const 48))))
+    (call $shoot_apply (local.get $w)))
+
+  ;; @param w Workspace with coarse baseline at +416 and its perturbation at +368.
+  ;; @param k Byte offset of the perturbed acceleration in the six-column vector.
+  ;; Store one partial derivative in each row of the augmented matrix.
+  (func $shoot_column (param $w i32) (param $k i32)
+    (local $m i32) (local $row i32) (local $i i32)
+    (local.set $m (i32.add (local.get $w) (i32.const 464)))
+    (local.set $row (local.get $m))
+    (local.set $i (local.get $w))
+    (loop $slope
+      (f64.store (i32.add (local.get $row) (local.get $k))
+        (f64.div (f64.sub (f64.load offset=368 (local.get $i)) (f64.load offset=416 (local.get $i))) (f64.const 1e-7)))
+      (local.set $i (i32.add (local.get $i) (i32.const 8)))
+      (local.set $row (i32.add (local.get $row) (i32.const 56)))
+      (br_if $slope (i32.lt_u (local.get $row) (i32.add (local.get $m) (i32.const 336))))))
+
+  ;; @param w Workspace after all six perturbed traces.
+  ;; @returns {i32} One if Gaussian elimination supplied a correction to both burns.
+  (func $shoot_apply (param $w i32) (result i32)
+    (local $m i32) (local $k i32) (local $p i32)
+    (local.set $m (i32.add (local.get $w) (i32.const 464)))
     (if (i32.eqz (call $shoot_eliminate (local.get $m))) (then (return (i32.const 0))))
-    (local.set $k (i32.const 0))
     (loop $adjust
       (local.set $p (call $shoot_component (local.get $w) (local.get $k)))
       (f64.store (local.get $p) (f64.add (f64.load (local.get $p)) (f64.load offset=48 (local.get $m))))

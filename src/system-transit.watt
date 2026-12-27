@@ -9,8 +9,8 @@
   (global $next_ship i32 (i32.const 5455048))
   (global $next_pose i32 (i32.const 5455096))
   (global $next_force i32 (i32.const 5455152))
-  (global $first_order i32 (i32.const 5451056))
-  (global $second_order i32 (i32.const 5451088))
+  (global $first_order i32 (i32.const 5451256))
+  (global $second_order i32 (i32.const 5451288))
 
   ;; @returns {i32} The registered hull owns every local and global phase.
   (func $bound_excursion (result i32)

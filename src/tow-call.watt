@@ -1,0 +1,180 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Volatile communications never issue work on their own. The promoted
+  ;; mission record belongs to the v11 envelope. Closing an unaccepted
+  ;; offer or restoring any career discards the quotation and the call.
+  (global $distress_ui (mut i32) (i32.const 0))
+  (global $distress_state (mut i32) (i32.const 0))
+  (global $distress_heard (mut i32) (i32.const 0))
+  (global $distress_to (mut i32) (i32.const 0))
+  (global $distress_tick (mut i64) (i64.const 0))
+  (global $distress_offer i32 (i32.const 5459304))
+  (global $distress_ship i32 (i32.const 5459600))
+
+  ;; @returns {i32} A physical station's return address or zero for an open call.
+  (func $tow_body (result i32)
+    (select (i32.load8_u offset=14 (global.get $tug)) (global.get $distress_to) (call $tug_phase)))
+
+  ;; @returns {i32} Reply mask, bit 0 for Mill and bit 1 for Haven.
+  (func $tow_heard (result i32) (global.get $distress_heard))
+
+  ;; @returns {i32} Ship mass with the same loaded hull and crates as the lane drive.
+  (func $rescue_mass (result i32)
+    (i32.add (call $refit_mass) (i32.mul (i32.const 40) (i32.load (global.get $sim_cargo)))))
+
+  ;; @returns {i32} Candidate or dispatched order. The former cannot own motion.
+  (func $rescue_record (result i32)
+    (select (global.get $tug) (global.get $distress_offer) (call $tug_phase)))
+
+  ;; @returns {i32} Credits quoted before any acceptance.
+  (func $tow_price (result i32)
+    (i32.load8_u offset=29 (call $rescue_record)))
+
+  ;; @param offset Arrival or rendezvous offset in the plan.
+  ;; @returns {i32} Remaining whole ticks, including the last real impulse.
+  (func $rescue_left (param $offset i32) (result i32)
+    (local $p i32) (local $elapsed i64) (local $eta i32)
+    (local.set $p (call $rescue_record))
+    (local.set $elapsed (i64.sub (call $timeline_now) (i64.load (local.get $p))))
+    (local.set $eta (i32.load (i32.add (local.get $p) (local.get $offset))))
+    (if (i64.ge_u (local.get $elapsed) (i64.extend_i32_u (local.get $eta))) (then (return (i32.const 0))))
+    (i32.sub (local.get $eta) (i32.wrap_i64 (local.get $elapsed))))
+
+  ;; @returns {i32} Time until the reply or encounter, in ticks.
+  (func $tow_left (result i32)
+    (if (i32.eq (global.get $distress_state) (i32.const 1))
+      (then (return (i32.sub (i32.const 90)
+        (i32.wrap_i64 (i64.sub (call $timeline_now) (global.get $distress_tick)))))))
+    (call $rescue_left (i32.const 16)))
+
+  ;; @returns {i32} Time to the opening, independent of the call and grant.
+  (func $tow_home_left (result i32) (call $rescue_left (i32.const 24)))
+
+  ;; @returns {i32} A free pilot in lunar flight or an inertial coast.
+  ;; Never infer a live location from the archived departure berth.
+  (func $rescue_caller (result i32)
+    (if (i32.eqz (i32.and (call $bound_excursion) (call $timeline_active)))
+      (then (return (i32.const 0))))
+    (if (call $outside)
+      (then (return (i32.and (call $hand_target)
+        (i32.le_u (i32.sub (call $landing) (i32.const 11)) (i32.const 1))))))
+    (i32.and (i32.eq (call $landing) (i32.const 1))
+      (i32.eqz (i32.or (i32.load (global.get $automatic)) (call $pass_left)))))
+
+  ;; @returns {i32} Live status suitable for a new request or inspecting current work.
+  (func $tow_available (result i32)
+    (if (i32.ne (global.get $scene) (i32.const 49)) (then (return (i32.const 0))))
+    (if (i32.or (call $tug_phase) (global.get $distress_state)) (then (return (i32.const 1))))
+    (call $rescue_caller))
+
+  ;; @returns {i32} A call page or a physical decision interrupt.
+  (func $tow_phase (result i32)
+    (local $phase i32)
+    (local.set $phase (call $tug_phase))
+    (if (i32.eqz (local.get $phase)) (then (return (global.get $distress_state))))
+    (if (i32.eq (local.get $phase) (i32.const 1))
+      (then (return (select (i32.const 4) (i32.const 5) (call $tow_left)))))
+    (if (i32.eq (local.get $phase) (i32.const 3)) (then (return (i32.const 8))))
+    (select (i32.const 7) (i32.const 6) (i32.eq (call $landing) (i32.const 12))))
+
+  ;; @returns {i32} Keep a cold rendezvous and final latch paused for consent.
+  (func $tow_open (result i32)
+    (if (global.get $distress_ui) (then (return (i32.const 1))))
+    (if (i32.eqz (call $tug_phase)) (then (return (i32.const 0))))
+    (i32.or (i32.eq (call $tow_phase) (i32.const 5)) (i32.eq (call $tug_phase) (i32.const 3))))
+
+  ;; No accepted mission is stored in this transient radio state.
+  (func $distress_reset
+    (call $tow_abort)
+    (global.set $distress_ui (i32.const 0))
+    (global.set $distress_to (i32.const 0))
+    (global.set $distress_heard (i32.const 0))
+    (global.set $distress_state (i32.const 0))
+    (global.set $distress_tick (i64.const 0)))
+
+  ;; @param visible Whether a paused choice owns the helm.
+  (func $distress_panel (param $visible i32)
+    (global.set $distress_ui (local.get $visible))
+    (call $clock_stop)
+    (call $steer_release)
+    (global.set $item (i32.const 0))
+    (global.set $count (i32.const 0)))
+
+  ;; @returns {i32} Pilot inertial six-vector copied at the current epoch.
+  (func $distress_pose (result i32)
+    (memory.copy (global.get $distress_ship) (global.get $position) (sizeof $GravityShip))
+    (if (i32.eqz (call $outside))
+      (then (call $moon_translate (global.get $distress_ship) (call $timeline_now) (f64.const 1))))
+    (global.get $distress_ship))
+
+  ;; @param body The address to answer, zero invites both.
+  ;; @returns {i32} Station mask for this address.
+  (func $distress_mask (param $body i32) (result i32)
+    (if (i32.and (i32.ne (local.get $body) (i32.const 0)) (i32.gt_u (i32.sub (local.get $body) (i32.const 3)) (i32.const 1)))
+      (then (return (i32.const 0))))
+    (select (i32.const 1) (select (i32.const 2) (i32.const 3)
+      (i32.eq (local.get $body) (i32.const 3))) (i32.eq (local.get $body) (i32.const 4))))
+
+  ;; @param body Receiver addressed by this pilot, or zero for a broadcast.
+  ;; A response also needs its own path at the new positions, 90 ticks later.
+  (func $distress_call (param $body i32)
+    (if (i32.eqz (call $rescue_caller)) (then return))
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.const 90))) (then return))
+    (global.set $distress_to (local.get $body))
+    (global.set $distress_tick (call $timeline_now))
+    (global.set $distress_heard (i32.and (call $distress_mask (local.get $body))
+      (call $tow_reception (call $distress_pose) (global.get $distress_tick) (call $tow_remote_range))))
+    (global.set $distress_state (i32.const 1))
+    (call $distress_panel (i32.const 0)))
+
+  ;; @param body One station whose reply actually reached this pilot.
+  ;; Freeze time while the pilot weighs the new offer. Never spend the
+  ;; caller's own reserve or replace the live flight with the prediction.
+  (func $distress_quote (param $body i32)
+    (local $p i32)
+    (if (i32.eqz (i32.and (global.get $distress_heard) (call $distress_mask (local.get $body)))) (then return))
+    (global.set $distress_state (i32.const 3))
+    (global.set $distress_to (local.get $body))
+    (call $distress_panel (i32.const 1))
+    (local.set $p (global.get $distress_offer))
+    (memory.fill (local.get $p) (i32.const 0) (i32.const 296))
+    (if (call $tow_begin (local.get $p) (local.get $body) (call $timeline_now) (call $rescue_mass))
+      (then (global.set $distress_state (i32.const 9)))))
+
+  ;; Advance one planning slice with both real vessels paused. Only
+  ;; publish a completed quote that fits the remaining flight clock.
+  (func $distress_progress
+    (local $p i32) (local $tail i32) (local $long i32) (local $result i32)
+    (if (i32.ne (global.get $distress_state) (i32.const 9)) (then return))
+    (local.set $result (call $tow_pump))
+    (if (i32.eq (local.get $result) (i32.const 1)) (then return))
+    (call $distress_panel (i32.const 1))
+    (global.set $distress_state (i32.const 3))
+    (if (i32.eqz (local.get $result)) (then return))
+    (local.set $p (global.get $distress_offer))
+    (if (i32.eqz (call $timeline_fits (i32.const 0) (i32.load offset=24 (local.get $p)))) (then return))
+    (i32.store16 offset=12 (local.get $p) (i32.load (global.get $rig)))
+    (i32.store8 offset=15 (local.get $p) (i32.load8_u offset=26 (global.get $timeline)))
+    (local.set $tail (call $tug_tail (local.get $p)))
+    (local.set $long (i32.ne (i32.load8_u offset=30 (local.get $p)) (i32.const 0)))
+    (i32.store16 (local.get $tail) (select (i32.const 304) (i32.const 176) (local.get $long)))
+    (i32.store8 offset=2 (local.get $tail) (i32.const 1))
+    (i32.store8 offset=3 (local.get $tail) (i32.add (i32.const 1) (local.get $long)))
+    (i32.store offset=4 (local.get $tail) (i32.load (global.get $land_clock)))
+    (global.set $distress_state (i32.const 2)))
+
+  ;; Process a reply on the flight clock. A missed window starts no work.
+  (func $distress_reply
+    (if (i32.ne (global.get $distress_state) (i32.const 1)) (then return))
+    (if (i32.eqz (call $rescue_caller)) (then (call $distress_reset) return))
+    (if (i64.lt_u (i64.sub (call $timeline_now) (global.get $distress_tick)) (i64.const 90)) (then return))
+    (global.set $distress_heard (i32.and (global.get $distress_heard)
+      (call $tow_reception (call $distress_pose) (call $timeline_now) (call $tow_reply_range))))
+    (global.set $distress_state (i32.const 3))
+    (call $distress_panel (i32.const 1))
+    (if (global.get $distress_heard) (then
+      (call $distress_quote (select (i32.const 4) (i32.const 3)
+        (i32.and (global.get $distress_heard) (i32.const 1)))))))
+)

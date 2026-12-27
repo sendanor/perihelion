@@ -124,7 +124,7 @@ function monitor(){
       stage:u(7102424),port:u(44),power:u(108),tank:u(100),depot:u(140),
       air:game.life_seconds(),fault:game.life_fault(),leak:u(7103592),repairs:u(7103836),
       fuel:v.getFloat64(7102400,true),pose:[...new Float64Array(v.buffer,7102304,6)],
-      spin:Math.hypot(...new Float64Array(v.buffer,5451032,3)),
+      spin:Math.hypot(...new Float64Array(v.buffer,5451232,3)),
       notice:document.querySelector('#deck .notice')?.textContent,
       latch:!!document.querySelector('#deck [data-action="1215"]'),
       error:game.storageError.value,raw:localStorage.getItem(slot)

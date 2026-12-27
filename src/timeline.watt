@@ -6,8 +6,12 @@
   ;; rotation and angular rate followed by zero, one or two future burns.
   ;; The writer copies only the meaningful prefix. Nothing here is an
   ;; input latch or a presentation rate.
-  (global $attitude_record i32 (i32.const 5451000))
-  (global $timeline i32 (i32.const 5451120))
+  (global $attitude_record i32 (i32.const 5451200))
+  (global $timeline i32 (i32.const 5451320))
+  ;; Separate 296-byte blocks for the accepted order and an uncommitted tick.
+  ;; The 176/304 byte file trailers also carry a version word and checksum.
+  (global $tug i32 (i32.const 5451352))
+  (global $tug_scratch i32 (i32.const 5451648))
   (global $timeline_footer (mut i32) (i32.const 0))
   (global $timeline_tick (mut i64) (i64.const -1))
   (global $timeline_next (mut i64) (i64.const 0))
@@ -64,6 +68,8 @@
   ;; Keep the next host-supplied identity independent of loaded files.
   (func $timeline_clear
     (call $sync_reset)
+    (call $tug_clear)
+    (call $distress_reset)
     (global.set $timeline_consent (i32.const 0))
     (global.set $timeline_pending (i64.const 0))
     (memory.fill (global.get $attitude_record) (i32.const 0) (i32.const 148)))
@@ -115,7 +121,7 @@
     (memory.copy (local.get $p) (global.get $attitude_record) (local.get $extra))
     (local.set $p (i32.add (local.get $p) (local.get $extra)))
     (memory.copy (local.get $p) (global.get $timeline) (i32.const 28))
-    (call $timeline_seal (local.get $p)))
+    (call $tug_seal (call $timeline_seal (local.get $p))))
 
   ;; @param p Destination of the new branch, without altering the past.
   ;; @param id Nonzero timeline label. Start E at zero and keep weather.

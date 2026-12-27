@@ -34,6 +34,28 @@ Older careers still work. After a fresh permitted docking you can start a
 separate [tracked copy](docs/system-flight.md#tracked-career-in-the-local-game).
 Export the original first. Version 46 cannot open the new v10 save format.
 
+### Excursion rescue in the local build
+
+Choose **Mayday** in manual system flight. Send an open call or address
+Haven or Kestrel Mill. The call transmits your position, velocity and
+condition. Other equipped listeners may hear you. The moon and the giant
+can block either direction. Resume flight for the reply.
+
+Check Jade’s destination, intercept time, arrival time and **0 CR** price.
+Accept separately, fly until rendezvous and choose **Link to Jade**.
+Request clearance before arrival and confirm **Latch at port** when ready.
+You can cancel. Jade spends its own reserve and carries the mass of both
+ships after linking. Air and damage still matter. The call cannot refill
+your ship or guarantee a safe route.
+
+Keep an export before starting. Active rescues use v11 (up to 11,124
+bytes). Version 47 can read the ordinary tracked career again after the
+rescue closes. Run `node tests/towview-browser.mjs` and
+`TOW_MAX_SAVE=build/tow-max-real.sav node tests/tow-max-browser.mjs`
+against the local server after the native tests generate their saves.
+
+### Local lane assistance
+
 Watch for the rescue ship after a reply. Jade can tow around the station
 rim and wings. The estimated time may shorten as a direct path opens.
 Canceling a tow keeps your velocity. Check your path before letting go.

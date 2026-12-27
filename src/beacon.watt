@@ -163,6 +163,9 @@
         (if (i32.ge_u (local.get $new) (i32.add (local.get $e) (i32.const 3)))
           (then (i32.store offset=40 (global.get $linnet) (i32.add (local.get $e) (i32.const 4))))))))
 
+  ;; @param id Linnet action 430..440 at a charter berth. Tabs affect only
+  ;; the display. Check mission dates and available credits before committing
+  ;; a loan payment or booking a cache. A cancelled route refunds its cost.
   (func $beacon_act (export "beacon_act") (param $id i32)
     (local $cost i32) (local $start i32)
     (if (i32.eqz (call $charter_berth)) (then return))

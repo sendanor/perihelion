@@ -31,7 +31,7 @@ async function host(raw=encode(original),legacy=false){
     }
   }
   const memory={buffer:new ArrayBuffer(5460000)}
-  const staging=new Uint8Array(memory.buffer,5440000,10884)
+  const staging=new Uint8Array(memory.buffer,5440000,11124)
   let pending
   const game=h.game={
     memory,scene:{value:2},storageError:{value:0},
@@ -61,7 +61,7 @@ async function host(raw=encode(original),legacy=false){
       assert.equal(value,pending)
       assert.equal(records.get(slot),encode(prepared))
       assert.equal(records.get(backup),encode(original))
-      assert.deepEqual(Buffer.from(staging),prepared)
+      assert.deepEqual(Buffer.from(staging.subarray(0,h.length)),prepared)
       events.push(['commit',value])
       h.live=prepared
     },
@@ -83,12 +83,15 @@ async function host(raw=encode(original),legacy=false){
   }
   await runInNewContext(source,context)
   h.send=request=>{h.request=request;context.outputs()}
-  h.open=(data=original)=>{
+  h.open=(data=original,size=data.length)=>{
     h.send(3)
     let finish
-    picker.files=[{size:data.length,arrayBuffer:()=>new Promise(resolve=>{finish=resolve})}]
+    picker.files=[{size,arrayBuffer:()=>new Promise(resolve=>{
+      events.push(['read'])
+      finish=resolve
+    })}]
     const reading=picker.onchange()
-    return ()=>{finish(data);return reading}
+    return ()=>{finish?.(data);return reading}
   }
   return h
 }
@@ -168,7 +171,8 @@ for(const [name,retire] of [
 
 for(const [name,setup,status=0] of [
   ['refused',h=>h.length=0],
-  ['oversized',h=>h.length=10885],
+  ['oversized copy',h=>h.length=10885],
+  ['oversized staging',h=>h.length=11125],
   ['negative length',h=>h.length=-1],
   ['no ID',h=>h.ids.length=0],
   ['failed Pause save',h=>h.game.storageError.value=1],
@@ -223,3 +227,63 @@ for(const [name,setup,status=0] of [
   assert.equal(old.imported,1)
 }
 console.log('PASS timeline backup and original file, 5 read failures, 5 withdrawals, slot conflicts, delayed imports, startup and new career seeds')
+
+// The host transports opaque records. WATT checks each format and the
+// permitted combinations of inner versions, crew, contracts and burns.
+const long=Buffer.from(Array.from({length:11124},(_,i)=>(i*31+29)&255))
+assert.equal(encode(long).length,14832)
+for(const size of [10884,10996,11124]){
+  const bytes=long.subarray(0,size)
+  const h=await host()
+  await h.open(bytes)()
+  assert.equal(h.imported,1,'file read '+size)
+  assert.ok(h.live.equals(bytes))
+  assert.ok(h.records.get(slot)===encode(bytes))
+  const cold=await host(h.records.get(slot))
+  assert.equal(cold.boot,1,'startup '+size)
+  assert.ok(cold.live.equals(bytes))
+  cold.send(2)
+  assert.equal(cold.downloads[0].name,'sunwake.sav')
+  assert.ok(Buffer.from(await cold.downloads[0].blob.arrayBuffer()).equals(bytes))
+}
+
+// Even a valid record followed by ignorable base64 whitespace exceeds
+// the storage limit. Keep the original unreadable bytes for recovery.
+const tooLong=Buffer.concat([long,Buffer.of(1)])
+for(const raw of [encode(long)+' ',encode(tooLong)]){
+  const h=await host(raw)
+  assert.equal(h.boot,-1)
+  assert.ok(!h.events.some(([op])=>op==='unpack'))
+  assert.ok(h.records.get(slot)===raw)
+}
+for(const size of [11125,11124]){
+  const h=await host(encode(long))
+  h.events.length=0
+  await h.open(tooLong,size)()
+  assert.equal(h.imported,0)
+  assert.equal(h.events.some(([op])=>op==='read'),size===11124)
+  assert.ok(!h.events.some(([op])=>['unpack','pack','set'].includes(op)))
+  assert.ok(h.live.equals(long))
+  assert.ok(h.records.get(slot)===encode(long))
+}
+for(const length of [-1,0,11125,11188]){
+  const h=await host(encode(long))
+  h.game.pack=()=>length
+  h.events.length=0
+  h.send(1)
+  h.send(2)
+  assert.deepEqual(h.events,[['status',0],['status',0]])
+  assert.equal(h.downloads.length,0)
+  assert.ok(h.records.get(slot)===encode(long))
+}
+{
+  const h=await host()
+  h.live=long
+  h.beforeWrite=()=>{throw Error('quota')}
+  h.send(1)
+  assert.equal(h.status,0)
+  assert.ok(h.records.get(slot)===encode(original))
+  h.send(2)
+  assert.ok(Buffer.from(await h.downloads[0].blob.arrayBuffer()).equals(long))
+}
+console.log('PASS host 10884/10996/11124 bytes, base64, declared and actual overflow, pack failure, quota recovery')

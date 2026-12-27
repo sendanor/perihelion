@@ -1,0 +1,53 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "traffic.watt" "recipient" (func $recipient (param i32 i32) (result i32)))
+  (import-source "traffic.watt" "traffic_action" (func $request (param i32 i32 i32 i64 i64 i32 i32) (result i32)))
+  (import-source "traffic.watt" "admission" (func $admit (param i32 i32 i32) (result i32)))
+  ;; @param ship Offset of the caller's 48 byte ship, after two scratch rows.
+  ;; @param e Nonnegative signed 60 Hz tick with space for one step.
+  ;; @param ax Applied X acceleration in m/s².
+  ;; @param ay Applied Y acceleration in m/s².
+  ;; @param az Applied Z acceleration in m/s².
+  ;; @returns {i32} One on commit. This isolated fixture reserves bytes 0..127.
+  (func $system_step (export "system_step") (param $ship i32) (param $e i64)
+      (param $ax f64) (param $ay f64) (param $az f64) (result i32)
+    (test $in_flight (args 128 1 0 0 0) (expect 1))
+    (test $overlap (args 127 1 0 0 0) (expect 0))
+    (test $no_tick (args 128 -1 0 0 0) (expect 0))
+    (call $system_advance (local.get $ship) (i32.const 0) (local.get $e)
+      (local.get $ax) (local.get $ay) (local.get $az)))
+  ;; @param body Selected system identity.
+  ;; @param hull Registered hull, not the radio address.
+  ;; @param now World tick of a deliberate, displayed request.
+  ;; @returns {i32} A real traffic word from a previously silent channel.
+  (func $ask (export "ask") (param $body i32) (param $hull i32) (param $now i64) (result i32)
+    (test $both_hulls (args 3 1 10123) (expect 23))
+    (local $port i32)
+    (local.set $port (call $system_port (local.get $body)))
+    (call $request (local.get $port) (local.get $hull) (i32.const 0) (i64.const 0)
+      (local.get $now) (call $recipient (local.get $port) (local.get $hull)) (i32.const 2)))
+
+  ;; @param ready A separate physical measurement in this test.
+  ;; @param status Reply on the selected station and hull's live channel.
+  ;; @returns {i32} Existing guided admission result. No service is issued.
+  (func $checked (export "checked") (param $ready i32) (param $status i32) (result i32)
+    (test $no_override (args 1 0) (expect 0))
+    (test $unmatched (args 0 2) (expect 0))
+    (call $admit (local.get $ready) (local.get $status) (i32.const 0)))
+
+  ;; Multi-value observation is private to the composed module. Expose
+  ;; complete tuples only here for the independent SI comparisons.
+  (func $probe_center (export "system_center") (param $body i32) (param $e i64)
+      (result f64 f64 f64 f64)
+    (call $system_center (local.get $body) (local.get $e)))
+
+  (func $probe_aperture (export "system_aperture") (param $body i32) (param $e i64)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $vx f64) (param $vy f64) (param $vz f64)
+      (result f64 f64 f64 f64 f64 f64)
+    (call $system_aperture (local.get $body) (local.get $e)
+      (local.get $x) (local.get $y) (local.get $z)
+      (local.get $vx) (local.get $vy) (local.get $vz)))
+)

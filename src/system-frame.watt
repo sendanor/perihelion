@@ -1,0 +1,73 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "traffic.watt" "traffic_status" (func $radio_status (param i32 i32 i32 i64 i64) (result i32)))
+
+  ;; @param body System catalogue identity, distinct from an approach address.
+  ;; @returns {i32} Kestrel approach 1, Haven approach 3, or zero off channel.
+  (func $system_port (export "system_port") (param $body i32) (result i32)
+    (test $kestrel (args 4) (expect 1))
+    (test $haven (args 3) (expect 3))
+    (test $giant (args 1) (expect 0))
+    (test $moon (args 2) (expect 0))
+    (select (i32.const 1) (select (i32.const 3) (i32.const 0)
+      (i32.eq (local.get $body) (i32.const 3))) (i32.eq (local.get $body) (i32.const 4))))
+
+  ;; @param body Selected system body. Only real stations can grant approach.
+  ;; @param hull Registered hull at this instant.
+  ;; @param word Address and reply flags for this request, without ledger flags.
+  ;; @param sent Committed request tick on the same timeline.
+  ;; @param e Current known world tick, including non-campaign flight time.
+  ;; @returns {i32} Existing radio status or -1 off channel. Never grants service.
+  (func $system_radio (export "system_radio") (param $body i32) (param $hull i32)
+      (param $word i32) (param $sent i64) (param $e i64) (result i32)
+    (test $home_is_not_a_station (args 0 0 17 200 290) (expect -1))
+    (test $wrong_hull (args 4 1 17 200 290) (expect -1))
+    (test $permit (args 4 0 17 200 290) (expect 2))
+    (test $stale (args 3 1 23 200 7490) (expect 3))
+    (local $port i32)
+    (local.set $port (call $system_port (local.get $body)))
+    (if (i32.eqz (local.get $port)) (then (return (i32.const -1))))
+    (call $radio_status (local.get $port) (local.get $hull) (local.get $word)
+      (local.get $sent) (local.get $e)))
+
+  ;; @param body Station identity. +X points inward from the other station.
+  ;; @param e Committed world tick shared by the ship and both stations.
+  ;; @param px Inertial X in metres.
+  ;; @param py Inertial Y in metres, along the system pole.
+  ;; @param pz Inertial Z in metres.
+  ;; @param ux Inertial X velocity in m/s.
+  ;; @param uy Inertial Y velocity in m/s.
+  ;; @param uz Inertial Z velocity in m/s.
+  ;; @returns {f64 f64 f64 f64 f64 f64} Local XYZ and their time derivatives.
+  ;; Invalid body or unknown time returns six NaNs. Haven faces back by
+  ;; rotating X and Z through half a turn. Pole and handedness are unchanged.
+  (func $system_aperture (param $body i32) (param $e i64)
+      (param $px f64) (param $py f64) (param $pz f64)
+      (param $ux f64) (param $uy f64) (param $uz f64)
+      (result f64 f64 f64 f64 f64 f64)
+    (local $x f64) (local $z f64) (local $vx f64) (local $vz f64)
+    (local $c f64) (local $s f64) (local $spin f64) (local $face f64)
+    (local $along f64) (local $across f64)
+    (if (i32.or (i32.eqz (call $system_port (local.get $body))) (i64.lt_s (local.get $e) (i64.const 0)))
+      (then f64.const nan f64.const nan f64.const nan f64.const nan f64.const nan f64.const nan return))
+    (call $system_center (local.get $body) (local.get $e))
+    local.set $vz local.set $vx local.set $z local.set $x
+    (local.set $x (f64.sub (local.get $px) (local.get $x)))
+    (local.set $z (f64.sub (local.get $pz) (local.get $z)))
+    (local.set $vx (f64.sub (local.get $ux) (local.get $vx)))
+    (local.set $vz (f64.sub (local.get $uz) (local.get $vz)))
+    (local.set $face (select (f64.const 1) (f64.const -1) (i32.eq (local.get $body) (i32.const 4))))
+    (local.set $c (f64.mul (local.get $face) (call $system_axis (local.get $e) (i32.const 0))))
+    (local.set $s (f64.mul (local.get $face) (call $system_axis (local.get $e) (i32.const 1))))
+    (local.set $spin (call $system_axis (local.get $e) (i32.const 4)))
+    (local.set $along (f64.add (f64.mul (local.get $c) (local.get $x)) (f64.mul (local.get $s) (local.get $z))))
+    (local.set $across (f64.sub (f64.mul (local.get $c) (local.get $z)) (f64.mul (local.get $s) (local.get $x))))
+    (local.get $along) (local.get $py) (local.get $across)
+    (f64.sub (f64.add (f64.mul (local.get $c) (local.get $vx)) (f64.mul (local.get $s) (local.get $vz)))
+      (f64.mul (local.get $spin) (local.get $across)))
+    (local.get $uy)
+    (f64.add (f64.sub (f64.mul (local.get $c) (local.get $vz)) (f64.mul (local.get $s) (local.get $vx)))
+      (f64.mul (local.get $spin) (local.get $along))))
+)

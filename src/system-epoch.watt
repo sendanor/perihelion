@@ -1,0 +1,80 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Pure arithmetic for the 60 Hz clock in docs/sortie-clock-decision.md.
+  ;; All arguments are snapshots. Callers must bound wider values before
+  ;; narrowing. Forecast delays and uncommitted ticks are outside this model.
+  ;; Reserve all 0xffffff00 campaign ticks even at the start of a career.
+  ;; @param c Unsigned campaign tick.
+  ;; @param q Signed whole periods of prior history. Unknown is -1.
+  ;; @param h Prior history remainder in ticks, 0 through 143999.
+  ;; @param f Unsigned active flight ticks.
+  ;; @returns {i64} Non-campaign ticks, or -1 for any inadmissible snapshot.
+  (func $system_elapsed (param $c i32) (param $q i64) (param $h i32) (param $f i32) (result i64)
+    (local $ticks i64)
+    (if (i32.or (i32.gt_u (local.get $c) (i32.const 0xffffff00))
+                (i32.ge_u (local.get $h) (i32.const 144000)))
+      (then (return (i64.const -1))))
+    (local.set $ticks (i64.add (i64.extend_i32_u (local.get $h)) (i64.extend_i32_u (local.get $f))))
+    ;; Compare before multiplying. Unsigned comparison also rejects every
+    ;; negative Q. The widened H + F always fits below INT64_MAX - Cmax.
+    (if (i64.gt_u (local.get $q)
+          (i64.div_u (i64.sub (i64.const 9223372032559808767) (local.get $ticks)) (i64.const 144000)))
+      (then (return (i64.const -1))))
+    (i64.add (i64.mul (local.get $q) (i64.const 144000)) (local.get $ticks)))
+
+  ;; Evaluate a known epoch without changing any clock.
+  ;; @param c Unsigned campaign tick, at most 0xffffff00.
+  ;; @param q Signed whole periods of prior history. Unknown is -1.
+  ;; @param h Prior history remainder in ticks, 0 through 143999.
+  ;; @param f Unsigned active flight ticks.
+  ;; @returns {i64} Signed epoch in 60 Hz ticks, or -1 for invalid or unknown time.
+  (func $system_epoch (export "system_epoch")
+    (param $c i32) (param $q i64) (param $h i32) (param $f i32) (result i64)
+    (test $reserve (args 0 64051194670554 26419 6348) (expect 9223372032559808767))
+    (test $over_reserve (args 0 64051194670554 26420 6348) (expect -1))
+    (test $forged_product (args 0 144115188075855872 0 0) (expect -1))
+    (test $ceiling (args -256 64051194670554 26419 6348) (expect 9223372036854775807))
+    (test $unknown (args 4551 -1 0 0) (expect -1))
+    (test $campaign_overflow (args -255 0 0 0) (expect -1))
+    (test $bad_remainder (args 0 0 144000 0) (expect -1))
+    (local $t i64)
+    (local.set $t (call $system_elapsed (local.get $c) (local.get $q) (local.get $h) (local.get $f)))
+    (if (result i64) (i64.lt_s (local.get $t) (i64.const 0))
+      (then (i64.const -1))
+      (else (i64.add (i64.extend_i32_u (local.get $c)) (local.get $t)))))
+
+  ;; Preview the period count if active time were folded into history.
+  ;; @param c Unsigned campaign tick, validated and excluded from the fold.
+  ;; @param q Signed prior period count. Unknown is -1.
+  ;; @param h Prior history remainder in ticks, 0 through 143999.
+  ;; @param f Unsigned active flight ticks.
+  ;; @returns {i64} Whole 144000-tick periods after folding, or -1 on rejection.
+  (func $system_fold_q (export "system_fold_q")
+    (param $c i32) (param $q i64) (param $h i32) (param $f i32) (result i64)
+    (test $full_flight (args 4551 2 143999 -1) (expect 29829))
+    (test $invalid (args 0 -2 0 0) (expect -1))
+    (local $t i64)
+    (local.set $t (call $system_elapsed (local.get $c) (local.get $q) (local.get $h) (local.get $f)))
+    (if (result i64) (i64.lt_s (local.get $t) (i64.const 0))
+      (then (i64.const -1))
+      (else (i64.div_u (local.get $t) (i64.const 144000)))))
+
+  ;; Preview the paired remainder without mutating history or active time.
+  ;; @param c Unsigned campaign tick, validated and excluded from the fold.
+  ;; @param q Signed prior period count. Unknown is -1.
+  ;; @param h Prior history remainder in ticks, 0 through 143999.
+  ;; @param f Unsigned active flight ticks.
+  ;; @returns {i32} Remainder in ticks, 0 through 143999, or -1 on rejection.
+  (func $system_fold_h (export "system_fold_h")
+    (param $c i32) (param $q i64) (param $h i32) (param $f i32) (result i32)
+    (test $widen_before_sum (args 4551 2 143999 -1) (expect 23294))
+    (test $period_boundary (args 4551 2 143999 1) (expect 0))
+    (test $invalid (args 4551 64051194670553 143999 32769) (expect -1))
+    (local $t i64)
+    (local.set $t (call $system_elapsed (local.get $c) (local.get $q) (local.get $h) (local.get $f)))
+    (if (result i32) (i64.lt_s (local.get $t) (i64.const 0))
+      (then (i32.const -1))
+      (else (i32.wrap_i64 (i64.rem_u (local.get $t) (i64.const 144000))))))
+)

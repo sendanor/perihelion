@@ -1762,7 +1762,11 @@ a lane berth remains open.
 The [moving-frame check](docs/system-frames-v2.md) compares position
 and velocity through a hierarchy of rotating and translating frames at
 one observation tick. It rejects a missing path between the moon and
-a station. Only local observations have authoritative inputs today.
+a station. The [known-time model](docs/system-flight.md) now checks the
+shared clock arithmetic, moving bodies and two conditional approaches.
+Run `node tests/system-model.mjs` to reproduce them. These tests run
+outside the playable career. Older weather records alone cannot identify
+the corresponding station positions.
 
 On the Haven and Kestrel Mill lane, manual docking records the charter
 report at the same instant as assisted docking. Parcel delivery remains

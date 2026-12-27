@@ -450,7 +450,21 @@ async function check(mobile,transfer,shortReturn=false){
   }
   if(mobile)await press(1)
   else await key('Enter')
-  if(mobile)for(const id of [99,101,930])await press(id)
+  // The full camp return starts at a berth. Wait only for the next
+  // rendered chart control or the new pin's own coordinates. Keep the
+  // flight, touch timing and rotation checks on their original schedule.
+  async function chartChoice(id){
+    if(!camps || shortReturn || !process.argv.includes('--fly'))return press(id)
+    await button(id).tap()
+    if(id===1206 || id===1207){
+      const pin=id===1206?/PAD A[\s\S]*XYZ M\s*1986/:/PAD B[\s\S]*XYZ M\s*2014/
+      await page.locator('#deck .brief').filter({hasText:pin}).waitFor()
+    }else{
+      const next={99:101,101:930,930:1200,1200:1204,1204:994}
+      await button(next[id]).waitFor()
+    }
+  }
+  if(mobile)for(const id of [99,101,930])await chartChoice(id)
   else {await key('b');await tap(420,161);await tap(215,333)}
   for(const [width,height] of shortReturn?[[568,320]]:mobile?[[320,568],[568,320],[390,844],[844,390]]:[[1280,720]]){
     await page.setViewportSize({width,height})
@@ -529,14 +543,14 @@ async function check(mobile,transfer,shortReturn=false){
       }
     }
     await checkLayout('chart')
-    if(mobile)await press(1200)
+    if(mobile)await chartChoice(1200)
     else await key('m')
     await checkLayout('local')
     if(surveys){
       const before=await page.evaluate(()=>localStorage.getItem('sunwake.flight'))
       for(const [id,x] of [[1206,1986],[1207,2014]]){
         if(mobile)assert.equal((await button(id).innerText()).trim(),kind+' '+(id===1206?'A':'B'))
-        if(mobile)await press(id)
+        if(mobile)await chartChoice(id)
         else await tap(id===1206?390:530,213)
         await checkLayout('log-'+id)
         if(mobile){
@@ -549,7 +563,7 @@ async function check(mobile,transfer,shortReturn=false){
       if(mobile){
         await tap(153,170)
         assert.match(await page.locator('#deck .brief').innerText(),/FREE PIN/)
-        await press(1207)
+        await chartChoice(1207)
         assert.match(await page.locator('#deck .brief').innerText(),new RegExp(kind+' B'))
       }
       if(process.argv.includes('--fly')&&(width===844||shortReturn||!mobile)){
@@ -558,7 +572,7 @@ async function check(mobile,transfer,shortReturn=false){
         if(!mobile)await tap(390,213)
         if(shortReturn)await press(1206)
         await fly(width===844?1:0)
-      }else if(mobile)await press(1204)
+      }else if(mobile)await chartChoice(1204)
       else await tap(540,59)
       console.log('PASS offline A and B survey selection',width,height)
       continue

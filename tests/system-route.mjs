@@ -10,10 +10,21 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
 import {datedSurface} from './dated-surface.mjs'
 import {inbound,outbound} from './lunar-handoff.mjs'
+const phase=globalThis[Symbol.for('sunwake.timing')]?.phase??((label,task)=>task())
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 const saved=g=>Buffer.from(snapshot(g))
-const memory=g=>Buffer.from(g.memory.buffer)
+// Borrow only a live view. A cold start swaps the instance and a memory
+// growth can replace its backing buffer. Snapshots above still own their bytes.
+let owner,view
+function memory(g){
+  const buffer=g.memory.buffer
+  if(owner!==g||view.buffer!==buffer){
+    view=Buffer.from(buffer)
+    owner=g
+  }
+  return view
+}
 const u=(g,i)=>memory(g).readUInt32LE(i)
 const reserve=g=>memory(g).readDoubleLE(7102400)
 const stage=g=>u(g,7102424)
@@ -115,9 +126,10 @@ function fly(plan,fast){
   // Carry actual orders over cold starts, including partial burns. Deliberate
   // rate changes apply to the coast only. Ignitions must interrupt a batch.
   function transfer(end){
-    let last=0
-    while(now(g)<end){
-      const before=now(g),s=stage(g)
+    // Reuse the post-update clock until a checkpoint can replace the pilot.
+    let last=0,before=now(g)
+    while(before<end){
+      const s=stage(g)
       const burn=memory(g)[5451347]&&u(g,5451256)===flight(g)
       if(fast&&s===11&&!burn&&before>=last){
         if(choices(g).includes(1180)){
@@ -127,14 +139,18 @@ function fly(plan,fast){
       }
       const dv=reserve(g),n=memory(g)[5451347]
       g.update(0)
-      const delta=now(g)-before
-      assert.ok(delta>=1&&delta<=(s===11&&!burn&&fast?128:1),name+' time '+before+' +'+delta)
+      const after=now(g),delta=after-before
+      const valid=delta>=1&&delta<=(s===11&&!burn&&fast?128:1)
+      assert.ok(valid,valid?undefined:name+' time '+before+' +'+delta)
       assert.ok(reserve(g)<=dv,'free propellant')
       if(delta>1)batches++
-      if(fast&&delta<128&&delta>1)last=now(g)
-      if(stage(g)!==s||n!==memory(g)[5451347]||(!burn&&memory(g)[5451347]&&u(g,5451256)===flight(g))){
+      if(fast&&delta<128&&delta>1)last=after
+      before=after
+      const orders=memory(g)[5451347]
+      if(stage(g)!==s||n!==orders||(!burn&&orders&&u(g,5451256)===flight(g))){
         mark('boundary')
-        last=now(g)
+        before=now(g)
+        last=before
       }
     }
     assert.equal(now(g),end)
@@ -300,7 +316,11 @@ function fly(plan,fast){
   console.log('PASS',name,{fast,batches,e,dvLeft,receipt:hash(receipt)})
   return [...trace,['capture',e,hash(receipt)]]
 }
-for(const plan of routes)assert.deepEqual(fly(plan,false),fly(plan,true))
+for(const plan of routes){
+  const normal=phase('system-route '+plan.name+' 1x',()=>fly(plan,false))
+  const fast=phase('system-route '+plan.name+' fast',()=>fly(plan,true))
+  assert.deepEqual(normal,fast)
+}
 
 // A free pin on the far hemisphere cannot arm an immediate burn. Use
 // the actual drift from Haven, including the moving giant's tide. Both
@@ -428,4 +448,4 @@ function farPin(){
   }
   console.log('PASS tracked far pin, real tide, pre-ignition coast limit, 1× and 128×, cold takeover and ascent')
 }
-farPin()
+phase('system-route far pin',farPin)

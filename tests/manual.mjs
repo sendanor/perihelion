@@ -19,9 +19,9 @@ async function cockpit(compact) {
   const snap = label => page.screenshot({path:'build/manual-' + (compact ? 'touch-' : '') + label + '.png'})
   // Sixth column of a 5 × 7 glyph gives the local background. This also
   // works on selected controls, where the colors are inverted.
-  const read = fields => page.evaluate(({fields,glyphs}) => {
+  const readFields = ({fields,glyphs,expected}) => {
     const canvas = document.querySelector('canvas').getContext('2d')
-    return fields.map(([x,y,n])=>{
+    const decoded = fields.map(([x,y,n])=>{
       const pixels = canvas.getImageData(x,y,n*6,7).data
       let result = ''
       for (let i=0; i<n; i++) {
@@ -38,7 +38,15 @@ async function cockpit(compact) {
       }
       return result.trim()
     })
-  },{fields,glyphs})
+    return expected ? decoded.join('')===expected : decoded
+  }
+  const read = fields => page.evaluate(readFields,{fields,glyphs})
+  // The title uses a seven-pixel pitch. Settings rows are centered at six.
+  const painted = (expected,y) => {
+    const fields = y===263 ? [...expected].map((_,i)=>[80+i*7,y,1])
+      : [[320-3*expected.length,y,expected.length]]
+    return page.waitForFunction(readFields,{fields,glyphs,expected},{timeout:6000})
+  }
   const hud = async () => {
     const [range,speed,heading,cargo,mode,roll,status] = await read([
       [118,23,5],[194,23,4],[362,23,3],[410,23,1],[24,280,14],[141,249,3],[14,23,9]
@@ -52,11 +60,12 @@ async function cockpit(compact) {
     assert.ok(b.x >= -1 && b.y >= -1 && b.x+b.width <= viewport.width+1 && b.y+b.height <= viewport.height+1)
     return [b.x+x*b.width/640,b.y+y*b.height/360]
   }
-  const click = async (x,y) => {
+  const click = async (x,y,label,row) => {
     const p = await point(x,y)
     if (compact) await page.touchscreen.tap(...p)
     else await page.mouse.click(...p)
-    await page.waitForTimeout(200)
+    if (label) await painted(label,row)
+    else await page.waitForTimeout(200)
   }
   const until = async (test,limit=35000) => {
     const start = Date.now()
@@ -77,18 +86,19 @@ async function cockpit(compact) {
   try {
     await page.goto(url)
     await page.waitForSelector('#status',{state:'hidden',timeout:6000})
-    await page.waitForTimeout(250)
-    await click(105,266)
-    await click(275,120)
-    await click(275,120)
-    await click(280,148)
+    await painted('SETTINGS',263)
+    await click(105,266,'AUDIO / MEDIUM',118)
+    await click(275,120,'AUDIO / HIGH',118)
+    await click(275,120,'AUDIO / OFF',118)
+    await click(280,148,'AMBIENT MOTION / OFF',146)
     await snap('settings')
     // Verify both controls show OFF. Button labels are centered at x=320.
     await page.mouse.move(1,1)
     await page.waitForTimeout(120)
     const labels = await read([[287,118,11],[260,146,20]])
     assert.deepEqual(labels,['AUDIO / OFF','AMBIENT MOTION / OFF'])
-    await key('Escape')
+    await page.keyboard.press('Escape')
+    await painted('SETTINGS',263)
     await click(105,171)
     await key('Enter')
     await key('Enter')

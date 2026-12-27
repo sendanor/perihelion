@@ -2307,3 +2307,24 @@ The WATT title action table is empty until the first frame. To test
 readiness, stall the first drawing callback, observe the loading text
 and send the first menu key as soon as the text disappears. A later
 screenshot of an ordinary startup cannot establish when input was ready.
+
+### Verify the chosen action after a phone layout change
+
+Use the real berth checkpoint and the same commands as the player.
+Compare the focus of the native button, the large highlighted choice,
+the small WATT preview and a cold read of the saved career. A changed
+preview can coexist with an unchanged phone button. In Lumen Dock
+the first Tab and Enter must confirm Convert 3 Docks. A second
+selection must make New Spine visible before confirmation.
+
+Test consecutive actions at the same coordinates. Preserve rapid
+construction and a sequence of ordinary days. When the day button
+turns into a tanker order, let the pilot see the new terms and require
+a distinct press. Check the first and last receipts and the interval
+from the actual lift to the next press. Keep Back available.
+
+Check the focused rectangle as well as a screenshot. At 320 × 568
+the 44-pixel Build button extended to y = 568.0625. Scrolling another
+20 pixels produced the same 6,424 button pixels. A small bottom
+scroll inset kept the full box within the viewport and preserved
+the strict visibility check.

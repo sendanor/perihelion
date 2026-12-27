@@ -4830,3 +4830,117 @@ controls on the combined layout.
 This archive was checked locally. Public v46 remains the last
 verified deployment. No deployment, hardware benchmark, novice trial
 or simultaneous cross-process storage guarantee follows from these runs.
+
+## Lumen Dock and workshop focus
+
+27 December 2026. Local candidate `0b9eb42234c4f854` built from `462edf7`.
+
+**Player change.** On phones with a keyboard, choosing a Lumen Dock
+project highlights the matching button and drawing. To commission
+New Spine, move to its button before pressing Enter or Space.
+Returning to Back while holding an offer cancels the press.
+Consecutive build steps and ordinary work days still accept repeat
+taps. Once the controls change, give the next offer a distinct tap.
+
+**Controls.** Use the 700-byte berth from `tests/landing.mjs --fixtures`
+with SHA-256 `97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8`.
+In Chrome 159 offline, continue and use 99, 108, 294, 295. With v46
+and `d92dc20` at 320 × 568, Tab moved the preview to New Spine.
+The large native button still highlighted Convert 3 Docks. Enter
+saved a 105-unit, 24-day project despite the visible 60-unit, 15-day
+choice. After the change, Tab reaches the first native button.
+Test with `node tests/yard-focus-browser.mjs --lumen`. Inspect the
+actual WATT action, the visible focused button and the cold save.
+Hold 401, focus the pinned Back control, release and verify that
+the grant remains unspent.
+
+With the same starting save, choose 400, three 402 steps, 403 and
+three 406 steps. The day-four SHA-256 before letting the berth clock
+advance is `190f073a21d6583c92b1df3d930e36dcd208f20f8db5b0cdf8cd1511e602e033`.
+After reopening the menu the next 406 exhausts the water. In
+`af862d2` another tap in that spot automatically hired the tanker.
+The day-six flag persisted through a restart. The immediate credit
+balance was unchanged, but the eventual fee was two credits.
+Compare the final payout with the ice supply option at the same
+compute setting.
+
+Use `node tests/yard-focus-browser.mjs --grant` with the normal
+service worker controlling the page. Eight negative controls on
+`af862d2` advanced to the wrong action. They covered 400 to 402,
+402 to 403 and 406 to 407. Four rapid repeats of the unchanged
+402 and 406 commands worked. The new host uses the same press
+handling as other offers, leaving the choice and pricing to WATT.
+Check both an immediate repeat and a later deliberate order, then
+reload offline and compare the entire saved file.
+
+### Local release evidence
+
+| Check | Result |
+| --- | --- |
+| Source revision | `462edf7d5b4e51167dc6ff2820d28b541027849aed577a21b93a92d8c8423c83` |
+| Tree | `b4324bcb1f86ab76d8b94dc4613ccf6ae54c77223f45fd2616bbef5a848b917c` |
+| Uncached log | `457242b60d4f8fd8408569a76a58c69169645ad796a4e87c23e79e8af3f62006` |
+| 56 files | `24f2bf09a053e02d00e32657333e63959ce9877252076af6e9418dd305e2c5c7` |
+| 13 active files | `6e7cbda03346d023c604e80bed05e6b55cdf76f10525f4b7f062b2054cfd2139` |
+| v46 plus current, 17 files | `4905629a0b02566bae676a94039464666bc90b3d12a311f40afc6d074e61f295` |
+
+With the same WATT c710564 inputs as the preceding check, a fresh
+`SUNWAKE_CACHE=0 npm test` on Node 24.24.0 completed all 131 commands
+in 9 min 19.137 s, with 2,015 PASS lines. The tracked lint allowances
+were unchanged. All 43 Wasm outputs and 149 saves matched `d92dc20`.
+Only the browser input and layout source changed in the game.
+
+The clean WATTLE run reproduced six game and six ledger units,
+both linked binaries and the 58 named checks. Reading all 149 saves
+in both directions with v46 passed. Each reader rejected both a
+short file and a changed checksum for every save, leaving the active
+career intact. The same test also passed with `f039be4` as a separate
+control. Ten physical Coast and Cape checkpoints retained the full
+frame and save. In the matched v44 flight at tick 6447, all 690
+near-field samples remained on the Haven route and none appeared
+in the same depth band on the Echo route.
+
+The v46-compatible package contains the current 13 files and four
+prior dependencies. The active offline set and worker take 1,635,397
+bytes compressed with gzip. The local ZIP contains only the 17 verified
+files under `dist/`. Its SHA-256 is
+`506dcffe0d2a42b519242cf92eef704eeb00d820a5ea439a91f05fc2bc219697`.
+
+Independent review confirmed the 610 source files, 56 product and
+149 save checksums, both WATTLE links and the complete distribution.
+Chrome 159.0.8154.112 ran 29 cases, 48 image checks, three rollout
+cases and eleven update cases. The v46 save survived closing two
+tabs and two offline launches. Other controls covered the retired
+grid backup, delayed imports, launch and pilot holds, the pinned
+exit, action 930, Coast, Wisp and both poles. The 320 × 568 Build
+button measured 44 px high and ended at 564.0625. Lumen's two
+visible decisions each restored the expected project. Four separate
+tap sequences on the same runtime files included a held tanker tap,
+a repeated work day and a deliberate order. All twelve cases in
+`--grant` passed. The day button advanced to day five and stopped
+on the tanker quote until a distinct press.
+
+An additional fresh offline keyboard flight reached Kestrel and
+consumed all five cells. At tick 4603 the ship stayed
+berthed throughout the preview. Neither the save nor the clock
+changed. At tick 4705 after release the ship was still stationary at
+X = 5,600 m with the same camera and heading. A manual turn
+reached 132° at tick 4834. Guidance then accelerated
+the ship and the pilot chose double speed. Manual coast restored
+normal time. At tick 6580 the ship was at X = 3,324 m and moving
+at 120 m/s. At tick 8444 it still had 2 CR at 199.47 m. At tick
+8973 it had docked at X = 0 with 5 CR. A fresh offline page read
+the same save before Continue, with one delivery afterwards.
+The paused save SHA-256 was
+`dc6466e2f4b72dbf6bb5d99c4ea25e0d8c8de40e23d4704af756c1d15796faae`.
+
+On the frozen dist, both founders passed the ten first-berth
+repeat checks across desktop and phone layouts. The three
+`tests/helm-browser.mjs` modes checked ten display crops, steering
+during a held keyboard command, touch release, fullscreen exit, blur,
+rotation, polar port labels and PIPER brackets.
+
+These results describe a local candidate. The last verified public
+deployment remains [v46](#sites-v46). No new deployment was made.
+Keep the next live launch and offline resume checks on both public
+origins separate from local acceptance.

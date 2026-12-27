@@ -1396,6 +1396,11 @@ in **Research**, convert bays at **Port Calls → Lumen Dock** or book a
 staffed observatory in **The Reach → Long Baseline**. Underground rooms are available through **Base Ops** at the two surveyed sites.
 Orbital construction remains on the [roadmap](PLAN.md).
 
+On a phone with a keyboard, Tab highlights the first Lumen project.
+Use the arrows to change the selection and Enter or Space to agree.
+You can repeat a build step or a work day. If the water runs out,
+check the tanker fee and tap again after reading the new offer.
+
 In **Shipyard** you can change the Peregrine's drive and fairings.
 On a phone, check the [Build button](docs/workshop-quote.png) for
 both the credit and ore costs of your current design. The Rook

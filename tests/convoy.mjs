@@ -186,6 +186,13 @@ function observe(g,year){
   assert.equal(manifest.getUint32(4,true),2)
   assert.equal(manifest.getUint32(24,true),credited)
 
+  const status=checkFreightReport(g,year,2,credited)
+  assert(!actionIds(g).includes(180),'no second dispatch on this year')
+  assert.deepEqual(snapshot(g),before,'queries and drawing may not advance the route or reveal extra goods')
+  return {stock:expected,reported:10+20*credited,reportYear:credited?6:0,status,
+    manifest:[...savedManifest(g)]}
+}
+function checkFreightReport(g,year,launch,credited){
   // Use the advertised report rather than reading a second authoritative
   // stock value with the same helper. The date describes arrival, not receipt.
   g.hd.value=1
@@ -196,25 +203,22 @@ function observe(g,year){
     assert(i>=0,'missing report label '+label)
     return Number(lines[i+1])
   }
-  assert.equal(read('KESTREL  /  CARGO'),expected[0])
+  assert.equal(read('KESTREL  /  CARGO'),80)
   assert.equal(read('AURIGA  /  REPORTED'),10+20*credited)
-  assert.equal(read('REPORT YEAR'),credited?6:0)
+  assert.equal(read('REPORT YEAR'),credited?launch+4:0)
   assert.equal(read('DEPARTURES'),1)
-  const status=year<5?'NOTICE IN FLIGHT. HOLD SEALED.':
-    year===5?'NOTICE DUE. CARGO STILL EN ROUTE.':
-    year===6?'ARRIVAL DUE. AWAITING PROOF.':
+  const status=year<launch+3?'NOTICE IN FLIGHT. HOLD SEALED.':
+    year===launch+3?'NOTICE DUE. CARGO STILL EN ROUTE.':
+    year===launch+4?'ARRIVAL DUE. AWAITING PROOF.':
     'SIGNED  +4 CR   /   AURIGA CONFIRMS DELIVERY.'
   assert(lines.includes(status),'wrong causal report at '+year)
   if(!credited){
-    assert.equal(read('SENT'),2)
-    assert.equal(read('ETA'),6)
-    assert.equal(read('RECEIPT'),7)
+    assert.equal(read('SENT'),launch)
+    assert.equal(read('ETA'),launch+4)
+    assert.equal(read('RECEIPT'),launch+5)
   }
-  assert(!actionIds(g).includes(180),'no second dispatch on this year')
   g.hd.value=0
-  assert.deepEqual(snapshot(g),before,'queries and drawing may not advance the route or reveal extra goods')
-  return {stock:expected,reported:10+20*credited,reportYear:credited?6:0,status,
-    manifest:[...savedManifest(g)]}
+  return status
 }
 function rejectReceipt(g,offset,value,reason){
   const before=snapshot(g),scene=g.scene.value,funds=g.funds()
@@ -239,6 +243,7 @@ key(pilot,1)
 ticks(pilot,180)
 route(pilot)
 const startingFunds=pilot.funds()
+const firstBerth=snapshot(pilot)
 wait(pilot,211)
 command(pilot,180)
 assert.equal(pilot.funds(),startingFunds-1)
@@ -308,3 +313,52 @@ b=cold(b)
 assert.deepEqual(observe(b,57),observe(a,57))
 assert.equal(a.funds(),b.funds())
 console.log('PASS actual pack/unpack convoy chronology, opposite home-port view order, physical arrival versus report, and one payment after a 50-year absence')
+
+// Round 091. The first grant arrives at Y20 while freight is in transit.
+// Dispatch Kio either with that freight or two years later. In the latter
+// case her 1 CR refund and the 4 CR receipt both become due at Y23.
+const booked=campaign()
+continueSave(booked,firstBerth)
+route(booked)
+wait(booked,212,211,211,211,211)
+command(booked,180)
+assert.equal(booked.year(),18)
+assert.equal(booked.funds(),1)
+const parked=liveWord(booked,0)
+for(const sent of [18,20]){
+  const annual=cold(booked)
+  if(sent===20)wait(annual,211)
+  command(annual,100,108,291,338,341,339,100,100,103)
+  const jump=cold(annual)
+  const reference=new Map()
+  for(let year=sent;year<=sent+10;year++){
+    if(year>sent)annual.advance(1)
+    const refund=Number(year>=sent+3), paid=Number(year>=23)
+    const cells=30-year+(year>=20?20:0)
+    assert.equal(annual.year(),year)
+    assert.equal(annual.funds(),refund+4*paid)
+    assert.equal(liveWord(annual,0),parked)
+    assert.deepEqual([3712,3720,3728].map(p=>liveWord(annual,p)),[cells,year>=20?20:0,0])
+    assert.deepEqual([5152,5156,5160,5164].map(p=>liveWord(annual,p)),[1,sent+1,0,refund])
+    assert.deepEqual([3584,3588,3608].map(p=>liveWord(annual,p)),[1,18,paid])
+    assert.deepEqual([0,1,2].map(annual.convoy_stock),year>=22?[80,0,30]:[80,20,10])
+    reference.set(year,snapshot(annual))
+    if(year>=20 && year<=23){
+      checkFreightReport(annual,year,18,paid)
+      assert.deepEqual(snapshot(annual),reference.get(year))
+    }
+  }
+  wait(jump,212)
+  assert.deepEqual(snapshot(jump),reference.get(sent+10),'one ten-year absence')
+  let restored=campaign()
+  continueSave(restored,reference.get(20))
+  route(restored)
+  assert.deepEqual(snapshot(restored),reference.get(20))
+  for(const [year,choice] of [[22,211],[23,210],[24,210]]){
+    wait(restored,choice)
+    assert.deepEqual(snapshot(restored),reference.get(year),'cold ledger at Y'+year)
+    restored=cold(restored)
+  }
+  assert.equal(restored.funds(),5)
+}
+console.log('PASS Y20 grant, Y22 physical arrival, Y23 signed report and separate or coincident crew refund across cold and ten-year waits')

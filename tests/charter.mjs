@@ -22,6 +22,11 @@ const reload = ()=>{
   g.key(1)
   assert.deepEqual(save(),s)
 }
+function reopenCareer(bytes=snapshot(g)) {
+  g=fresh()
+  continueSave(g,bytes)
+  assert.deepEqual(snapshot(g),bytes)
+}
 const step = n=>{while(n-->0)g.update(0)}
 const key = k=>{g.frame(1000);g.key(k)}
 const enter = ()=>key(1)
@@ -257,6 +262,15 @@ base()
 select(102)
 select(151)
 assert.equal(word(3400),5)
+// Try a stale fitting both at a legitimate berth and in flight.
+const rejectFit = ()=>{
+  const file=snapshot(g)
+  g.foundry_act(152)
+  assert.deepEqual(snapshot(g),file,'refused fitting must preserve the entire career')
+}
+const parts = ()=>[g.forge_units(),g.forge_stock(),g.forge_coils(),g.sensor()]
+assert.deepEqual(parts(),[0,2,5,0])
+rejectFit()
 back()
 back()
 enter()
@@ -267,8 +281,12 @@ key(7)
 step(599)
 rejectWork(5,599,600)
 reload()
+reopenCareer()
+assert.deepEqual(parts(),[1,2,3,0])
+rejectFit()
 step(1)
 rejectWork(6,0,1)
+assert.deepEqual(parts(),[2,2,1,0])
 finishFlight(2)
 assert.equal(word(3400),6)
 assert.equal(word(3212),2)
@@ -280,14 +298,50 @@ select(105)
 assert.equal(word(3212),4)
 assert.equal(g.ore(),8)
 select(102)
-select(152)
-assert.equal(g.sensor(),1)
-reload()
+assert.ok(word(108)>=1000 && word(104)<=9500,'berth has power and cooling for the compass')
 const pay = g.funds()
+select(152)
+assert.deepEqual(parts(),[2,2,1,1])
+panel('COMPASS ONLINE',152)
+rejectFit()
+reload()
+reopenCareer()
+assert.equal(g.funds(),pay)
 enter()
 freightToHaven()
-fly(0)
+key(7)
+// The guild pays at the midpoint. The freight account pays only on arrival.
+const reading = ()=>[word(3424),word(3428),word(3452),g.funds()]
+const midpointBin = ()=>Math.floor(new DataView(g.memory.buffer).getFloat64(64,true)-g.lane_span()/2)
+assert.deepEqual(reading(),[0,0,0,pay])
+// Retain the original flight's tick-600 resume before surveying.
+step(600)
+reload()
+let charge,heat
+const crossing=14669 // First in-band tick in the v49 Kestrel departure.
+for(let tick=word(0);tick<crossing;tick++){
+  assert.ok(midpointBin()>200)
+  assert.equal(word(3428),0,'no reading outside the survey band')
+  assert.equal(g.funds(),pay,'no payment before the crossing')
+  charge=word(108)
+  heat=word(104)
+  step(1)
+}
+assert.deepEqual([word(0),midpointBin()],[crossing,200])
+assert.equal(word(44),3)
+assert.deepEqual(reading(),[3,1,21,pay+2])
+// One crew member recharges two units and sheds three heat per tick.
+const pulse=word(136)
+assert.equal(word(108),Math.min(10000,charge+2)-4*pulse-1000)
+assert.equal(word(104),Math.max(0,heat-3)+5*pulse+500)
+reopenCareer()
+step(1)
+assert.ok(Math.abs(midpointBin())<=200)
+assert.deepEqual(reading(),[3,1,21,pay+2])
+finishFlight(0)
 assert.equal(g.funds(),pay+5)
+assert.equal(word(3428),1)
+console.log('PASS cold assembly 599 to 600, one powered compass and one 2 CR reading before freight')
 const funded = save()
 for (const pledge of [false,true]) {
   assert.equal(load(funded),1)
@@ -458,9 +512,7 @@ console.log('PASS first and last night-line pledges, future and late dates rejec
 // a shipment and a loan. Compare the full file rather than the v4 district
 // prefix. No ship time passes while charter years elapse.
 function openHistory(bytes) {
-  g=fresh()
-  continueSave(g,bytes)
-  assert.deepEqual(snapshot(g),bytes)
+  reopenCareer(bytes)
   base()
 }
 resumeCharter()

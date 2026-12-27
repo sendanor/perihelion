@@ -252,3 +252,57 @@ for (const [path, plan, pay, receipt] of [
   assert.deepEqual(snapshot(g), paid)
 }
 console.log('PASS Lumen projections, restored water supply, eight supervised shifts and three v47 payments')
+
+// The new spine reserves all 105 materials up front. A cold second lab
+// cannot free 45 for filters, but the worn plan still allows one tanker.
+restore(berth)
+const start = g.funds()
+command(401, 402, 402)
+restore(snapshot(g))
+g.hd.value = 1
+g.frame(0)
+const partial = textRuns(g)
+assert.deepEqual([word(0), word(8), word(12)], [2, 2, 0])
+for (const [label, value] of [['WORK DAYS', '16'], ['UNRESERVED MATERIALS', '0']]) {
+  const i = partial.indexOf(label)
+  assert.ok(i >= 0 && partial[i + 1] === value, label)
+}
+function unavailable(...ids) {
+  const before = snapshot(g)
+  g.frame(0)
+  g.request()
+  for (const id of ids) {
+    assert.ok(!actionIds(g).includes(id), 'unexpected Lumen choice ' + id)
+    reject(id)
+    assert.equal(g.request(), 0, 'rejected Lumen write ' + id)
+  }
+  assert.deepEqual(snapshot(g), before)
+}
+unavailable(400, 403, 404, 405)
+command(402)
+review(401)
+unavailable(402, 404)
+command(403, 406, 406, 406)
+unavailable(407)
+const held = [g.scene.value, 406, g.site_epoch.value]
+command(406)
+waterPanel(0, 407)
+unavailable(406, 410, 411)
+command(407)
+const supplied = snapshot(g)
+waterPanel(200, 406)
+unavailable(407)
+g.site_touch(...held) // The day-four button is visible again on day six.
+assert.equal(g.request(), 0)
+assert.deepEqual(snapshot(g), supplied)
+restore(supplied)
+waterPanel(200, 406)
+unavailable(407)
+command(406, 406)
+assert.deepEqual([word(16), word(20), g.funds()], [8, 1, start])
+unavailable(406, 407, 411)
+command(410, 411)
+restore(snapshot(g))
+assert.equal(g.funds(), start + 3) // 4 for the chart + 1 for the spine - 2 for the tanker.
+unavailable(407, 411)
+console.log('PASS Lumen spine reservation, stale shift after delivery and one net 3 CR payment')

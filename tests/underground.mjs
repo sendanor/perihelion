@@ -1,6 +1,7 @@
 // Fly to Coast and excavate a two-level base through the shipping controls.
 // --fixtures writes Base Ops saves for the browser checks.
 import {reseal} from './save-envelope.mjs'
+import {textRuns} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync} from 'node:fs'
 
@@ -464,6 +465,51 @@ tick(4500)
 assert.equal(bytes()[coast+362],3)
 assert.equal(g.funds(),beforeReturnTrip,'no second crystal payment after the round trip and hiring')
 console.log('PASS buried crystal lab and prior survey through cold reload beyond the Veil')
+
+// Use the original staff and stored ore again after the return. There is
+// only a pad above ground, so the recorder depends on the paid shaft lab.
+act(971,980)
+assert.equal(bytes()[coast+295],1)
+assert.equal(g.deep_lab(coast,0),1)
+assert.equal(g.deep_spent(coast,1),13) // 10 for the lab chain, 2 for shaft 91, 1 for corridor 26
+assert.deepEqual([word(coast+372),word(coast+376)],[1,1])
+act(985)
+reload()
+assert.equal(word(7102048+52),1)
+const reserved=save()
+act(982)
+assert.deepEqual(save(),reserved,'the recorder still holds the only stored ore')
+
+// Both tunnels cost one ore. Tile 44 touches only lab 36. Tile 25
+// reaches corridor 26 on the latest chart, absent from the older one.
+open()
+act(1071,1072,1072,1062)
+g.hd.value=1
+draw()
+const unlinked=textRuns(g).join(' ').replace(/\s+/g,' ')
+assert.match(unlinked,/CORRIDOR COST 1 .*TILE 44 EMPTY/)
+assert.match(unlinked,/EXTEND FROM A SHAFT OR CORRIDOR/)
+assert.ok(g.ore()>=1)
+reject('funded corridor cannot extend through the lab')
+assert.equal(g.ore(),cargo)
+act(1073,1073,1070,1070,1070)
+build(25,2)
+reload()
+assert.equal(g.deep_kind(coast,44),0)
+assert.equal(g.deep_kind(coast,25),2)
+assert.equal(g.deep_spent(coast,1),14)
+assert.equal(g.ore(),cargo-1)
+open()
+act(1075)
+draw()
+assert.equal(g.deep_kind(7058500,25),0,'an unsent paid tunnel stays private')
+assert.equal(g.deep_kind(7058500,26),2)
+act(1077)
+assert.ok(previous.equals(observer()),'preserve the earlier chart after construction')
+act(1069,986,982)
+assert.equal(g.ore(),cargo,'only the released recorder ore returns')
+assert.equal(g.funds(),beforeReturnTrip)
+console.log('PASS cold Coast return, staffed shaft lab, reserved ore, disconnected 44 vs paid 25 and both charts')
 
 // The 50 bytes after Coast's last chart end just before Cape's A1 pad.
 // No alignment assumption may let the Coast check read across the seam.

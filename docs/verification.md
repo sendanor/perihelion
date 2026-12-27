@@ -5002,3 +5002,43 @@ Source lint retained the existing 470 documentation and 90 inline test
 findings. Asset, charter, relay and relic checks passed. This is a
 scoped local review. Full R06 qualification, public deployment and
 physical-device verification remain separate.
+
+## Loans, optics and the Seam
+
+The pilot can take a loan without immediately paying it back, test a
+model without buying its sensor, and order a probe without also waiting
+years for the result. Inspect the live offer, the granted action and
+the whole offline checkpoint. A separate command must still work.
+
+On 27 December 2026, Chrome 159 ran these checks in isolated profiles.
+Times below are Helsinki time. The starting point is the 700-byte first
+berth in [the offer routes](../tests/offer-paths.mjs). No balances were
+edited. Compare against `ae036ab` using its own Wasm and static files,
+with `--reproduce --follow-ups` on [the browser check](../tests/offer-browser.mjs).
+Use `--follow-ups` and then `--follow-ups --controls` on the new build.
+
+| Time | Measured result |
+| --- | --- |
+| 03.23 | Independent Seam checks on `462edf7` and `ae036ab` reproduced the unintended 2 CR shortcut, two-year wait and 5 to 10 m field switch. All 16 offline states matched the commands actually sent. |
+| 03.28 | Seven repeats 119–163 ms after release committed both choices on `ae036ab`. The real desktop note and repayment were 10 CSS pixels apart at the tested edges. The phone used the same point. |
+| 03.31 | Pinned native and guest compilers produced six identical units and a byte-identical link. Both ran all 67 tests in the last unit. Source lint stayed at 470 missing contracts and 90 inline test gaps. The asset, boundary, beacon, archive, charter, relay and relic checks passed. |
+| 03.34 | On `3d49cf5`, seven repeats left only the first result. Each later press worked once. Seven controls covered long holds, cancellation, a third tap and native keyboard choices. All 14 cold reloads matched. |
+
+The note changed 2 to 6 CR and only deliberate repayment left 1.
+The straight-line test overlapped the sensor on desktop and the
+curve test overlapped it on the phone. Either should leave the last
+credit available. The archive cold start at year 5 has SHA-256
+`e44ca95d4e44719145fe931c7c14a596eec7a5ffdee53277582c9b8fc04fc034`.
+The probe time check initially started immediately after tuning, with
+the tuning receipt still live. The revised setup starts cold from the
+same independently reproduced field checkpoint. At zero credits, both
+probe orders stay unavailable. Two presses 50 ms apart on the same
+field switch still toggle it twice. The threshold check covers ten
+paths including the previous three offers.
+
+Local development build `49839c55a00d5e7e` at
+`3d49cf5916865ce9ec73251b75ac5489294bd717c61552c0746ce187afed6407`.
+Game SHA-256 `169b9a3109c700866cf79096b96da98ff159bcf47589a1a1a16fb4345f91c64f`.
+The 13-file manifest SHA-256 is
+`da08ccf85f19f3ec396f4bf976e2ced4b6f96c11206f0d932232aba2605d84e6`.
+The host input code is unchanged. The public version remains 46.

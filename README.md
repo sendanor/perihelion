@@ -834,6 +834,8 @@ node tests/offer-input.mjs
 node tests/offer-browser.mjs
 node tests/offer-browser.mjs --controls
 node tests/offer-browser.mjs --burst
+node tests/offer-browser.mjs --follow-ups
+node tests/offer-browser.mjs --follow-ups --controls
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs

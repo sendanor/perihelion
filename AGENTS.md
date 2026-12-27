@@ -14,6 +14,11 @@ Compare the stored bytes after a held second press, cancellation and
 a third tap. Keep keyboard focus, deliberate choices and stable repeated
 commands available. See [accepted offers](docs/verification.md#accepted-offers).
 
+Use the live offer key to authorize input. A family number only groups
+related commands. At zero credits, the Seam still has a field selector
+but no probe order. Check that the selector can be used twice, and that
+ordering a probe cannot also advance the charter to the report date.
+
 Check a pending file read before passing any bytes to WATT. Returning
 to the same menu can leave its scene number and the checkpoint unchanged.
 Hold one real file read, exit and reopen the menu, then finish the read.

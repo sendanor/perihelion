@@ -6,22 +6,24 @@
 
 **Active scope.** Stabilize existing play, finish work already in flight and its regressions, and qualify a stable build under R06. The approved FL06 correction includes the shared clock and geography, continuous flight to a selected real station, physical capture and selectable time rates. The entire trip must remain playable at 1×. Check fuel, elapsed time, permission, wrong targets, speed, abort, cold restore, current valid saves and one service or contract handoff. Preserve manual and delegated controls. Keep the existing safety and release gates.
 
-**Approved FL06 design.** Version 10 may store a tracked timeline and the current excursion on the player's chosen hull. A legacy pilot can keep playing the original career or explicitly start a separate timeline after a fresh permitted docking. The excursion drive receives 800 m/s of velocity change once at departure from a serviced berth. [Clock and recovery](#task-fl06l), [flight and guidance](#task-fl06n) and [capture and service](#task-fl06p) still require verification together in the playable career. The [isolated controls](docs/system-flight.md) cover only parts of that journey.
+**Approved FL06 design.** Version 10 stores a tracked timeline and the current excursion on the player's chosen hull. A legacy pilot can keep playing the original career or explicitly start a separate timeline after a fresh permitted docking. The excursion drive receives 800 m/s of velocity change once at departure from a serviced berth.
+
+**Verified locally.** At `818114dc`, three [tracked routes](docs/system-flight.md#local-reproduction-on-game-414b8044) exercised [time and recovery](#task-fl06l), [moving stations](#task-fl06m), [flight control](#task-fl06n) and [physical capture](#task-fl06p) together. In each case 1× and accelerated flight produced identical receipts, including the damaged Cape return. The [undated recovery probe](tests/frame-chain.mjs) still exposes the legacy shortcut. That recovery cannot authorize a dated copy.
 
 **Inactive backlog.** All other design and expansion work is on hold. The 200 rounds, status labels, priorities and source TODOs preserve evidence and dependencies. No design round, open checkbox or TODO authorizes implementation. Before adding a requirement to the active plan or implementing it, compare impact and alternatives and obtain the creator’s agreement. Any further format change requires separate review. The WATT feature freeze remains in force.
 
 **Playable now.** The last verified public build is [v46](docs/verification.md#sites-v46). Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
 
-**Awaiting release.** [R06](#task-r06) remains open. The local 42631ba archive passed the changed Kestrel group. Keep that archive and the earlier failed comparison. Local integration 39450b07 passed independent browser review, with the physical return gate still open. Final package qualification and a supported official publication path are separate requirements. No later local work is included in the public claim.
+**Awaiting release.** [R06](#task-r06) remains open. Keep the local `42631ba` Kestrel archive, the earlier failed comparison and the independent review of `39450b07` before physical return. The newer package `86f13a0440a2ffed` passed the 147-command clean suite and independent local browser review, including the v46 upgrade and a 10,884-byte save. Publication through the existing Site and live verification on both origins remain outstanding.
 
-**In progress.** [FL06L](#task-fl06l) and [FL06M](#task-fl06m) cover time and geography. Coast and Cape share one solid moon. Haven and Kestrel Mill have separate orbits in the same ringed giant system. There is no default home. The [tracked career](docs/system-flight.md#tracked-career-in-the-local-game) now flies from departure to a moving socket. Undated recovery remains separate. Complete combined verification before closing the flight items. [FL06P](#task-fl06p) requires real, permitted capture before normal service. Preserve deliberate breach consequences separately.
+**Scope of the flight checks.** Coast and Cape share one solid moon. Haven and Kestrel Mill have separate orbits in the same ringed giant system. There is no default home. The [tracked career](docs/system-flight.md#tracked-career-in-the-local-game) requires a permitted physical latch for normal excursion service. Preserve deliberate breach consequences separately. Keep the wider checks below open, including reconciliation of older orbital appointments and recovery after exhausting the allowance.
 
 <a id="completion-goals"></a>
 ## Reading the list
 
 **150 checked records and 163 open tasks.** A checked box covers exactly its linked evidence. History (94) records a versioned example, Test (26) covers a regression, Local (23) is limited to the named local check and Published (2) records a public observation. Record (3), Reference (1) and Decided (1) cover a record, a mapping or a decision. A new combination needs its own checks.
 
-Open work comprises 2 in progress, 3 blocked, 79 partial, 19 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
+Open work comprises 4 in progress, 2 blocked, 79 partial, 18 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
 
 ## Where the 200 design rounds stand
 
@@ -30,7 +32,7 @@ The [index](docs/round-map.md) assigns every number to one primary task. This ta
 | Rounds | Recorded scope | What remains |
 | --- | --- | --- |
 | [001–100](docs/round-map.md#r001) | 44 checked examples and records | 45 partial, 4 planned fieldwork rounds, 5 decisions, 2 studies |
-| [101–190](docs/round-map.md#r101) | Existing examples provide controls. No primary task in this range has met its whole test. | 2 in progress, 1 blocked, 20 open, 67 deferred |
+| [101–190](docs/round-map.md#r101) | Existing examples provide controls. No primary task in this range has met its whole test. | 5 in progress, 18 open, 67 deferred |
 | [191–200](docs/round-map.md#r191) | 4 historical comparisons and 2 traceability records | 195 needs a fresh independent comparison. 198–200 depend on the missing human and device evidence. |
 
 <a id="next-playable-releases"></a>

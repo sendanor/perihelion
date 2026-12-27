@@ -6026,3 +6026,118 @@ origins. Installation took 363 and 410 ms. Activation was observed 1.058
 and 1.063 seconds after closing the last old tab. The earlier game
 remained usable during the wait. Public QA archive SHA-256
 `890234a85fbd753911066874c6c3286a6e6f82faa9945763c8098e10648baf9f`.
+
+## Sites v51
+
+The pilot can keep flying if an instrument tone fails. A failed receiver gives
+a lost-contact message. Muting a delivered reply preserves its caption.
+Site Works receives a fresh tap after landing and rotating the screen,
+including the tested grayscale setting. The game and save formats are
+unchanged. The release is public on both origins.
+
+| Identity | Value |
+| --- | --- |
+| Source | `afb4d54f2377be338d1f9024a1dab44db0ca3b99eb8f990fd9bb24b49d7f006d` |
+| Build | `eb82262081af2b04` |
+| Wasm SHA-256 | `b4d27ae4b1903f39ac89356824ce425caae3ad778890e7b0f7fcefa7313281f6` |
+| Ordered distribution manifest | `2f94db6a0946964fc65209ea016dbe735ce39d2ba1e82a3d9b2fc801b44ed864` |
+| Checked ZIP SHA-256 | `849bebed395fc45fd6547facd404fb70682efa93b55ea37dfe7d8528985a7b50` |
+| Source manifest, 754 files | `6ae6c37b267ecb2751dfe75f59bd4b8d5f925fb3cfdba3b05176eff1c8ac5a1d` |
+| WATT c710564 | `107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81` |
+| Dedicated Sites source | `2eb117af999ba8b5afa21a123bb5ed16f3c2bc5d` |
+| Archive SHA-256 | `8a42c0c405a47cc91fb7071e2e6a46694f8aac39633acdead314adc9a83544cc` |
+| Saved content | `sha256:b9ccc8220bf4ed152a8ee97ef22601d0bb948ab009fe56343181ccfee3e299e0` |
+| Deployment | `appgdep_6b317bec24048191b455719b339d710e` succeeded at 2026-12-27T20:58:30.529137+00:00 |
+
+### Reproducing the gate
+
+Use Node 24.24.0, npm 11.21.3, the pinned compiler and the two recordings
+from `assets/sound`. Enable the timing preloader and GNU time as described
+in `docs/gate-timing.md`. Run
+`SUNWAKE_CACHE=0 SUNWAKE_FRESH_PAIR=1 SUNWAKE_NATIVE_JOBS=2 npm test`.
+The source, fixtures and compiler were checked before and after the run.
+All 161 commands completed in order in one cold run with 2,559 PASS
+lines. Elapsed shell time was 751.291 seconds. The browser suite ran on separate
+CPUs while native checks were in progress.
+
+The same 161 successful top-level processes took 742.761 seconds,
+down from 813.018 seconds for v50. The 8.6% difference excludes failed
+attempts and counts overlapping time once. C001 took 164.562 seconds.
+C082 took 83.332 seconds, essentially unchanged. C105 took 47.597 seconds
+with two workers and the same 51 ordered results. See the [timing report](gate-timing.md) for memory peaks, serial fallback and host load.
+
+The guest comparison used `WATT_COMPILER_FUEL=100000000000` and
+host compiler and command timeouts of 120,000 ms. Six game and six ledger
+units and both linked binaries matched the native builds. All 87 guest
+checks passed. The measured guest interval was 40.438 seconds. Readers
+exchanged 163 saves with v50 in both directions. Each corruption and
+truncation left the active state intact across 652 refusals.
+
+### Play and update
+
+Repackage with `node scripts/package.mjs` and the verified v50 distribution
+directory as its argument. Both old host and stylesheet remain available
+to the old page. All 15 files and seven integrity fields matched the
+reviewed ZIP. With Node gzip level 9 per file the eight cached assets
+and worker took 1,681,227 bytes. All 13 current files took 2,419,404 bytes
+and the full set with fallback files took 2,806,835 bytes. The game has
+zero imports and reserves 149 fixed pages or 9,764,864 bytes.
+
+Both Node runs, Chrome 159 and Firefox 157 independently matched the
+120,000-tick fixture. All twelve damaged comparisons failed. The 26 local
+commands included two generations of approach saves, manual arrival,
+rotation, phone controls, rescue and the v11 and v10 maximum saves.
+The manual pilot carried five cells to a standstill at five metres.
+The 640 and 1280 collision captures matched v50 byte for byte.
+Instrument start and stop failures, a separate failed receiver, a
+delivered but muted message and a covered display exercised distinct
+failure paths. The grayscale handoff test used the identical 15-file
+package in the earlier Site Works review.
+
+Independent Chrome tests covered both old tabs, eight failed updates,
+two unchanged dependencies, offline recovery and a successful upgrade.
+After a ten-second warmup, the 844 × 390 HD offline Chrome 159 run
+measured 1,188 animation callback intervals over 30,032.2 ms. The
+p95 was 33.4 ms, the maximum 50.0 ms and the p95 drawing time 22.2 ms.
+The v50 values were 33.4, 50.1 and 22.1 ms respectively. The local p95
+remains 0.1 ms above the 33.3 ms reference. Sample SHA-256
+`fad439ca9dc16aad7eb1dd51de3dd0ebc1df20a73f76530450eaee9cde41929e`.
+
+S01 still needs Pi presentation measurements. S02–S04 remain unrun
+and S05 remains undecided and unrun. Browser simulation gives no
+physical controller, headset or participant results. VIEW03 remains open.
+
+### Public upgrade and offline play
+
+Sites retained public access to [sunwake.quest](https://sunwake.quest/)
+and the [original address](https://sunwake.jheusala.chatgpt.site/).
+Each address keeps its own browser storage. At both origins fresh
+anonymous Chrome profiles verified the 15 files, loaded a pilot, launched
+and resumed offline. With JavaScript disabled both social images, metadata,
+license, robots.txt and sitemap.xml matched. A hosting challenge script
+on each origin could not load once offline. Both games resumed.
+The public log SHA-256 was
+`dd3890e31175d56fb4d570a5b118e2a48ca99881d1814a6c722f72f4402cc1f6`.
+
+Independent QA upgraded a separate existing v50 Chrome profile
+on each origin. After a full restart offline, Continue used the same
+700-byte save. Both pilots remained at port 2 with all five cells
+consumed. Node reproduced both original saves byte for byte and matched
+the two new save digests.
+
+| Origin | Before upgrade | After offline play | New save SHA-256 prefix |
+| --- | ---: | ---: | --- |
+| sunwake.quest | 5722 | 6000 | `696026e7` |
+| sunwake.jheusala.chatgpt.site | 6022 | 6300 | `526301fc` |
+
+The two sequential upgrade checks took 148.195 seconds.
+Each new cache held all eight expected entries. In the order above,
+the update requests took 59.375 and 59.464 seconds to reach
+`updatefound`. Installation took another 311 and 300 ms. Separate
+requests for `sw.js` took 64 and 48 ms. These timings do not identify
+the cause of the delay.
+
+| Independent evidence | SHA-256 |
+| --- | --- |
+| Upgrade log | `353fb772e253531efa503c4d7591b648cbb7a466a0441b8b59d887ebd7040e02` |
+| Native save check | `09eddc9947e35b2099926a2c3c88c0cf14372c6eedaf1d65a4108578534bdc91` |

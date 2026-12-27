@@ -6,13 +6,21 @@
 
 ## 27 December 2026
 
+### v51 · Mayday audio and Site Works
+
+[Play v51](https://sunwake.quest/) or [resume at the original address](https://sunwake.jheusala.chatgpt.site/). The [release review](docs/verification.md#sites-v51) covers build `eb82262081af2b04` from `afb4d54f`, including both public upgrades from v50.
+
+An instrument tone that cannot start or stop no longer freezes the [Mayday controls](#task-panel04). A pilot can read a muted reply and distinguish it from a lost signal. After touchdown, [Site Works](#task-gc2) receives a fresh tap when the phone turns sideways, including in the simulated grayscale check. Existing careers keep the same save format.
+
+**Current release.** [R06](#task-r06) passed separately on both origins. Authorization for the official Sites helper’s hidden input covered v51 only.
+
 ### v50 · Settled docking and repair messages
 
-[Play v50](https://sunwake.quest/) or resume a save at the [original address](https://sunwake.jheusala.chatgpt.site/). The [release checks](docs/verification.md#sites-v50) cover both origins and an upgrade from v49. The build is `c6602620aa19be0d` from `dcc94fd1`.
+The [v50 release checks](docs/verification.md#sites-v50) cover both origins and an upgrade from v49. The build is `c6602620aa19be0d` from `dcc94fd1`.
 
 At the berth, an aligned ship can still be turning. [Dock](#task-fl06s) now waits for rotation to stop and tells the pilot when to release the turn. [Classic](#task-view02) keeps the repair offer readable when a storage warning shrinks the cockpit. The existing save format is unchanged.
 
-**Current release.** [R06](#task-r06) passed separately on both origins. The owner authorized the official Sites helper for v50. Recheck authorization before using its hidden input again.
+**Previous release.** [R06](#task-r06) passed separately on both origins. The owner authorized the official Sites helper for v50. Recheck authorization before using its hidden input again.
 
 ### v49 · Collision guidance
 
@@ -92,13 +100,13 @@ The [winch check](tests/thorn-motion.mjs) follows the pilot out and back on both
 
 ### Mayday reception and playback
 
-The [local browser correction](docs/freeze-results.md#mayday-reception-and-playback) keeps the cockpit responsive if an instrument tone fails. A failed receiver reports lost contact. Muting a delivered message keeps the caption. This change awaits the next release check.
+The [local browser correction](docs/freeze-results.md#mayday-reception-and-playback) keeps the cockpit responsive if an instrument tone fails. A failed receiver reports lost contact. Muting a delivered message keeps the caption. The fix shipped in [v51](docs/verification.md#sites-v51).
 
 - [x] **PANEL04** · Local · <a id="task-panel04"></a>**Explain a missing alarm.** **Verify.** Reproduce weak and confirmed receptions, mute and playback failure. Preserve authorized captions and focus. No receipt or clearance may appear for an undelivered signal. **Full scope.** Mute a delivered alert, break the receiver and fail only the display in separate runs. Preserve authorized captions on mute, conceal undelivered content and keep a local action available without relying on sound or colour. Check focus and saved evidence. [Control](tests/echo-reception-browser.mjs) · [alarms.watt](src/alarms.watt) · [R118](docs/round-map.md#r118) [R124](docs/round-map.md#r124)
 
 ### Parked controls after rotation
 
-The [local pad review](docs/freeze-results.md#site-works-after-touchdown) found a missed tap in simulated grayscale. Site Works now receives the tap after touchdown and rotation. The next public build still needs its own release checks.
+The [local pad review](docs/freeze-results.md#site-works-after-touchdown) found a missed tap in simulated grayscale. Site Works now receives the tap after touchdown and rotation. The fix shipped in [v51](docs/verification.md#sites-v51).
 
 - [x] **GC2** · Local · <a id="task-gc2"></a>**Review the exact pad build.** **Verify.** Recheck both actual contact ticks and cold handoff on the nominated new build. Reject an inherited command, extra debit, phantom rover or obscured next action. Preserve completed progress and delivery once. **Full scope.** On the nominated A and B fixtures compare desktop and two phone orientations, keyboard, touch, mute versus failed reception, gray, reduced motion and focus. Recheck both contact ticks, occlusion, completed prefix, prepaid work, charges, saved camera, no phantom rover and no carried press. Decline the pulse and settle five cells once. Keep raw mismatches. Reject any 640 × 360 clipping or missing assistive text. [Control](tests/pad-handoff-browser.mjs) · [game.watt](src/game.watt) · [R195](docs/round-map.md#r195)
 

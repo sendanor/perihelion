@@ -408,8 +408,8 @@ Node 24.24.0 reproduced the same route-specific digests on [v49](verification.md
 [PANEL04](../CHANGELOG.md#task-panel04) passed locally on `7a924ea3`, host build
 `0e8c12347411dec9`, with the [v50](verification.md#sites-v50) game
 `b4d27ae4`. Chrome 159 ran offline after loading the local package. These
-checks cover the cockpit, relay and local controls. The public v50 host still
-has the playback fault. A new public build requires its own R06 checks.
+checks cover the cockpit, relay and local controls. The public v50 host had
+the playback fault. [Version 51](verification.md#sites-v51) includes the correction.
 
 **Playback.** A synthetic failure on the first 988 Hz instrument tone stopped
 v50 from drawing. Independent comparison counted zero game frames during
@@ -502,4 +502,4 @@ moved from ship to mill to consumption with one restart. The independent
 [mute and receiver checks](#mayday-reception-and-playback) used the same
 host and game outside the parked row. They distinguish a delivered caption
 from a lost reply. These are local software checks. Human recognition,
-device timing, qualification and public release remain separate.
+device timing and qualification remain separate. The [v51 review](verification.md#sites-v51) records public release.

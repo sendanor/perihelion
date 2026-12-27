@@ -2539,3 +2539,11 @@ from a subsequent payment. A correct earlier shortage report must survive.
 Under a storage warning check the final scaled image. A correct bitmap in
 memory lost a whole letter on screen. Keep the muted Classic, HD and
 portrait and landscape checks. See [v50 evidence](docs/verification.md#sites-v50).
+
+## Sites v51 · 27 December 2026
+
+When a sound fails, test the next game frame and the next player command.
+Compare a muted reply with a missing reply on the same tick. A caption
+requires a real delivery. For a cropped canvas, check the hit target at the
+button centre after rotation and actually tap it. A correct focus ring can
+coexist with a canvas that intercepts the tap. See [v51 evidence](docs/verification.md#sites-v51).

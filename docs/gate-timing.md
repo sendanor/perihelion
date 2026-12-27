@@ -138,3 +138,30 @@ returns took 97.701 s against 101.738 s with identical output logs.
 The separate loaded-ship check took 68.503 s. Its three coast cases
 occupied 58.930 s including setup and reload. Keep every contact,
 collision, held control and offline transition when measuring these cases.
+
+## Isolated suite 3 comparison
+
+The v51 release stays on c710564. After local acceptance, a one-CPU
+comparison used the same 470,856-byte linked game and frozen suite 3.
+Each CLI ran `watt test build/suite-3.wasm --target build/game.wasm` in
+its own directory with caches disabled. Both produced the same 54
+ordered PASS lines, empty stderr and status 0.
+
+| CLI | Wall seconds | Peak RSS KiB |
+| --- | ---: | ---: |
+| Sunwake c710564, run first | 16.367 | 62,304 |
+| Qualified WATT 8e96b47 | 11.814 | 62,680 |
+
+The newer CLI matches the qualified artifact
+`659a6a843b975e163278ce01eb6f91804cc9643ea8c8f97e7f57c45b26b33321`.
+Its production source tree and Cargo inputs match WATT 960459f.
+Both revisions contain the dedicated test engine from 053dc29.
+This single comparison includes other toolchain changes. It cannot
+attribute the difference to the compiler optimization level alone.
+
+A suite shortened by one byte produced identical errors. A game shortened
+by one byte produced status 2 and the same EOF offset 0x58c12, but only
+the old CLI printed the WebAssembly validation prefix. The newer CLI
+reads target metadata before loading the module. The exact stderr check
+failed. Retain the existing hash guard and source fallback. This comparison
+does not establish six-suite compiler, source or diagnostic equivalence.

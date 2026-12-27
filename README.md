@@ -24,7 +24,10 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v50](docs/verification.md#sites-v50).
+The [public game](https://sunwake.quest/) is on [v51](docs/verification.md#sites-v51).
+If a Mayday tone fails, you can still read the radio and return to flight.
+After landing, lift your finger and tap **Site Works** to manage the pad.
+The control stays accessible when you rotate the phone.
 At the berth, release the turn and wait for READY before docking.
 The repair offer stays readable when a storage warning shrinks Classic.
 The full brake instruction stays visible next to Contacts in Classic and HD.

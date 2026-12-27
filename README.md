@@ -226,7 +226,7 @@ checks](docs/drive-advice.md).
 After a long sideways burn, release your controls before re-engaging
 guidance. To avoid a collision manually, brake or turn and **apply
 thrust**. Turning alone leaves your drift unchanged. See the [station
-approach checks](docs/station-rejoin.md).
+approach checks](docs/station-rejoin.md) and [locally tested build](docs/verification.md#station-return-checks).
 
 A full bottle lasts 180 seconds alone or 60 seconds with both specialists.
 A working recycler refills it gradually. A dock replenishes it immediately.

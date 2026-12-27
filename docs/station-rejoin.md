@@ -12,8 +12,9 @@ impact must still produce a real rebound, release guidance and checkpoint.
 
 The baseline controller chose a speed from range alone. After a strong
 vertical burn, aiming at the berth and braking compete for the same vector
-impulse. On the recorded approach the ship passed through the centre at
-speed and struck the inside of the taper.
+impulse. On the original 20/52/5/490/8 approach the ship passed the
+berth plane at speed. At C12724 its closest sampled range was 1.681728 m
+and its speed was 29.569404 m/s. It then hit the taper at C13037.
 
 Only unlocked guidance in the switchable home corridor uses the new
 budget. For a closing trajectory the controller deducts the projected

@@ -5407,3 +5407,89 @@ the 17-file manifest again, and publish only the static game. Confirm a
 successful deployment, anonymous launch and offline resume on both URLs
 before claiming a public update. Device timing and novice outcomes are
 still open.
+
+## Station return checks
+
+27 December 2026, Helsinki time. The frozen local source is
+`7e0d077fc58f12f25e74d76aca9a3107e115484fd3f5ba2f0001dc26d5e1346b`,
+build `e03d0b14cd50fb10`. The branch includes the journal focus fix,
+[service history and air](cabin-stock.md), [cold passage restoration](passage-restore.md),
+phone passage captions, [drive advice](drive-advice.md) and
+[station guidance](station-rejoin.md). The optional headset and time
+experiments are separate.
+
+### Reproduce the return
+
+After generating fixtures, use the commands in [station guidance](station-rejoin.md).
+With the old 3da70e9 game selected by GAME_WASM the extended run must fail
+at 129 of 210 Kestrel arrivals. The new game reached the berth 210 times.
+The registered six cases additionally check actual impulses and movement.
+The flight from C11026 docked at C13128. Loading at C11027, C12251 or
+C12814 produced the same packed result as uninterrupted guidance, SHA-256
+`2162f1ede02204859674a7a3d1d0903187497cc5323292e5c5e96a99404975e8`.
+Loading the old trajectory one tick later than C13026 still causes real
+contact. The old C13027 input must never be treated as an instant capture.
+
+In Chrome 159 the original 8200 ms manual burn escaped the Navy and
+returned under guidance with the warrant intact. That run used the same
+game bytes before the final phone CSS adjustment. The landscape radio
+cut 5 CSS pixels off the longer Haven warning at 568 × 320. The final
+layout passed all 64 muted checks across eight approaches, four viewports
+and both control modes. Inspect the panel and every reading as well as
+the button centres. A real line of clipped text can leave all button
+targets reachable. The nine forced save failures also passed export,
+recovery and cold resume on the flight, surface and crane screens.
+
+### Local package
+
+Run `npm run lint:source`, then `SUNWAKE_CACHE=0 npm test` with the
+pinned compiler `c710564fdb2ca4af1f598f79a3cc5d83f8eaa2e1132dafed2114f3ee3c9c9753`.
+The fresh run finished at 08.41.54 in 9 min 40.523 s. The sequence
+contained 136 commands and emitted 2076 PASS lines. All 156 fixtures
+matched their reference bytes. The two 149-save reader comparisons
+each checked both directions and rejected 596 corrupt or shortened
+files without replacing the active save. These groups overlap.
+Both guest links matched their native outputs, all six components
+per link and 73 embedded guest checks. Source lint retained 470 missing
+documentation and 90 missing inline test diagnostics in the baseline.
+
+| Material | SHA-256 |
+| --- | --- |
+| Game, 420034 bytes | `c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897` |
+| Test ledger | `0dd4dfdf575c57a1b02c3146832c01eba4e4b0c9014785d804890eaf23e47f9e` |
+| Manifest of 56 outputs | `c2ce8b25fb52bfd4541926191d0d89c744e3798aa4a138aaf1fe88be1c961a5f` |
+| Manifest of 156 saves | `4f010b81b0edb743cd62f0840847c8cfba6cc25c7e61ad5701b2f896f7a1e148` |
+| Static v46 upgrade manifest | `818853f8d236ee48ca1ef3c91fde805e3afb9ff9f6fb23ef95f50ceb02c3b9d8` |
+| Static ZIP, 17 files, 5409750 bytes unpacked | `e120e8b6c108a70ea921c0e8f8265955e13ad5eb106cc9107d7ed04a8c06a35c` |
+
+Use `npm run release -- <verified-v46-dist>` and compare
+`sha256sum dist/* | sha256sum` with the upgrade manifest above.
+Paths in the archive start at the site root. The static package was
+rebuilt from the frozen source and verified at 08.43.18.
+
+From 08.45.10 to 08.47.21, Chrome 159.0.8154.112 ran the packaged
+game offline with keyboard input. Kestrel consumed five cells.
+The freight preview kept C4603 and the save unchanged. Undock kept
+XYZ, velocity, camera, attitude and fuel. Turning under manual control
+did not move the hull. Coasting at 120 m/s spent no fuel. At 199.47 m
+from Haven there were still two credits and no receipt. The docked
+sample at C8974 had five credits and one receipt. A fresh worker-served
+page kept the exact checkpoint, SHA-256
+`11b19c6e0fe73e59a54ae658ab96a0fb44625792034985306ade5e77c7784d51`,
+and Continue kept a single payment. Frame timing affects sample ticks.
+
+### Scope and follow-up
+
+The independent comparison verified 519 source files, 56 product digests,
+156 saves, both links and the actual static archive. A separate 390 × 844
+run exposed a stale first-frame instrument reading after contact at C12942.
+The engine predicted 4.4 s until the next impact but the phone could still
+show 0.1 s until its 32 ms refresh. A second run allowing that refresh
+showed 4.4 s with identical flight and checkpoint data. Keep the timing
+case separate from the solver result and retest the first displayed frame.
+
+This frozen package is local. The distinct Mayday work on develop remains
+separate. Neither the local return nor the orbit experiments establish a
+physical landing-to-berth handoff. No public deployment or live acceptance
+is recorded here. Keep v46 and both origins until an approved Sites path
+and the complete release checks are available.

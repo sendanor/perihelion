@@ -755,7 +755,7 @@ Bookmark a landmark and a project. Compare dated observations after 100 world ye
 
 ### 091
 
-**Time advancement** · [091](../PLAN.md#task-091)
+**Time advancement** · [091](../CHANGELOG.md#task-091)
 
 Compare annual steps, event jumps and reload at year 20. Verify identical state and event history, one stop at 50 or, with added support, ten units at 100 and one stop at 110.
 

@@ -68,7 +68,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-070"></a>[070](../PLAN.md#task-070) | Lumen Dock compares conversion with new construction in tests/habitat.mjs. |
 | <a id="e-071"></a>[071](../CHANGELOG.md#task-071) | Each shift checks water, power and cooling for crew and reef. The eight-day trial measures the first five days directly and forecasts ten days at 95% recovery. |
 | <a id="e-087"></a>[087](../CHANGELOG.md#task-087) | A working instrument follows a forecast and plate reservation in tests/foundry.mjs. The Pulse Vane uses local ore and a contracted specialist in tests/base.mjs. |
-| <a id="e-091"></a>[091](../PLAN.md#task-091) | Yearly and jumped supply histories agree in tests/calendar.mjs. |
+| <a id="e-091"></a>[091](../CHANGELOG.md#task-091) | Supply and annual posting order agree on `3d5b76c5`. [The interval-order counterexample](freeze-results.md#annual-payments-after-v52) remains reproducible on v52. |
 | <a id="e-092"></a>[092](../PLAN.md#task-092) | tests/convoy.mjs conserves freight through delayed news and one payment. Auriga is still report-only. |
 | <a id="e-098"></a>[098](../CHANGELOG.md#task-098) | Two orders at separate terminals cannot spend the same ten plates. The shared record preserves the resulting stock and observation times without retaining an ordering-office ID. |
 | <a id="e-001"></a>[001](../PLAN.md#task-001) | The authored ports support courier, research and relief journeys for both founders (tests/veil.mjs, tests/passage.mjs, tests/flotilla.mjs). |

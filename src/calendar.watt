@@ -27,7 +27,7 @@
     (select (i32.const 110) (i32.const 50) (local.get $pledge)))
 
   ;; TODO(005): Verify grant and lapse at their dated boundaries. Deferred. Derive a second settlement’s service dates from actual supply.
-  ;; TODO(091): Compare actual postings across a jump, annual waits and a cold year 20, including same-year priority and booked work.
+  ;; NOTE(091): Keep annual event order across jumps. Check cold year 20 and the year cap in tests/calendar-order.mjs.
   ;; Both grants arrive before the first possible stop, so the final
   ;; interval balance is exact. Do not iterate over empty years.
   (func $calendar_time (param $old i32) (param $new i32)

@@ -2,7 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**170 verified records.** The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**171 verified records.** The [annual settlement check](#task-091) is local. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+
+## 28 December 2026
+
+### Annual settlement order
+
+- [x] **091** · Local · <a id="task-091"></a>**Time advancement.** **Finish.** Compare dispatches and crew jobs through annual steps, a jump and a cold Y20 restart. Distinguish Y22 arrival from Y23 news and one payment. Measure existing lane surveys against the moving midpoint at their recorded ticks. Trace the postings themselves. A later refund must follow the earlier freight receipt even when the final balances match. Preserve priority within a year. **Full scope.** Set the calendar range and history budget. Compare interacting crews, facilities and shipments under fine steps, jumps and a year-20 reload. Require identical state and event order. Verify one stop at 50 or, with support, ten units at 100 and one stop at 110. Reject a duplicate stop. Coordinate elapsed time with FL06L without retiming accepted bookings. [Scope](docs/roadmap-evidence.md#e-091) · [Control](tests/calendar.mjs) · [calendar.watt](src/calendar.watt) · [Case](docs/round-checks.md#091) · [R091](docs/round-map.md#r091) · [Order probe](tests/calendar-order.mjs) · [Local result](docs/freeze-results.md#annual-payments-after-v52)
+
+The game at `3d5b76c5` settles each charter year before advancing to the next. In v52 a ten-year wait could post a later refund first, even though the balance after the wait was correct. Both versions use the same save format. This result is independent of release approval.
 
 ## 27 December 2026
 
@@ -169,7 +177,7 @@ The original [roadmap history](docs/roadmap-history.md) and the pre-split tree a
 | [Entry and return risk](PLAN.md#task-f01d-0) | 7 | 0 |
 | [Exploration, recognition and independent checks](PLAN.md#task-m02) | 43 | 3 |
 | [Interiors and construction](PLAN.md#task-f04) | 12 | 0 |
-| [World, time and agreements](PLAN.md#task-091) | 19 | 0 |
+| [World, time and agreements](#task-091) | 19 | 0 |
 | [People, work and discoveries](PLAN.md#task-003) | 35 | 0 |
 | [Feedback and optional equipment](PLAN.md#task-014) | 13 | 1 |
 | [Decisions and distant alternatives](PLAN.md#task-x02) | 9 | 0 |

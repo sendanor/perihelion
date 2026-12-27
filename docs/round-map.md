@@ -100,7 +100,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 088 | 088 | D | perihelion-technology-longevity | dffce8e2-4a06-4397-bae3-a2ee4d4928f3 | 0 | <a id="r088"></a>[088](../CHANGELOG.md#task-088) |
 | 089 | 089 | D | perihelion-expedition-preparation | 37260b32-2205-45c0-91c7-1601e85fc88d | 0 | <a id="r089"></a>[089](../PLAN.md#task-089) |
 | 090 | 090 | D | perihelion-return-journeys | cef51289-e01d-4dd2-94ec-b082f221a073 | 0 | <a id="r090"></a>[090](../CHANGELOG.md#task-090) |
-| 091 | 091 | K | perihelion-temporal-simulation-equivalence | 7aec6f3f-eb29-4967-90fb-cb6009b8d02d | 0 | <a id="r091"></a>[091](../PLAN.md#task-091) |
+| 091 | 091 | K | perihelion-temporal-simulation-equivalence | 7aec6f3f-eb29-4967-90fb-cb6009b8d02d | 0 | <a id="r091"></a>[091](../CHANGELOG.md#task-091) |
 | 092 | 092 | K | perihelion-causal-world-generation | 4ac77f50-fa5f-4fbb-bab6-68fd745c6e52 | 0 | <a id="r092"></a>[092](../PLAN.md#task-092) |
 | 093 | 093 | K | perihelion-multiscale-contracts | 80ea7842-4107-4ac4-b52e-fa1d136eee6d | 0 | <a id="r093"></a>[093](../CHANGELOG.md#task-093) |
 | 094 | 094 | K | perihelion-minimal-engine-contracts | ebbd1a1a-7f77-48b3-8fe8-681b8b767b53 | 1 | <a id="r094"></a>[094](../CHANGELOG.md#task-094) |

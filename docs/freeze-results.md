@@ -28,8 +28,8 @@ The log line numbers refer only to those two runs.
 | [H03](../PLAN.md#task-h03) | `headset` | F2105–2108, A, Q | Two separate berth deliveries each used one simulated XR clock. Denial, stale grant and nine exits released control. QA repeated two XR paths. |
 | [H04](../PLAN.md#task-h04) | `headset` | F2105–2106, A | Both stationary eyes, swapped order, audio, next frame and save matched. Moving stereo and physical presentation remain gated. |
 | [H05](../PLAN.md#task-h05) | `headset` | F2105–2108, A | Tracked controller changes, stale pose, exit priority, loss and rearm. No joint-tracking evidence. |
-| [FL06L](../PLAN.md#task-fl06l) | `orbits` | F2765, A | Command 1106 at the tracked window matched one chart tick through reload. Only the alternate burn spent fuel. |
-| [FL06N](../PLAN.md#task-fl06n) | `system-max`, `system-fall`, `tow-max-journey`, `tow-max-browser` | F2367–2368, F2277–2321, A, F2369–2391, W61–64, Q | Five takeovers, 1,500 restores and 720 burn cases. Genuine 11,124-byte rescue restored offline. Future and damaged inputs refused. Petrel end-to-end is earlier evidence. The v48 final latch matched 995747b6 and left the other hull unchanged. Expired and duplicate requests failed. |
+| [FL06L](../CHANGELOG.md#task-fl06l) | `orbits` | F2765, A | Command 1106 at the tracked window matched one chart tick through reload. Only the alternate burn spent fuel. |
+| [FL06N](../CHANGELOG.md#task-fl06n) | `system-max`, `system-fall`, `tow-max-journey`, `tow-max-browser` | F2367–2368, F2277–2321, A, F2369–2391, W61–64, Q | Five takeovers, 1,500 restores and 720 burn cases. Genuine 11,124-byte rescue restored offline. Future and damaged inputs refused. Petrel end-to-end is earlier evidence. The v48 final latch matched 995747b6 and left the other hull unchanged. Expired and duplicate requests failed. |
 | [FL06S](../CHANGELOG.md#task-fl06s) | `system-max`, `final-metres-browser` | F2336–2365, A, W49–52 | Manual 100 m handover, six spins, overspeed, assisted settling and drift. Offline Mill at 4.995 m and 1.921 m/s, one latch versus wall at 681358. |
 | [FL06P](../CHANGELOG.md#task-fl06p) | `system-courier` | F2320–2321, A | The named Key paid once after the permitted Mill latch and explicit claim. Airborne, Haven and cold retries refused. |
 | [MAP02](../PLAN.md#task-map02) | `system-route` | F2181 (waypoint), F2284–2297, F2319, A, W20–23 | Near pin returned at E611738 with identical 1× and 128× receipts. Far pin, water, restrictions, fuel, capped preview and takeover tested. No far transfer inferred. |
@@ -40,15 +40,15 @@ The log line numbers refer only to those two runs.
 | [007](../PLAN.md#task-007) | `landing`, `underground` | F2093–2094, F2593 | Cold site, paid lab and rover held together. The range probe used the 7 m boundary and the next x coordinate to the west, 32 radius steps outside. |
 | [FIELD05](../PLAN.md#task-field05) | `landing`, `rover` | F2034–2036, F2085, F2093, J | Cold Coast lab state 3 paid 3 CR. Cape kit state 2 paid 1 CR. Repeat pickup preserved both markers, ore and cash. |
 | [F04](../PLAN.md#task-f04) | `underground` | F2593–2597 | Paid shaft and lower lab retained the previous chart. Disconnected corridor refused without ore loss. Coast and Cape records stayed separate. |
-| [087](../PLAN.md#task-087) | `foundry`, `charter` | F2025–2028 | Charter restored unfinished work at 599 and completed at 600. Foundry separately checked stock from one unit and three coils to two units, two plates and one coil, plus two readings at 2 CR each. |
+| [087](../CHANGELOG.md#task-087) | `foundry`, `charter` | F2025–2028 | Charter restored unfinished work at 599 and completed at 600. Foundry separately checked stock from one unit and three coils to two units, two plates and one coil, plus two readings at 2 CR each. |
 | [070](../PLAN.md#task-070) | `habitat`, `charter` | F2052–2053, F2032, K | Both partial builds restored with their stages. The paths used 60 units in 15 days or 105 in 24. Premature water plan and fourth stage refused. |
-| [071](../PLAN.md#task-071) | `habitat` | F2052–2053 | Initial supply and remaining water read separately. Day five empty at 90%, one 407 delivery and 95% forecast within eight supervised shifts. |
+| [071](../CHANGELOG.md#task-071) | `habitat` | F2052–2053 | Initial supply and remaining water read separately. Day five empty at 90%, one 407 delivery and 95% forecast within eight supervised shifts. |
 | [021](../CHANGELOG.md#task-021) | `flotilla` | F2068 | Vote 784 gave 80/80 versus 32/74 across radio and blackout. Restored Wisp sale paid 2 CR once. Vote 785 did not authorize it. |
-| [022](../PLAN.md#task-022) | `archive` | F2064, J | Lume backup at 60 versus faded key at 55. Failed recovery preserved the external tide record and account. |
+| [022](../CHANGELOG.md#task-022) | `archive` | F2064, J | Lume backup at 60 versus faded key at 55. Failed recovery preserved the external tide record and account. |
 | [024](../PLAN.md#task-024) | `relic` | F2055 | Two delayed Tern windows preserved the prior reading. Repair used one finite spare and a later attempt with none failed. |
-| [025](../PLAN.md#task-025) | `contact`, `garden` | F2039–2040, F2066 | Pell sample and reference enabled the delayed report. The attempted repeat lacked new evidence. Nursery handover checked separately. |
+| [025](../CHANGELOG.md#task-025) | `contact`, `garden` | F2039–2040, F2066 | Pell sample and reference enabled the delayed report. The attempted repeat lacked new evidence. Nursery handover checked separately. |
 | [091](../PLAN.md#task-091) | `charter`, `convoy`, `watch` | F2022–2024, F2032, F2072–2075, Q (3619042b and 5f8d2bd4) | Annual, jump, cold Y20 and moving survey checks. Both versions recorded 30 actual versus 10 known at Y22. News dated Y22 paid 4 CR once at Y23. |
-| [098](../PLAN.md#task-098) | `berth-authority-probe`, `charter-arrival` | F2115–2147, F2095–2096, J | 90 hidden input refusals (18 docked and 72 away) plus 253 refusals across eleven active rescue records. Only a fresh latch permitted the signed 100 to 80 debit and a single cold receipt. |
+| [098](../CHANGELOG.md#task-098) | `berth-authority-probe`, `charter-arrival` | F2115–2147, F2095–2096, J | 90 hidden input refusals (18 docked and 72 away) plus 253 refusals across eleven active rescue records. Only a fresh latch permitted the signed 100 to 80 debit and a single cold receipt. |
 | [M01](../PLAN.md#task-m01) | `offer-input`, `exit-routes`, `towview-browser` | F2148–2168, F2105–2108, W14–19, W57–64, Q | Six touch-only Charter receipts matched Node at 320 and 390. Held offers, refusal and rearm checked separately. Focus after rotation is a UI01 limitation. Held Accept across rotation left both tow quotes unchanged. Fresh input accepted the near offer or declined the far one. |
 
 ## Verify
@@ -86,9 +86,9 @@ The log line numbers refer only to those two runs.
 | [052](../PLAN.md#task-052) | `sight`, `landing` | F2057, F2093 | Both physical core flags stayed clear after remote sighting. Dated fixes did not grant a sample. |
 | [M01d](../PLAN.md#task-m01d) | `waypoint-browser`, `helm-browser`, `waypoint` | F2179, W14–19, ports.log | Offline Wide returns at 320 and 390 with compact controls and rotation. Independent 45° touchdown speed and gear release check. |
 | [UI01](../PLAN.md#task-ui01) | `offer-input`, `exit-routes`, `notices-browser` | F2148–2168, W14–19, W57–64, Q | Held, stale and refused offers plus 29 exits. In six offline rotations native focus dropped. Enter restored 1140 without activation or fuel change. Strict focus retention remains open. At 320 × 568 and 568 × 320 a 1 CR account could not spend 2 CR. Fourteen controller checks included cancelling the eight-plate reservation, a purchase, refund and two Back steps. |
-| [VIEW01](../PLAN.md#task-view01) | `view-browser`, `camp-view` | F2410–2421, S, ports.log | Parked, rover and prepaid overlays preserved full stock and save in 103 checks. 18 stale releases inert and 18 fresh actions matched. Browser view guards also repeated. |
+| [VIEW01](../CHANGELOG.md#task-view01) | `view-browser`, `camp-view` | F2410–2421, S, ports.log | Parked, rover and prepaid overlays preserved full stock and save in 103 checks. 18 stale releases inert and 18 fresh actions matched. Browser view guards also repeated. |
 | [VIEW02](../CHANGELOG.md#task-view02) | `dispatch-frame`, `alarm-frame-browser` | F2689–2690, F2890, W53–56, Q | Dispatch warnings, simultaneous contact frames and four muted phone sizes. A separate desktop comparison found a regression. At C12942 the Contacts button hid 32 lit pixels in the final word of the Classic warning. The HD run ended at x514 beyond the x496 panel edge. See the [v49 repair](verification.md#sites-v49) for a separate verification. |
-| [VIEW03](../PLAN.md#task-view03) | `camp-view` | F2410–2421, C | Horizon rejection and two cold turns. Classic and HD across standard and tall, Node CPU p95 10.943–22.900 ms. No phone presentation timing. |
+| [VIEW03](../CHANGELOG.md#task-view03) | `camp-view` | F2410–2421, C | Horizon rejection and two cold turns. Classic and HD across standard and tall, Node CPU p95 10.943–22.900 ms. No phone presentation timing. |
 | [VIEW04](../CHANGELOG.md#task-view04) | `camp`, `notices-browser` | F2190, F2438–2441, S | A120, B120 and B180 writes agreed across motion settings. Four vane paths reached one ready cue at 300, with none on refusal or suspension. |
 | [VIEW05](../PLAN.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
 | [PANEL04](../CHANGELOG.md#task-panel04) | `distress-report`, `berth-audio-browser` | W37–43, Q, fresh-expedition.log | Mist C6399 and C6400 straddled the response boundary. Delayed tower, mute and decoder failure checked. No strict native focus retention through rotation. The Echo receiver passed five checks across keyboard and phone input with sound on or muted. The four offline legs included explicit confirmation for Echo and Meridian. Its harness originally waited at port after choosing Cancel. |
@@ -187,13 +187,13 @@ Review also caught an extra flight allowance in the first charter draft.
 The survey and final approach now share the original 7,500 steps after
 the 600-step checkpoint. Only the affected checks needed another run.
 
-- [087](../PLAN.md#task-087) restored one unit, two plates and three coils
+- [087](../CHANGELOG.md#task-087) restored one unit, two plates and three coils
   at work tick 599. The fitting was refused. Tick 600 left two units, two
   plates and one coil. One fitted compass consumed 1,000 power and added
   500 heat beyond normal flight at tick 14,669. Reloading in the survey
   band kept the single 2 CR reading separate from the 3 CR freight payment.
   Transfer to a second ship remains outside this check.
-- [070](../PLAN.md#task-070) and [071](../PLAN.md#task-071) restored the
+- [070](../PLAN.md#task-070) and [071](../CHANGELOG.md#task-071) restored the
   second spine stage with 16 work days used and no free materials. The
   105-material build took 24 days. Day five exhausted the water supply.
   One tanker delivered 300 kg. Day six used 100 kg and left 200 kg.
@@ -221,9 +221,9 @@ the 600-step checkpoint. Only the affected checks needed another run.
 
 ### Tracked and undated returns
 
-Independent v49 save checks for [FL06L](../PLAN.md#task-fl06l) matched
+Independent v49 save checks for [FL06L](../CHANGELOG.md#task-fl06l) matched
 the air cutoff at E409557 and the ignition boundary at E438857 at
-1×, 2×, 4×, 32× and 128×. [FL06N](../PLAN.md#task-fl06n) resumed the
+1×, 2×, 4×, 32× and 128×. [FL06N](../CHANGELOG.md#task-fl06n) resumed the
 first outbound and inbound burns on both Peregrine and Petrel. These
 are checkpoint comparisons. The full Petrel flight remains earlier
 evidence. A prior appointment expiring during travel still needs a
@@ -272,13 +272,13 @@ All five exited successfully.
   credit charge. In year 7 the display retained the year-6 reading and
   phase. Both a direct retry and one after a cold restart failed without
   a save request or a change to the packed career.
-- [025](../PLAN.md#task-025) used the existing 8 KiB memory copy to
+- [025](../CHANGELOG.md#task-025) used the existing 8 KiB memory copy to
   isolate the first sample, the reference signal and a later observation.
   Repeating 360 or 361 could not advance the exchange. A same-year pass
   and a year without a new observation both left the reply unavailable.
   The delayed echo appeared after the next year's sample at 1,800 m.
   This test does not restart a complete career.
-- [098](../PLAN.md#task-098) tried order 149 in flight with all ten
+- [098](../CHANGELOG.md#task-098) tried order 149 in flight with all ten
   plates available. A direct call left cash, stock and the save unchanged.
   Docking allowed one order costing 1 CR and left two plates. A cold
   retry could not charge again. In the separate Seal and Key flights,
@@ -371,7 +371,7 @@ For both Wisp poles the final 127 airborne frames, including a cold F11497 readi
 | Payment | [System courier](../tests/system-courier.mjs) and four saved final approaches cover Seal and Key against each station. After the interruption at E611418 and a cold return, only a physical latch at the named berth enabled a distinct 753 claim. Two correct claims paid 60 CR each. Two wrong recipients, airborne attempts and cold duplicates paid nothing. The earlier lawful payment survived the active trip. |
 | Other routes | The ordinary [lane override](../tests/berth.mjs) remained deliberate and fined, lines 2809–2810. A tracked excursion requires admission result 1. The [chart radio procedure](return-orbit.md) can separately restore air on an undated career. It establishes neither a tracked latch nor a new timeline. The hard-landing branches and the two old recoveries remain recorded above. |
 
-The independent v49 record contains `expiry.mjs`, `readiness.mjs`, `disabled.mjs`, `stock.mjs`, `crash.mjs`, `courier.mjs` and 45 distinct synthetic saves. Its ZIP SHA-256 is `22938dafe34a696ed2a520c2b58fd14c1650df2fad9c6ca4a98c9b079cb2c800`. These results leave the full [clock](../PLAN.md#task-fl06l) and [transfer](../PLAN.md#task-fl06n) checks open.
+The independent v49 record contains `expiry.mjs`, `readiness.mjs`, `disabled.mjs`, `stock.mjs`, `crash.mjs`, `courier.mjs` and 45 distinct synthetic saves. Its ZIP SHA-256 is `22938dafe34a696ed2a520c2b58fd14c1650df2fad9c6ca4a98c9b079cb2c800`. These results leave the full [clock](../CHANGELOG.md#task-fl06l) and [transfer](../CHANGELOG.md#task-fl06n) checks open.
 
 ### Loaded final approach
 
@@ -503,3 +503,209 @@ moved from ship to mill to consumption with one restart. The independent
 host and game outside the parked row. They distinguish a delivered caption
 from a lost reply. These are local software checks. Human recognition,
 device timing and qualification remain separate. The [v51 review](verification.md#sites-v51) records public release.
+
+## Coast, Lumen and Pell
+
+The frozen source for this comparison is `bdda546d`, with engine
+`d6800aa35873a0f953292a4a79dc536e54435ef32d9b0e8b4b328b69a73158a3`.
+The v51 controls used `b4d27ae4`. None of the changes add a save field.
+
+### Following the Coast pressure door
+
+At 199.6 m the old desktop range label covered every ice rib on the gate.
+The settlement centre could also set while the roof was still visible.
+The [new drawing code](../src/landscape.watt) tests the roof independently,
+clips the hidden part against the moon and moves the readout clear of the
+gate. Range and bearing still refer to the pad.
+
+Run `node tests/horizon.mjs --landmark` after the landing fixtures.
+Start with `land-air.sav` (`1217dc71`) at tick 2110. Use a neutral
+1× descent with zero weather intensity and a fixed rendering time.
+The independent check traced rays to the contact shadow, frost and bare
+ground under the same light. Classic and HD showed the same four sampled
+ice colours. At 200 m, 30 m and contact the independent rays located
+4, 125 and 42 contact-shadow samples, 11, 404 and 401 frost samples and
+26, 743 and 747 bare-ground samples. This is a fixed-light check.
+Angular spans refer to the visible ribs, measured from the
+640 × 360 buffer. Costs are medians of five local thread CPU samples
+before browser composition.
+
+| Tick | Height (m) | Ice pixels, old desktop → new | Span | Classic / HD (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 2584 | 199.605 | 0 → 25 | 2.250° | 10.615 / 10.935 |
+| 3096 | 29.839 | 1364 → 1364 | 13.461° | 13.894 / 13.921 |
+| 3368 | contact | 7143 → 7143 | 29.687° | 23.031 / 21.002 |
+
+All 28 comparisons at seven heights across the two quality and two input
+settings preserved colour, depth and the saved career after a cold start.
+Turning the rover through 0°, 6° and 12° moved the door centre from x=531
+to 488 to 450. In separate render-only poses the gate retained four ice
+samples at x=−241 m, where its centre cleared the limb by 1.669 m.
+At x=−550 m both ice and model-depth counts were zero. Three far-side
+poses rejected the landmark at all three measured heights.
+The independent view evidence archive has SHA-256
+`99d000cedf311e53f9ba958be3e03cbf1937b3d83221fdac37c1bf227b7d6d5d`.
+
+The [separate v51 layer check](../tests/camp-view.mjs) used parked and
+moving A and B saves and the original prepaid B record, before any work.
+In an independent Node probe, changing only the colour background isolated
+46 draw operations. On both moving rovers, terrain, lander, heading marker
+and instruments recomposed to exactly the same four full frames under the
+two display settings. Each of 16 omissions changed a frame. Thirty stale
+presses, 60 paused inputs and 32 fresh comparisons preserved the expected
+time and stock. This covers those specific components and controls.
+The layer probe is in the independent VIEW01 archive, SHA-256
+`c24a80d824653ca544a1a6c08143d4f822587158fe75e0998ce1a818974da0a3`.
+
+### Water, power and waste heat
+
+In [Lumen](../tests/habitat.mjs), crew use 600 kg of water per day and
+the reef uses 400 kg. At 90% recovery the loops return 540 and 360 kg.
+At 95% they return 570 and 380 kg. The pumps need 450 or 475 kWh per day.
+Each shift checks the 600 kWh electrical supply and the radiator budget.
+At 300 K the model rounds the net capacity down to 36,330 W, then to
+871 whole kWh per day. The first test expectation rounded up to 872 and
+was corrected to match the two conservative conversions.
+
+The initial 500 kg covers five days at 90%. The sixth shift was refused
+until a 300 kg delivery, leaving 200 kg after use. At 95% the forecast is
+ten days. The trial still ends on day eight with 100 kg. An independent
+81-case check varied all three resources immediately below, at and above
+the required amount for each of three plans. Their eight-day reserves
+were 0, 100 and 20 kg with one, zero and zero deliveries respectively.
+The construction log retained the three stages through absence and
+reload. Conversion used 60 materials in 15 days, new construction 105 in
+24 days. [070](../PLAN.md#task-070) still needs independent services and
+ownership across closure, reuse and restoration.
+
+### Reading a delayed answer
+
+[The Pell check](../tests/contact.mjs) uses two crossings of 1,800 m on
+the same instrument. A brief silence leaves both hypotheses possible.
+After the delayed return, both a mineral echo and a response can explain
+two tones at high tide. Sending three flashes at low tide distinguishes
+them. The mineral model predicts zero tones. The observed three tones
+make the private feed available only after a separate choice.
+
+A passive test copy changed only the response flag in the call made by
+action 361. Rebuilding the unit and relinking changed one byte in the
+game, at offset 160976. Both engines produced matching
+records at each crossing, `2f6126fd` at tick 14271 and `7aaa1f20` at
+18381. After the second arrival they shared the same 9,540-byte radio
+state (`602aee9c`). In the original, 361 reached stage four (`a7f418df`).
+Only 362 opened the feed. With the passive instrument, both requests
+left the encounter at stage three. The saved bytes, ledger, actions,
+text and frame stayed unchanged, including after a cold start.
+The separate probe took 2.594 seconds. Its log SHA-256 is
+`e8035c8839d59a783c409eb05b38132c0d1c7380a113bcf5cb86cffc363e66d0`.
+
+### Records, instruments and orders
+
+At Kestrel the [Lume song and ledger](../tests/archive.mjs) explain why
+the sixth chime belongs to the returning pilot. These are two sources
+inside one archive. At Haven the song alone remains ambiguous after the
+key fades in year six. A 55 MB copy in year five preserves the ledger.
+A separate 60 MB backup also recovers it. A duplicate of either source
+cannot supply the other. Six refused actions kept the saved tide record,
+account and interpretations intact.
+
+[The workshop comparison](../tests/foundry.mjs) uses ten plates and five
+coils to make a reference unit and a flight unit. It checks the independent
+18 to 24 ms forecast, one team, and cold starts at ticks 299, 300, 599
+and 600. Two plates and one coil remain. The compass fitted on Peregrine
+follows the pilot onto Petrel. Its first 21 ms reading paid 2 CR once.
+It is a career instrument. There is no separate per-hull ownership transfer
+screen. Repeating the fit or the reading cannot charge or pay twice.
+
+Two 8-plate orders compete for one shared workshop. The ship travels
+Kestrel–Haven–Kestrel in both cases. Changing which terminal orders
+first gives one reservation, a single 1 CR payment and two plates left
+after unloading. Twelve annual advances and one jump produce the same
+1,344-byte v4 record (`0bff70a4`). The history includes the observation
+ticks 5801 and 7101 and the current receipt. The charter ends at year 999.
+It does not retain an independent ordering-office identity or an unlimited
+event history. Eight faulty controls exposed gaps in the older test.
+The independent check added 15 cold starts and 51 refusals.
+
+[The Tern comparison](../tests/relic.mjs) preserves the year-six phase,
+two tender windows and one local 2 kg repair. Releasing the tender
+permanently stops its service. [024](../PLAN.md#task-024) still lacks
+an upstream glass inventory and the ability to restore deliveries.
+
+### Two hulls on the same clock
+
+Run `node tests/system-journey.mjs` after producing the landing fixtures.
+This comparison used the released v51 simulation and `land-berth.sav`.
+The v52 edits cover the landscape, Pell and Lumen. The shared clock,
+forces, steering, attitude, resource accounting and save logic are unchanged.
+The new game's standard route, timeline and rescue checks remain separate.
+
+Starting from a lawful Haven berth at C8648, each pilot kept the unknown
+epoch on the original career and explicitly began a separate copy at E0.
+The year-two convoy booking stayed dated year two through the flight.
+Annual controls and a ten-year jump agreed on cargo at year six and one
+4 CR receipt at year seven, including after reload. The charter calendar
+and 60 Hz clock retain their own units. The radio grant really did expire
+in flight, at E608238. Switching away and back also revoked authority.
+
+The leaking Peregrine produced identical saves at all 41 checkpoints
+at 1×, 2×, 4×, 32× and 128×. A first comparison assumed the requested
+rate would stay active. It failed when Mill came within 1,200 m. The
+corrected control requires a stop at E14760, no stale restart and a fresh
+choice after E17265. The unchanged 1× trace from the first attempt was
+retained. The resumed comparison also flew the equipped Petrel at 1×.
+All 38 motion samples agreed. Peregrine reached an air debt of 10,800
+and Petrel retained zero. The other hull's 84 bytes stayed intact.
+
+| Burn | Start | Cold midpoint | End | Remaining (m/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Outbound first | 10800 | 11033 | 11267 | 723.591689 |
+| Outbound second | 283154 | 283477 | 283800 | 638.907941 |
+| Inbound first | 327948 | 328405 | 328862 | 64.573180 |
+| Inbound second | 600759 | 600853 | 600948 | 43.207637 |
+
+Each mid-burn branch compared pause, cold continuation, cancellation and
+one manual impulse. Takeover charged 8/60 m/s and removed future burns.
+A hard contact at E292544 gave no service. The guided touchdown at E292580,
+ascent to E295560, return and permitted Mill latch at E611748 spent
+777.976452552384 m/s from one 800 m/s allowance. The main tank and depot
+were unchanged. Air returned only at the latch and the leak remained.
+Time folded to Q4 H35748 F0. Receipts began `88927402` and `2e24a12f`.
+The original attempt took 14.787 s and the resumed comparison 49.698 s
+in Node. These times measure test execution. See [the flight record](system-flight.md)
+for player timing, legacy saves and the separate rescue controls.
+[AT04a](../PLAN.md#task-at04a) and [AT04b](../PLAN.md#task-at04b)
+retain their wider requirements.
+
+### Two stores under Coast
+
+The unmerged test branch at `4327c577` adds a second store beside the
+one holding the seismometer. It leaves the v52 package unchanged.
+Run `node tests/icewalk.mjs --fixtures` on engine `d6800aa3`. With
+16 ore, a store at 21 still needs a corridor. Building corridor 29 and
+the store uses four ore. Reload, walk into 21 and try 1098. It succeeds
+only in 20. The test restores the original branch for the bore and exit.
+A separate replay also carried the instrument out of the two-store
+layout. Action 1099 paid 6 CR once, from 5 to 11. Retries paid nothing.
+
+A test copy that used the player’s address in place of the instrument’s
+passed the old checks and failed the new one. All three original fixtures
+remained identical. [F04](../PLAN.md#task-f04) and
+[F04c](../PLAN.md#task-f04c) still need their wider comparisons.
+
+### A field receipt after a lab upgrade
+
+The separate test branch at `3c3e8192` uses the same engine as the v52 gate.
+With `node tests/landing.mjs --fixtures`, all 23 fixture files
+matched. A stopped rover unloaded at 7 m and kept the core aboard
+at 7 + 2⁻²¹ m, the next larger 32-bit float. The field kit paid 1 CR.
+Completing the lab later did not alter that receipt. Taking the core
+to an already complete lab paid 3 CR. Neither route paid a second
+time, including after reload. Three incorrect variants that passed
+the old comparison failed the added checks.
+
+The older field receipt still exposes a display error. After building
+the lab, open the rover map with 974. The map shows SPENT CRYSTAL and
+LAB REWARD 3 CR together. The original 1 CR receipt and balance are
+correct. [FIELD05](../PLAN.md#task-field05) and
+[FIELD07](../PLAN.md#task-field07) remain open.

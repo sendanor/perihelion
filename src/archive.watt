@@ -83,7 +83,7 @@
     ;; HOLD(066): Decision. Require local confirmation of a transferred physical relation.
     (call $lume_curve (i32.mul (local.get $first) (i32.const 2)) (i32.const 2)))
   (func $lume_lost (param $mb i32) (param $age i32) (result i32)
-    ;; TODO(022): Compare a surviving Lume backup with a faded key. Deferred. Track independent sources for an archived custom.
+    ;; NOTE(022) See tests/archive.mjs for the song, ledger, faded key and backup.
     (i32.and (i32.eq (local.get $mb) (i32.const 55)) (i32.ge_u (local.get $age) (i32.const 5))))
 
   (func $archive_valid (export "archive_valid") (param $p i32) (param $year i32) (result i32)

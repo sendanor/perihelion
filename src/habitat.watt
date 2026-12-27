@@ -122,7 +122,7 @@
     (test $ice_draw (args 3) (expect 60))
     (i32.sub (select (i32.const 960) (i32.const 1000) (i32.eq (local.get $plan) (i32.const 3)))
       (call $lum_recycled (local.get $plan))))
-  ;; TODO(071): Check both sections against the shared supply, grid and radiator before each shift.
+  ;; NOTE(071) Keep the three shared budgets in sync with tests/habitat.mjs.
   ;; @param plan 1 for worn filters, 2 for restored filters, 3 for local ice.
   ;; @param days Completed days, including the day the tanker arrived.
   ;; @param tank 1 after the single 300 kg delivery, 0 before it.

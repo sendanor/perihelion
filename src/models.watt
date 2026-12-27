@@ -199,7 +199,7 @@
       (local.set $q (i32.add (local.get $q) (i32.const 16)))
       (br_if $edges (i32.lt_u (local.get $q) (local.get $out)))))
 
-  ;; TODO(VIEW03): Check material continuity and occlusion at matched approach points.
+  ;; NOTE(VIEW03) See tests/horizon.mjs --landmark for the Coast approach and horizon controls.
   ;; Packed ABGR diffuse lighting. Keep navigation lights emissive.
   (func $model_shade (param $rgb i32) (param $amount i32) (result i32)
     (local $light i32)

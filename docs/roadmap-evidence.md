@@ -66,11 +66,11 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-f05b"></a>[F05b](../PLAN.md#task-f05b) | tests/orbit-crane.mjs and tests/orbit-crane-browser.mjs cover two existing berths, installation, limited transfers and retrieval. Find Empty and Find Ore compare restocking routes. A staffed crew can patch a leak with a retrieved pallet at the return burn. |
 | <a id="e-028"></a>[028](../PLAN.md#task-028) | The nursery has dry and flooded routes with pilot-specific access (tests/garden.mjs). |
 | <a id="e-070"></a>[070](../PLAN.md#task-070) | Lumen Dock compares conversion with new construction in tests/habitat.mjs. |
-| <a id="e-071"></a>[071](../PLAN.md#task-071) | Water, heat and electrical limits constrain Lumen’s lab in tests/habitat.mjs. Crew and reef share a finite supply. |
-| <a id="e-087"></a>[087](../PLAN.md#task-087) | A working instrument follows a forecast and plate reservation in tests/foundry.mjs. The Pulse Vane uses local ore and a contracted specialist in tests/base.mjs. |
+| <a id="e-071"></a>[071](../CHANGELOG.md#task-071) | Each shift checks water, power and cooling for crew and reef. The eight-day trial measures the first five days directly and forecasts ten days at 95% recovery. |
+| <a id="e-087"></a>[087](../CHANGELOG.md#task-087) | A working instrument follows a forecast and plate reservation in tests/foundry.mjs. The Pulse Vane uses local ore and a contracted specialist in tests/base.mjs. |
 | <a id="e-091"></a>[091](../PLAN.md#task-091) | Yearly and jumped supply histories agree in tests/calendar.mjs. |
 | <a id="e-092"></a>[092](../PLAN.md#task-092) | tests/convoy.mjs conserves freight through delayed news and one payment. Auriga is still report-only. |
-| <a id="e-098"></a>[098](../PLAN.md#task-098) | Two orders cannot spend the same ten plates in tests/foundry.mjs. |
+| <a id="e-098"></a>[098](../CHANGELOG.md#task-098) | Two orders at separate terminals cannot spend the same ten plates. The shared record preserves the resulting stock and observation times without retaining an ordering-office ID. |
 | <a id="e-001"></a>[001](../PLAN.md#task-001) | The authored ports support courier, research and relief journeys for both founders (tests/veil.mjs, tests/passage.mjs, tests/flotilla.mjs). |
 | <a id="e-002"></a>[002](../PLAN.md#task-002) | Rail hires, rival dispatch offers, ferry routes and refits have separate checks (tests/passage.mjs, tests/veil.mjs, tests/refit.mjs). |
 | <a id="e-005"></a>[005](../PLAN.md#task-005) | Shipments and pledges affect mill supply, tram service and restart dates (tests/charter.mjs). |
@@ -89,8 +89,8 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-012"></a>[012](../PLAN.md#task-012) | Bell distinguishes hull compatibility, quiet passage and hailing (tests/guild.mjs). |
 | <a id="e-016"></a>[016](../PLAN.md#task-016) | Tern’s recovered controller can run and be copied offline under finite budgets (tests/relic.mjs). |
 | <a id="e-021"></a>[021](../CHANGELOG.md#task-021) | Blackout and reunion change map lending while both groups keep the same bell custom (tests/flotilla.mjs). |
-| <a id="e-022"></a>[022](../PLAN.md#task-022) | An archive choice can preserve a decoding key or let it fade (tests/archive.mjs). |
-| <a id="e-025"></a>[025](../PLAN.md#task-025) | Pell responds to repeated signals, with silence still compatible with a mineral explanation (tests/contact.mjs). |
+| <a id="e-022"></a>[022](../CHANGELOG.md#task-022) | At Haven, losing the docking ledger leaves the song ambiguous. The backup restores that source, and duplicating either source adds no corroboration. |
+| <a id="e-025"></a>[025](../CHANGELOG.md#task-025) | A delayed high-tide pair agrees with the mineral model. The observed low-tide triplet disagrees. A test-only passive control cannot unlock a private feed. |
 | <a id="e-027"></a>[027](../PLAN.md#task-027) | Mara and Iris have complementary authorized maps and muted approach cues (tests/sight.mjs). |
 | <a id="e-030"></a>[030](../PLAN.md#task-030) | Tern checks power, heat and interface compatibility during optical calibration (tests/relic.mjs). |
 | <a id="e-035"></a>[035](../PLAN.md#task-035) | Ashfall, movement and survival choices affect one community (tests/flotilla.mjs). |
@@ -162,7 +162,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-f01c"></a>[F01c](../CHANGELOG.md#task-f01c) | Legacy overlap escape is a separate regression in tests/rover-legacy.mjs. |
 | <a id="e-f02"></a>[F02](../CHANGELOG.md#task-f02) | Both real plots have mild slopes. The steep corner is synthetic. |
 | <a id="e-f02b"></a>[F02b](../CHANGELOG.md#task-f02b) | Refunds have a separate interrupted-order test in tests/cancel.mjs. |
-| <a id="e-f03"></a>[F03](../CHANGELOG.md#task-f03) | One survey and workshop job per lab. Ship transfer remains open in 087. |
+| <a id="e-f03"></a>[F03](../CHANGELOG.md#task-f03) | One survey and workshop job per lab. [087](../CHANGELOG.md#task-087) covers the same pilot’s compass after changing ships. |
 | <a id="e-f04a"></a>[F04a](../CHANGELOG.md#task-f04a) | Two authored excavations at Coast and Cape. |
 | <a id="e-f04c1"></a>[F04c1](../CHANGELOG.md#task-f04c1) | Coast Icefall at −16 m uses a local underground grid. The retired surface rover is separate. |
 | <a id="e-f05a"></a>[F05a](../CHANGELOG.md#task-f05a) | The original transfer planner uses its own clock and one primary. Shared world time, gravity and station links remain open. |

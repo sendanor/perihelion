@@ -755,7 +755,7 @@
     (global.set $nav_speed (i32.const 1))
     (call $site_changed))
 
-  ;; TODO(FL06L): Advance one common clock per tick at all rates, stop at hazards and restore v10 without redating old careers.
+  ;; NOTE(FL06L) Match clock folds and reservation expiry at all five rates with tests/system-journey.mjs.
   ;; @param keys Held controls for one scheduler step. Each activity owns its clock and warp stops.
   (func $update (export "update") (param $keys i32)
     (local $rate i32) (local $epoch i32)
@@ -1051,7 +1051,7 @@
     (if (i32.eq (global.get $scene) (i32.const 7)) (then (call $logView)))
     (if (i32.eq (global.get $scene) (i32.const 8)) (then (call $routeView))))
 
-  ;; TODO(VIEW01): Isolate scene and overlay controls against the same saved site.
+  ;; NOTE(VIEW01) See the VIEW01 layer comparisons in docs/freeze-results.md.
   ;; The host clock affects only cosmetics. Flight time comes from the fixed tick.
   ;; @param now Presentation time. Rebuild the draw list and hit table without advancing the simulation.
   (func $frame (export "frame") (param $now i32)

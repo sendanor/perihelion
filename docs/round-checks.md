@@ -199,7 +199,7 @@ Isolate two ports with shared customs. Reopen a route and compare one surviving 
 
 ### 022
 
-**Cultural memory** · [022](../PLAN.md#task-022)
+**Cultural memory** · [022](../CHANGELOG.md#task-022)
 
 Recover the meaning of an archived signal from independent fragments. Losing one copy must preserve uncertainty without erasing the artifact.
 
@@ -223,7 +223,7 @@ Disconnect a machine outpost from supply. Count finite replacements and verify i
 
 ### 025
 
-**Unfamiliar life** · [025](../PLAN.md#task-025)
+**Unfamiliar life** · [025](../CHANGELOG.md#task-025)
 
 Test a slow response against a passive phenomenon. A short silent observation must leave both explanations available to the pilot.
 
@@ -591,7 +591,7 @@ Convert three dormant dock modules into research space for 60 materials in 15 da
 
 ### 071
 
-**Habitat resources** · [071](../PLAN.md#task-071)
+**Habitat resources** · [071](../CHANGELOG.md#task-071)
 
 At 1,000 kg water use per day with 500 kg in reserve, verify ten days at 95% recovery and five at 90%. Account for power and species needs.
 
@@ -719,7 +719,7 @@ Use two pulse timings to choose a model, commit a 35-second prediction, then com
 
 ### 087
 
-**From discovery to equipment** · [087](../PLAN.md#task-087)
+**From discovery to equipment** · [087](../CHANGELOG.md#task-087)
 
 Validate an independent forecast, reserve one team and fabricate two sensors from ten materials and five components. Verify two materials and one component remain. Test one sensor in flight.
 
@@ -822,7 +822,7 @@ Complete two paid deliveries from 100 credits to 180, survey to 150 and optional
 
 ### 098
 
-**Consistency** · [098](../PLAN.md#task-098)
+**Consistency** · [098](../CHANGELOG.md#task-098)
 
 Compete for ten units with two eight-unit orders. Only the first may succeed. Check the same two units remain when the site is unloaded. Record unresolved time and history limits.
 

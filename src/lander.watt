@@ -231,7 +231,7 @@
     (global.set $count (i32.const 0))
     (global.set $io (i32.const 1)))
 
-  ;; TODO(FL06N): Restore the actual hull, angular rate and funded burns. Keep the excursion and tug budgets separate across v11 abort, exhaustion and rescue.
+  ;; NOTE(FL06N) See tests/system-journey.mjs for both fitted hulls and tests/tow-max-journey.mjs for rescue.
   ;; @param id Approach action, 931 Coast, 932 Cape or 933 manual at the chosen pin.
   ;; Action 1138 starts the same manual flight without any transmission.
   ;; Initialise terrain once. An unsafe first route clears the flight and stays in the briefing.

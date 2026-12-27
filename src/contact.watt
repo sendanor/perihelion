@@ -240,7 +240,7 @@
   ;; Check the dated evidence at the berth before sending either reference
   ;; or opening the private feed. Rejected actions leave the ledger intact.
   (func $contact_act (export "contact_act") (param $id i32)
-    ;; TODO(025): Require actual sample and reference and check delayed return. Deferred. Distinguish a delayed response from an inert process by repeat sampling.
+    ;; NOTE(025) Compare observed and predicted returns in tests/contact.mjs.
     ;; HOLD(056): Planned fieldwork. Future site. Keep local consent and maintenance rights with the physically reached society.
     (local $s i32) (local $rate i32)
     (if (i32.eqz (call $pell_here)) (then return))

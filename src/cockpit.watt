@@ -365,6 +365,8 @@
       (call $text (i32.const 158) (i32.const 280) (local.get $label) (global.get $gold)) return))
     (if (i32.and (call $aid_lane) (i32.eqz (i32.load (global.get $sim_fuel)))) (then
       (call $text (i32.const 158) (i32.const 280) (i32.const 7336200) (global.get $gold)) return))
+    (if (i32.eq (call $dock_barrier) (i32.const 4))
+      (then (call $text (i32.const 158) (i32.const 280) (i32.const 5453800) (; RELEASE TURN TO SETTLE ;) (global.get $gold)) return))
     (if (i32.or (call $course_switchable) (call $lock_id))
       (then (call $course_note (local.get $tracking)) return))
     (call $text (i32.const 158) (i32.const 280) (call $fixed_advice) (global.get $white)))

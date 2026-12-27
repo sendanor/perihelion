@@ -121,7 +121,9 @@
   ;; Physical alignment, permission and the cost of overriding it stay on separate lines.
   (func $berth_terms (param $status i32) (param $ready i32)
     (call $text (i32.const 94) (i32.const 170)
-      (select (i32.const 7298400) (i32.const 7298430) (local.get $ready))
+      (select (i32.const 7298400)
+        (select (i32.const 5453800) (; RELEASE TURN TO SETTLE ;) (i32.const 7298430)
+          (i32.eq (call $dock_barrier) (i32.const 4))) (local.get $ready))
       (select (global.get $mint) (global.get $white) (local.get $ready)))
     (call $text (i32.const 94) (i32.const 187)
       (i32.add (i32.const 7298500) (i32.mul (local.get $status) (i32.const 50)))

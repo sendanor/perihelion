@@ -199,7 +199,7 @@ function inspect({runs,epoch,quota,seed,phone,classic}){
     }
     buttons.push({id,x:r.x,y:r.y,w:r.width,h:r.height})
   }
-  let lit=0
+  let lit=0,classicFrame
   if(phone){
     const note=document.querySelector('#deck .brief')
     check(note.scrollHeight<=note.clientHeight+1 && note.scrollWidth<=note.clientWidth+1,'scrolling terms')
@@ -225,6 +225,7 @@ function inspect({runs,epoch,quota,seed,phone,classic}){
   }else{
     const w=canvas.width,h=canvas.height,box=canvas.getBoundingClientRect()
     check(w===(classic?640:1280) && h===w*9/16 && within(box,screen),'canvas size')
+    if(classic)classicFrame={left:box.left,top:box.top,right:box.right,bottom:box.bottom,lines:[]}
     const px=new Uint32Array(canvas.getContext('2d').getImageData(0,0,w,h).data.buffer)
     const display=(x,y,width,height)=>new DOMRect(box.x+x*box.width/w,box.y+y*box.height/h,
       width*box.width/w,height*box.height/h)
@@ -260,6 +261,7 @@ function inspect({runs,epoch,quota,seed,phone,classic}){
         check(px[y*w+x]===color,'overpainted '+text)
         l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
       }
+      if(classic)classicFrame.lines.push({text,x,y,ink,pitch,dots})
       lit+=dots.length
       const area=display(l,t,r-l+1,b-t+1)
       if(i<runs.length-3)add(text,area,boxes)
@@ -267,13 +269,13 @@ function inspect({runs,epoch,quota,seed,phone,classic}){
       add(text,area,labels)
     }
   }
-  return {labels,buttons,lit,wraps}
+  return {labels,buttons,lit,wraps,classicFrame}
 }
 
 // Use the composited viewport, including the native focus ring, the alert
 // and any CSS resizing. Record local light/dark separation, not a WCAG or
 // human legibility result. Keep the monochrome counterpart for inspection.
-async function grayscale({png,labels,buttons,phone,wraps}){
+async function grayscale({png,labels,buttons,phone,wraps,classicFrame}){
   const blob=new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'})
   const bitmap=await createImageBitmap(blob)
   const c=document.createElement('canvas')
@@ -284,6 +286,60 @@ async function grayscale({png,labels,buttons,phone,wraps}){
   ctx.drawImage(bitmap,0,0)
   bitmap.close()
   const img=ctx.getImageData(0,0,c.width,c.height),px=img.data
+  // A correct backing buffer can still lose a whole row of 5x7 strokes
+  // on the way to the screen. Chrome snaps the two canvas edges separately.
+  // Check each significant sample on each side of a source cell, so a lit
+  // second row cannot stand in for the missing first row of an H.
+  function screenInk({left,top,right,bottom,lines}){
+    const x0=Math.round(left),y0=Math.round(top)
+    const sx=(Math.round(right)-x0)/640,sy=(Math.round(bottom)-y0)/360
+    const sample=(x,y)=>{
+      if(x<0 || x>=c.width || y<0 || y>=c.height)throw Error('offscreen Classic stroke')
+      const i=4*(y*c.width+x)
+      return 54*px[i]+183*px[i+1]+19*px[i+2]
+    }
+    let cells=0,checks=0,missing=0
+    const failures=[]
+    for(const {text,x,y,ink,pitch,dots} of lines){
+      const fg=54*(ink&255)+183*(ink>>8&255)+19*(ink>>16&255)
+      const gaps=new Set()
+      let first=0,broken=0
+      for(const [u,v] of dots){
+        if(v===y)first++
+        const cx=x0+(u+.5)*sx,cy=y0+(v+.5)*sy
+        let count=0,lost=false
+        for(let j=Math.floor(cy-.5);j<=Math.ceil(cy-.5);j++){
+          for(let i=Math.floor(cx-.5);i<=Math.ceil(cx-.5);i++){
+            const weight=Math.max(0,1-Math.abs(i+.5-cx)/sx)*Math.max(0,1-Math.abs(j+.5-cy)/sy)
+            // Even the least represented cell at 598×336 contributes
+            // over 21% to its nearest pixel. Smaller fringe samples may
+            // disappear in filtering. Signed sRGB distinguishes the dark
+            // selected label from the light warnings on the same panel.
+            if(weight<.2)continue
+            const bg=sample(Math.floor(x0+(x-3)*sx),j)
+            const signal=(sample(i,j)-bg)/(fg-bg)
+            if(!Number.isFinite(signal) || signal<weight*.5)lost=true
+            count++
+          }
+        }
+        if(!count)throw Error('no sample for Classic cell '+text)
+        if(lost){
+          missing++
+          if(v===y){
+            broken++
+            gaps.add(text[Math.floor((u-x)/pitch)])
+          }
+        }
+        cells++
+        checks+=count
+      }
+      if(broken)failures.push(text+' top row '+broken+'/'+first+' ['+[...gaps].join('')+']')
+    }
+    if(!cells || missing)throw Error('Classic screenshot lacks ink in '+missing+'/'+cells+
+      ' projected cell footprints. '+failures.join(' / '))
+    return checks
+  }
+  const checks=classicFrame?screenInk(classicFrame):0
   const toLinear=Array.from({length:256},(_,i)=>{
     const v=i/255
     return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
@@ -321,7 +377,7 @@ async function grayscale({png,labels,buttons,phone,wraps}){
     contrast(mid(accept),Math.max(mid(back),mid(end)))
   if(!(focus>=3))throw Error('repair focus lost in grayscale '+focus)
   ctx.putImageData(img,0,0)
-  return {gray:c.toDataURL().split(',')[1],minimum:Math.min(...measures),focus}
+  return {gray:c.toDataURL().split(',')[1],minimum:Math.min(...measures),focus,checks}
 }
 
 const cases=offers()
@@ -369,9 +425,10 @@ try{
         // The native panel requires an initial Tab before moving selection.
         for(let i=0;i<(phone?3:2);i++)await page.keyboard.press('Tab')
         assert.equal(await paint(90),66)
-        const {labels,buttons,lit,wraps}=await page.evaluate(inspect,{...data,classic,phone})
+        const {labels,buttons,lit,wraps,classicFrame}=await page.evaluate(inspect,{...data,classic,phone})
         const image=await page.screenshot({path:out+epoch+'.png'})
-        const {gray,minimum,focus}=await page.evaluate(grayscale,{png:image.toString('base64'),labels,buttons,phone,wraps})
+        const {gray,minimum,focus,checks}=await page.evaluate(grayscale,{
+          png:image.toString('base64'),labels,buttons,phone,wraps,classicFrame})
         writeFileSync(out+epoch+'-gray.png',gray,'base64')
         // The report itself and focus navigation left the original slot
         // untouched. Only a deliberate approval may write the new order.
@@ -381,7 +438,7 @@ try{
         assert.equal(await paint(90),1)
         assert.deepEqual(await page.evaluate(b=>[window.flight.aid_stage(),Number(window.flight.timeline_now()),
           window.flight.funds(),localStorage.getItem('sunwake.flight')===b],accepted),[4,epoch,1,true])
-        console.log(width,height,epoch,forecast,quota?'quota':'normal',labels.length,'labels',wraps.length,'wraps',lit,'canvas dots',
+        console.log(width,height,epoch,forecast,quota?'quota':'normal',labels.length,'labels',wraps.length,'wraps',lit,'canvas dots',checks,'Classic screen samples',
           'minimum',minimum.toFixed(2),'focus',focus.toFixed(2),'targets',
           buttons.map(b=>b.id+' '+b.w.toFixed(1)+'x'+b.h.toFixed(1)).join(', '))
       }

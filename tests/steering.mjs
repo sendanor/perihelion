@@ -2,7 +2,7 @@
 // and analog stick are also exercised independent of the title menu ordering.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import {snapshot,importSave} from './game-io.mjs'
+import {snapshot,importSave,continueSave,textRuns} from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.argv[2] ?? 'build/game.wasm'))
 const g = new WebAssembly.Instance(module).exports
@@ -303,3 +303,64 @@ const chart=labels()
 assert.equal(chart.get('157,210'),'THE VEIL')
 assert.equal(chart.get('260,210'),'2')
 console.log('PASS near-port guidance, braking warning, transfer progress and remote route chart')
+
+// FL06S. Replay the loaded Kestrel approach. Within five metres the
+// attitude fits, but passing through the alignment window is insufficient.
+{
+  const fresh=()=>new WebAssembly.Instance(module).exports
+  const cold=b=>{
+    const a=fresh()
+    continueSave(a,b)
+    assert.deepEqual(snapshot(a),b)
+    return a
+  }
+  const advance=(a,n,k=0)=>{while(n-->0)a.update(k)}
+  const read=(a,p)=>new DataView(a.memory.buffer).getInt32(p,true)
+  const spin=a=>[3004,3012,3020].map(p=>read(a,p))
+  const prompt=a=>{a.hd.value=1;a.frame(0);return textRuns(a)}
+  const pilot=fresh()
+  pilot.boot(0)
+  pilot.timeline_seed(4n)
+  for(let i=0;i<4;i++){pilot.frame(0);pilot.key(1)}
+  pilot.key(7)
+  advance(pilot,3996)
+  assert.ok(pilot.range()<=100&&pilot.range()>99.5)
+  pilot.key(7)
+  advance(pilot,30)
+  advance(pilot,316,8)
+  advance(pilot,24)
+  const before=snapshot(pilot)
+  advance(pilot,4)
+  assert.equal(read(pilot,0),4370)
+  assert.ok(pilot.range()<5&&pilot.range()>4.95&&pilot.speed()<2)
+  assert.equal(pilot.dock_ready(),1)
+  for(const mask of [1,2,16,32,64,128,1|32,2|16|128]){
+    const a=cold(before)
+    advance(a,4,mask)
+    assert.equal(a.range(),pilot.range())
+    assert.equal(a.speed(),pilot.speed())
+    const turning=snapshot(a),ratesAtFive=spin(a)
+    for(const live of [a,cold(turning)]){
+      assert.deepEqual(spin(live),ratesAtFive)
+      assert.ok(spin(live).some(Boolean))
+      assert.equal(live.dock_ready(),0,'turn inside capture window, mask '+mask)
+      assert.ok(prompt(live).includes('RELEASE TURN TO SETTLE'))
+      live.key(1)
+      assert.deepEqual(snapshot(live),turning)
+      assert.ok(prompt(live).includes('RELEASE TURN TO SETTLE'))
+      advance(live,9)
+      assert.ok(spin(live).some(Boolean))
+      const last=snapshot(live)
+      live.touch_action(1,15)
+      assert.deepEqual(snapshot(live),last)
+      advance(live,1)
+      assert.deepEqual(spin(live),[0,0,0])
+      assert.equal(live.dock_ready(),1)
+      assert.ok(prompt(live).includes('READY'))
+      live.key(1)
+      assert.deepEqual([44,52,56,60].map(p=>read(live,p)),[2,5,0,0])
+      cold(snapshot(live))
+    }
+  }
+  console.log('PASS loaded five metres, six signed axes and two compound turns, live and cold, release 9+1')
+}

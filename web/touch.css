@@ -9,6 +9,15 @@
 body:not(.phone):has(#save-alert.banner) {grid-template-rows:24px minmax(0,1fr)}
 body:not(.phone) #save-alert.banner + #shell canvas {max-width:calc((100dvh - 24px) * 16 / 9)}
 .phone #save-alert.banner + #shell {height:calc(100dvh - 24px)}
+/* Classic sets pixelated scaling inline. When a desktop shrinks below
+   the 640 × 360 source, nearest-neighbour scaling drops whole glyph rows.
+   The save warning reserves another 24 px above the canvas. */
+@media (width < 640px), (height < 360px) {
+  body:not(.phone) #shell canvas[width="640"] {image-rendering:auto !important}
+}
+@media (height < 384px) {
+  body:not(.phone) #save-alert.banner + #shell canvas[width="640"] {image-rendering:auto !important}
+}
 /* The cockpit is the viewport. Keep every game action inside the safe area. */
 body.phone {
   --gold:#ffaf58; --ice:#a6c4df; --glow:#7bf4ed;

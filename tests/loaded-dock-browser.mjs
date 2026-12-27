@@ -63,13 +63,14 @@ function monitor(raw){
       scene:game.scene.value,err:game.storageError.value,raw:localStorage.getItem(slot),
       fields:[0,40,44,48,52,56,60,100,104,108].map(p=>v.getUint32(p,true)),
       r:game.range(),s:game.speed(),vx:v.getFloat64(80,true),
-      ready:game.dock_ready(),end:game.impact_port(),eta:game.impact_tenths()
+      yawRate:v.getInt32(3004,true),ready:game.dock_ready(),end:game.impact_port(),eta:game.impact_tenths()
     }
   }
 }
 
-async function fly(browser,brake,attempt){
+async function fly(browser,brake,attempt,turn=false){
   const page=await browser.newPage({viewport:{width:1280,height:720}})
+  const began=performance.now()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   const g=cold(start)
@@ -122,14 +123,36 @@ async function fly(browser,brake,attempt){
     await page.keyboard.down('s')
     await paint(brake,8)
     await page.keyboard.up('s')
-    assert.ok((await paint(27)).r>5)
-    const five=await paint(1)
+    if(turn){
+      await paint(24)
+      await page.keyboard.down('a')
+    }
+    assert.ok((await paint(turn?3:27,turn?1:0)).r>5)
+    const five=await paint(1,turn?1:0)
+    if(turn)await page.keyboard.up('a')
     assert.ok(five.r<=5&&five.r>4.95)
     assert.equal(five.s<=2,fit)
-    assert.equal(five.ready,Number(fit))
+    assert.equal(five.ready,Number(fit&&!turn))
     assert.deepEqual(five.fields.slice(1,7),[2,1,0,5,0,0])
     const before=save(g)
     console.log('At five',brake,attempt,five.fields[0],five.r,five.s,sha(before))
+    if(turn){
+      assert.equal(five.yawRate,-1050)
+      const blocked=await key('Enter',1)
+      assert.ok(save(g).equals(before))
+      stored(blocked,before)
+      const resumed=await reload(before)
+      assert.equal(resumed.yawRate,five.yawRate)
+      const last=await paint(9)
+      assert.deepEqual([last.yawRate,last.ready],[-2,0])
+      const still=await paint(1)
+      assert.deepEqual([still.yawRate,still.ready],[0,1])
+      const docked=await key('Enter',1)
+      assert.deepEqual(docked.fields.slice(1,7),[2,2,0,5,0,0])
+      await reload(save(g))
+      console.log('PASS spinning Dock refused, cold stop 9+1, fresh Dock',sha(before),sha(save(g)))
+      return
+    }
     if(attempt){
       const latched=await key('Enter',1)
       if(fit){
@@ -153,6 +176,7 @@ async function fly(browser,brake,attempt){
         return
       }
       assert.ok(save(g).equals(before),'overspeed Dock changed the approach')
+      stored(latched,before)
     }
     const hit=fit?9832:9517
     const warning=await paint(hit-word(g,0)-1)
@@ -171,6 +195,7 @@ async function fly(browser,brake,attempt){
     return bounce
   }finally{
     await page.close()
+    console.log('Elapsed ms',brake,attempt,turn,Math.round(performance.now()-began))
     assert.deepEqual(errors,[])
   }
 }
@@ -179,6 +204,7 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try{
   console.log('Chrome',browser.version())
+  await fly(browser,316,true,true)
   await fly(browser,316,true)
   await fly(browser,316,false)
   const denied=await fly(browser,315,true)

@@ -179,7 +179,10 @@
     (i32.le_u (i32.add (i32.sub (i32.shl (local.get $delta) (i32.const 10)) (i32.load (local.get $extra))) (i32.const 10240)) (i32.const 20480)))
 
   ;; @returns {i32} First barrier to physical capture. 1 means no selected
-  ;; port or outside its zone, 2 excess speed, 3 misalignment, 0 ready.
+  ;; port or outside its zone, 2 excess speed, 3 misalignment, 4 still
+  ;; turning inside the angular window, 0 ready. Each signed steering
+  ;; rate is in 1/1024 degree per tick. Test the actual saved rates, not
+  ;; held input or rounded angles. Opposite axes cannot cancel out.
   ;; A clear approach grants no radio permission. Never round for display here.
   (func $dock_barrier (result i32)
     (if (call $course_idle) (then (return (i32.const 1))))
@@ -189,6 +192,10 @@
     (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 3))))
     (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
       (then (return (i32.const 3))))
+    (if (i32.or (i32.load offset=4 (global.get $steer_yaw))
+          (i32.or (i32.load offset=4 (global.get $steer_pitch))
+            (i32.load offset=4 (global.get $steer_roll))))
+      (then (return (i32.const 4))))
     i32.const 0)
 
   ;; Instruments, manual and automatic capture share the same envelope.

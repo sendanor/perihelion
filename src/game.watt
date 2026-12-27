@@ -201,7 +201,10 @@
         (if (i32.eqz (local.get $force)) (then (call $charter_report)))
         (call $rig_arrival)))
     (if (i32.and (call $flying) (i32.eq (local.get $place) (i32.load (global.get $sim_port))))
-      (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))
+      ;; Keep the live turn cue until the actual rates reach zero.
+      ;; A timed alignment message would cover both that cue and READY.
+      (then (if (i32.ne (call $dock_barrier) (i32.const 4))
+        (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))))
     (if (i32.ne (local.get $place) (i32.load (global.get $sim_port)))
       (then (global.set $cue (i32.const 4)) (global.set $tilt (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $timeout (i32.const 0))))
     (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))

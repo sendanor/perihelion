@@ -1478,13 +1478,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     sync();
   }
+  function landingMeter(){
+    const field=node('div','');
+    field.append(node('span',''),node('b',''));
+    return field;
+  }
   function buildLanding(){
     telemetry=node('div','landing-data');
-    for(let i=0;i<5;i++){
-      const field=node('div','');
-      field.append(node('span',''),node('b',''));
-      telemetry.append(field);
-    }
+    for(let i=0;i<5;i++)telemetry.append(landingMeter());
     note=node('div','notice');
     controls=node('div','switches');
     const helm=node('div','helm');
@@ -1501,7 +1502,16 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     deck.append(telemetry,note,helm,controls);
     if(driving())note.after(feedback);
   }
-  function landingStatus(runs){
+  // The AGL label at (66,10) appears only over raised ground. Check its
+  // leading and trailing edges even between normal instrument refreshes.
+  function hasClearance(){
+    for(let i=0;i<game.runsDrawn.value;i++){
+      const p=5308416+i*128;
+      if(word(p)===66 && word(p+4)===10 && !bytes[p+15])return true;
+    }
+    return false;
+  }
+  function landingStatus(runs,gap){
     if(rangeBadge)rangeStatus();
     if(systemHelm()){
       const dry=!actions.has(934);
@@ -1518,8 +1528,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     }
     // All displayed values come from the current cockpit. Refresh labels
     // in place so taking manual control never drops a held stick.
-    const fields=[16,130,252,380,500,640];
-    for(let i=0;i<5;i++){
+    // WATT inserts a separate height above terrain only over a raised
+    // footprint. Never concatenate its label or value with datum altitude.
+    const fields=gap?[16,66,130,252,380,500,640]:[16,130,252,380,500,640];
+    if(gap && telemetry.childElementCount===5)telemetry.firstElementChild.after(landingMeter());
+    if(!gap && telemetry.childElementCount===6)telemetry.children[1].remove();
+    for(let i=0;i<fields.length-1;i++){
       const column=runs.filter(r=>r.x>=fields[i] && r.x<fields[i+1]);
       const row=(min,max)=>column.filter(r=>r.y>=min && r.y<max).map(r=>r.t).join(' ');
       setText(telemetry.children[i].firstChild,row(0,22));
@@ -1956,13 +1970,15 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     if(worksLines)setText(worksTitle,worksLines.find(r=>r.x===16&&r.y===12)?.t||'');
     if(mode==='passage')passageStatus();
     const newAlarm=mode==='flight' && alarmChanged();
-    if(!changed && !helmChanged && !newAlarm && now<readAt)return;
+    const gap=mode==='landing' && s===49 && hasClearance();
+    const gapChanged=mode==='landing' && gap!==(telemetry.childElementCount===6);
+    if(!changed && !helmChanged && !newAlarm && !gapChanged && now<readAt)return;
     shownEpoch=game.berth_epoch.value;
     readAt=now+(s===63||flying()?32:80);
     if(s===62)iceMap.putImageData(pixels,-522,-44,522,44,108,108);
     if(mode==='home') setText(note,game.cacheReady.value?'Offline ready':'Online only');
     else if(mode==='flight')flightStatus(lines());
-    else if(mode==='landing')landingStatus(lines());
+    else if(mode==='landing')landingStatus(lines(),gap);
     else if(mode==='duel')duelStatus(lines());
     else if(mode==='radio')radioReport(lines());
     else if(s===63)orbitStatus(lines());

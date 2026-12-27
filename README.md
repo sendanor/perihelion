@@ -703,6 +703,12 @@ second checks both new and saved careers offline at 320 × 568 and
 390 × 844 in both orientations. Set `TITLE_EVIDENCE` to an existing empty
 directory to retain all eight screenshots.
 
+Run `node tests/clearance-browser.mjs` with that same server and the
+landing fixtures. It uses a fresh offline pilot at a basalt ridge, compares
+the phone instruments to the active flight at four sizes, reloads and
+checks the step where the gear clears the rock. Set `RIDGE_EVIDENCE` to
+an empty directory to retain the five screenshots and reading positions.
+
 `npm test` includes 30 WATT coverage minimums and checks that adding an
 unexecuted statement fails each one. Run `npm run coverage:full` to check
 the wider campaign for new gaps. The [coverage ledger](docs/verification.md#critical-rules-and-measurement-boundaries)

@@ -13,7 +13,10 @@ function pinned(name,hash) {
   assert.equal(sha(b),hash,name)
   return new Uint8Array(b)
 }
-const core=new WebAssembly.Module(pinned('game.wasm','4cfe0081497429179dbf7758619874096b14a937dbc20ea4975e054de4ed55e5'))
+const motion=process.argv.includes('--relative-motion')?await import('./relative-motion.mjs'):null
+const core=new WebAssembly.Module(pinned('game.wasm',motion
+  ?'86deeff0744c2bb71ff5d96badc8d78c851be9feeec646d5edf7856edd33816c'
+  :'4cfe0081497429179dbf7758619874096b14a937dbc20ea4975e054de4ed55e5'))
 const tracks=new WebAssembly.Instance(new WebAssembly.Module(pinned('ephemeris.wasm',
   '7432a06825d7b7dace037343c358a2426fe39d615ade3fc6a798764b516fdaf8'))).exports
 const scripts=JSON.parse(file(new URL('./named-pilot.json',import.meta.url)))
@@ -154,6 +157,10 @@ function follow(site,initial,destination,resume) {
       assert.deepEqual(air(g),life)
       for(let k=0;k<4;k++)assert.equal(g.nav_component(id,k),frozen[[0,2,3,5][k]])
     }
+    if(motion && (t===0||t===match-20||t===match||t===match+period/2||t===match+period)){
+      const epoch=site.phase+t
+      motion.localOrbit(g,epoch,id,p,reference(id,epoch),period)
+    }
     if(t===0)start=p[12]
     if(t===trim)braking=gap(p,reference(id,site.phase+t))
     if(t===match-20) {
@@ -231,5 +238,6 @@ for(const site of sites) {
     failures.push(site.name)
   console.log(JSON.stringify({site:site.name,exitStage:stage(result),air:air(result),F:tick(result)}))
 }
+if(motion)motion.localBerths(core,sites[0].input)
 console.log(JSON.stringify({loads,missingCapture:failures}))
 if(process.argv.includes('--require-capture'))assert.deepEqual(failures,[],'End Sortie bypassed a physical capture')

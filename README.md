@@ -1728,6 +1728,13 @@ keeps the original position and velocity. A new ascent can consequently
 reach a later landing one tick earlier than a trip resumed from an older
 hold. See the [ascent checks](docs/orbit-entry.md).
 
+Coast and Cape share one solid moon of the ringed giant. Haven and
+Kestrel Mill have distinct orbits in the same system. The [system
+frame design](docs/system-frames-v1.md) records which parts are
+implemented. The existing planner's return point does not designate a
+home or identify a station. A continuous flight from surface orbit to
+a lane berth remains open.
+
 Close the orbital planner before using the station workshops. A saved
 departure berth does not allow refits, courier payments or other station
 orders while the ship is descending or transferring. See the

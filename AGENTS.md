@@ -2420,3 +2420,12 @@ orders at the same burn tick. Verify the tank debit, mass, receipt,
 write request and cold reload. Never reject a paid contract just because
 the ship is now in flight. Payment before departure can yield the same
 saved state as an illicit midflight call.
+
+### Relative motion · 27 December 2026
+
+Keep planet, moon, station, berth and contract IDs distinct. The same
+world system does not imply a shared origin or clock. Compare the full
+signed tick and active craft before computing relative velocity. Test
+partial overlap of otherwise valid sample headers in both directions.
+For a moving socket, check the sign of angular transport with a numerical
+derivative. A measurement alone cannot authorize capture.

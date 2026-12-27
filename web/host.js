@@ -452,20 +452,33 @@ function play(cue, volume) {
     [[196, 123, 61], 0.34, -0.5], [[659, 494, 659], 0.18, 0.4],
     [[932, 622, 932], 0.15, 0], [[1140], 0.055, 0]
   ][cue];
-  frequencies.forEach((hz, index) => {
-    const start = audio.currentTime + index * 0.12;
-    const source = audio.createOscillator();
-    const gain = audio.createGain();
-    const panner = audio.createStereoPanner();
-    panner.pan.value = pan || (index % 2 ? 0.25 : -0.25);
-    source.frequency.value = hz;
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(0.037 * volume, start + length * 0.1);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    source.connect(gain).connect(panner).connect(audio.destination);
-    source.start(start);
-    source.stop(start + length);
-  });
+  // A cue is consumed once. Drop its remaining notes on playback failure
+  // so the current tick can still paint its caption and schedule the next frame.
+  for (const [index, hz] of frequencies.entries()) {
+    let source, started = false;
+    try {
+      const start = audio.currentTime + index * 0.12;
+      source = audio.createOscillator();
+      const gain = audio.createGain();
+      const panner = audio.createStereoPanner();
+      panner.pan.value = pan || (index % 2 ? 0.25 : -0.25);
+      source.frequency.value = hz;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.037 * volume, start + length * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      source.connect(gain).connect(panner).connect(audio.destination);
+      source.start(start);
+      started = true;
+      source.stop(start + length);
+    } catch {
+      // A rejected stop must not leave the oscillator audible.
+      try { source?.disconnect(); } catch { /* Already detached. */ }
+      if (started) {
+        try { source.stop(); } catch { /* Context closed. */ }
+      }
+      return;
+    }
+  }
 }
 
 // Only a live WATT tick may announce a new grant. No speech on Continue,

@@ -204,7 +204,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 192 | GA | K | perihelion-alpha-design-crosswalk | 926e3a3b-4009-4ea1-9606-24a64d66ef12 | 0 | <a id="r192"></a>[GA](../CHANGELOG.md#task-ga) |
 | 193 | GB | K | perihelion-alpha-state-boundaries | 58505485-ef1c-4705-9088-dec041418149 | 0 | <a id="r193"></a>[GB](../CHANGELOG.md#task-gb) |
 | 194 | GC | K | perihelion-return-to-pad-slice | 13d15433-38b0-41f9-80e6-79c1e21a81c4 | 0 | <a id="r194"></a>[GC](../CHANGELOG.md#task-gc) |
-| 195 | GC2 | K | perihelion-pad-independent-qa | 829ab34b-e470-4a0a-a21c-9935d7407e73 | 0 | <a id="r195"></a>[GC2](../PLAN.md#task-gc2) |
+| 195 | GC2 | K | perihelion-pad-independent-qa | 829ab34b-e470-4a0a-a21c-9935d7407e73 | 0 | <a id="r195"></a>[GC2](../CHANGELOG.md#task-gc2) |
 | 196 | TRACE | K | perihelion-round-traceability | b7ad6309-85d0-446f-8f99-1f3b01db915f | 0 | <a id="r196"></a>[TRACE](../CHANGELOG.md#task-trace) |
 | 197 | TRACE | K | perihelion-design-dispositions | 381269b2-0813-49ee-8b5a-b8f43dc410c3 | 0 | <a id="r197"></a>[TRACE](../CHANGELOG.md#task-trace) |
 | 198 | GF | K | perihelion-pad-delivery-sequence | f3ac0deb-a600-445e-9986-b1ad876bb48e | 0 | <a id="r198"></a>[GF](../PLAN.md#task-gf) |

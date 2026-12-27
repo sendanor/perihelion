@@ -4,7 +4,7 @@
 
 ## Feature freeze · 27 December 2026
 
-**153 open tasks.** Start with the missing part of the linked acceptance test. Compare the [recorded checks](docs/freeze-results.md) and [44 retained development branches](docs/freeze-evidence.md) before scheduling work. Preserve v47 careers, offline play and the WATT freeze. Every new playable candidate needs a fresh [R06 release check](CHANGELOG.md#task-r06). Authorization for the official Sites helper’s hidden input was version-specific.
+**152 open tasks.** Start with the missing part of the linked acceptance test. Compare the [recorded checks](docs/freeze-results.md) and [44 retained development branches](docs/freeze-evidence.md) before scheduling work. Preserve v47 careers, offline play and the WATT freeze. Every new playable candidate needs a fresh [R06 release check](CHANGELOG.md#task-r06). Authorization for the official Sites helper’s hidden input was version-specific.
 
 **Approved FL06 design.** Version 10 stores a tracked timeline and the current excursion on the player's chosen hull. A legacy pilot can keep playing the original career or explicitly start a separate timeline after a fresh permitted docking. The excursion drive receives 800 m/s of velocity change once at departure from a serviced berth.
 
@@ -15,9 +15,9 @@
 <a id="completion-goals"></a>
 ## Reading the list
 
-**23 Finish · 75 Verify · 55 Hold.** Finish identifies a feature already started. Verify covers an existing behavior and its regression checks. These labels give the scope of the freeze review. A recorded result can satisfy part of a row while the full acceptance test stays open. Hold identifies an unresolved dependency, decision or unapproved extension. A design round alone grants no permission to implement it.
+**23 Finish · 74 Verify · 55 Hold.** Finish identifies a feature already started. Verify covers an existing behavior and its regression checks. These labels give the scope of the freeze review. A recorded result can satisfy part of a row while the full acceptance test stays open. Hold identifies an unresolved dependency, decision or unapproved extension. A design round alone grants no permission to implement it.
 
-Open work comprises 2 in progress, 1 blocked, 77 partial, 13 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
+Open work comprises 2 in progress, 1 blocked, 77 partial, 12 open, 5 planned, 9 studies, 15 decisions and 31 deferred. The **Scope** link on a partial item shows the narrower result. The unchecked sentence defines what must pass. A deferred round can have a working example without approval for its wider design. Tasks differ in size. [G02](#task-g02) is the overall completion test.
 
 ## Where the 200 design rounds stand
 
@@ -27,7 +27,7 @@ The [index](docs/round-map.md) links each number to one primary ID in this plan 
 | --- | ---: | --- |
 | [001–100](docs/round-map.md#r001) | 55 | 44 partial, 4 planned fieldwork rounds, 5 decisions and 2 studies |
 | [101–190](docs/round-map.md#r101) | 82 | 3 in progress, 12 open and 67 deferred. Local checks cover [103–104](CHANGELOG.md#task-view02), [108–109](CHANGELOG.md#task-view04), [113](CHANGELOG.md#task-fl06m), [118 and 124](CHANGELOG.md#task-panel04) and [134](CHANGELOG.md#task-fl06p). |
-| [191–200](docs/round-map.md#r191) | 4 | 195 needs a fresh independent comparison. 198–200 depend on human and device evidence. |
+| [191–200](docs/round-map.md#r191) | 3 | [195](CHANGELOG.md#task-gc2) passed locally on `3c854a73`. 198–200 depend on human and device evidence. |
 
 <a id="next-playable-releases"></a>
 <a id="regional-weather-and-surface-hazards"></a>
@@ -41,7 +41,7 @@ Each actionable row has one `TODO(ID)` at its source or nearest integration chec
 | [Release and scope](#task-r09) | 1 |
 | [Flight and physical return](#task-fl06l) | 18 |
 | [Entry and return risk](#task-f01d-0) | 6 |
-| [Exploration, recognition and independent checks](#task-m02) | 40 |
+| [Exploration, recognition and independent checks](#task-m02) | 39 |
 | [Interiors and construction](#task-f04) | 12 |
 | [World, time and agreements](#task-091) | 19 |
 | [People, work and discoveries](#task-003) | 34 |
@@ -107,7 +107,6 @@ Each actionable row has one `TODO(ID)` at its source or nearest integration chec
 - [ ] **VIEW03** · Open · <a id="task-view03"></a>**Track landmarks through approach.** **Verify.** Match an existing facility through 200 m, 30 m, touchdown, camera pan and reload. Reject a building behind the horizon. Record actual costs at both quality settings. **Full scope.** Under matched light compare angular size, shadow, surface material and horizon occlusion at 200 m, 30 m and contact. Track the landmark while panning and after reload. Reject a visible occluded building and report CPU cost at both quality settings. [Control](tests/horizon.mjs) · [models.watt](src/models.watt) · [R105](docs/round-map.md#r105) [R106](docs/round-map.md#r106) [R107](docs/round-map.md#r107)
 - [ ] **VIEW05** · Open · <a id="task-view05"></a>**Original courier silhouette.** **Verify.** Check both engine silhouettes, text, contrast, copyright and crop against the existing Cutter in portrait and landscape. Keep the same canonical metadata. **Full scope.** Match the shipyard Cutter's blunt bow, ribs and cyan trim in original title artwork. Inspect both engines, sun and wordmark with the portrait menu and in landscape. Verify © 2026 Sendanor, title contrast and shared image metadata. [Control](tests/assets.mjs) · [game.watt](src/game.watt) · [R103](docs/round-map.md#r103)
 - [ ] **PANEL09** · Open · <a id="task-panel09"></a>**Recognize a changed port.** **Verify.** Compare the same saved pin before work, on the next observation and after reload. Preserve exact XYZ. Do not reveal changed facilities early or relocate the saved point. **Full scope.** Compare an old fix, an incoming report and a new view of the same approach after a real change. Keep unknown changes hidden until observed and verify an obsolete route cannot silently move the pin. [Control](tests/pad-baseline.mjs) · [surveylog.watt](src/surveylog.watt) · [R130](docs/round-map.md#r130)
-- [ ] **GC2** · Open · <a id="task-gc2"></a>**Review the exact pad build.** **Verify.** Recheck both actual contact ticks and cold handoff on the nominated new build. Reject an inherited command, extra debit, phantom rover or obscured next action. Preserve completed progress and delivery once. **Full scope.** On the nominated A and B fixtures compare desktop and two phone orientations, keyboard, touch, mute versus failed reception, gray, reduced motion and focus. Recheck both contact ticks, occlusion, completed prefix, prepaid work, charges, saved camera, no phantom rover and no carried press. Decline the pulse and settle five cells once. Keep raw mismatches. Reject any 640 × 360 clipping or missing assistive text. [Control](tests/pad-handoff-browser.mjs) · [game.watt](src/game.watt) · [R195](docs/round-map.md#r195)
 - [ ] **095** · Study · <a id="task-095"></a>**Browser verification.** **Verify.** Check actual affected coverage and cross-runtime fixtures on the combined candidate. A missing required line or divergent replay must fail. **Full scope.** Reproduce the pinned trace per runtime, audit R04 and complete S01 on the reference Pi. Report measured critical lines, missing paths, runtime differences and browser memory. Require all three presented-frame p95 values ≤33.3 ms and peak Wasm ≤32 MiB including warmup. Reject callback-only traces. Target 95% critical physics and economy coverage where measurable. Review the save paths separately. [Scope](docs/roadmap-evidence.md#e-095) · [Control](tests/replay.mjs) · [coverage-thresholds.mjs](tests/coverage-thresholds.mjs) · [Case](docs/round-checks.md#095) · [R095](docs/round-map.md#r095)
 - [ ] **FIELD02** · Deferred · <a id="task-field02"></a>**Choose a traversable site.** **Verify.** Regress parked return at unchanged reserve. Cold snow launch reaches orbit, clear launch exhausts fuel and preview alone spends nothing. **Full scope.** Compare a nearby shelf with a distant plain under the same payload. Include traction, shadow, changing wind, return fuel and lift margin. Follow landmarks back and reject waiting for sunlight where sunrise is impossible. [Control](tests/clearance.mjs) · [clearance.watt](src/clearance.watt) · [R137](docs/round-map.md#r137) [R138](docs/round-map.md#r138) [R143](docs/round-map.md#r143)
 - [ ] **FIELD07** · Deferred · <a id="task-field07"></a>**Who controls the rover.** **Verify.** Check 971 during a moving crew return after cold resume. Stop with the core still aboard and no payment, then finish the real return and pay once. **Full scope.** Compare the pilot and survey workstations. Swap one gauge and separately fail a socket and sensor. Switch to a repeater without gaining authority. Compare direct driving and a crew survey, cancel in motion and reconcile the returned report after reload. [Control](tests/pad-rover-browser.mjs) · [trail.watt](src/trail.watt) · [R151](docs/round-map.md#r151) [R153](docs/round-map.md#r153) [R155](docs/round-map.md#r155)

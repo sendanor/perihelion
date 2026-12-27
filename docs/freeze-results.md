@@ -93,7 +93,7 @@ The log line numbers refer only to those two runs.
 | [VIEW05](../PLAN.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
 | [PANEL04](../CHANGELOG.md#task-panel04) | `distress-report`, `berth-audio-browser` | W37–43, Q, fresh-expedition.log | Mist C6399 and C6400 straddled the response boundary. Delayed tower, mute and decoder failure checked. No strict native focus retention through rotation. The Echo receiver passed five checks across keyboard and phone input with sound on or muted. The four offline legs included explicit confirmation for Echo and Meridian. Its harness originally waited at port after choosing Cancel. |
 | [PANEL09](../PLAN.md#task-panel09) | `camp`, `survey-drive` | F2185–2201, F2216–2222, S | 54 comparisons preserved 48 signed XYZ bytes. Paid B remained a survey at 119, gained pad access at 120 and showed two units at 180. |
-| [GC2](../PLAN.md#task-gc2) | `pad-handoff-browser`, `pad-rover` | F2185–2195, F2216–2222, S, Q | Separate A/B contact ticks and cold handoff with retained work, command guards and rover state. QA reported five checks on this candidate. Both pad approaches were replayed at 200 m, 30 m and rest across four phone sizes. See the short timing sample below. |
+| [GC2](../CHANGELOG.md#task-gc2) | `pad-handoff-browser`, `pad-rover` | F2185–2195, F2216–2222, S, Q | Separate A/B contact ticks and cold handoff with retained work, command guards and rover state. QA reported five checks on this candidate. Both pad approaches were replayed at 200 m, 30 m and rest across four phone sizes. See the short timing sample below. |
 | [095](../PLAN.md#task-095) | `coverage-thresholds`, `replay` | F1946, F2541–2591, replay.log | Missing lines and malformed reports refused. Four 120,000-tick fixture comparisons including Chrome and Firefox. Measured modules only. Thirty thresholds covered 1,304 report slots with overlap. F2570 rejected uncovered statement 372. The separate verify-095 comparison rejected missing line 189. Independent checks failed when consumption or an event hash changed. No whole-game coverage percentage follows. |
 | [FIELD02](../PLAN.md#task-field02) | `waypoint`, `clearance` | F2176 | Identical parked reserve. Snow ascent succeeded, clear failed and preview spent nothing. Both restored outcomes checked. |
 | [FIELD07](../PLAN.md#task-field07) | `landing` | F2085 | Cold moving crew return stopped on 971. Core aboard, no payment. Actual unload paid once. |
@@ -451,3 +451,55 @@ cases with sound on or muted, including phone rotation. Weak reception and
 a tuning lock both left proof at zero. Explicit confirmation at lock set it
 to one. These are controlled software faults and browser observations.
 Physical device behavior and native focus across rotation remain separate.
+
+### Site Works after touchdown
+
+[GC2](../CHANGELOG.md#task-gc2) uses local build `eb82262081af2b04` at
+`3c854a73`. Its v50 Wasm `b4d27ae4` and the [Mayday host](#mayday-reception-and-playback)
+`a6ef79bd` are unchanged. Only the parked action row on landing page 49
+with Site Works (938) gets the new stacking order. The canvas keeps its
+crop and the same steering area in flight.
+
+Chrome 159 with simulated achromatopsia reproduced a missed tap on
+`0e8c12347411dec9`. Tab focused Site Works after rotation, but the
+canvas covered its centre for hit testing in four cases. On pad A the
+actual touch reached the canvas and left the ship parked. Ordinary colour
+worked. After the change both centres received a fresh tap in both
+colour modes. Each tap opened the editor once. Both 512-byte site records
+remained intact. No held Manual command activated a replacement button.
+
+| Round 191 save | Start | First parked tick | Restored work | Rotation in CSS pixels |
+| --- | ---: | ---: | --- | --- |
+| A · `26517b2f` | 22031 | 22158 | 1 of 1 | 320 × 568 → 568 × 320 |
+| B · `0c32545f` | 22018 | 22145 | 2 of 2 | 844 × 390 → 390 × 844 |
+
+Run the [handoff test](../tests/pad-handoff-browser.mjs) with the original
+capture directory and `--charging --gray`. The offline check passed desktop
+Tab and Enter plus touch and Space held through contact at each pad. The
+[charge comparison](../tests/pad-charge.mjs) changes only the expected
+charge at two units per tick, subject to capacity, and nested checksums.
+Independent checks with sound and ambient motion off found all 28 phone
+button centres accessible across six parked views. The original desktop checks
+covered 127 HD text runs and accessible labels at 640 × 360 for A, B and
+prepaid B. The phone-only rule leaves that layout unchanged. The prepaid
+desktop frame also matched after the fix. At 320 × 568 the wind reading
+changed from 11 to 12 between captures. Only 50 pixels around that digit
+differed. All pixels in the bottom 108 rows matched.
+
+Before each touchdown, including one tick before contact after a cold
+restore, rover commands 970–972 left the saves intact. Deployment needed a
+fresh command after contact. Prepaid B (`93c2f4f6`) kept 3 credits and 9 ore.
+It refused deployment at 0 and 119 ticks and enabled it on the first
+completed module at tick 120. Reopening the 0/2 receipt on desktop and
+both phone layouts exposed no rover command.
+
+The [v50 checks](verification.md#sites-v50) supply the unchanged engine
+results. [Camp view](../tests/camp-view.mjs) compared 200 m, 30 m and
+contact, diverted to the other pad, hid the far-side pad and
+restored nine camera values. [Delivery](../tests/sim.mjs) included pulse
+dismissal and retried before, during and after settlement. Five cells
+moved from ship to mill to consumption with one restart. The independent
+[mute and receiver checks](#mayday-reception-and-playback) used the same
+host and game outside the parked row. They distinguish a delivered caption
+from a lost reply. These are local software checks. Human recognition,
+device timing, qualification and public release remain separate.

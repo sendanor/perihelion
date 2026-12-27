@@ -2,7 +2,7 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**160 verified records.** The [nine local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**161 verified records.** The [ten local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
@@ -95,6 +95,12 @@ The [winch check](tests/thorn-motion.mjs) follows the pilot out and back on both
 The [local browser correction](docs/freeze-results.md#mayday-reception-and-playback) keeps the cockpit responsive if an instrument tone fails. A failed receiver reports lost contact. Muting a delivered message keeps the caption. This change awaits the next release check.
 
 - [x] **PANEL04** · Local · <a id="task-panel04"></a>**Explain a missing alarm.** **Verify.** Reproduce weak and confirmed receptions, mute and playback failure. Preserve authorized captions and focus. No receipt or clearance may appear for an undelivered signal. **Full scope.** Mute a delivered alert, break the receiver and fail only the display in separate runs. Preserve authorized captions on mute, conceal undelivered content and keep a local action available without relying on sound or colour. Check focus and saved evidence. [Control](tests/echo-reception-browser.mjs) · [alarms.watt](src/alarms.watt) · [R118](docs/round-map.md#r118) [R124](docs/round-map.md#r124)
+
+### Parked controls after rotation
+
+The [local pad review](docs/freeze-results.md#site-works-after-touchdown) found a missed tap in simulated grayscale. Site Works now receives the tap after touchdown and rotation. The next public build still needs its own release checks.
+
+- [x] **GC2** · Local · <a id="task-gc2"></a>**Review the exact pad build.** **Verify.** Recheck both actual contact ticks and cold handoff on the nominated new build. Reject an inherited command, extra debit, phantom rover or obscured next action. Preserve completed progress and delivery once. **Full scope.** On the nominated A and B fixtures compare desktop and two phone orientations, keyboard, touch, mute versus failed reception, gray, reduced motion and focus. Recheck both contact ticks, occlusion, completed prefix, prepaid work, charges, saved camera, no phantom rover and no carried press. Decline the pulse and settle five cells once. Keep raw mismatches. Reject any 640 × 360 clipping or missing assistive text. [Control](tests/pad-handoff-browser.mjs) · [game.watt](src/game.watt) · [R195](docs/round-map.md#r195)
 
 <a id="snapshot-before-the-two-local-reviews"></a>
 ## Snapshot before the local reviews

@@ -511,7 +511,7 @@
     (if (i32.lt_s (local.get $i) (i32.const 0)) (then (return (i32.const 0))))
     (i32.load offset=10016 (i32.mul (local.get $i) (i32.const 20))))
 
-  ;; TODO(GC2): Retest input and completion boundaries on the nominated pad build.
+  ;; NOTE(GC2) See tests/pad-handoff-browser.mjs for touch and keyboard checks at both pads.
   ;; @param state Logical canvas event. Zero moves, one presses, two releases, three cancels.
   (func $pointer (export "pointer") (param $x i32) (param $y i32) (param $state i32)
     (local $i i32) (local $at i32)

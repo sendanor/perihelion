@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import child, {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {syncBuiltinESMExports} from 'node:module'
-import {closeSync, copyFileSync, mkdirSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
+import {closeSync, copyFileSync, mkdirSync, readdirSync, statSync, openSync, readFileSync as read, rmSync, writeFileSync as write} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {gameImports} from '../scripts/modules.mjs'
@@ -49,7 +49,7 @@ const commands = {
   lint: [['lint',source,'--strict'],{}],
   linked: [['test',suite,'--target',target],{}]
 }
-const runner = (flags=[],env={}) => unitRunner(cli,{...process.env,SUNWAKE_CACHE:'1',...env},flags)
+const runner = (flags=[],env={}) => unitRunner(cli,{...process.env,SUNWAKE_CACHE:'1',SUNWAKE_FRESH_PAIR:'0',...env},flags)
 
 // Keep expected compiler errors out of the parent log.
 function attempt(cache,stage,expect='miss',error) {
@@ -78,7 +78,7 @@ function checkUnitTests(good,cases) {
   const run=child.spawnSync
   const sink=process.stdout.write, errors=process.stderr.write
   const calls=[]
-  let log='', swapSuite=false
+  let log='', swapSuite=false, wrongTranscript=false
   function exercise(cache,fail=false) {
     calls.length=0
     log=''
@@ -96,6 +96,7 @@ function checkUnitTests(good,cases) {
       calls.push(args)
       const result=run(path,args,options)
       if(swapSuite && args.includes('--emit-wasm')) write(suite,cases)
+      if(wrongTranscript && args.includes('--target')) result.stdout=Buffer.from('unexpected output\n')
       return result
     }
     syncBuiltinESMExports()
@@ -114,8 +115,43 @@ function checkUnitTests(good,cases) {
       exercise(cache)
       assert.deepEqual(calls,[commands.build[0],commands.suite[0],direct])
     }
+    // Explicit fresh pairing must bypass a populated, byte-identical cache.
+    const options={SUNWAKE_CACHE:'0',SUNWAKE_FRESH_PAIR:'1'}
+    const fresh=()=>runner(['--test'],options)
+    const files=()=>readdirSync('.cache/sunwake').sort().map(file=>{
+      const path=join('.cache/sunwake',file)
+      return [file,statSync(path,{bigint:true}).ctimeNs,read(path)]
+    })
+    const untouched=files()
+    const trial=fresh()
+    exercise(trial)
+    assert.equal(trial.stats.hits,0)
+    assert.equal(calls.length,3)
+    assert.deepEqual(calls[0],commands.build[0])
+    assert.deepEqual(calls[1].slice(0,5),commands.suite[0])
+    assert.equal(calls[1][5],pinned?'--report':undefined)
+    assert.deepEqual(calls[2],pinned?binary:direct)
+    assert.deepEqual(read(unit),good)
+    assert.deepEqual(read(suite),cases)
+    trial.run('lint',source,...commands.lint)
+    trial.run('linked',source,...commands.linked)
+    assert.deepEqual(calls.slice(3),[commands.lint[0],commands.linked[0]])
+    exercise(runner(['--test','--no-cache'],options))
+    assert.deepEqual(calls,[commands.build[0],commands.suite[0],direct])
+    if(pinned){
+      wrongTranscript=true
+      assert.throws(()=>exercise(fresh()),/diagnostics differed/)
+      wrongTranscript=false
+      assert.deepEqual(calls.slice(-2),[binary,direct])
+      const rebuilt=fresh()
+      rebuilt.run('build',source,...commands.build)
+      write(unit,read(unit))
+      assert.throws(()=>rebuilt.testUnit(source,suite),/inputs changed/)
+    }
+    assert.deepEqual(files(),untouched)
     // Same-size transitive change. Restore it and change only the expectation.
     write('build/flight.watt',leaf(3))
+    exercise(fresh(),true)
     exercise(normal(),true)
     assert.notDeepEqual(read(unit),good)
     assert.deepEqual(read(suite),cases)
@@ -123,23 +159,29 @@ function checkUnitTests(good,cases) {
     if(pinned) assert.deepEqual(calls.at(-2),binary)
     write('build/flight.watt',leaf(2))
     write(source,entry.replace('(expect 2)','(expect 3)'))
+    exercise(fresh(),true)
     exercise(normal(),true)
     assert.deepEqual(read(unit),good)
     assert.notDeepEqual(read(suite),cases)
     assert.deepEqual(calls.at(-1),direct)
     write(source,entry.replace('(module',';; @coverage lines >= 100%\n(module'))
+    exercise(fresh())
+    assert.deepEqual(calls.at(-1),direct)
     exercise(normal())
     assert.deepEqual(calls.at(-1),direct)
     assert.match(log,/PASS coverage/)
     write(source,header+`(module (func (export "divide") (param i32 i32) (result i32)
       (test $zero (args 1 0) (expect (trap integer-divide-by-zero)))
       (i32.div_s (local.get 0) (local.get 1))))`)
+    exercise(fresh())
+    assert.deepEqual(calls.at(-1),direct)
     exercise(normal())
     assert.deepEqual(calls.at(-1),direct)
     if (pinned) {
       // Substitute a valid passing suite during emission of a different one.
       write(source,entry.replace('(expect 2)','(expect 4)'))
       swapSuite=true
+      assert.throws(()=>exercise(fresh()),/report does not match/)
       assert.throws(()=>exercise(normal()),/report does not match/)
       swapSuite=false
       write(source,entry)

@@ -31,8 +31,10 @@ if (env.SUNWAKE_CACHE === '0' || process.argv.includes('--no-cache')) {
   delete env.WATT_BUILD_CACHE_DIR;
   delete env.WATT_TEST_CACHE_DIR;
 }
+const trace = globalThis[Symbol.for('sunwake.timing')];
+const phase = trace?.phase ?? ((label, task) => task());
 function watt(...args) {
-  execFileSync(cli, args, { stdio: 'inherit', env });
+  (trace?.execFileSync ?? execFileSync)(cli, args, { stdio: 'inherit', env });
 }
 if (process.argv.includes('--test') || process.argv.includes('--surface')) {
   // Probe the actual source record and live globals without shipping test
@@ -66,7 +68,7 @@ function compile(name, code, target) {
   // Keep the larger surface renderer and coverage builds within compiler fuel.
   const plan = {};
   const units = process.argv.includes('--full-lines') ? 12 : 6;
-  const parts = compact(code, units).map(({source:entry, definitions},i) => {
+  const parts = phase('compact '+name, () => compact(code, units)).map(({source:entry, definitions},i) => {
     const base = 'build/' + name + '-' + i;
     const file = base + '.watt';
     writeFileSync(file, prefix + entry + ')\n');
@@ -83,7 +85,7 @@ function compile(name, code, target) {
     plan[name + '-' + i + '.wasm'] = definitions;
     return {bytes:readFileSync(base + '.wasm'), definitions};
   });
-  writeFileSync(target, link(parts));
+  writeFileSync(target, phase('link '+name, () => link(parts)));
   writeFileSync('build/' + name + '.link.json', JSON.stringify(plan));
   return sources;
 }

@@ -22,11 +22,11 @@ function covered(data,libraries) {
 
 function stamp(path) {
   const s = statSync(path,{bigint:true})
-  return [s.dev,s.ino,s.size,s.ctimeNs].join('/')
+  return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('/')
 }
 
-function identity(cli,env,flags) {
-  if (env.SUNWAKE_CACHE === '0' || flags.includes('--no-cache') ||
+function identity(cli,env,flags,freshPair) {
+  if ((!freshPair && env.SUNWAKE_CACHE === '0') || flags.includes('--no-cache') ||
       flags.includes('--instrumented') || flags.includes('--full-lines')) return
   // PATH commands and script wrappers can delegate to an unknown binary.
   if (!cli.includes('/')) return
@@ -85,7 +85,11 @@ export function unitRunner(cli,env,flags,libraries=gameLibraries) {
   // A test is always a new execution, including the linked game check.
   delete env.WATT_TEST_CACHE_DIR
   if (flags.includes('--no-cache') || env.SUNWAKE_CACHE==='0') delete env.WATT_BUILD_CACHE_DIR
-  const base = identity(cli,env,flags)
+  // The opt-in experiment reuses only outputs produced by this runner.
+  // An input identity allows a comparison, never a persistent hit here.
+  const freshPair = env.SUNWAKE_CACHE==='0' && env.SUNWAKE_FRESH_PAIR==='1' &&
+    flags.length===1 && flags[0]==='--test'
+  const base = identity(cli,env,flags,freshPair)
   const pair = base?.compiler===pairHost && flags.length===1 && flags[0]==='--test' && !env.WATT_BUILD_CACHE_DIR
   const units = new Map()
   const stats = {hits:0,misses:0}
@@ -111,7 +115,8 @@ export function unitRunner(cli,env,flags,libraries=gameLibraries) {
   function execute(args) {
     checkCompiler()
     stats.misses++
-    const result = spawnSync(cli,args,{stdio:['ignore','pipe','pipe'],env})
+    const spawn = globalThis[Symbol.for('sunwake.timing')]?.spawnSync ?? spawnSync
+    const result = spawn(cli,args,{stdio:['ignore','pipe','pipe'],env})
     checkCompiler()
     return result
   }
@@ -136,7 +141,7 @@ export function unitRunner(cli,env,flags,libraries=gameLibraries) {
     if (stage==='build') units.delete(file)
     const key = before && digest(JSON.stringify([before.key,stage,args,unit?.hash]))
     const valid = data => output ? WebAssembly.validate(data) : data.length===0
-    let bytes = key && load(path,key)
+    let bytes = !freshPair && key && load(path,key)
     if (bytes && valid(bytes)) {
       if (output) replace(output,bytes)
       stats.hits++
@@ -154,7 +159,7 @@ export function unitRunner(cli,env,flags,libraries=gameLibraries) {
       } finally {
         if (report) rmSync(report,{force:true})
       }
-      try {
+      if (!freshPair) try {
         mkdirSync(root,{recursive:true})
         replace(path,Buffer.concat([checksum(key,bytes),bytes]))
       } catch (error) {
@@ -162,13 +167,14 @@ export function unitRunner(cli,env,flags,libraries=gameLibraries) {
       }
     }
     if (pair && stage==='build' && isDeepStrictEqual(args,['build',file,'-o',output]))
-      units.set(file,{source:before,output,hash:digest(bytes)})
+      units.set(file,{source:before,output,version:stamp(output),hash:digest(bytes)})
     return bytes
   }
   function testUnit(file,suite) {
     const unit = units.get(file)
     function check(bytes) {
-      if (unit && (!isDeepStrictEqual(unit.source,snapshot(file)) || unit.hash!==digest(readFileSync(unit.output)) ||
+      if (unit && (unit.version!==stamp(unit.output) || !isDeepStrictEqual(unit.source,snapshot(file)) ||
+          unit.hash!==digest(readFileSync(unit.output)) ||
           (bytes && !bytes.equals(readFileSync(suite))))) throw Error('WATT inputs changed for '+file)
     }
     check()

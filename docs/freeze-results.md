@@ -1,6 +1,6 @@
 # What changed and what was checked in v48
 
-This index follows the [active checklist](../PLAN.md#round-by-round-checklist) at `00032c2a` in order. The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
+This index preserves the order of the checklist at `00032c2a`. Follow each ID to its [open requirement](../PLAN.md) or [verified record](../CHANGELOG.md). The first 27 items cover Finish and the next 80 cover Verify. Each row describes the tested part of the current boundary. No full-scope checkbox, release gate, study or physical device is approved here. The 55 Hold items are outside this review.
 
 ## Reading the evidence
 
@@ -54,7 +54,7 @@ The log line numbers refer only to those two runs.
 | ID | Test | Evidence | Observed boundary and limits |
 | --- | --- | --- | --- |
 | [R09](../PLAN.md#task-r09) | `source-lint` | r09-recheck.log | Missing-contract test exists. Recheck pruned 20 findings in 13 files. Six game and six ledger compact inputs and link definitions matched across comment changes. |
-| [FL06M](../PLAN.md#task-fl06m) | `system-flight`, `system-admission`, `timeline` | F1853–1854, F1877, F2097, A, L | Wrong body and absent time rejected with identical pose. Valid Mill E680365 and Haven E913923 admitted live and cold. No inferred legacy epoch. |
+| [FL06M](../CHANGELOG.md#task-fl06m) | `system-flight`, `system-admission`, `timeline` | F1853–1854, F1877, F2097, A, L | Wrong body and absent time rejected with identical pose. Valid Mill E680365 and Haven E913923 admitted live and cold. No inferred legacy epoch. |
 | [GR01](../PLAN.md#task-gr01) | `lunar-handoff`, `system-route` | F2277, F2283, F2298, F2304, A | Four inward and outward translations matched six components at one tick. Omitting lunar velocity introduced about 182 m/s error. |
 | [GR02](../PLAN.md#task-gr02) | `gravity` | F1589–1595, A | Both flyby sides at 30, 40 and 60 against the disabled-pull control. Isolated solver only. |
 | [FL06Q](../PLAN.md#task-fl06q) | `system-return`, `system-approach`, `system-max` | F1875, F1910–1911, F2336–2365, A | Cold motion and omitted final thrust, 21,600 admission barriers, manual near misses and aided match. Earlier ±8 versus ±12 µm/s probe separates velocity from position. |
@@ -67,7 +67,7 @@ The log line numbers refer only to those two runs.
 | [LS02](../PLAN.md#task-ls02) | `crew-retarget` | F2843, A | 181, 180 and 179 ticks left. Cancel at 179 or pay one kit and one credit once after completing repair. |
 | [AT04](../PLAN.md#task-at04) | `mayday`, `kite-window`, `tow-station` | F2824–2841, L | First-lane refusal and a staged 1,500 to 1,499 stock change protected job, cargo and balances. Only the fresh Mist order moved 1,499. |
 | [FL06](../PLAN.md#task-fl06) | `system-route`, `system-courier` | F2249–2276, F2305–2321, A | Tracked returns preserved hull, destination and account through interruption. Physical service and separate parcel claim. Undated 1181 remains a legacy path. |
-| [BUD01](../PLAN.md#task-bud01) | `orbits` | F2744–2761, L | Twelve rounded quotes, actual impulse costs and 24 receipts. Twelve staged one-unit deficits and 48 resealed errors refused with the live tank intact. |
+| [BUD01](../CHANGELOG.md#task-bud01) | `orbits` | F2744–2761, L | Twelve rounded quotes, actual impulse costs and 24 receipts. Twelve staged one-unit deficits and 48 resealed errors refused with the live tank intact. |
 | [020](../PLAN.md#task-020) | `drift` | F2062, R | Two missed windows matched moving Osprey positions. The Y3 home chart reported the expired Y0 route and sending preserved the save. |
 | [F01d.0](../PLAN.md#task-f01d-0) | `register`, `system-admission`, `system-route` | F2729, F1910, F2277–2321, A (3619042b) | Registry, ownership and refill guards. Earlier switched Petrel replay matched all 18 saves and idle hull through E611748 with 22.023547 m/s left. |
 | [F01d.1](../PLAN.md#task-f01d-1) | `return-heat`, `tower-save`, `system-fall` | F2712–2722, F2815–2819, R | Thermal and airless controls plus a cleared versus withdrawn Cape re-entry. A surface grant persists past 7,290 ticks. Station expiry is separate. |

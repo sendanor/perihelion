@@ -195,7 +195,7 @@
       (f64.add (f64.load offset=16 (global.get $velocity))
         (f64.div (f64.sub (local.get $z) (global.get $tide_z)) (f64.const 120)))))
 
-  ;; TODO(F01d.2): Decision. Compare pressure, heat, radiation and power limits for specialist flight.
+  ;; HOLD(F01d.2): Decision. Compare pressure, heat, radiation and power limits for specialist flight.
   ;; Return the environmental acceleration component for one axis.
   (func $external (param $i i32) (param $gravity f64) (param $drag f64) (param $fraction f64) (result f64)
     (local $a f64)

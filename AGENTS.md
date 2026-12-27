@@ -1,6 +1,6 @@
 # Working on Sunwake Quest
 
-**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Finish existing playable features and approved prototypes in the Finish rows, and verify shared behavior on the same candidate. Design physical rescue of depleted excursions separately. Hold unstarted features and unapproved alternatives. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
+**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Finish existing playable features and approved prototypes in the Finish rows, and verify shared behavior on the same candidate. Preserve the approved physical rescue and its separate tug reserve. Hold unstarted features and unapproved alternatives. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
 
 Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release.
 
@@ -138,7 +138,7 @@ absolute paths, agent conversations or machine credentials.
   Normally request docking and inhabited landing clearance. Keep physical
   readiness independent, allow a deliberate breach and apply its visible
   consequence once on arrival. An inhabited planet normally requires permission even in a remote area. Resolve exceptions from the actual touchdown location. Separate a reply from a request, and ambient traffic from a directed call. Silence or diversion alone is legal.
-  Preserve rescue and peaceful routes. Follow AT00–AT06 in PLAN.md.
+  Preserve rescue and peaceful routes. Follow AT00–AT06 in [open work](PLAN.md) and [verified records](CHANGELOG.md).
   Offer undocking without a destination. Mayday is a call for help only.
   Simulate in-world radio even offline. Neither contact nor rendezvous
   authorizes service. Require specific player approval after showing
@@ -206,11 +206,15 @@ absolute paths, agent conversations or machine credentials.
   social images with JavaScript disabled.
 - Use [controller experiments](docs/controllers.md) for feasibility checks.
   Track emulation and physical acceptance separately in PLAN.md.
-- Keep [PLAN.md](PLAN.md) as one flat Cookbook-based checklist. Give each
-  item a stable ID and a testable definition of done. Keep one matching
-  `TODO(ID)` at the responsible function or nearest integration check for
-  each open item. Record partial evidence separately and retain the
-  [primary round mapping](docs/round-map.md). Step through it in small iterations,
+- Keep [PLAN.md](PLAN.md) as a flat checklist of open work with stable IDs
+  and testable definitions of done. Keep one `TODO(ID)` at the responsible
+  function or nearest test for each actionable row. Keep dependencies and
+  unapproved scope visible with a `HOLD(ID)` reference in the same location.
+  Record partial evidence separately. Move fully verified work from the
+  plan or any backlog to [CHANGELOG.md](CHANGELOG.md) with its ID, anchor,
+  acceptance text and evidence. Retire the marker and update all incoming
+  links, including the [primary round mapping](docs/round-map.md).
+  Step through the plan in small iterations,
   merge tested modules into `develop` and update it alongside this file and
   README. Exercise the game yourself in Chrome, including manual flight.
   Separate measured results from plans.

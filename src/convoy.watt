@@ -84,7 +84,7 @@
     (select (local.get $moving) (i32.add (i32.const 10) (i32.sub (local.get $sent) (local.get $moving))) (i32.eq (local.get $location) (i32.const 1))))
 
   ;; TODO(092): Reconcile regional arrivals and delayed knowledge in either visit order.
-  ;; TODO(S05): Decision. Record the economy benchmark decision and verify its timing if retained.
+  ;; HOLD(S05): Decision. Record the economy benchmark decision and verify its timing if retained.
   ;; Credit 4 CR once if the receipt year falls in (old, new] charter years.
   (func $convoy_time (param $old i32) (param $new i32)
     (local $receipt i32)

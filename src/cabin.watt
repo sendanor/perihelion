@@ -19,7 +19,7 @@
   ;; belongs to the current input device, never to the saved flight.
   (global $life_held (mut i32) (i32.const 0))
 
-  ;; TODO(PANEL03): Deferred. Validate endurance predictions across power and heat limits.
+  ;; HOLD(PANEL03): Deferred. Validate endurance predictions across power and heat limits.
   ;; @param keys Current helm bits before battery charging.
   ;; @returns {i32} Steering and drive commands from fresh presses only.
   ;; A held burn must not restart on the tick the blower comes back.

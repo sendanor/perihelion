@@ -111,7 +111,7 @@
     (if (i32.eq (local.get $code) (i32.const 4)) (then (call $earn (i32.const 5)))))
 
   (func $crew_tick (export "crew_tick")
-    ;; TODO(PANEL06): Deferred. Respect privacy, habitat needs and occupied rest slots.
+    ;; HOLD(PANEL06): Deferred. Respect privacy, habitat needs and occupied rest slots.
     (local $x i32)
     (if (i32.or (i32.eqz (i32.load (global.get $bell_team))) (i32.load (global.get $bell_field))) (then return))
     (if (i32.or (i32.ne (call $system_id) (i32.const 3)) (i32.ne (i32.load (global.get $sim_port)) (i32.const 1))) (then return))
@@ -141,7 +141,7 @@
   ;; changes the page only. Transfer the chair on confirmation from that
   ;; page while eligible. Reserve dispatch credits before dating a launch.
   (func $crew_act (export "crew_act") (param $id i32)
-    ;; TODO(EP02): Deferred. Keep personal projects and refusals with their actual crew member.
+    ;; HOLD(EP02): Deferred. Keep personal projects and refusals with their actual crew member.
     (local $v i32)
     (if (i32.eqz (call $charter_berth)) (then return))
     (global.set $warning (i32.const 0))

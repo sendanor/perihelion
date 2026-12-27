@@ -133,7 +133,7 @@
       (f32.mul (f32.sub (global.get $music_bell) (global.get $music_ring))
         (call $music_sin (i32.add (local.get $phase) (local.get $mod))))))
 
-  ;; TODO(AUD02): Deferred. Bind engine and ambient sound to the listener and physical paths.
+  ;; HOLD(AUD02): Deferred. Bind engine and ambient sound to the listener and physical paths.
   ;; Thrusters mix a pair of low oscillators with filtered deterministic noise.
   (func $music_engine (result f32)
     (local $t i32) (local $wave f32)

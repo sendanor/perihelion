@@ -1,6 +1,6 @@
 # Round checks and Code Cookbook index
 
-Use [PLAN.md](../PLAN.md) for implementation status. These are the earlier
+Use [open work](../PLAN.md) and [verified records](../CHANGELOG.md) for implementation status. These are the earlier
 regression targets, including numerical examples and open study designs.
 They are **test specifications**. Some use a direct module fixture or a
 controlled starting save. An example can be narrower than the design or
@@ -14,7 +14,7 @@ is tracked in [camera.mjs](../tests/camera.mjs). No draft bodies are included.
 
 ### 001
 
-**Flight and frontier** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Flight and frontier** · [001](../PLAN.md#task-001)
 
 Fly a self-chosen 3D circuit between settlements. A local shortage, disputed report and discovery must each change a destination or cargo decision.
 
@@ -22,7 +22,7 @@ Fly a self-chosen 3D circuit between settlements. A local shortage, disputed rep
 
 ### 002
 
-**Ships, routes and rivals** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Ships, routes and rivals** · [002](../PLAN.md#task-002)
 
 Compare two viable ship upgrades, an inertial transfer and a costly shortcut. Let another courier take a job first and change the offer.
 
@@ -30,7 +30,7 @@ Compare two viable ship upgrades, an inertial transfer and a costly shortcut. Le
 
 ### 003
 
-**Knowledge and history** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Knowledge and history** · [003](../PLAN.md#task-003)
 
 Compare conflicting dated accounts against a beacon reading. Test whether a station responds differently to disclosure and silence. Log the resulting design change and keep the rejected alternative.
 
@@ -38,7 +38,7 @@ Compare conflicting dated accounts against a beacon reading. Test whether a stat
 
 ### 004
 
-**Science and life** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Science and life** · [004](../PLAN.md#task-004)
 
 Predict two possible scan results before departure. Repeat the test under changed conditions and retain a competing explanation for a possible life sign.
 
@@ -46,7 +46,7 @@ Predict two possible scan results before departure. Repeat the test under change
 
 ### 005
 
-**Settlement growth** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Settlement growth** · [005](../PLAN.md#task-005)
 
 Supply a settlement by contract, leave it unattended and revisit. Compare its growth with a missed shipment and record the cost of adding direct management.
 
@@ -54,7 +54,7 @@ Supply a settlement by contract, leave it unattended and revisit. Compare its gr
 
 ### 006
 
-**Technology diffusion** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Technology diffusion** · [006](../CHANGELOG.md#task-006)
 
 Fly two loadouts through regions with different repair access. A familiar repairable unit must beat newer equipment on at least one route.
 
@@ -62,7 +62,7 @@ Fly two loadouts through regions with different repair access. A familiar repair
 
 ### 007
 
-**Landing sites and bases** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Landing sites and bases** · [007](../PLAN.md#task-007)
 
 Choose a site on the globe from a berth, move a rover to a sample and return it to the ship. Revisiting the same coordinates must show the earlier work.
 
@@ -70,7 +70,7 @@ Choose a site on the globe from a berth, move a rover to a sample and return it 
 
 ### 008
 
-**Crews, software and probes** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Crews, software and probes** · [008](../PLAN.md#task-008)
 
 Compare a crew assignment with an autonomous probe. Install a recovered program, test its limits and measure its effect on mission results.
 
@@ -78,7 +78,7 @@ Compare a crew assignment with an autonomous probe. Install a recovered program,
 
 ### 009
 
-**Generations and assets** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Generations and assets** · [009](../PLAN.md#task-009)
 
 Compare continued command and voluntary succession after 20 world years. Preserve the facility, its maintenance history and any surviving obligations.
 
@@ -86,7 +86,7 @@ Compare continued command and voluntary succession after 20 world years. Preserv
 
 ### 010
 
-**Contact and computing** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Contact and computing** · [010](../PLAN.md#task-010)
 
 Distinguish a dormant artifact from a responding source. A bounded adapter must reproduce one alien device function and reject an incompatible input.
 
@@ -94,7 +94,7 @@ Distinguish a dormant artifact from a responding source. A bounded adapter must 
 
 ### 011
 
-**Origins, diplomacy and institutions** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Origins, diplomacy and institutions** · [011](../PLAN.md#task-011)
 
 Choose species, culture and profession independently. Check three groups’ site access, crew consent and contracts after purchase or a disputed transfer. Let either pilot decline a charter.
 
@@ -102,7 +102,7 @@ Choose species, culture and profession independently. Check three groups’ site
 
 ### 012
 
-**Ship traditions and conflict** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Ship traditions and conflict** · [012](../PLAN.md#task-012)
 
 Compare two culturally distinct hulls under the same thrust, thermal and habitat limits. Test an assisted encounter with a peaceful escape before considering detailed combat.
 
@@ -110,7 +110,7 @@ Compare two culturally distinct hulls under the same thrust, thermal and habitat
 
 ### 013
 
-**Mission generation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Mission generation** · [013](../PLAN.md#task-013)
 
 Run a fixed mystery from both origins. Generate the next mission from actual evidence and agreements, then invalidate an offer without inventing evidence or blocking freight.
 
@@ -135,7 +135,7 @@ unrelated site remains open.
 
 ### 014
 
-**Instruments and sound** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Instruments and sound** · [014](../PLAN.md#task-014)
 
 Check interactive map and cockpit prompts by keyboard and touch, verify docking muted and test that the procedural score leaves simulation memory unchanged. See B08 and [music](../tests/music.mjs).
 
@@ -143,7 +143,7 @@ Check interactive map and cockpit prompts by keyboard and touch, verify docking 
 
 ### 015
 
-**Shared simulation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Shared simulation** · [015](../CHANGELOG.md#task-015)
 
 Compare a staffed base, a satellite and a ship using shared reservation, observation and event rules. Confirm that changing views never duplicates work.
 
@@ -151,7 +151,7 @@ Compare a staffed base, a satellite and a ship using shared reservation, observa
 
 ### 016
 
-**Inherited WATT** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Inherited WATT** · [016](../PLAN.md#task-016)
 
 Let a crew run, copy and configure an inherited controller they cannot rebuild. Test offline replay without any external generation or AI references in the fiction.
 
@@ -159,7 +159,7 @@ Let a crew run, copy and configure an inherited controller they cannot rebuild. 
 
 ### 017
 
-**Cosmology** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Cosmology** · [017](../PLAN.md#task-017)
 
 Hypothesis. Generate a repeatable fictional law from a seed. Test orbital and lensing predictions against a rival model. Keep nested universes and hidden dimensions unresolved unless evidence distinguishes them.
 
@@ -167,7 +167,7 @@ Hypothesis. Generate a repeatable fictional law from a seed. Test orbital and le
 
 ### 018
 
-**Feeling a field in flight** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Feeling a field in flight** · [018](../CHANGELOG.md#task-018)
 
 Cross an anomalous region by hand and under guidance. Give both pilots legible cues to the same drift and allow a safe detour without solving a puzzle.
 
@@ -175,7 +175,7 @@ Cross an anomalous region by hand and under guidance. Give both pilots legible c
 
 ### 019
 
-**Interstellar wilderness** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Interstellar wilderness** · [019](../PLAN.md#task-019)
 
 Track a moving rogue world against diffuse dust. Revisit at a new epoch, verify its predicted position and retain a quiet stretch without scripted encounters.
 
@@ -183,7 +183,7 @@ Track a moving rogue world against diffuse dust. Revisit at a new epoch, verify 
 
 ### 020
 
-**Changing route networks** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Changing route networks** · [020](../PLAN.md#task-020)
 
 Compare two dated routes to a moving port. Missing a window must change arrival cost or access. A stale map must keep its observation date.
 
@@ -191,7 +191,7 @@ Compare two dated routes to a moving port. Missing a window must change arrival 
 
 ### 021
 
-**Cultural divergence** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Cultural divergence** · [021](../PLAN.md#task-021)
 
 Isolate two ports with shared customs. Reopen a route and compare one surviving practice and one changed practice against a continuously connected pair.
 
@@ -199,7 +199,7 @@ Isolate two ports with shared customs. Reopen a route and compare one surviving 
 
 ### 022
 
-**Cultural memory** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Cultural memory** · [022](../PLAN.md#task-022)
 
 Recover the meaning of an archived signal from independent fragments. Losing one copy must preserve uncertainty without erasing the artifact.
 
@@ -207,7 +207,7 @@ Recover the meaning of an archived signal from independent fragments. Losing one
 
 ### 023
 
-**Long absences** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Long absences** · [023](../CHANGELOG.md#task-023)
 
 Compare a short absence with an extended expedition. Preview both clocks and return to a funded legacy whose state follows maintenance history.
 
@@ -215,7 +215,7 @@ Compare a short absence with an extended expedition. Preview both clocks and ret
 
 ### 024
 
-**Machine ecology** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Machine ecology** · [024](../PLAN.md#task-024)
 
 Disconnect a machine outpost from supply. Count finite replacements and verify inherited control software survives a repair without creating materials.
 
@@ -223,7 +223,7 @@ Disconnect a machine outpost from supply. Count finite replacements and verify i
 
 ### 025
 
-**Unfamiliar life** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Unfamiliar life** · [025](../PLAN.md#task-025)
 
 Test a slow response against a passive phenomenon. A short silent observation must leave both explanations available to the pilot.
 
@@ -231,7 +231,7 @@ Test a slow response against a passive phenomenon. A short silent observation mu
 
 ### 026
 
-**Delayed contact** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Delayed contact** · [026](../CHANGELOG.md#task-026)
 
 Send a repeated reference pattern. Recover a delayed reply on a later trip and test a second reference before attributing meaning.
 
@@ -239,7 +239,7 @@ Send a repeated reference pattern. Recover a delayed reply on a later trip and t
 
 ### 027
 
-**Different senses** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Different senses** · [027](../PLAN.md#task-027)
 
 Compare Mara’s and Iris’s maps of the same approach. Combine complementary measurements and ensure muted or alternate cues never reveal a hidden contact.
 
@@ -247,7 +247,7 @@ Compare Mara’s and Iris’s maps of the same approach. Combine complementary m
 
 ### 028
 
-**Alien buildings** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Alien buildings** · [028](../PLAN.md#task-028)
 
 Visit the same habitat as two pilots with different mobility needs. Show shared rooms, a blocked route and a compatible alternate path.
 
@@ -255,7 +255,7 @@ Visit the same habitat as two pilots with different mobility needs. Show shared 
 
 ### 029
 
-**Living structures** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Living structures** · [029](../CHANGELOG.md#task-029)
 
 Damage a living berth. Compare regrowth with a conventional patch, account for material and light consumption and reopen access only after repair.
 
@@ -263,7 +263,7 @@ Damage a living berth. Compare regrowth with a conventional patch, account for m
 
 ### 030
 
-**Technology combinations** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Technology combinations** · [030](../PLAN.md#task-030)
 
 Fit two otherwise incompatible technologies through a tested adapter. Reject either an overheated or underpowered installation and preserve the original modules.
 
@@ -271,7 +271,7 @@ Fit two otherwise incompatible technologies through a tested adapter. Reject eit
 
 ### 031
 
-**Knowledge markets** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Knowledge markets** · [031](../PLAN.md#task-031)
 
 Offer a discovery in two markets. Track finite local demand, paid access and later public release while keeping the original observation intact.
 
@@ -279,7 +279,7 @@ Offer a discovery in two markets. Track finite local demand, paid access and lat
 
 ### 032
 
-**Shared projects** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Shared projects** · [032](../PLAN.md#task-032)
 
 Co-fund a navigation light with another operator. Record voluntary contributions, maintenance rights and what happens if one partner withdraws.
 
@@ -287,7 +287,7 @@ Co-fund a navigation light with another operator. Record voluntary contributions
 
 ### 033
 
-**Service resilience** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Service resilience** · [033](../CHANGELOG.md#task-033)
 
 Interrupt a service and exhaust its reserves. Restore it by a different supply path. Leave the historical cause of isolation uncertain.
 
@@ -295,7 +295,7 @@ Interrupt a service and exhaust its reserves. Restore it by a different supply p
 
 ### 034
 
-**Time travel** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Time travel** · [034](../PLAN.md#task-034)
 
 Experiment. Compare a working time compensator and a damaged one. Show ship and world elapsed time before commitment. Keep backward travel and linked player timelines open.
 
@@ -303,7 +303,7 @@ Experiment. Compare a working time compensator and a damaged one. Show ship and 
 
 ### 035
 
-**Cosmic aging** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Cosmic aging** · [035](../PLAN.md#task-035)
 
 Advance a seeded system past a habitat limit. Compare evacuation with adaptation and preserve the last reliable report from the old settlement.
 
@@ -311,7 +311,7 @@ Advance a seeded system past a habitat limit. Compare evacuation with adaptation
 
 ### 036
 
-**Linked realities** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Linked realities** · [036](../PLAN.md#task-036)
 
 Design comparison. Replay two independent histories. For an optional exchange test, admit only dated incoming evidence after dispatch and reject circular causes.
 
@@ -319,7 +319,7 @@ Design comparison. Replay two independent histories. For an optional exchange te
 
 ### 037
 
-**Law signatures** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Law signatures** · [037](../CHANGELOG.md#task-037)
 
 Distinguish two candidate environments by a repeatable ratio. Test an artifact in both and show which compatibility prediction failed.
 
@@ -327,7 +327,7 @@ Distinguish two candidate environments by a repeatable ratio. Test an artifact i
 
 ### 038
 
-**Probes and boundaries** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Probes and boundaries** · [038](../PLAN.md#task-038)
 
 Budget a boundary crossing with a stabilization device. Compare a delayed probe with a fictional shortcut, charge for each and preserve an abort reserve.
 
@@ -335,7 +335,7 @@ Budget a boundary crossing with a stabilization device. Compare a delayed probe 
 
 ### 039
 
-**Information geography** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Information geography** · [039](../CHANGELOG.md#task-039)
 
 Send news by radio and courier. At three observation dates check which version each port could have received, including a failed delivery.
 
@@ -343,7 +343,7 @@ Send news by radio and courier. At three observation dates check which version e
 
 ### 040
 
-**Journalism** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Journalism** · [040](../CHANGELOG.md#task-040)
 
 Issue a dated bulletin from an actual observation. Deliver a correction later, preserve both sources and withdraw the affected offer without rewriting history.
 
@@ -351,7 +351,7 @@ Issue a dated bulletin from an actual observation. Deliver a correction later, p
 
 ### 041
 
-**First delivery** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**First delivery** · [041](../CHANGELOG.md#task-041)
 
 Fly the first delivery with no pulse, a postponed pulse and a private scan. Each run consumes five cells once and leaves the furnace running. Measure novice outcomes separately in S02.
 
@@ -359,7 +359,7 @@ Fly the first delivery with no pulse, a postponed pulse and a private scan. Each
 
 ### 042
 
-**Inertial handling** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Inertial handling** · [042](../CHANGELOG.md#task-042)
 
 Check the stopping display at 100 m/s against 1,000 m and 2,000 m braking runs. Override guidance, coast through a turn and match the port velocity. See A04 and B07.
 
@@ -367,7 +367,7 @@ Check the stopping display at 100 m/s against 1,000 m and 2,000 m braking runs. 
 
 ### 043
 
-**Orbital navigation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Orbital navigation** · [043](../CHANGELOG.md#task-043)
 
 Plot an intercept with a moving destination. Compare an early fuel-intensive burn and a later efficient one. Time acceleration must stop for a missed window.
 
@@ -375,7 +375,7 @@ Plot an intercept with a moving destination. Compare an early fuel-intensive bur
 
 ### 044
 
-**Travel rhythm** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Travel rhythm** · [044](../CHANGELOG.md#task-044)
 
 Take a quiet passage with and without an onboard task. Interrupt acceleration on a critical event, keep optional discoveries dismissible and compare elapsed ticks.
 
@@ -383,7 +383,7 @@ Take a quiet passage with and without an onboard task. Interrupt acceleration on
 
 ### 045
 
-**Ship identity** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Ship identity** · [045](../CHANGELOG.md#task-045)
 
 Refit a named ship, sell a component and restore the save. Verify hull identity, mass, prior voyages and the new component’s maintenance conditions.
 
@@ -391,7 +391,7 @@ Refit a named ship, sell a component and restore the save. Verify hull identity,
 
 ### 046
 
-**Crew continuity** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Crew continuity** · [046](../CHANGELOG.md#task-046)
 
 Offer a named specialist a multi-year trip. Keep separate aging clocks and allow departure or succession without forcing recruitment or losing the ship.
 
@@ -399,7 +399,7 @@ Offer a named specialist a multi-year trip. Keep separate aging clocks and allow
 
 ### 047
 
-**Mixed crews** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Mixed crews** · [047](../CHANGELOG.md#task-047)
 
 Resolve one observation with two specialists sharing a single instrument. Check that they cannot double-book it and provide a viable solo alternative.
 
@@ -407,7 +407,7 @@ Resolve one observation with two specialists sharing a single instrument. Check 
 
 ### 048
 
-**Delegation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Delegation** · [048](../CHANGELOG.md#task-048)
 
 Issue a spending cap and return condition to a crew. Delay a recall until its signal arrives. Report decisions and reject commitments beyond authority.
 
@@ -415,7 +415,7 @@ Issue a spending cap and return condition to a crew. Delay a recall until its si
 
 ### 049
 
-**Joint expeditions** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Joint expeditions** · [049](../PLAN.md#task-049)
 
 Launch a joint survey with an independent partner. Compare delivery, late withdrawal and refused terms. Account for each contribution and each party’s data rights.
 
@@ -423,7 +423,7 @@ Launch a joint survey with an independent partner. Compare delivery, late withdr
 
 ### 050
 
-**Parallel invention** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Parallel invention** · [050](../PLAN.md#task-050)
 
 Reach the same capability through two independent research paths. Verify that neither team knows the other’s discovery before receiving evidence.
 
@@ -431,7 +431,7 @@ Reach the same capability through two independent research paths. Verify that ne
 
 ### 051
 
-**Technology archaeology** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Technology archaeology** · [051](../PLAN.md#task-051)
 
 Recover a damaged controller, test compatibility, repair it and reproduce a component. Track the difference between operating and manufacturing the device.
 
@@ -439,7 +439,7 @@ Recover a damaged controller, test compatibility, repair it and reproduce a comp
 
 ### 052
 
-**Historical landscapes** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Historical landscapes** · [052](../PLAN.md#task-052)
 
 Revisit a layered ruin after excavation. Preserve the exposed evidence, mark lost context and compare a non-invasive survey against a destructive one.
 
@@ -447,7 +447,7 @@ Revisit a layered ruin after excavation. Preserve the exposed evidence, mark los
 
 ### 053
 
-**Environmental legacy** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Environmental legacy** · [053](../PLAN.md#task-053)
 
 Compare an untreated ecosystem and local restoration from the same seed. Bound the changes by available resources and show a dated consequence on return.
 
@@ -455,7 +455,7 @@ Compare an untreated ecosystem and local restoration from the same seed. Bound t
 
 ### 054
 
-**Biospheres** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Biospheres** · [054](../PLAN.md#task-054)
 
 In a vent ecosystem, reduce energy input from 100 to 40 kW. Verify that consumers receive 0.8 kW against 1.5 kW demand and draw down reserves.
 
@@ -463,7 +463,7 @@ In a vent ecosystem, reduce energy input from 100 to 40 kW. Verify that consumer
 
 ### 055
 
-**Technology and environment** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Technology and environment** · [055](../PLAN.md#task-055)
 
 Generate a submerged culture without open-air industry. Demonstrate biological or electrochemical fabrication while launch remains infeasible without another capability.
 
@@ -471,7 +471,7 @@ Generate a submerged culture without open-air industry. Demonstrate biological o
 
 ### 056
 
-**Planet-bound societies** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Planet-bound societies** · [056](../PLAN.md#task-056)
 
 Offer passage or equipment to an advanced planet-bound society. Test refusal, conditional consent and whether local technicians can maintain the transfer.
 
@@ -479,7 +479,7 @@ Offer passage or equipment to an advanced planet-bound society. Test refusal, co
 
 ### 057
 
-**Meaning and agreement** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Meaning and agreement** · [057](../CHANGELOG.md#task-057)
 
 Ground a term with repeatable examples. Obtain consent for a specific use and recipient, then reject a similar request beyond the agreement.
 
@@ -487,7 +487,7 @@ Ground a term with repeatable examples. Obtain consent for a specific use and re
 
 ### 058
 
-**Local value** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Local value** · [058](../CHANGELOG.md#task-058)
 
 Trade for a berth where credits fail. Paying eight of 20 kg of alloy violates a 15 kg reserve. License a chart instead and reject an identical second sale.
 
@@ -495,7 +495,7 @@ Trade for a berth where credits fail. Paying eight of 20 kg of alloy violates a 
 
 ### 059
 
-**Interstellar debt** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Interstellar debt** · [059](../CHANGELOG.md#task-059)
 
 Test a loan with a payment executed in year 9, due in 10 and confirmed in 13. When the contract honors execution time, reconcile without double collection or a late fee.
 
@@ -503,7 +503,7 @@ Test a loan with a payment executed in year 9, due in 10 and confirmed in 13. Wh
 
 ### 060
 
-**Rescue networks** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Rescue networks** · [060](../CHANGELOG.md#task-060)
 
 Model rescue arriving on day 8 against six days of endurance. A day-3 cache adds four days. Limit two 600-credit claims to the agreed 1,000-credit pool.
 
@@ -511,7 +511,7 @@ Model rescue arriving on day 8 against six days of endurance. A day-3 cache adds
 
 ### 061
 
-**Failure and recovery** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Failure and recovery** · [061](../PLAN.md#task-061)
 
 Recover a stranded vessel by tow or salvage. Carry the loss, outstanding agreements and a flight record through recovery and keep a viable next job.
 
@@ -519,7 +519,7 @@ Recover a stranded vessel by tow or salvage. Carry the loss, outstanding agreeme
 
 ### 062
 
-**Navigation risk** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Navigation risk** · [062](../CHANGELOG.md#task-062)
 
 With 100 fuel and a 25 reserve, compare a direct route and a detour. Show worst-case margins of −10 and +5. A favorable five-unit survey changes the direct margin to +6.
 
@@ -527,7 +527,7 @@ With 100 fuel and a 25 reserve, compare a direct route and a detour. Show worst-
 
 ### 063
 
-**Incomplete maps** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Incomplete maps** · [063](../CHANGELOG.md#task-063)
 
 Give pilots different last-known positions for one object. Recover its stable identity after a missed encounter and preserve both historical estimates.
 
@@ -535,7 +535,7 @@ Give pilots different last-known positions for one object. Recover its stable id
 
 ### 064
 
-**Shared credit** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Shared credit** · [064](../CHANGELOG.md#task-064)
 
 Record two independent sightings before either report arrives. Let ports recognize different names until records meet. Preserve both discoverers afterward.
 
@@ -543,7 +543,7 @@ Record two independent sightings before either report arrives. Let ports recogni
 
 ### 065
 
-**Archives across realities** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Archives across realities** · [065](../PLAN.md#task-065)
 
 Hypothesis. Fit decoding context, observations and culture into a 60 MB archive channel. Reject a 65 MB bundle and verify receipt of the selected subset only.
 
@@ -551,7 +551,7 @@ Hypothesis. Fit decoding context, observations and culture into a 60 MB archive 
 
 ### 066
 
-**Transferable theories** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Transferable theories** · [066](../PLAN.md#task-066)
 
 Hypothesis. Transfer a dimensionless relation between two fictional law profiles. Require a local observation before enabling a device in the new environment.
 
@@ -559,7 +559,7 @@ Hypothesis. Transfer a dimensionless relation between two fictional law profiles
 
 ### 067
 
-**Generated physics** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Generated physics** · [067](../PLAN.md#task-067)
 
 Measure two regions with zero central acceleration. Displace the ship, distinguish restoring from outward motion and choose a detour, a warning or another measurement.
 
@@ -567,7 +567,7 @@ Measure two regions with zero central acceleration. Displace the ship, distingui
 
 ### 068
 
-**Site-specific production** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Site-specific production** · [068](../CHANGELOG.md#task-068)
 
 Compare opening, closing and depleted extraction sites. Respect local production capacity and a biological limit on harvesting after reload.
 
@@ -575,7 +575,7 @@ Compare opening, closing and depleted extraction sites. Respect local production
 
 ### 069
 
-**Trade geography** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Trade geography** · [069](../PLAN.md#task-069)
 
 Compare landed costs at two settlements as a route opens and closes. One trade hub must gain or lose viability through actual supply costs.
 
@@ -583,7 +583,7 @@ Compare landed costs at two settlements as a route opens and closes. One trade h
 
 ### 070
 
-**District evolution** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**District evolution** · [070](../PLAN.md#task-070)
 
 Convert three dormant dock modules into research space for 60 materials in 15 days. Compare with 105 in 24 days for new construction and keep district history.
 
@@ -591,7 +591,7 @@ Convert three dormant dock modules into research space for 60 materials in 15 da
 
 ### 071
 
-**Habitat resources** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Habitat resources** · [071](../PLAN.md#task-071)
 
 At 1,000 kg water use per day with 500 kg in reserve, verify ten days at 95% recovery and five at 90%. Account for power and species needs.
 
@@ -599,7 +599,7 @@ At 1,000 kg water use per day with 500 kg in reserve, verify ten days at 95% rec
 
 ### 072
 
-**Moving communities** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Moving communities** · [072](../CHANGELOG.md#task-072)
 
 Meet the same migrating habitat twice. Compare ship time with the community’s clock and verify its residents, stores and agreements travel together.
 
@@ -607,7 +607,7 @@ Meet the same migrating habitat twice. Compare ship time with the community’s 
 
 ### 073
 
-**Diaspora** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Diaspora** · [073](../CHANGELOG.md#task-073)
 
 Reunite two settlements with common ancestry after isolation. Compare a voluntary alliance with a refused merger and preserve both sets of prior obligations.
 
@@ -615,7 +615,7 @@ Reunite two settlements with common ancestry after isolation. Compare a voluntar
 
 ### 074
 
-**Adaptation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Adaptation** · [074](../CHANGELOG.md#task-074)
 
 Test an optional body adaptation in two environments. Charge the real cost and preserve identity, agency and access to a non-adapted route.
 
@@ -623,7 +623,7 @@ Test an optional body adaptation in two environments. Charge the real cost and p
 
 ### 075
 
-**Synthetic persons** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Synthetic persons** · [075](../PLAN.md#task-075)
 
 Split two researchers from a shared archive. A day-1 report arrives on day 3. Preserve the receiver’s day-2 decision and allocate one 100-credit balance only once.
 
@@ -631,7 +631,7 @@ Split two researchers from a shared archive. A day-1 report arrives on day 3. Pr
 
 ### 076
 
-**Collective decisions** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Collective decisions** · [076](../CHANGELOG.md#task-076)
 
 With nodes at 0, 2 and 5 light-years, record a local decision in year 1 before distant replies. Reconcile exclusive 40/35/25 spending limits without double charges.
 
@@ -639,7 +639,7 @@ With nodes at 0, 2 and 5 light-years, record a local decision in year 1 before d
 
 ### 077
 
-**Different thinking speeds** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Different thinking speeds** · [077](../CHANGELOG.md#task-077)
 
 Send a request to two agents two light-days away. Test replies on day 4 plus one second and day 34. A day-10 timeout must imply neither consent nor refusal.
 
@@ -647,7 +647,7 @@ Send a request to two agents two light-days away. Test replies on day 4 plus one
 
 ### 078
 
-**Computing limits** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Computing limits** · [078](../CHANGELOG.md#task-078)
 
 At a compute station with 30 kW supply and 5 kW baseline, reproduce 25 and 3.16 kW available at two radiator settings. Save and resume a job.
 
@@ -655,7 +655,7 @@ At a compute station with 30 kW supply and 5 kW baseline, reproduce 25 and 3.16 
 
 ### 079
 
-**Heat sharing** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Heat sharing** · [079](../CHANGELOG.md#task-079)
 
 Reuse 30 kW of waste heat through a transfer capped at 25 kW and 80% efficiency. Supply 20 kW, then require 12 kW backup when the source falls to 10 kW.
 
@@ -663,7 +663,7 @@ Reuse 30 kW of waste heat through a transfer capped at 25 kW and 80% efficiency.
 
 ### 080
 
-**Infrastructure influence** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Infrastructure influence** · [080](../PLAN.md#task-080)
 
 Give a dependent port a second supplier. Show changed bargaining terms while keeping ownership, service access and political authority separate.
 
@@ -671,7 +671,7 @@ Give a dependent port a second supplier. Show changed bargaining terms while kee
 
 ### 081
 
-**What to keep** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**What to keep** · [081](../PLAN.md#task-081)
 
 Study. Compare the plain and pulse flights in S02. Decide whether to retain, simplify or remove the pulse. Keep research, bases and diplomacy out of both trial paths.
 
@@ -679,7 +679,7 @@ Study. Compare the plain and pulse flights in S02. Decide whether to retain, sim
 
 ### 082
 
-**The Silent Orbit** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**The Silent Orbit** · [082](../CHANGELOG.md#task-082)
 
 Recheck C03–C06, then compare a funded relay follow-up with an unfunded one. A repair alone may neither disclose a location nor create a research service.
 
@@ -687,7 +687,7 @@ Recheck C03–C06, then compare a funded relay follow-up with an unfunded one. A
 
 ### 083
 
-**Story variation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Story variation** · [083](../PLAN.md#task-083)
 
 Generate 12 candidate combinations from three sites, two causes and two fixes. Reject incompatible repairs and receivers to leave five. Keep each realized cause fixed on reload.
 
@@ -695,7 +695,7 @@ Generate 12 candidate combinations from three sites, two causes and two fixes. R
 
 ### 084
 
-**Attention and discovery** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Attention and discovery** · [084](../CHANGELOG.md#task-084)
 
 Compare 1,060 ±10 m and 1,015 ±10 m against 1,000 ±20 m. Flag only the first discrepancy. Allow one optional cue, a bookmark or dismissal.
 
@@ -703,7 +703,7 @@ Compare 1,060 ±10 m and 1,015 ±10 m against 1,000 ±20 m. Flag only the first 
 
 ### 085
 
-**Negative results** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Negative results** · [085](../CHANGELOG.md#task-085)
 
 Survey two waypoints. A reading of 2 ±1 rules out a prediction of 8 within that test only. Pay the funded 60-credit net upon valid completion even for a null result.
 
@@ -711,7 +711,7 @@ Survey two waypoints. A reading of 2 ±1 rules out a prediction of 8 within that
 
 ### 086
 
-**Intuitive experiments** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Intuitive experiments** · [086](../CHANGELOG.md#task-086)
 
 Use two pulse timings to choose a model, commit a 35-second prediction, then compare an independent 36 ±2 second observation. Allow continuation without calculation.
 
@@ -719,7 +719,7 @@ Use two pulse timings to choose a model, commit a 35-second prediction, then com
 
 ### 087
 
-**From discovery to equipment** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**From discovery to equipment** · [087](../PLAN.md#task-087)
 
 Validate an independent forecast, reserve one team and fabricate two sensors from ten materials and five components. Verify two materials and one component remain. Test one sensor in flight.
 
@@ -727,7 +727,7 @@ Validate an independent forecast, reserve one team and fabricate two sensors fro
 
 ### 088
 
-**Old equipment stays useful** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Old equipment stays useful** · [088](../CHANGELOG.md#task-088)
 
 Compare equal cargo runs. With service included, check old and new totals of 220 and 180 at a supported port, then 230 and 260 at a remote port.
 
@@ -735,7 +735,7 @@ Compare equal cargo runs. With service included, check old and new totals of 220
 
 ### 089
 
-**Expedition planning** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Expedition planning** · [089](../PLAN.md#task-089)
 
 Show a five-unit reserve margin before departure. Loading the optional parcel on the detour changes it to −7. Test removing the parcel and adding ten fuel within capacity.
 
@@ -747,7 +747,7 @@ The gate checks establish the implemented ferry constraints but not general LS01
 
 ### 090
 
-**Coming home** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Coming home** · [090](../CHANGELOG.md#task-090)
 
 Bookmark a landmark and a project. Compare dated observations after 100 world years with and without resupply. Show unknown causes as gaps and allow a restoration attempt.
 
@@ -755,7 +755,7 @@ Bookmark a landmark and a project. Compare dated observations after 100 world ye
 
 ### 091
 
-**Time advancement** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Time advancement** · [091](../PLAN.md#task-091)
 
 Compare annual steps, event jumps and reload at year 20. Verify identical state and event history, one stop at 50 or, with added support, ten units at 100 and one stop at 110.
 
@@ -763,7 +763,7 @@ Compare annual steps, event jumps and reload at year 20. Verify identical state 
 
 ### 092
 
-**Causal world generation** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Causal world generation** · [092](../PLAN.md#task-092)
 
 Visit two regions in opposite orders after a year-2 shipment. At year 4 verify 80 local, 20 moving and 10 remote. News at 5 moves nothing. Arrival at 6 leaves 80 and 30.
 
@@ -782,7 +782,7 @@ this is not evidence of independently generated, visitable remote regions.
 
 ### 093
 
-**Persistent detail** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Persistent detail** · [093](../CHANGELOG.md#task-093)
 
 Extract 12 from site two. Verify 40/18/20/10 after reverse survey, reload and cache eviction. Check boundary heights, buried facility identity and per-observer visibility.
 
@@ -790,7 +790,7 @@ Extract 12 from site two. Verify 40/18/20/10 after reverse survey, reload and ca
 
 ### 094
 
-**WATT browser engine** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**WATT browser engine** · [094](../CHANGELOG.md#task-094)
 
 Build the browser module with WATT. Keep input, rendering and saves separate from authoritative simulation. Verify five-cell settlement once, replay and render isolation. See A01–A05 and B02.
 
@@ -798,7 +798,7 @@ Build the browser module with WATT. Keep input, rendering and saves separate fro
 
 ### 095
 
-**Browser verification** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Browser verification** · [095](../PLAN.md#task-095)
 
 Study. Reproduce the pinned trace, run S01 and audit R04. Record presented frame intervals, peak memory, coverage and unresolved runtime differences.
 
@@ -806,7 +806,7 @@ Study. Reproduce the pinned trace, run S01 and audit R04. Record presented frame
 
 ### 096
 
-**Release scope** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Release scope** · [096](../CHANGELOG.md#task-096)
 
 Scope. Keep the two-station reference available separately from the selectable origins, mystery, recovered controller and career endings. Verify ordinary play offline without forced base management.
 
@@ -814,7 +814,7 @@ Scope. Keep the two-station reference available separately from the selectable o
 
 ### 097
 
-**Careers** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Careers** · [097](../PLAN.md#task-097)
 
 Complete two paid deliveries from 100 credits to 180, survey to 150 and optionally refit to 70. Change careers without discarding obligations. S03 separately measures voluntary continuation.
 
@@ -822,7 +822,7 @@ Complete two paid deliveries from 100 credits to 180, survey to 150 and optional
 
 ### 098
 
-**Consistency** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Consistency** · [098](../PLAN.md#task-098)
 
 Compete for ten units with two eight-unit orders. Only the first may succeed. Check the same two units remain when the site is unloaded. Record unresolved time and history limits.
 
@@ -830,7 +830,7 @@ Compete for ten units with two eight-unit orders. Only the first may succeed. Ch
 
 ### 099
 
-**Development sequence** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Development sequence** · [099](../CHANGELOG.md#task-099)
 
 [Audit and evidence](verification.md). Attach the control, expected outcome, version, result and next decision to each A–D milestone. Keep unrun player and hardware checks explicit.
 
@@ -838,7 +838,7 @@ Compete for ten units with two eight-unit orders. Only the first may succeed. Ch
 
 ### 100
 
-**Consequences on return** · [Roadmap](../PLAN.md#round-by-round-checklist)
+**Consequences on return** · [100](../CHANGELOG.md#task-100)
 
 After the original restart, let a later shortage stop the same mill. Show the prior dated report until fresh evidence arrives. Preserve the restart and B fixture. S04 separately measures cause recognition.
 

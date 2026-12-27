@@ -34,7 +34,7 @@
     (i64.load offset=4 (global.get $berth_log)))
 
   ;; TODO(014): Verify accessible berth cues with reviewed speech and muted controls.
-  ;; TODO(FL06R): Deferred. Record a missed berth without granting a stale reservation.
+  ;; HOLD(FL06R): Deferred. Record a missed berth without granting a stale reservation.
   ;; @returns {i32} -1 off channel, 0 silent, 1 waiting, 2 granted, 3 expired, 4 scheduled.
   ;; An unchanged route from the journal has a berth booked at departure.
   ;; Legacy diverted flights without a channel must request a new slot.

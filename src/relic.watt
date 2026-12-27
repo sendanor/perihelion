@@ -119,7 +119,7 @@
   (func $relic_act (export "relic_act") (param $id i32)
     ;; TODO(016): Enforce separate inherited program rights across crews and eras.
     ;; TODO(051): Check isolation and repair after an actual delay. Deferred. Fit a recovered replacement part and resume the interrupted job.
-    ;; TODO(CIV04): Deferred. Keep custody, copying rights and loan availability independent.
+    ;; HOLD(CIV04): Deferred. Keep custody, copying rights and loan availability independent.
     (local $s i32) (local $answer i32)
     (if (i32.eqz (call $relic_here)) (then return))
     (local.set $s (call $relic_stage))

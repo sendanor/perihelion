@@ -4,7 +4,7 @@
 
 The comparison uses source `a3933cb8` and the released game `818114dc`. Each row identifies the retained local tip at review. The 44 histories contain 97 divergent entries, including shared changes, and 57 distinct commits. Classifying by use gives 8 started implementations, 9 regression sources, 12 comparisons, 13 historical records and 2 tooling experiments. The earlier preservation inventory grouped the same heads by origin (18 prototypes, 14 evidence branches, 12 unique changes).
 
-Reapply behavior and useful acceptance tests to the current game. Preserve the earlier artifacts for comparison. An old binary or a simulated controller cannot qualify a new release. The current [scope and tests](../PLAN.md) take precedence over earlier assumptions about time, coordinates and equipment.
+Reapply behavior and useful acceptance tests to the current game. Preserve the earlier artifacts for comparison. An old binary or a simulated controller cannot qualify a new release. The current [open requirements](../PLAN.md) and [verified tests](../CHANGELOG.md) take precedence over earlier assumptions about time, coordinates and equipment.
 
 | Source at review | Use | Boundary |
 | --- | --- | --- |
@@ -21,12 +21,12 @@ Reapply behavior and useful acceptance tests to the current game. Preserve the e
 | `codex/xr-sky-span-2002` · `8b23c0699908` | Comparison [H04](../PLAN.md#task-h04) | Prior eye, viewport or GPU evidence only. Compare against the chosen display path. No approval of a second renderer. |
 | `codex/xr-viewport-2015` · `4684983fc589` | Comparison [H04](../PLAN.md#task-h04) | Prior eye, viewport or GPU evidence only. Compare against the chosen display path. No approval of a second renderer. |
 | `codex/cape-air-boundary-probe-0523` · `a1488e99be8c` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
-| `codex/coast-replay-0713` · `8b3996a14b0f` | Evidence [FL06M](../PLAN.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
-| `codex/corridor-frame-proof-0015` · `1bfc7fc8be34` | Evidence [FL06M](../PLAN.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
+| `codex/coast-replay-0713` · `8b3996a14b0f` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
+| `codex/corridor-frame-proof-0015` · `1bfc7fc8be34` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/journal-keys` · `47ae0b9e713c` | Evidence [M01](../PLAN.md#task-m01) | Keep release and navigation notes. No reimplementation. |
-| `codex/moving-orbit-response-0623` · `b892be7cb4b3` | Evidence [FL06M](../PLAN.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
-| `codex/orbit-frame-proof-2322` · `7efeacafaa16` | Evidence [FL06M](../PLAN.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
-| `codex/pilot-continuity-1656` · `37bd881de2be` | Evidence [FL06M](../PLAN.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
+| `codex/moving-orbit-response-0623` · `b892be7cb4b3` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
+| `codex/orbit-frame-proof-2322` · `7efeacafaa16` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
+| `codex/pilot-continuity-1656` · `37bd881de2be` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/sector-debris-1859` · `2f26e8802377` | Evidence [M02](../PLAN.md#task-m02) | Retain historical comparison. No repeat of sector integration. |
 | `codex/sortie-boundary-probe-0418` · `f7abb4310376` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
 | `codex/sortie-clock-decision-0558` · `8d6c8beac8ec` | Evidence [FL06L](../PLAN.md#task-fl06l) | Keep the signed limit and cold controls. Only the approved signed clock is eligible. |

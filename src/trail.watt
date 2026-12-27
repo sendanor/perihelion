@@ -211,7 +211,7 @@
       (br $next)))
     (call $bug_parent (local.get $start)))
 
-  ;; TODO(053): Planned fieldwork. Future site. Measure vent recovery on the actual site after coring and restoration.
+  ;; HOLD(053): Planned fieldwork. Future site. Measure vent recovery on the actual site after coring and restoration.
   ;; Return the cell containing this region's crystal for route planning.
   (func $bug_mine (result i32) (call $bug_cell (f32.const 168) (call $bug_lode)))
   ;; Return the cell containing the ship's actual touchdown point.
@@ -238,7 +238,7 @@
     (i32.store offset=24 (global.get $bug)
       (select (call $bug_parent (call $bug_here)) (call $bug_here)
         (call $bug_barrier (call $bug_x) (call $bug_y) (call $bug_here)))))
-  ;; TODO(FIELD04): Deferred. Enforce one holder and real hatch access at each transport change.
+  ;; HOLD(FIELD04): Deferred. Enforce one holder and real hatch access at each transport change.
   ;; Place the rover 5 m east of the ship, capped at 18 m east of the beacon.
   ;; Face the crystal, select the current objective and open the driving view.
   (func $bug_deploy

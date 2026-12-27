@@ -208,4 +208,4 @@ Flight contact uses a smooth sphere with separate volumes for buildings,
 outcrops, the mast and deposits. Water is hazardous. The distant ridges
 and fine gravel are visual. The older quarry expeditions have separate maps.
 Equipment transfer and buried and orbital bases remain open. See
-[F01–F06](../PLAN.md#next-playable-releases).
+[recorded surface checks](../CHANGELOG.md#task-f01) and [open work](../PLAN.md#next-playable-releases).

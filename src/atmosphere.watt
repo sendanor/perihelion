@@ -12,7 +12,7 @@
   (global $wx_history i32 (i32.const 7102484))
   (global $wx_delay (mut i32) (i32.const 0))
 
-  ;; TODO(WX02): Date fire and lava changes only on elapsed time. Folding flight history adds none.
+  ;; HOLD(WX02): Date fire and lava changes only on elapsed time. Folding flight history adds none.
   ;; @param ticks Preflighted delay, one admitted surface tick, or already
   ;; counted F being folded. The first two reserve room alongside live F.
   ;; The fold replaces F and must never reserve it again.

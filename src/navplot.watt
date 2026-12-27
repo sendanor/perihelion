@@ -55,7 +55,7 @@
       (i64.extend_i32_u (local.get $start)) (i32.sub (local.get $tick) (local.get $start)) (local.get $axis)))
 
   ;; TODO(F05): Predict and revisit a player-built orbital berth.
-  ;; TODO(FL06M): Resolve dated moon and station frames without a default home.
+  ;; NOTE(FL06M): Legacy orbit 0 is separate from the dated station frames.
   ;; @param body 0..3 current bodies, 4 player, 5 intercept, 6 injection,
   ;; 10..42 plot samples inclusive. The planet is at the origin.
   ;; @param axis X, Z, Vx, Vz in that order.

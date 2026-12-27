@@ -114,7 +114,7 @@
   (func $survey_force (export "survey_force") (param $z_m f64) (result f64)
     (call $survey_force_at (f64.load (global.get $sim_x)) (local.get $z_m)))
 
-  ;; TODO(X03): Decision. Compare two calibrated fictional profiles before selecting a world rule.
+  ;; HOLD(X03): Decision. Compare two calibrated fictional profiles before selecting a world rule.
   ;; @param x Along-track metres at the beginning of a tick.
   ;; @param z_m Cross-track metres at that same tick.
   ;; @returns {f64} Signed acceleration in m/s², independent of live position.

@@ -196,7 +196,7 @@
     (test $stationary_outside_capture (args) (expect 0))
     (i32.eqz (call $dock_barrier)))
 
-  ;; TODO(AUD06): Deferred. Trigger separate structural cues for coupling, service and release.
+  ;; HOLD(AUD06): Deferred. Trigger separate structural cues for coupling, service and release.
   ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
   ;; Outside the capture envelope the manifest and fuel remain untouched.
   ;; @param entry Guidance (0), normal command (1) or confirmed manual override (2).

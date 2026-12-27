@@ -1,6 +1,6 @@
 # Sunwake verification ledger
 
-The [roadmap](../PLAN.md) defines the pass condition for each control.
+See [open acceptance tests](../PLAN.md) and [verified controls](../CHANGELOG.md) for the applicable pass conditions.
 This ledger preserves the comparison that informed the implementation.
 The version column identifies the evidence, including earlier builds for
 historical comparisons. Test names refer to `tests/*.mjs`. Commands,
@@ -1667,7 +1667,7 @@ the offline handover from `b6705457988df257`.
   at ticks 2,475 and 3,193 and touched down at ticks 3,368 and 4,157.
   [Re-entry](../tests/reentry.mjs) tested two valid coast intervals of
   34,800 and 36,000 ticks after ascent. In this earlier build, reopening Survey Sites
-  reset the sortie. See FL06a in the [roadmap](../PLAN.md).
+  reset the sortie. See [FL06a](../CHANGELOG.md#task-fl06a).
 - [Charts](../tests/globes.mjs) with `--sweep` exercised 361 drag vectors
   on each of two selectable globes in both interface modes. All 2,286
   visible label centres selected their own sites and retained the same

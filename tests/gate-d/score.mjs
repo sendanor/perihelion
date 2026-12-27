@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline/promises'
 import assert from 'node:assert/strict'
 import {roster,phases,questions,paired,digest,expected,requiredActions} from './protocol.mjs'
 
-// TODO(GD): Study. Score paired parked and offline answers from the same five novices.
+// HOLD(GD): Study. Score paired parked and offline answers from the same five novices.
 export async function score(folder,practice,judge){
   const marks={}
   for(const [id,[name,width,height,touch]] of Object.entries(roster)){

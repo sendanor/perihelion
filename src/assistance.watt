@@ -171,7 +171,7 @@
       (i32.and (i32.ne (local.get $hi) (i32.const 0))
         (f64.le (call $tow_ticks (local.get $distance)) (f64.convert_i32_u (local.get $hi))))))
 
-  ;; TODO(PANEL08): Deferred. Record forecast age and the last viable rescue departure.
+  ;; HOLD(PANEL08): Deferred. Record forecast age and the last viable rescue departure.
   ;; @returns {i32} Estimated ticks to the mooring including any bends,
   ;; or -1 if the station blocks all proposed legs. A clear shortcut can
   ;; reduce time en route. Reading this value cannot initiate a tow.
@@ -240,7 +240,7 @@
     (if (i32.and (i32.eq (call $aid_stage) (i32.const 4)) (i32.eq (local.get $age) (global.get $aid_service_ticks)))
       (then (call $aid_deliver (i32.load offset=40 (global.get $aid))))))
 
-  ;; TODO(CIV02): Deferred. Reconcile responder promises and actual services on diversion.
+  ;; HOLD(CIV02): Deferred. Reconcile responder promises and actual services on diversion.
   ;; Require a displayed and still valid quote. Stop autopilot only when
   ;; the player actually accepts towing. Refuelling never steers the ship.
   (func $aid_accept

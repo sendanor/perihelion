@@ -16,7 +16,7 @@
     (test $far_shore (args 1) (expect 120))
     (select (call $seam_seed (i32.const 27)) (i32.const 100) (local.get $far)))
 
-  ;; TODO(017): Decision. Compare seeded law predictions before expanding cosmology.
+  ;; HOLD(017): Decision. Compare seeded law predictions before expanding cosmology.
   ;; @param far 0 for home, 1 for the far shore.
   ;; @param extra_mass 0 for selective coupling to matter, 1 for extra mass.
   ;; @param lens 0 for orbital pull, 1 for light deflection.
@@ -36,7 +36,7 @@
     (test (args 5) (expect 16))
     (test (args 10) (expect 63))
     (i32.div_u (i32.add (i32.const 9999) (i32.mul (i32.const 6284) (i32.mul (local.get $r) (local.get $r)))) (i32.const 10000)))
-  ;; TODO(034): Decision. Compare both elapsed clocks before deciding on time compensation.
+  ;; HOLD(034): Decision. Compare both elapsed clocks before deciding on time compensation.
   ;; Forty ordinary years in two legs. The Veil shortens a working
   ;; leg to one year. A cracked coil fails after the outbound leg.
   (func $seam_elapsed (export "seam_elapsed") (param $trip i32) (result i32)

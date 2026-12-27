@@ -1,6 +1,6 @@
 # Roadmap history · 27 December 2026
 
-[Roadmap](../PLAN.md) · [Round index](round-map.md) · [Evidence and limits](roadmap-evidence.md)
+[Open work](../PLAN.md) · [Verified records](../CHANGELOG.md) · [Round index](round-map.md) · [Evidence and limits](roadmap-evidence.md)
 
 ## Read the original record
 
@@ -8,6 +8,7 @@ The original lists, dated reports, proposed alternatives, first-person experimen
 
 | Revision | Meaning | Scope retained |
 | --- | --- | --- |
+| `c89936012ed14e44f999a8f928ccd0eaa7c1e25ea214c60ea8139f0d44d8ae29` | Last combined list after v49 | 313 IDs. The 151 checked records moved to CHANGELOG.md with their tests. Separate local reviews closed FL06M and BUD01. The split left 105 actionable rows and 55 on hold. |
 | `9563f76` | Common baseline | Public v46 and the two independent save origins |
 | `a443aa5538d3e8cde6dab076dc1fe8ced278bcd7e3f451b08919f59130a8a3b5` | Local develop before the roadmap | All 243 IDs, including the separate Mayday comparisons |
 | `42631ba` | Local stable candidate | 137 checked and 109 unchecked entries. The old summary excluded planned fieldwork. |
@@ -30,7 +31,7 @@ The first review covered playable coastal bases, interiors and orbital building,
 | `731e016` | Separate local branch with navigation, arrival and frame work | Combined gameplay qualification and delivery were open at this checkpoint. |
 | `818114dc` | [v47](verification.md#sites-v47), build `86f13a0440a2ffed`, published 27 December. Both public origins passed fresh launch and the independent v46 upgrade with offline resume. | Use this distribution as the next update control. Repeat R06 on the next exact candidate. |
 
-An earlier denial held publication. For v47 only, the owner explicitly authorized the official Sites helper's hidden input. The existing public Site served the verified package at both addresses. This grants no general exception for retries or transfers. Keep both origins without redirection. Documentation and TODO changes alone do not trigger a release.
+An earlier denial held publication. Each of [v47](verification.md#sites-v47), [v48](verification.md#sites-v48) and [v49](verification.md#sites-v49) had separate authorization for the official Sites helper. The existing public Site served the verified package at both addresses. This grants no general exception for retries or transfers. Keep both origins without redirection. Documentation and TODO changes alone do not trigger a release.
 
 ## Source boundaries
 

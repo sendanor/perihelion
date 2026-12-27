@@ -199,7 +199,7 @@
   (data (i32.const 6986100) "LAB READY. BOOK A TEAM TO TEST AN ECHO.\00")
   (data (i32.const 6986150) "CREW ON STRIKE. REPAIR THE DISH AND CHARTER.\00")
   (func $forge_acquire (param $way i32)
-    ;; TODO(ROOM02): Deferred. Resolve bench contention and room access from actual occupancy.
+    ;; HOLD(ROOM02): Deferred. Resolve bench contention and room access from actual occupancy.
     (local $cash i32) (local $ore i32)
     (if (i32.load (global.get $forge_phase)) (then return))
     (if (i32.and (i32.eqz (i32.load (global.get $forge_tenure))) (i32.ne (call $site) (i32.const 0)))

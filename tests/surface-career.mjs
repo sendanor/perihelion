@@ -1,4 +1,4 @@
-// TODO(G02): Demonstrate both complete careers and audit every remaining obligation.
+// HOLD(G02): Demonstrate both complete careers and audit every remaining obligation.
 // One uninterrupted career through two isolated, offline touch profiles.
 // No fixture injection, save edits, clock overrides or game test hooks.
 import assert from 'node:assert/strict'

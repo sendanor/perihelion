@@ -88,7 +88,7 @@
   (func $cal_eligible (result i32)
     (i32.and (i32.lt_u (call $year) (i32.const 40)) (i32.eqz (i32.load (global.get $cal_pledge)))))
 
-  ;; TODO(EP03): Deferred. Retain access and timetable changes after leaving Lowwater.
+  ;; HOLD(EP03): Deferred. Retain access and timetable changes after leaving Lowwater.
   ;; A menu proposal has no world effect. $go clears it on every screen change.
   (func $calendar_act (export "calendar_act") (param $id i32)
     (local $proposal i32) (local $delta i32)

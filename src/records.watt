@@ -112,7 +112,7 @@
     (call $number (i32.const 54) (local.get $y) (i32.div_u (local.get $time) (i32.const 60)) (global.get $cyan))
     (call $text (i32.const 132) (local.get $y) (local.get $label) (global.get $white)))
 
-  ;; TODO(EP05): Deferred. Explain known changes without advancing a suspended career.
+  ;; HOLD(EP05): Deferred. Explain known changes without advancing a suspended career.
   ;; Read the event prefix and journey dates to show milestones, last payment and rescue count.
   (func $history
     (local $i i32) (local $addr i32)

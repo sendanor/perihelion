@@ -1,0 +1,118 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; Dense model identities 1 through size, enumerated in ascending order.
+  ;; The catalogue supplies physical inputs. Approach addresses, permission
+  ;; and the caller's choice of vessel never enter the orbit solution.
+  ;; @returns {i32} Total rows, including bodies with zero GM.
+  (func $sys_catalog_size (result i32) (i32.const 4))
+
+  ;; @param body Stable model identity. No mapping from a port or planner index.
+  ;; @returns {f64 f64 f64 f64 i32} GM (m³/s²), radius (m), rotating
+  ;; base U,V (m), track. Track 1 is fixed in the rotating plane, 2 adds
+  ;; the periodic displacement from the same triangular base. Track 0
+  ;; rejects an unknown row. Station openings have no spherical radius.
+  (func $sys_catalog (param $body i32) (result f64 f64 f64 f64 i32)
+    (local $track i32)
+    (block $giant
+      (br_if $giant (i32.ne (local.get $body) (i32.const 1)))
+      f64.const 9600000000 f64.const 40000
+      f64.const -4359.959198341804 f64.const 0 i32.const 1 return)
+    (block $solid_moon
+      (br_if $solid_moon (i32.ne (local.get $body) (i32.const 2)))
+      f64.const 150000000 f64.const 10000
+      f64.const 279037.38869387546 f64.const 0 i32.const 1 return)
+    (block $opening
+      (block $haven
+        (br_if $haven (i32.ne (local.get $body) (i32.const 3)))
+        (local.set $track (i32.const 1)) (br $opening))
+      (block $kestrel_mill
+        (br_if $kestrel_mill (i32.ne (local.get $body) (i32.const 4)))
+        (local.set $track (i32.const 2)) (br $opening))
+      f64.const nan f64.const nan f64.const nan f64.const nan i32.const 0 return)
+    f64.const 0 f64.const nan
+    f64.const 137338.71474776682 f64.const 245429.3026397965 local.get $track)
+
+  ;; @param body Stable model identity.
+  ;; @returns {f64} GM in m³/s². Test particles have zero GM. Unknown is NaN.
+  (func $system_mu (export "system_mu") (param $body i32) (result f64)
+    (test $giant (args 1) (expect 9600000000))
+    (test $solid_moon (args 2) (expect 150000000))
+    (test $haven (args 3) (expect 0))
+    (test $mill (args 4) (expect 0))
+    (call $sys_catalog (local.get $body)) drop drop drop drop)
+
+  ;; @param body Stable model identity.
+  ;; @returns {f64} Reference radius in metres. Unknown or nonspherical is NaN.
+  ;; Filter zero GM before using a spherical gravity source.
+  (func $system_radius (export "system_radius") (param $body i32) (result f64)
+    (test $giant (args 1) (expect 40000))
+    (test $solid_moon (args 2) (expect 10000))
+    (local $radius f64)
+    (call $sys_catalog (local.get $body)) drop drop drop local.set $radius drop
+    (local.get $radius))
+
+  ;; @returns {i64 f64} Primary period in 60 Hz ticks and rate in rad/s.
+  (func $sys_rotation (result i64 f64)
+    i64.const 576000 f64.const 0.0006544984694978736)
+
+  ;; @returns {i64 i64} High and low limbs of the rotating periodic track's
+  ;; Q128 phase increment, in turns per 60 Hz tick.
+  (func $sys_increment (result i64 i64)
+    i64.const 30119131409200 i64.const 5343377182522446626)
+
+  ;; @returns {f64 f64 f64 i32} Constant U,V terms in metres, angular
+  ;; rate in rad/s and highest harmonic. Keep the derivative frequency
+  ;; paired with this periodic solution, independent of primary rotation.
+  (func $sys_series (result f64 f64 f64 i32)
+    f64.const -240.6579657318248 f64.const 69.69470956462847
+    f64.const 0.0006155365407980392 i32.const 10)
+
+  ;; @param k Harmonic index 1 through 10, inclusive. Other indices return four NaNs.
+  ;; @returns {f64 f64 f64 f64} U cosine, U sine, V cosine, V sine, metres.
+  ;; Coefficients of Kestrel minus Haven in the rotating plane, rounded
+  ;; to binary64 from the periodic solution in coefficients.json.
+  (func $sys_harmonic (param $k i32) (result f64 f64 f64 f64)
+    (if (i32.eq (local.get $k) (i32.const 1))
+      (then
+        f64.const 3042.3709377141977 f64.const 9887.851676507156
+        f64.const 4710.802326370566 f64.const -5788.929208474378 return))
+    (if (i32.eq (local.get $k) (i32.const 2))
+      (then
+        f64.const 32.89980793520531 f64.const -27.54321233432793
+        f64.const 50.098941714443605 f64.const 9.46922053697768 return))
+    (if (i32.eq (local.get $k) (i32.const 3))
+      (then
+        f64.const -0.4458953950939785 f64.const 0.6393181389271314
+        f64.const -0.760471173941073 f64.const -0.3462005549307714 return))
+    (if (i32.eq (local.get $k) (i32.const 4))
+      (then
+        f64.const 0.008154938536401389 f64.const -0.013321263552780151
+        f64.const 0.014980912771187169 f64.const 0.007543938897067859 return))
+    (if (i32.eq (local.get $k) (i32.const 5))
+      (then
+        f64.const -0.00016009823123061087 f64.const 0.00028504168698649524
+        f64.const -0.00031669340352274007 f64.const -0.00015105618181790554 return))
+    (if (i32.eq (local.get $k) (i32.const 6))
+      (then
+        f64.const 0.0000032884347141670447 f64.const -0.000006152863328350481
+        f64.const 0.0000067229352642820125 f64.const 0.000003021853755910243 return))
+    (if (i32.eq (local.get $k) (i32.const 7))
+      (then
+        f64.const -7.319444073002406e-8 f64.const 1.3424439102978386e-7
+        f64.const -1.4291397691748242e-7 f64.const -6.659779390295454e-8 return))
+    (if (i32.eq (local.get $k) (i32.const 8))
+      (then
+        f64.const 1.7606207715480317e-9 f64.const -3.047565940642553e-9
+        f64.const 3.1672012347168468e-9 f64.const 1.6450290820221982e-9 return))
+    (if (i32.eq (local.get $k) (i32.const 9))
+      (then
+        f64.const -4.2710910307586254e-11 f64.const 7.316038979368319e-11
+        f64.const -7.531128876276373e-11 f64.const -4.130649579472636e-11 return))
+    (if (i32.eq (local.get $k) (i32.const 10))
+      (then
+        f64.const 9.802317296751416e-13 f64.const -1.8033384828926222e-12
+        f64.const 1.862556224680763e-12 f64.const 9.634912906284135e-13 return))
+    f64.const nan f64.const nan f64.const nan f64.const nan)
+)

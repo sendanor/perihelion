@@ -5,12 +5,12 @@
   (import-source "traffic.watt" "recipient" (func $recipient (param i32 i32) (result i32)))
   (import-source "traffic.watt" "traffic_action" (func $request (param i32 i32 i32 i64 i64 i32 i32) (result i32)))
   (import-source "traffic.watt" "admission" (func $admit (param i32 i32 i32) (result i32)))
-  ;; @param ship Offset of the caller's 48 byte ship, after two scratch rows.
+  ;; @param ship Offset of the caller's 48 byte ship, after the gravity rows.
   ;; @param e Nonnegative signed 60 Hz tick with space for one step.
   ;; @param ax Applied X acceleration in m/s².
   ;; @param ay Applied Y acceleration in m/s².
   ;; @param az Applied Z acceleration in m/s².
-  ;; @returns {i32} One on commit. This isolated fixture reserves bytes 0..127.
+  ;; @returns {i32} One on commit. Reserve 64 bytes per massive body from address zero.
   (func $system_step (export "system_step") (param $ship i32) (param $e i64)
       (param $ax f64) (param $ay f64) (param $az f64) (result i32)
     (test $in_flight (args 128 1 0 0 0) (expect 1))
@@ -50,4 +50,45 @@
     (call $system_aperture (local.get $body) (local.get $e)
       (local.get $x) (local.get $y) (local.get $z)
       (local.get $vx) (local.get $vy) (local.get $vz)))
+
+  ;; Observe the complete encounter without passing a target or radio word.
+  (func $probe_contact (export "system_contact") (param $e i64)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (result i32 f64)
+    (call $system_contact (local.get $e) (local.get $x) (local.get $y) (local.get $z)
+      (local.get $u) (local.get $v) (local.get $w)))
+
+  ;; @param e Tick of the motion-only reference at byte 1024.
+  ;; @param deadline First tick owned by a decision, impulse or approach.
+  ;; @param rate Requested coast rate from the real TIME selector.
+  ;; @returns {i32 i32 f64} Clear prefix, actual obstacle and entry
+  ;; fraction in the following tick. Stop before a possible impact and
+  ;; keep the trial endpoint at 1072 for the one-tick response owner.
+  ;; No preview owns a career clock, effect, resource debit or settlement.
+  (func $probe_glide (export "probe_glide") (param $e i64) (param $deadline i64) (param $rate i32)
+      (result i32 i32 f64)
+    (local $n i32) (local $candidate i32) (local $hit i32) (local $at f64)
+    (if (i32.or (i64.lt_s (local.get $e) (i64.const 0)) (i64.lt_s (local.get $deadline) (local.get $e)))
+      (then i32.const 0 i32.const -1 f64.const nan return))
+    (local.set $candidate (i32.const 1))
+    (block $valid (loop $select
+      (br_if $valid (i32.eq (local.get $candidate) (local.get $rate)))
+      (local.set $candidate (call $pass_rate (local.get $candidate) (i32.const 1)))
+      (br_if $select (i32.ne (local.get $candidate) (i32.const 1)))
+      i32.const 0 i32.const -1 f64.const nan return))
+    (block $done (loop $tick
+      (br_if $done (i64.eq (local.get $e) (local.get $deadline)))
+      (memory.copy (i32.const 1072) (i32.const 1024) (sizeof $GravityShip))
+      (if (i32.eqz (call $system_step (i32.const 1072) (local.get $e) (f64.const 0) (f64.const 0) (f64.const 0)))
+        (then local.get $n i32.const -1 f64.const nan return))
+      (call $system_contact (local.get $e)
+        (f64.load (i32.const 1024)) (f64.load (i32.const 1032)) (f64.load (i32.const 1040))
+        (f64.load (i32.const 1072)) (f64.load (i32.const 1080)) (f64.load (i32.const 1088)))
+      local.set $at local.set $hit
+      (if (local.get $hit) (then local.get $n local.get $hit local.get $at return))
+      (memory.copy (i32.const 1024) (i32.const 1072) (sizeof $GravityShip))
+      (local.set $e (i64.add (local.get $e) (i64.const 1)))
+      (local.set $n (i32.add (local.get $n) (i32.const 1)))
+      (br_if $tick (i32.lt_u (local.get $n) (local.get $rate)))))
+    local.get $n i32.const 0 f64.const -1)
 )

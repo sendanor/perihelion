@@ -25,7 +25,8 @@ has a separate set of [time controls](../README.md).
   multiplication. Widen H and F before adding. Transfer F into Q,H and
   clear F in one transaction to leave E unchanged. Unknown Q returns −1.
   A weather remainder alone never assigns an epoch to an older career.
-- [Catalogue](../src/system-body.watt). Inertial barycentric XYZ in metres,
+- [Catalogue](../src/system-catalog.watt) and [trajectory evaluation](../src/system-body.watt).
+  Inertial barycentric XYZ in metres,
   Y along the pole. IDs 1 and 2 have radii 40000 and 10000 m and GM
   9600000000 and 150000000 m³/s² respectively. Their common period is
   576000 ticks, giving a separation of 283397.3478922173 m from Kepler's
@@ -43,6 +44,12 @@ has a separate set of [time controls](../README.md).
   epoch, non-finite commands and overlapping or incomplete storage.
   [Independent controls](../tests/system-flight.mjs) include off-plane motion,
   both single-body counterexamples, large epochs and moving endpoints.
+  Enumerate the immutable rows in identity order. Count nonzero gravity
+  sources before allocating scratch, then evaluate their positions on
+  demand. [Source tests](../tests/system-sources.mjs) inject a third
+  force after the massless openings in a disposable module. They compare
+  the resulting step with a separate sum and reject an absent row,
+  zero radius or a one-byte overlap before writing the ship.
 - [Opening frame](../src/system-frame.watt). The local inward X axis
   points from the other station to the selected opening. Y remains fixed
   and Z completes the right-handed basis. Subtract the opening velocity
@@ -85,12 +92,55 @@ that interval, missing contact, the wrong station and a different hull.
 Omitting the braking impulse at tick 10140 leaves the trial ship inside
 12 m but still above 2 m/s. Both trajectories have the same valid reply.
 Only the corrected motion passes the two kinematic checks. The experiment
-does not measure alignment or hull clearance.
+checks the existing centre envelope. It cannot certify attitude or capture.
+
+## Time selection and moving station contact
+
+[Coast tests](../tests/system-contact.mjs) use the flight selector from
+`overflight.watt`. Each interval requests at most the selected number of
+ordinary 1/60 s steps. The driver cuts the interval at the next burn,
+the start of the approach or a predicted impact. Compare all six state
+components at each ignition, the impulse cost and the final tick to 1×.
+The scripted burns and the entire 10800-tick approach run at 1×.
+
+| Selected free coast | Coast to Mill | Cape to Haven |
+| --- | ---: | ---: |
+| 1× | 78 min 50 s | 67 min 5 s |
+| 2× | 41 min 4.2 s | 35 min 11.0 s |
+| 4× | 22 min 11.3 s | 19 min 14.1 s |
+| 32× | 5 min 40 s | 5 min 16.7 s |
+| 128× | 3 min 53.8 s | 3 min 47 s |
+
+These are return-only budgets at 60 calls per second, rounded to 0.1 s.
+They assume no other interruptions. The estimate counts a partial final
+interval as one full call and includes the initial Cape wait. Rendering,
+player response and life support events are outside this calculation.
+
+[Station contact](../src/system-impact.watt) uses each station's frame at
+both ends of a tick. The local chord crosses the game's existing hub and
+wheel profiles and both banks of attachments. Keep the Mill casing's
+asymmetric Z extent. A test selects neither target nor permit. The earliest
+contact wins. The clear state stays at byte 1024 and the uncommitted endpoint
+at 1072 in the separate [probe](../tests/system-probe.watt). A new instance
+replays the contact tick from those starting coordinates.
+
+In the 28 m/s axial overshoot both stations allow 522 clear steps. The
+backstop intersection falls inside step 523. The Mill casing and Haven
+collector cases instead stop after 42 and 35 steps. The 1 m/s controls
+stay clear for 700 steps. All rates preserve those results. No station
+profile is entered along either scheduled return or final approach.
+
+The sweep approximates each tick by a straight segment in the moving
+frame. Subtracting large inertial coordinates can round a mathematically
+tangent segment onto either side of the wheel at 334 m. Compare a clear
+path 10 nm outside and a radial crossing ending 10 nm inside. This is a
+roundoff check. It establishes neither continuous arc accuracy at that
+scale nor clearance for every approach or attitude.
 
 ## Remaining gate
 
 The measured impulses cover these return legs only. Live departure,
-surface dynamics with tides, hull and attitude control, swept collision,
+surface dynamics with tides, attitude control, impact response,
 thermal and life support accounting, voluntary guidance, abort,
 persistent timeline identity and legal capture with one service remain
 a combined acceptance requirement. The test continues to the opening

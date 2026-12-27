@@ -1763,7 +1763,9 @@ The [moving-frame check](docs/system-frames-v2.md) compares position
 and velocity through a hierarchy of rotating and translating frames at
 one observation tick. It rejects a missing path between the moon and
 a station. The [known-time model](docs/system-flight.md) now checks the
-shared clock arithmetic, moving bodies and two conditional approaches.
+shared clock arithmetic and two conditional approaches. The isolated test
+sweeps both moving station profiles and compares 1×, 2×, 4×, 32× and 128×
+coasting against one-tick flight, including stops before a possible impact.
 Run `node tests/system-model.mjs` to reproduce them. These tests run
 outside the playable career. Older weather records alone cannot identify
 the corresponding station positions.

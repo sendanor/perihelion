@@ -1,0 +1,104 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  (import-source "impact.watt" "impact_station" (func $station_sweep (param f64 f64 f64 f64 f64 f64 f64 i32) (result f64)))
+
+  ;; @param port Approach address from the physical body, never the tracked target.
+  ;; @param x Axial centre in metres, positive inward.
+  ;; @param y Offset along the system pole in metres.
+  ;; @param z Offset across the opening in metres.
+  ;; @param dx Axial travel in the rotating aperture over one tick, metres.
+  ;; @param dy Travel along the pole in metres.
+  ;; @param dz Travel across the opening in metres.
+  ;; @returns {f64} First entry into the station in [0,1], or −1 on a miss.
+  ;; Mirror Y for both banks. Haven accepts either Z orientation.
+  ;; Mill casings are asymmetric in Z and keep their original sign.
+  ;; Preserve the live game's four-metre envelope and departure rule.
+  (func $opening_entry (export "opening_entry") (param $port i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $dx f64) (param $dy f64) (param $dz f64) (result f64)
+    (test $both_ends_clear (args 1 -100 0 0 100 0 0) (expect -1))
+    (test $backstop (args 3 143 0 0 2 0 0) (expect 0.5))
+    (test $departing (args 1 144 0 0 -1 0 0) (expect -1))
+    (test $mill_wheel (args 1 158 230 0 80 0 0) (expect 0.5))
+    (test $other_wheel (args 3 158 230 0 80 0 0) (expect -1))
+    (local $mill i32) (local $side i32) (local $t f64) (local $first f64)
+    (local.set $mill (i32.eq (local.get $port) (i32.const 1)))
+    (if (i32.eqz (i32.or (local.get $mill) (i32.eq (local.get $port) (i32.const 3)))) (then (return (f64.const nan))))
+    (local.set $first (call $station_sweep (local.get $x) (local.get $y) (local.get $z)
+      (local.get $dx) (local.get $dy) (local.get $dz) (f64.const 4) (local.get $mill)))
+    (loop $bank
+      (if (local.get $mill)
+        (then (call $mill_casing (local.get $x) (local.get $y) (local.get $z)
+          (local.get $dx) (local.get $dy) (local.get $dz)) drop local.set $t)
+        (else (call $haven_bank (local.get $x) (local.get $y) (local.get $z)
+          (local.get $dx) (local.get $dy) (local.get $dz)) drop local.set $t))
+      (if (i32.and (i32.and (f64.ge (local.get $t) (f64.const 0)) (f64.le (local.get $t) (f64.const 1)))
+            (i32.or (f64.lt (local.get $first) (f64.const 0)) (f64.lt (local.get $t) (local.get $first))))
+        (then (local.set $first (local.get $t))))
+      (local.set $y (f64.neg (local.get $y)))
+      (local.set $dy (f64.neg (local.get $dy)))
+      (br_if $bank (local.tee $side (i32.eqz (local.get $side)))))
+    (local.get $first))
+
+  ;; @param body Catalogue identity of the obstacle.
+  ;; @param e Known signed 60 Hz tick before motion.
+  ;; @param x Inertial X at e, metres.
+  ;; @param y Inertial Y at e, metres.
+  ;; @param z Inertial Z at e, metres.
+  ;; @param u Inertial X at e+1, metres.
+  ;; @param v Inertial Y at e+1, metres.
+  ;; @param w Inertial Z at e+1, metres.
+  ;; @returns {f64} Entry fraction, −1 on a clear tick, NaN for invalid input.
+  ;; Apply translation and rotation at both endpoints before sweeping the
+  ;; local chord. No frozen-axis velocity approximation or target selection.
+  (func $system_entry (export "system_entry") (param $body i32) (param $e i64)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (result f64)
+    (test $clear (args 4 0 0 0 0 0 0 0) (expect -1))
+    (local $port i32)
+    (local.set $port (call $system_port (local.get $body)))
+    (if (i32.or (i32.eqz (local.get $port)) (i64.ge_u (local.get $e) (i64.const 9223372036854775807)))
+      (then (return (f64.const nan))))
+    (call $system_aperture (local.get $body) (local.get $e)
+      (local.get $x) (local.get $y) (local.get $z) (f64.const 0) (f64.const 0) (f64.const 0))
+    drop drop drop local.set $z local.set $y local.set $x
+    (call $system_aperture (local.get $body) (i64.add (local.get $e) (i64.const 1))
+      (local.get $u) (local.get $v) (local.get $w) (f64.const 0) (f64.const 0) (f64.const 0))
+    drop drop drop local.set $w local.set $v local.set $u
+    (local.set $u (f64.sub (local.get $u) (local.get $x)))
+    (local.set $v (f64.sub (local.get $v) (local.get $y)))
+    (local.set $w (f64.sub (local.get $w) (local.get $z)))
+    (if (i32.eqz (i32.and (call $gravity_finite (local.get $x) (local.get $y) (local.get $z))
+        (call $gravity_finite (local.get $u) (local.get $v) (local.get $w))))
+      (then (return (f64.const nan))))
+    (call $opening_entry (local.get $port) (local.get $x) (local.get $y) (local.get $z)
+      (local.get $u) (local.get $v) (local.get $w)))
+
+  ;; @param e Known interval start in signed 60 Hz ticks.
+  ;; @param x Inertial X at e, metres.
+  ;; @param y Inertial Y at e, metres.
+  ;; @param z Inertial Z at e, metres.
+  ;; @param u Inertial X at e+1, metres.
+  ;; @param v Inertial Y at e+1, metres.
+  ;; @param w Inertial Z at e+1, metres.
+  ;; @returns {i32 f64} Physical body and earliest fraction. A clear tick
+  ;; gives 0 and −1. Invalid motion gives −1 and NaN. Ties use catalogue order.
+  (func $system_contact (param $e i64)
+      (param $x f64) (param $y f64) (param $z f64)
+      (param $u f64) (param $v f64) (param $w f64) (result i32 f64)
+    (local $body i32) (local $hit i32) (local $t f64) (local $first f64)
+    (local.set $first (f64.const -1))
+    (block $done (loop $next
+      (br_if $done (i32.ge_u (local.get $body) (call $sys_catalog_size)))
+      (local.set $body (i32.add (local.get $body) (i32.const 1)))
+      (br_if $next (i32.eqz (call $system_port (local.get $body))))
+      (local.set $t (call $system_entry (local.get $body) (local.get $e)
+        (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $w)))
+      (if (f64.ne (local.get $t) (local.get $t)) (then i32.const -1 f64.const nan return))
+      (if (i32.and (f64.ge (local.get $t) (f64.const 0))
+            (i32.or (i32.eqz (local.get $hit)) (f64.lt (local.get $t) (local.get $first))))
+        (then (local.set $hit (local.get $body)) (local.set $first (local.get $t))))
+      (br $next)))
+    (local.get $hit) (local.get $first))
+)

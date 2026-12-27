@@ -30,26 +30,31 @@ function advance(g, flight, count, [, u, v, w] = [0, 0, 0, 0]) {
   for (let i = 0; i < count; i++) {
     const theta = 2 * Math.PI * (Number(flight.e % 576000n) + 0.5) / 576000;
     const c = Math.cos(theta), s = Math.sin(theta);
+    const {ship} = flight;
+    const x = ship[0], y = ship[1], z = ship[2];
     assert.equal(g.system_step(ptr, flight.e, s * u + c * v, w, c * u - s * v), 1);
+    if (magnitude) {
+      assert.deepEqual(g.system_contact(flight.e, x, y, z, ship[0], ship[1], ship[2]), [0, -1]);
+    }
     flight.e++;
     flight.spent += magnitude / 60;
   }
 }
-function begin(g, c) {
+function begin(g, c, coast = advance) {
   const [x, z, vx, vz] = g.system_center(2, c.start);
   const ship = slot(g);
   ship.set([x, 0, z, vx, 0, vz].map((p, i) => p + c.pose[i]));
   const flight = {e: c.start, ship, body: c.body, spent: 0};
   const [a, b] = c.burns;
-  advance(g, flight, c.wait * 60);
+  coast(g, flight, c.wait * 60);
   advance(g, flight, a[0], a);
-  advance(g, flight, c.time * 60 - a[0] - b[0]);
+  coast(g, flight, c.time * 60 - a[0] - b[0]);
   return flight;
 }
 
 // Index 0 Coast to Kestrel Mill, 1 Cape to Haven. Result aliases XYZ/V at byte 1024.
-export function replayReturn(g, caseIndex) {
-  const c = cases[caseIndex], flight = begin(g, c), burn = c.burns[1];
+export function replayReturn(g, caseIndex, coast) {
+  const c = cases[caseIndex], flight = begin(g, c, coast), burn = c.burns[1];
   advance(g, flight, burn[0], burn);
   return flight;
 }

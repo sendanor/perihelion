@@ -81,7 +81,7 @@ for (let i = 0; i < 7; i++) assert(Number.isNaN(axis(-1n, i)));
 assert.deepEqual(bytes, before, 'queries wrote to memory');
 
 // Analytic moving primaries in SI. Advance position first, then average the two forces.
-function reference(ship, e, thrust, ids = [1, 2], next = e + 1n) {
+export function reference(ship, e, thrust, ids = [1, 2], next = e + 1n) {
   function accel(p, t) {
     const result = thrust.slice();
     for (const id of ids) {

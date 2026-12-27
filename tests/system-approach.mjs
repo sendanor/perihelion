@@ -1,6 +1,6 @@
 // Feed the reference half-cosine velocity curve through finite thrust.
 // This clocked fixture checks motion and radio separately. It supplies
-// no station attitude controller, hull collision or career settlement.
+// no attitude controller, collision response or career settlement.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {replayReturn} from './system-return.mjs'
@@ -70,6 +70,7 @@ for(const i of [0,1]){
     assert(mag<8)
     terminal+=mag/60
     assert.equal(g.system_step(1024,t,...a),1)
+    assert.deepEqual(g.system_contact(t,before[0],before[1],before[2],ship[0],ship[1],ship[2]),[0,-1])
     const rel=local(j), r=range(rel), v=speed(rel)
     assert(range(local(j,7-body))>4000)
     if(r<=12){

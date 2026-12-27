@@ -4,7 +4,7 @@
 (module
   ;; @param p Start of three checked f64 columns in a GravityBody row.
   ;; @param body Massive body identifier from the current catalogue.
-  ;; @param e Common endpoint tick. Both centres orbit in the XZ plane.
+  ;; @param e Common endpoint tick. The model centres orbit in the XZ plane.
   ;; Store metres, not station-relative displacements or clipped angles.
   (func $system_endpoint (param $p i32) (param $body i32) (param $e i64)
     (local $x f64) (local $z f64)
@@ -14,36 +14,64 @@
     (f64.store offset=8 (local.get $p) (f64.const 0))
     (f64.store offset=16 (local.get $p) (local.get $z)))
 
-  ;; @param p Start of a complete caller-owned gravity row.
-  ;; @param body Massive body identity. Never pass a navigation or port index.
+  ;; @param emit Zero for a read-only count. One fills the checked rows.
+  ;; @param p Start of caller-owned scratch for every positive GM source.
   ;; @param e Known interval start in signed 60 Hz ticks with room for e+1.
-  ;; Fill one row in the format shared by prediction and actual flight.
-  (func $system_source (param $p i32) (param $body i32) (param $e i64)
-    (f64.store (local.get $p) (call $system_mu (local.get $body)))
-    (f64.store offset=8 (local.get $p) (call $system_radius (local.get $body)))
-    (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $x))
-      (local.get $body) (local.get $e))
-    (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $next_x))
-      (local.get $body) (i64.add (local.get $e) (i64.const 1))))
+  ;; @returns {i32} Number of gravity rows, or -1 for invalid source data.
+  ;; Both passes walk the same immutable catalogue in ascending identity
+  ;; order. Only the second pass evaluates positions or touches scratch.
+  (func $system_sources (param $emit i32) (param $p i32) (param $e i64) (result i32)
+    (local $size i32) (local $body i32) (local $count i32)
+    (local $gm f64) (local $radius f64)
+    (local.set $size (call $sys_catalog_size))
+    (if (i32.lt_s (local.get $size) (i32.const 0)) (then (return (i32.const -1))))
+    (block $done (loop $next
+      (br_if $done (i32.ge_u (local.get $body) (local.get $size)))
+      (local.set $body (i32.add (local.get $body) (i32.const 1)))
+      (call $sys_catalog (local.get $body)) drop drop drop local.set $radius local.set $gm
+      ;; Test particles do not require a radius or consume a gravity row.
+      (br_if $next (f64.eq (local.get $gm) (f64.const 0)))
+      (if (i32.eqz (i32.and
+            (i32.and (f64.gt (local.get $gm) (f64.const 0)) (f64.lt (local.get $gm) (f64.const inf)))
+            (i32.and (f64.gt (local.get $radius) (f64.const 0)) (f64.lt (local.get $radius) (f64.const inf)))))
+        (then (return (i32.const -1))))
+      (local.set $count (i32.add (local.get $count) (i32.const 1)))
+      (if (local.get $emit) (then
+        (f64.store (local.get $p) (local.get $gm))
+        (f64.store offset=8 (local.get $p) (local.get $radius))
+        (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $x))
+          (local.get $body) (local.get $e))
+        (call $system_endpoint (i32.add (local.get $p) (offsetof $GravityBody $next_x))
+          (local.get $body) (i64.add (local.get $e) (i64.const 1)))
+        (local.set $p (i32.add (local.get $p) (sizeof $GravityBody)))))
+      (br $next)))
+    (local.get $count))
+
+  ;; @returns {i32} Required GravityBody slots, or -1 for invalid GM or radius.
+  (func $system_source_count (export "system_source_count") (result i32)
+    (test $massive_rows_exclude_openings (args) (expect 2))
+    (call $system_sources (i32.const 0) (i32.const 0) (i64.const 0)))
 
   ;; @param ship Byte address of XYZ metres, then XYZ m/s in the inertial frame.
-  ;; @param rows Caller-owned scratch for two disjoint GravityBody rows.
+  ;; @param rows Disjoint scratch sized by system_source_count in GravityBody rows.
   ;; @param e Known signed world tick before this 1/60 s interval.
   ;; @param ax Applied X acceleration in m/s², independent of gravity.
   ;; @param ay Applied Y acceleration in m/s².
   ;; @param az Applied Z acceleration in m/s².
   ;; @returns {i32} One on a complete step. Zero leaves the ship untouched.
-  ;; The caller owns contact, impulse, clock and resource commitment. Only
-  ;; the giant and moon have mass. No test particle acts on its own orbit.
+  ;; The caller owns contact, impulse, clock and resource commitment.
+  ;; Validate the complete gravity slice before writing any endpoints.
   (func $system_advance (param $ship i32) (param $rows i32) (param $e i64)
       (param $ax f64) (param $ay f64) (param $az f64) (result i32)
+    (local $count i32)
     (if (i64.ge_u (local.get $e) (i64.const 9223372036854775807)) (then (return (i32.const 0))))
-    (if (i32.eqz (call $gravity_room (local.get $ship) (local.get $rows) (i32.const 2)))
+    (local.set $count (call $system_source_count))
+    (if (i32.lt_s (local.get $count) (i32.const 0)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $gravity_room (local.get $ship) (local.get $rows) (local.get $count)))
       (then (return (i32.const 0))))
     (if (i32.eqz (call $gravity_finite (local.get $ax) (local.get $ay) (local.get $az)))
       (then (return (i32.const 0))))
-    (call $system_source (local.get $rows) (i32.const 1) (local.get $e))
-    (call $system_source (i32.add (local.get $rows) (sizeof $GravityBody)) (i32.const 2) (local.get $e))
-    (call $gravity_tick (local.get $ship) (local.get $rows) (i32.const 2)
+    (call $system_sources (i32.const 1) (local.get $rows) (local.get $e)) local.set $count
+    (call $gravity_tick (local.get $ship) (local.get $rows) (local.get $count)
       (local.get $ax) (local.get $ay) (local.get $az)))
 )

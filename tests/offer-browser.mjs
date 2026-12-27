@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
-import {paths,followUps,open,act,save,word} from './offer-paths.mjs'
+import {paths,followUps,teamPaths,open,act,save,word} from './offer-paths.mjs'
 import {textRuns} from './game-io.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
@@ -101,7 +101,7 @@ async function check(path,width,height,kind,offsets=[0,0]){
     let gap
     if(kind==='keyboard'){
       await page.keyboard.press('Tab')
-      const selected=name==='tern'?464:first===432?430:first===630?636:next
+      const selected=({463:464,432:430,630:636,148:147,149:147,150:147,335:339})[first]??next
       const focused=()=>page.evaluate(()=>{
         const b=document.activeElement
         return [Number(b.dataset.action),b.matches('.primary:focus-visible'),window.rows().find(r=>r.selected)?.id]
@@ -178,7 +178,22 @@ try{
     [[320,568,'cancel-burst'],[568,320,'hold-burst']]:process.argv.includes('--controls')?
     [[390,844,'hold'],[844,390,'cancel'],[568,320,'keyboard']]:
     [[320,568,'repeat'],[1280,720,'repeat']]
-  if(process.argv.includes('--follow-ups')){
+  if(process.argv.includes('--teams')){
+    const offers=teamPaths()
+    const probes=process.argv.includes('--controls')?[
+      ['blue',390,844,0,'hold-burst'],['reserve',568,320,0,'cancel-burst'],
+      ['review',320,568,0,'hold'],['amber',568,320,0,'keyboard'],
+      ['release',320,568,0,'keyboard'],['private',390,844,0,'keyboard'],
+      ['review',844,390,0,'keyboard']
+    ]:[
+      ['blue',1280,720,-14],['amber',1280,720,14],
+      ['reserve',1280,720,0],['release',1280,720,0],
+      ['blue',320,568,0],['reserve',568,320,0],
+      ['private',1280,720,0],['publish',320,568,0],['review',1280,720,0],['review',568,320,0]
+    ]
+    for(const [name,w,h,dy,kind='repeat'] of probes)
+      await check(offers.find(p=>p.name===name),w,h,kind,[dy,0])
+  }else if(process.argv.includes('--follow-ups')){
     const offers=followUps()
     // The desktop note and repayment are separated by a narrow gap.
     // The last two offsets reach the lower edge and move 10 CSS pixels.

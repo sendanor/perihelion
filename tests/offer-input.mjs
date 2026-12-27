@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {actionIds} from './game-io.mjs'
 import {offerInput} from '../web/touch.js'
-import {paths,followUps,act,open,save,word} from './offer-paths.mjs'
+import {paths,followUps,teamPaths,beforeHandover,act,open,save,word} from './offer-paths.mjs'
 const element={isConnected:true,contains:target=>target===element}
 globalThis.document={elementFromPoint:()=>element}
 function start(path){
@@ -26,7 +26,8 @@ function start(path){
   }
   return {g,tap,input}
 }
-for(const p of [...paths,...followUps()]){
+const later=followUps()
+for(const p of [...paths,...later,...teamPaths()]){
   const {name,first,next}=p
   const direct=start(p).g
   const before=save(direct)
@@ -42,7 +43,9 @@ for(const p of [...paths,...followUps()]){
   direct.pointer(x,y,1);direct.pointer(x,y,2)
   assert.equal(direct.acceptedChoice.value,first)
   const one=save(direct)
-  assert.ok(!before.equals(one))
+  // Opening the handover terms is transient. Neither Nia's appointment
+  // nor any other byte of the expedition can change during review.
+  assert.equal(before.equals(one),first===335,name+' first decision')
   assert.equal(direct.offer_key(first),0,'retired row')
   direct.pointer(x,y,1);direct.pointer(x,y,2)
   assert.ok(one.equals(save(direct)),'second press before paint')
@@ -58,13 +61,36 @@ for(const p of [...paths,...followUps()]){
   assert.ok(one.equals(save(direct)),'stale first frame')
   assert.deepEqual([direct.funds(),direct.ore()],p.before)
   act(direct,next)
-  assert.equal(direct.acceptedChoice.value,next===632?632:0)
+  assert.equal(direct.acceptedChoice.value,[146,147,148,149,150,632].includes(next)?next:0)
   const paid=save(direct)
   assert.ok(!one.equals(paid),name+' distinct second decision')
   assert.deepEqual([direct.funds(),direct.ore()],p.after)
   if(name==='tern')assert.equal(word(direct,7220),6)
   if(next===633)assert.equal(direct.year(),first===631?4:2)
   if(next===636)assert.equal(word(direct,7100016),1)
+  if(first===148)assert.equal(word(direct,3400),next-145)
+  if(first===149||first===150)assert.equal(word(direct,3416),Number(next===149))
+  if(next===337){
+    assert.deepEqual([word(direct,5128),word(direct,5132),word(direct,5148)],[2,0,first-332])
+    assert.equal(word(open(one),5128),0,'making a record does not dismiss the team')
+  }
+  if(first===335){
+    assert.deepEqual([word(direct,5128),word(direct,5132)],[0,22])
+    const early=open(beforeHandover())
+    act(early,...p.menu)
+    early.frame(0)
+    assert.equal(early.year(),19)
+    assert.equal(early.offer_key(335),0)
+    const prior=save(early)
+    for(const id of [335,336])early.site_touch(early.scene.value,id,early.site_epoch.value)
+    assert.equal(early.acceptedChoice.value,0)
+    assert.ok(prior.equals(save(early)))
+    const review=start(p)
+    assert.ok(review.tap(335,0))
+    assert.deepEqual(actionIds(review.g),[339,336,100])
+    act(review.g,339)
+    assert.ok(before.equals(save(review.g)),'keep command')
+  }
   if(name==='radius'){
     const {g,tap}=start(p)
     assert.ok(tap(630,0))
@@ -124,4 +150,22 @@ for(const p of [...paths,...followUps()]){
     assert.ok(one.equals(save(g)))
   }
   console.log('PASS',name,'receipt, stale row, 349/350 ms, 15/16 px, hold, cancel, expiry, reset, cold replay')
+}
+
+// A reservation leaves a single credit. A refused two-credit booking
+// has no receipt. Release the plates immediately and book a real trial.
+{
+  const {g,tap}=start({seed:later[0].seed,menu:[99,102,140,149]})
+  const scarce=save(g)
+  assert.equal(g.funds(),1)
+  assert.ok(tap(146,0))
+  assert.equal(g.acceptedChoice.value,0)
+  assert.ok(scarce.equals(save(g)))
+  assert.ok(tap(150,50))
+  assert.equal(g.funds(),2)
+  assert.ok(tap(147,100),'independent order at the same location')
+  assert.equal(g.funds(),0)
+  assert.equal(word(g,3400),2)
+  assert.ok(save(g).equals(save(open(save(g)))))
+  console.log('PASS no charge on refusal, independent trial after releasing parts')
 }

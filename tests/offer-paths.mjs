@@ -50,6 +50,17 @@ function departure(name){
     go(15,65,67);wait(420)
     go(15,68,84);fly(2)
     tune(22);go(70,72);wait(420)
+  }else if(['record','chair','prior'].includes(name)){
+    go(99,108,291,330);key(2)
+    if(name!=='record'){
+      key(2);go(104,212,216)
+      if(name==='chair')go(212,216)
+      else for(let i=0;i<4;i++)go(211,216)
+      key(2);go(108)
+    }
+    go(282,285,288);wait(241);fly(2)
+    go(99,291)
+    if(name!=='record')go(333)
   }else{
     assert.equal(name,'tern')
     go(99,108,281,285,288);wait(241);fly(2)
@@ -100,4 +111,48 @@ export function followUps(){
   ].map(([name,seed,menu,first,next,before,after])=>
     ({name,seed,menu,first,next,before:[before,0],after:[after,0],
       labels:[labels[first],labels[next]]}))
+}
+
+// A trial team and an expedition crew are separate commitments. Use
+// actual departures so the release and command dates survive replay.
+export function beforeHandover(){
+  const seed=departure('prior')
+  assert.equal(hash(seed),'f6b6901a66a422a30d84955c08596b546027c217de03351e7a1c6b66c7b7fb71')
+  return seed
+}
+export function teamPaths(){
+  const lab=[99,102],crew=[99,291]
+  function bench(action,sha){
+    const g=open(paths.find(p=>p.name==='mill').seed)
+    act(g,...lab,140)
+    if(action)act(g,action)
+    const seed=save(g)
+    assert.equal(hash(seed),sha)
+    return seed
+  }
+  const idle=bench(0,'9edda6fcdb0e7b99d7767ebaf12b49b753bd5109ea23bafa1cd073507c825e12')
+  const amber=bench(146,'137f966aa5c8ea8ba82f0878fde7f2ae3d17b78d3f646763f6688052307ebbfa')
+  const blue=bench(147,'3130986e16e82c0595cf400fd674c98932627e1b8b2d9c2fceaa5d535626600c')
+  const plates=bench(149,'81a41fdebeda638143769e97e84802d84404cfa540bcd8d3f2b2c4c9edf1c3a1')
+  const record=departure('record'),chair=departure('chair')
+  assert.equal(hash(record),'a9eb17be67c33b89063d88cf8872fa54a8b41243b4c760872a4447e3f7018bce')
+  assert.equal(hash(chair),'9b70b907d27a407604e0917c3e7bddbb5e3774afdce9fe49fc4f83b350fbbf22')
+  const labels={
+    146:'TEST AMBER ECHO',147:'TEST BLUE ECHO',148:'CANCEL AND REFUND TRIAL',
+    149:'RESERVE 8 PLATES',150:'RELEASE 8 RESERVED PLATES',
+    333:'KEEP THE RECORD PRIVATE',334:'SEND BOTH READINGS',335:'REVIEW TERMS',
+    336:'GIVE NIA EXPEDITION COMMAND',337:'RELEASE THE TEAM'
+  }
+  return [
+    ['blue',amber,lab,148,147,6,4],
+    ['amber',blue,lab,148,146,6,4],
+    ['reserve',plates,lab,150,149,6,5],
+    ['release',idle,lab,149,150,5,6],
+    ['private',record,crew,333,337,1,1],
+    ['publish',record,crew,334,337,5,5],
+    ['review',chair,crew,335,336,1,1]
+  ].map(([name,seed,menu,first,next,before,after])=>{
+    const ore=menu===lab?12:0
+    return {name,seed,menu,first,next,before:[before,ore],after:[after,ore],labels:[labels[first],labels[next]]}
+  })
 }

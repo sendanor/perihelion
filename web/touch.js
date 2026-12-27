@@ -1185,8 +1185,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const pell=game.system_id()===1;
     const heading=node('h2','',pell?'Pell contacts':'Ship contacts');
     heading.append(node('span','','Paused'));
-    const help=node('p','',pell?
-      (game.life_fault()===4?'Track only. + means moving away.':'Tap to track. Use Match for speed. + means moving away.'):
+    const blocked=!!game.drive_warning();
+    const help=node('p','',blocked?'Track only. + means moving away.':
+      pell?'Tap to track. Use Match for speed. + means moving away.':
       'Tap to lock. Autopilot follows a reachable ship. + means moving away.');
     const list=node('div','lane-list'), footer=node('div','lane-tools');
     const current=game.lock_lane();
@@ -1203,7 +1204,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       b.classList.toggle('reachable',ready);
       b.append(node('strong','',textAt(game.lane_name(i))),
         node('span','',Math.round(game.lane_range(i))+' m · '+game.lane_bearing(i)+'°'),
-        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || game.life_fault()===4?'Track only':'Out of reach')),
+        node('small','',(i===current?'Locked · ':'')+(ready?'Reachable':pell || blocked?'Track only':'Out of reach')),
         node('span','',laneRate(i)+' m/s'));
       list.append(b);
     }
@@ -1335,7 +1336,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const msg=extra || (status && !/AUTOPILOT ACTIVE|MATCHING PORT|W THRUST|PRESS ENTER/.test(status)?status:ready?'Aligned · Tap Dock':help);
     advice.classList.toggle('alert',level>0 || impact);
     const origin=['','COAST ','CAPE '][word(7103952)];
-    const alert=origin+(level===2?'NAVY · Stay beyond 240 m · Pitch and thrust':'POLICE · Stay beyond 160 m · Turn and thrust');
+    // The WATT patrol strip owns both the stand-off distance and any
+    // drive restriction. Never add a thrust command to a suit warning.
+    const alert=level?origin+(level===2?'NAVY · ':'POLICE · ')+
+      (status||'').split(/ +\/ +/).reverse().join(' · '):'';
     // Translate only the desktop shortcut, never replace refusal messages.
     const tip=extra?msg:idle && status?.startsWith('TUG RELEASED')?'Tug released · Tap target arrow':
       idle && status?.startsWith('FREE FLIGHT')?'Tap the arrow to pick a target':
@@ -1346,7 +1350,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const trackingHint=tracking && !game.aid_stage() && !extra?
       targetDirection[game.lock_turn.value]+'\n'+
         (game.follow_matched()?'Speed matched':auto?'Following':match?'Matching speed':reachable?'Tap Autopilot':
-          game.system_id()===1?(isolated?'Track only':'Use Match'):'Out of reach'):hint;
+          game.drive_warning()?'Track only':game.system_id()===1?'Use Match':'Out of reach'):hint;
     // Replace only the generic steering prompt. Leave radio, emergency,
     // refusal and hazard messages in control of their existing strip.
     const turn=game.lock_turn.value;

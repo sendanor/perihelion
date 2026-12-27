@@ -178,6 +178,8 @@ for(const ui of [0,1]){
   act(1190)
   const report=frame()
   assert.equal((report.match(/TRACK ONLY/g)||[]).length,6)
+  assert.match(report,/SELECT A SHIP TO TRACK \/ DRIVE OFF/)
+  assert.doesNotMatch(report,/F TO FOLLOW/)
   g.key(2)
 }
 console.log('PASS final breath can match a freighter but cannot rearm guidance')

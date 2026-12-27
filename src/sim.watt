@@ -178,17 +178,23 @@
   (func $sim_aligned (param $delta i32) (param $extra i32) (result i32)
     (i32.le_u (i32.add (i32.sub (i32.shl (local.get $delta) (i32.const 10)) (i32.load (local.get $extra))) (i32.const 10240)) (i32.const 20480)))
 
+  ;; @returns {i32} First barrier to physical capture. 1 means no selected
+  ;; port or outside its zone, 2 excess speed, 3 misalignment, 0 ready.
+  ;; A clear approach grants no radio permission. Never round for display here.
+  (func $dock_barrier (result i32)
+    (if (call $course_idle) (then (return (i32.const 1))))
+    (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 1))))
+    (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 2))))
+    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 3))))
+    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 3))))
+    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
+      (then (return (i32.const 3))))
+    i32.const 0)
+
   ;; Instruments, manual and automatic capture share the same envelope.
   (func $dock_ready (export "dock_ready") (result i32)
     (test $stationary_outside_capture (args) (expect 0))
-    (if (call $course_idle) (then (return (i32.const 0))))
-    (if (f64.gt (call $range) (f64.const 12)) (then (return (i32.const 0))))
-    (if (f64.gt (call $speed) (f64.const 2)) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (call $sim_turn) (global.get $steer_yaw))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (i32.sub (i32.const 0) (i32.load (global.get $sim_pitch))) (global.get $steer_pitch))) (then (return (i32.const 0))))
-    (if (i32.eqz (call $sim_aligned (call $sim_error (i32.const 0) (i32.load (global.get $sim_roll))) (global.get $steer_roll)))
-      (then (return (i32.const 0))))
-    i32.const 1)
+    (i32.eqz (call $dock_barrier)))
 
   ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
   ;; Outside the capture envelope the manifest and fuel remain untouched.

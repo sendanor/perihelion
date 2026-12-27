@@ -82,6 +82,7 @@
     (i32.store (global.get $sim_heat) (i32.const 0)))
 
   (data (i32.const 7291700) "TUG RELEASED. TAB TO PICK A TARGET.\00")
+  (data (i32.const 19910) "TUG RELEASED. HULL LEAK. CHECK AIR.\00")
   ;; Refill at the launch point, recall an active survey and clear thrust and
   ;; steering. Keep the original cargo and target choice. Save one tug call.
   (func $rescue
@@ -99,7 +100,8 @@
     (i32.store (global.get $tows) (i32.add (i32.load (global.get $tows)) (i32.const 1)))
     (if (i32.eq (i32.load (global.get $voy_probe)) (i32.const 1)) (then (i32.store (global.get $voy_probe) (i32.const 4))))
     (global.set $warp (i32.const 1)) (global.set $io (i32.const 1)) (call $go (i32.const 1)) (call $message
-      (select (i32.const 7291700) (i32.const 43303) (call $course_idle))))
+      (select (i32.const 19910) (select (i32.const 7291700) (i32.const 43303) (call $course_idle))
+        (i32.and (call $life_cause) (i32.const 2)))))
 
   ;; @param time Campaign tick at 60 Hz. Omit unrecorded events and display the rest in whole seconds.
   (func $entry (param $y i32) (param $time i32) (param $label i32)

@@ -217,6 +217,12 @@ intercept. The radio pauses flight while you decide.
   you, choose **Pause → Rescue Tug**. The tug refills the air bottle
   and tank. You still need to seal the hull.
 
+At Wisp, turning with the drive off changes where you look. Your ship
+keeps drifting along its original path. If your approach is already slow
+enough, you can still line up and dock. Wait for **Ready**. A speed
+display of 2 m/s can hide a small excess. See the [flight advice
+checks](docs/drive-advice.md).
+
 A full bottle lasts 180 seconds alone or 60 seconds with both specialists.
 A working recycler refills it gradually. A dock replenishes it immediately.
 These rules apply to corridor flight. The separate lander and orbital

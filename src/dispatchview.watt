@@ -97,7 +97,7 @@
   (data (i32.const 7048400) "POLICE  /  RANGE M\00")
   (data (i32.const 7048440) "NAVY    /  RANGE M\00")
   (data (i32.const 7048480) "TURN THEN THRUST   /   STAY BEYOND 160 M\00")
-  (data (i32.const 7048540) "TURN THEN THRUST   /   STAY BEYOND 240 M\00")
+  (data (i32.const 7048540) "PITCH THEN THRUST   /   STAY BEYOND 240 M\00")
   (data (i32.const 7048600) "AFT\00")
 
   (data (i32.const 7048800) "COAST POLICE  / M\00")

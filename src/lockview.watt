@@ -3,6 +3,7 @@
 
 (module
   (data (i32.const 7126400) "PELL TRAFFIC\00")
+  (data (i32.const 19950) "SELECT A SHIP TO TRACK / DRIVE OFF\00")
   (data (i32.const 7126420) "TRACK ONLY   /   M MATCH VELOCITY\00")
   (data (i32.const 7126470) "SHIP LOCK   /   K CONTACTS TO RELEASE\00")
   (data (i32.const 7125400) "IBIS 01\00")
@@ -100,7 +101,8 @@
     (call $panel (i32.const 55) (i32.const 21) (i32.const 530) (i32.const 319))
     (call $type (i32.const 80) (i32.const 38) (select (i32.const 7126400) (i32.const 7125540) (call $system_id)) (i32.const 2) (i32.const 12) (global.get $white))
     (call $text (i32.const 520) (i32.const 41) (i32.const 7126250) (global.get $gold))
-    (call $text (i32.const 81) (i32.const 63) (select (i32.const 7126420) (i32.const 7125560) (call $system_id)) (global.get $mint))
+    (call $text (i32.const 81) (i32.const 63) (select (i32.const 19950)
+      (select (i32.const 7126420) (i32.const 7125560) (call $system_id)) (call $drive_warning)) (global.get $mint))
     (call $text (i32.const 364) (i32.const 63) (i32.const 7126310) (global.get $ice))
     (call $box (i32.const 79) (i32.const 77) (i32.const 480) (i32.const 1) (global.get $edge))
     (call $text (i32.const 81) (i32.const 87) (i32.const 7125610) (global.get $gold))

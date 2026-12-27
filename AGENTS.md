@@ -2388,3 +2388,14 @@ grid track. On an 844 × 390 phone an intrinsic grid row moved the
 instrument edge by 7.53 CSS pixels. Compare the rendered edge and the
 first moving row after rotation. Use the current WATT text every paint.
 An 80 ms briefing cache can miss the visible clock transition.
+
+### Coasting with a failed drive · 2026-12-27 EET
+
+Test the advice at the instant air runs out. Yaw changes the view and
+the indicated bearing even if it cannot change the path to impact.
+Check the collision tick, remaining fuel and velocity alongside the
+instruction. Compare the next possible capture using unrounded speed
+and all three fractional angles. At Wisp, one extra tick of guidance
+before braking changed 1.92 m/s to just above 2 m/s. A full bottle
+after a tow can still be leaking. For patrols test both yaw and pitch.
+The turn that clears the police can leave the ship in Navy reach.

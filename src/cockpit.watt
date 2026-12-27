@@ -55,11 +55,11 @@
   (data (i32.const 18538) "AUTOPILOT\00")
   (data (i32.const 18548) "MATCH VELOCITY\00")
   (data (i32.const 18563) "MANUAL\00")
-  (data (i32.const 18570) "FUEL EMPTY. PAUSE TO RESTART.\00")
+  (data (i32.const 18570) "NO FUEL / PAUSE FOR TUG\00")
   (data (i32.const 18600) "AUTOPILOT ACTIVE. F OR STEER TO DISENGAGE.\00")
   (data (i32.const 18645) "MATCHING PORT VELOCITY. M TO CANCEL.\00")
   (data (i32.const 18682) "W THRUST / DRAG STEER / F AUTOPILOT\00")
-  (data (i32.const 18720) "LEVEL AND ALIGN. PRESS ENTER TO DOCK.\00")
+  (data (i32.const 18720) "READY. PRESS ENTER TO DOCK.\00")
   (data (i32.const 18759) "< A\00")
   (data (i32.const 18763) "THRUST W\00")
   (data (i32.const 18772) "D >\00")
@@ -139,7 +139,7 @@
                       (i32.and (f64.eq (call $speed) (f64.const 0))
                         (f64.eq (call $sim_range_to (i32.const 1)) (f64.const 0)))))
         (then (call $text (i32.const 158) (i32.const 280)
-          (select (i32.const 49452) (i32.const 49400) (global.get $touchUI)) (global.get $gold)) return))))
+          (select (i32.const 49452) (i32.const 49400) (i32.or (global.get $touchUI) (call $drive_warning))) (global.get $gold)) return))))
     (call $text (i32.const 158) (i32.const 280) (call $course_label (call $course_port)) (global.get $mint))
     (call $text (i32.const 294) (i32.const 280) (select (select (i32.const 7291580) (i32.const 7299100)
       (call $berth_permitted (call $berth_status))) (i32.const 7291660) (call $course_hold)) (global.get $gold)))
@@ -319,6 +319,39 @@
     (call $button (i32.const 337) (i32.const 328) (i32.const 155) (i32.const 18507) (; MAIN MENU ;) (i32.const 7) (i32.const 0))
     (call $recordButton))
 
+  (data (i32.const 19734) "HULL LEAK / WATCH AIR\00")
+  (data (i32.const 19762) "TOO FAST / LIMIT 2 M/S\00")
+  (data (i32.const 19790) "ALIGN WITH PORT\00")
+  (data (i32.const 19810) "DRIVE OFF / STEERING ONLY\00")
+  (data (i32.const 19840) "DRIVE OFF / STAY BEYOND 160 M\00")
+  (data (i32.const 19872) "DRIVE OFF / STAY BEYOND 240 M\00")
+
+  ;; @returns {i32} Current fixed-leg instruction. Coasting can reach
+  ;; the berth without a working engine. Guidance and Match describe
+  ;; active modes only while powered. Radio routes have their own strip.
+  (func $fixed_advice (result i32)
+    (local $block i32) (local $barrier i32)
+    (local.set $block (call $drive_warning))
+    (if (i32.eqz (local.get $block)) (then
+      (if (i32.load (global.get $sim_mode)) (then
+        (return (select (i32.const 18600) (i32.const 18645)
+          (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2))))))))
+    (local.set $barrier (call $dock_barrier))
+    (if (i32.eqz (local.get $barrier)) (then (return (i32.const 18720))))
+    (if (i32.eq (local.get $barrier) (i32.const 2)) (then (return (i32.const 19762))))
+    (if (i32.eq (local.get $barrier) (i32.const 3)) (then (return (i32.const 19790))))
+    (if (local.get $block) (then
+      (return (select (i32.const 19810) (i32.const 18570) (i32.eq (local.get $block) (i32.const 19720))))))
+    (select (i32.const 19734) (i32.const 18682) (i32.and (call $life_cause) (i32.const 2))))
+
+  ;; @param level Patrol tier, 1 police or 2 navy. Keep the exclusion
+  ;; radius visible even when the pilot cannot change velocity.
+  (func $patrol_advice (param $level i32) (result i32)
+    (local $navy i32)
+    (local.set $navy (i32.eq (local.get $level) (i32.const 2)))
+    (select (select (i32.const 19872) (i32.const 19840) (local.get $navy))
+      (select (i32.const 7048540) (i32.const 7048480) (local.get $navy)) (call $drive_warning)))
+
   ;; Show local course advice only when the patrol channel and urgent notice slot are clear.
   (func $pilot_note (param $tracking i32)
     (local $stage i32) (local $label i32)
@@ -331,12 +364,9 @@
       (call $text (i32.const 158) (i32.const 280) (local.get $label) (global.get $gold)) return))
     (if (i32.and (call $aid_lane) (i32.eqz (i32.load (global.get $sim_fuel)))) (then
       (call $text (i32.const 158) (i32.const 280) (i32.const 7336200) (global.get $gold)) return))
-    (if (call $course_switchable) (then (call $course_note (local.get $tracking)) return))
-    (call $text (i32.const 158) (i32.const 280)
-          (select (i32.const 18570) (; FUEL EMPTY. PAUSE TO RESTART. ;) (select
-            (select (i32.const 18600) (; AUTOPILOT ACTIVE. F OR STEER TO DISENGAGE. ;) (i32.const 18645) (; MATCHING PORT VELOCITY. M TO CANCEL. ;) (i32.eq (i32.load (global.get $sim_mode)) (i32.const 2)))
-            (select (i32.const 18682) (; W THRUST / DRAG STEER / F AUTOPILOT ;) (i32.const 18720) (; LEVEL AND ALIGN. PRESS ENTER TO DOCK. ;) (f64.gt (call $range) (f64.const 12)))
-            (i32.load (global.get $sim_mode))) (i32.eqz (i32.load (global.get $sim_fuel)))) (global.get $white)))
+    (if (i32.or (call $course_switchable) (call $lock_id))
+      (then (call $course_note (local.get $tracking)) return))
+    (call $text (i32.const 158) (i32.const 280) (call $fixed_advice) (global.get $white)))
 
   ;; Draw guidance over the camera. Omit target-only controls during free drift.
   (func $flightView
@@ -365,7 +395,7 @@
       (else
         (if (call $dispatch_level)
           (then (call $text (i32.const 158) (i32.const 280)
-            (select (i32.const 7048540) (i32.const 7048480) (i32.eq (call $dispatch_level) (i32.const 2))) (global.get $gold)))
+            (call $patrol_advice (call $dispatch_level)) (global.get $gold)))
           (else (if (global.get $timeout)
           (then (call $text (i32.const 158) (i32.const 280) (global.get $notice) (global.get $gold)))
           (else (call $pilot_note (local.get $tracking))))))))

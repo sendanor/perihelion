@@ -6,6 +6,15 @@
   ;; a later coast home (longest synodic period plus transit < 286000).
   ;; Only the current pace and the deliberate override prompt are transient.
   (global $nav_speed (export "nav_speed") (mut i32) (i32.const 1))
+  ;; @returns {i32} Next intermediate transfer rate. REAL TIME remains
+  ;; available from every accelerated rate, including FAST TIME at 256x.
+  (func $nav_next_rate (result i32)
+    (call $pass_rate (select (i32.const 1) (global.get $nav_speed)
+      (i32.ge_u (global.get $nav_speed) (i32.const 128))) (i32.const 1)))
+  ;; @returns {i32} Separate controls for chart and cockpit so a delayed
+  ;; release from the previous view cannot select a new speed.
+  (func $nav_rate_id (result i32)
+    (i32.add (i32.const 1162) (global.get $nav_glass)))
   ;; @returns {i32} Tank contents including reserved fuel units.
   (func $nav_fuel (result i32) (i32.load (global.get $sim_fuel)))
   ;; @returns {i32} Persisted contact status 0..5. An override prompt stays transient.
@@ -173,6 +182,7 @@
       (i32.const 1) (global.get $life_debt)))
     (if (i32.gt_u (local.get $steps) (local.get $count)) (then (return (local.get $count))))
     (global.set $nav_speed (i32.const 1))
+    (call $site_changed)
     (local.get $steps))
   ;; Matched Thorn alone borrows the inactive home-plan word. The mother
   ;; ship stays on the orbit at the tether anchor. The pilot moves in its

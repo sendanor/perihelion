@@ -2,6 +2,7 @@
 // --fixtures emits real saves for offline Chrome and touch runs.
 import {reentry} from './reentry.mjs'
 import {landingTime} from './landing-time.mjs'
+import {laneTime} from './lane-time.mjs'
 import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
 import {excursionOffset,reseal,resealFlight6} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -70,6 +71,7 @@ assert.equal(save()[28],6)
 assert.equal(stage(),1)
 fixture('orbit')
 landingTime(fresh,save())
+laneTime(fresh)
 tick(2110)
 frame()
 fixture('air')

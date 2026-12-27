@@ -152,17 +152,20 @@ async function open(touch){
         await page.waitForFunction(value=>document.querySelector('.landing-time')?.textContent==='Time ×'+value,value)
       }
       await check('fast')
+      await rate.tap()
+      await page.waitForFunction(()=>document.querySelector('.landing-time')?.textContent==='Time ×128')
+      await check('coast-128')
       if(width===390){
         await page.reload()
         await page.waitForSelector('#status',{state:'hidden'})
         await tap(1)
         await page.waitForFunction(()=>document.querySelector('.landing-time')?.textContent==='Time ×1')
-        for(let i=0;i<3;i++)await page.locator('.landing-time').tap()
+        for(let i=0;i<4;i++)await page.locator('.landing-time').tap()
         await finish(true)
       }else{
         await tap(936)
         await button(937).waitFor()
-        console.log('PASS offline plan, 32x wait and hold',width)
+        console.log('PASS offline plan, 32x and 128x wait and hold',width)
       }
     }
   }else{
@@ -183,6 +186,8 @@ async function open(touch){
     await shot('waiting')
     for(let i=0;i<3;i++)await press('t')
     await shot('fast')
+    await press('t')
+    await shot('coast-128')
     await finish(false)
   }
   assert.deepEqual(errors,[])

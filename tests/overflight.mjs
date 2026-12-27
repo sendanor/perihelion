@@ -83,6 +83,46 @@ export function overflight(fresh,climb,cape,reference){
   const order=snapshot(g)
   const begin=tick(g)
   const stock=flight(g)[12]
+  // A 128-tick request must stop at a 90-tick reply and the pending
+  // ignition, even on a frame that could have entered the next phase.
+  const orbitAt=n=>{
+    load(order)
+    advance(n)
+    return snapshot(g)
+  }
+  const reply=orbitAt(90), ignition=orbitAt(delay), first=orbitAt(delay+1)
+  load(order)
+  const longCoast=()=>{ for(let i=0;i<4;i++)time() }
+  longCoast()
+  advance(1)
+  assert.deepEqual(snapshot(g),reply)
+  longCoast()
+  advance(Math.ceil((delay-90)/128))
+  assert.deepEqual(snapshot(g),ignition)
+  advance(1)
+  assert.deepEqual(snapshot(g),first)
+  // Even the unchanged Time button can span a scheduled ignition.
+  for(const accelerated of [false,true]){
+    load(order)
+    advance(delay-(accelerated?2:1))
+    if(accelerated)longCoast()
+    g.frame(0)
+    const held=g.site_epoch.value
+    advance(1)
+    assert.deepEqual(snapshot(g),ignition)
+    g.frame(0)
+    g.site_touch(49,1180,held)
+    advance(1)
+    assert.deepEqual(snapshot(g),first,'old lift cannot restart acceleration at ignition')
+  }
+  load(order)
+  longCoast()
+  g.update(128)
+  const takeover=snapshot(g)
+  load(order)
+  g.update(128)
+  assert.deepEqual(snapshot(g),takeover)
+  console.log('PASS 128x scheduled coast, takeover, reply and exact ignition',begin,delay)
   load(order)
   checkRange()
   time();time();time()

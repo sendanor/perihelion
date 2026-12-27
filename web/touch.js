@@ -1288,7 +1288,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       setText(radio,'Radio\n'+label);
       if(radio.dataset.permit!==String(permit))radio.dataset.permit=String(permit);
     }
-    const auto=word(48)===2, match=word(48)===1, fast=game.warp.value===2;
+    const auto=word(48)===2, match=word(48)===1, fast=game.warp.value>1;
     const fixed=!actions.has(1121);
     if(destination.hidden!==fixed)destination.hidden=fixed;
     // WATT owns the list of switchable flights. A fixed contract provides
@@ -1324,7 +1324,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     if(controls.children[5].disabled!==!!idle)controls.children[5].disabled=!!idle;
     for(const [i,on] of [[0,auto],[1,match],[3,fast],[5,ready]])
       controls.children[i].setAttribute('aria-pressed',String(on));
-    setText(controls.children[3],fast?'Time ×2':'Time ×1');
+    setText(controls.children[3],'Time ×'+game.warp.value);
     setText(gauges,'Fuel '+Math.floor(word(100)/100)+'%   Heat '+Math.floor(word(104)/100)+'%   Power '+Math.floor(word(108)/100)+'%');
     const bearing=tracking?'   Bearing '+game.lane_bearing(lane)+'°':'';
     const coast=tracking || idle?'':'   Coast miss '+game.coast_miss()+' m';

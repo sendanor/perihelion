@@ -20,19 +20,23 @@
     (i32.load (global.get $pass_clock)))
 
   ;; @param rate Current integer multiplier.
-  ;; @param left Scheduled wait in ticks. Only coasting to a checked
-  ;; burn unlocks 32x. Return to real time on the next press.
+  ;; @param coast Nonzero for a verified unpowered orbit. The scheduler
+  ;; checks clearance, control, resources and ignition after every step.
   ;; @returns {i32} Next multiplier after the safety checks.
-  (func $pass_rate (export "pass_rate") (param $rate i32) (param $left i32) (result i32)
+  (func $pass_rate (export "pass_rate") (param $rate i32) (param $coast i32) (result i32)
     (test $normal (args 1 0) (expect 2))
     (test $fast (args 2 0) (expect 4))
     (test $descent_limit (args 4 0) (expect 1))
     (test $last_coast_tick (args 4 1) (expect 32))
-    (test $reset (args 32 60000) (expect 1))
-    (if (i32.lt_u (local.get $rate) (i32.const 4))
-      (then (return (i32.shl (local.get $rate) (i32.const 1)))))
-    (select (i32.const 32) (i32.const 1) (i32.and (i32.eq (local.get $rate) (i32.const 4))
-      (i32.ne (local.get $left) (i32.const 0)))))
+    (test $reset (args 32 0) (expect 1))
+    (test $long_coast (args 32 1) (expect 128))
+    (test $real_time (args 128 1) (expect 1))
+    (if (i32.eq (local.get $rate) (i32.const 1)) (then (return (i32.const 2))))
+    (if (i32.eq (local.get $rate) (i32.const 2)) (then (return (i32.const 4))))
+    (if (local.get $coast) (then
+      (if (i32.eq (local.get $rate) (i32.const 4)) (then (return (i32.const 32))))
+      (if (i32.eq (local.get $rate) (i32.const 32)) (then (return (i32.const 128))))))
+    (i32.const 1))
 
   ;; @param p Candidate lander record, independent of the live camera and pilot.
   ;; @returns {i32} A scheduled burn can only follow a stable, unpowered orbit.
@@ -138,6 +142,7 @@
     (i32.store (global.get $pass_clock) (local.get $left))
     (if (local.get $left) (then return))
     (call $land_realtime)
+    (call $site_changed)
     (if (i32.eqz (call $land_file (call $current_pin))) (then (global.set $warning (global.get $land_refused))))
     (global.set $io (i32.const 1)))
 

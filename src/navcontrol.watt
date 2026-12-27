@@ -330,6 +330,10 @@
     (if (i32.eq (local.get $s) (i32.const 7)) (then (call $nav_contact (local.get $id)) return))
     (if (i32.and (call $nav_replot_ok (local.get $s)) (i32.eq (local.get $id) (i32.const 1107)))
       (then (call $nav_reset) return))
+    (if (i32.and (i32.eq (local.get $s) (i32.const 4)) (i32.eq (local.get $id) (call $nav_rate_id)))
+      (then
+        (global.set $nav_speed (call $nav_next_rate))
+        (global.set $count (i32.const 0)) return))
     (if (i32.or (i32.eq (local.get $s) (i32.const 1)) (i32.eq (local.get $s) (i32.const 4)))
       (then
         (if (i32.eq (local.get $id) (i32.const 1104))

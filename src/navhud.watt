@@ -23,7 +23,11 @@
   (data (i32.const 7145688) "NEXT TARGET\00")
   (data (i32.const 7145720) "SWAP ROUTE\00")
   (data (i32.const 7145752) "FAST TIME\00")
+  (data (i32.const 7145764) "SET 2X\00")
+  (data (i32.const 7145772) "SET 4X\00")
   (data (i32.const 7145784) "REAL TIME\00")
+  (data (i32.const 7145796) "SET 32X\00")
+  (data (i32.const 7145804) "SET 128X\00")
   (data (i32.const 7145816) "BURN\00")
   (data (i32.const 7145848) "PASS WINDOW\00")
   (data (i32.const 7145880) "REPLOT\00")
@@ -510,7 +514,7 @@
 
   ;; @param s Active stage 1..6. Show countdown and commands up to the next decision.
   (func $nav_run (param $s i32)
-    (local $left i32)
+    (local $left i32) (local $rate i32)
     (if (i32.and (call $crane_patch) (i32.eq (global.get $warning) (i32.const 1235)))
       (then
         (call $nav_line (i32.const 100) (i32.const 7143720) (global.get $gold))
@@ -538,6 +542,17 @@
     (call $nav_line (i32.const 254) (select (i32.const 7146424) (i32.const 7146456) (call $nav_light)) (global.get $cyan))
     (if (i32.or (i32.eq (local.get $s) (i32.const 1)) (i32.eq (local.get $s) (i32.const 4)))
       (then (call $nav_btn (select (i32.const 7145752) (i32.const 7145784) (i32.eq (global.get $nav_speed) (i32.const 1))) (i32.const 1104))))
+    ;; Preserve Enter on FAST TIME. Slot zero is empty at shadow and
+    ;; intercept, but would become PASS WINDOW at the end of a wait.
+    (if (i32.eq (local.get $s) (i32.const 4))
+      (then
+        (local.set $rate (call $nav_next_rate))
+        (call $nav_slot (i32.const 0)
+          (select
+            (select (i32.const 7145764) (i32.const 7145772) (i32.eq (local.get $rate) (i32.const 2)))
+            (select (i32.const 7145796) (i32.const 7145804) (i32.eq (local.get $rate) (i32.const 32)))
+            (i32.le_u (local.get $rate) (i32.const 4)))
+          (call $nav_rate_id))))
     (if (i32.eq (local.get $s) (i32.const 2))
       (then
         (if (call $crane_patch) (then (call $nav_slot (i32.const 1) (i32.const 7143660) (i32.const 1235))))

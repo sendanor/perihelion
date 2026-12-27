@@ -595,10 +595,18 @@
         (i32.and (f64.gt (local.get $dx) (f64.const 0)) (f64.lt (local.get $vx) (f64.const 0)))
         (i32.eq (local.get $port) (i32.const 1)))))
 
+  ;; @param r Live range to the active station in metres.
+  ;; @returns {f64} Allowed closing speed in m/s. Guidance and time
+  ;; acceleration use the same braking envelope on oblique approaches.
+  (func $guided_speed (param $r f64) (result f64)
+    (if (call $course_switchable)
+      (then (local.set $r (call $sim_approach (local.get $r) (call $sim_miss)))))
+    (call $sim_cruise (local.get $r) (call $sim_braking)))
+
   ;; Vectoring thrusters allow braking while facing the port. Any direct
   ;; control immediately releases velocity match and automatic guidance.
   (func $sim_fly (param $keys i32)
-    (local $pilot i32) (local $dx f64) (local $r f64) (local $budget f64)
+    (local $pilot i32) (local $dx f64) (local $r f64)
     (local $vx f64) (local $vy f64) (local $vz f64) (local $ratio f64) (local $match f64)
     (local.set $vx (f64.load (global.get $sim_vx)))
     (local.set $vy (f64.load (global.get $sim_vy)))
@@ -614,11 +622,9 @@
           (then
             (local.set $dx (f64.sub (call $sim_target) (f64.load (global.get $sim_x))))
             (local.set $r (call $range))
-            (local.set $budget (local.get $r))
             (if (call $course_switchable) (then
-              (local.set $budget (call $sim_approach (local.get $r) (call $sim_miss)))
               (local.set $dx (call $sim_axial (local.get $dx) (local.get $vx) (call $course_port)))))
-            (local.set $ratio (f64.div (call $sim_cruise (local.get $budget) (call $sim_braking))
+            (local.set $ratio (f64.div (call $guided_speed (local.get $r))
                 (f64.max (local.get $r) (f64.const 1))))))
         ;; Match velocity follows the locked passage along the corridor.
         ;; Brake has already dropped mode 1 and still targets zero.

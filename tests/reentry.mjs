@@ -57,8 +57,16 @@ export function reentry(fresh,climb){
     time()
     advance(4)
     time()
+    advance(32)
+    time()
+    advance(51) // 128× stops at the outstanding tower reply on tick 90.
+    assert.equal(g.tower_wait(),0)
     advance(1)
-    for(let i=8;i<coast;i++){
+    for(let j=0;j<4;j++)time()
+    advance(128)
+    time()
+    advance(1)
+    for(let i=220;i<coast;i++){
       if(restore&&i===18000)load(snapshot(g))
       g.update(0)
     }

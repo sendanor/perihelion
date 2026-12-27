@@ -186,6 +186,15 @@ async function flight(mobile){
       await action(1160)
       await control(1161).waitFor()
       await rotate('flight')
+      for(const value of [2,4,32,128]){
+        await checkDeck(true)
+        assert.equal((await control(1163).innerText()).trim().toUpperCase(),'SET '+value+'X')
+        await action(1163)
+      }
+      assert.equal((await control(1104).innerText()).trim().toUpperCase(),'REAL TIME')
+      await snap('pace')
+      await action(1104)
+      assert.equal((await control(1104).innerText()).trim().toUpperCase(),'FAST TIME')
       assert.equal((await state(4)).fuel,burnt.fuel)
       await action(1161)
       await control(1160).waitFor()

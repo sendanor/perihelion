@@ -51,6 +51,49 @@ function finish(inspect){
   assert.equal(stage(),7)
   cold()
 }
+// A press can start with air remaining and finish on a newly drawn button
+// with the same ID. Only a fresh press may override the automatic stop.
+function heldAcrossSuit(outbound){
+  cold(outbound)
+  tick(25554-word(0))
+  assert.equal(word(0),25554)
+  assert.equal(debt(),10794)
+  const approach=save()
+  tick(2)
+  const suit=save()
+  tick(1)
+  const next=save()
+  for(const id of [1104,1162,1163]){
+    cold(approach)
+    g.touchUI.value=1
+    if(id===1163)act(1160)
+    if(id===1104)act(id)
+    else act(id,id,id,id)
+    assert.equal(g.nav_speed.value,id===1104?256:128)
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id))
+    const pressed=g.site_epoch.value
+    tick(1)
+    assert.equal(word(0),25556)
+    assert.equal(g.life_fault(),4)
+    assert.equal(g.nav_speed.value,1)
+    assert.deepEqual(save(),suit)
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id))
+    g.site_touch(63,id,pressed)
+    assert.equal(g.nav_speed.value,1,'held speed command crossed suit stop '+id)
+    assert.notEqual(g.site_epoch.value,pressed)
+    tick(1)
+    assert.deepEqual(save(),next)
+    g.frame(0)
+    g.site_touch(63,id,g.site_epoch.value)
+    const speed=id===1104?256:2
+    assert.equal(g.nav_speed.value,speed)
+    tick(1)
+    assert.equal(word(0),25557+speed)
+  }
+  console.log('PASS held and fresh orbital speeds at suit transition 25556')
+}
 for(const people of [1,3]){
   cold(Uint8Array.from(readFileSync('build/air-climb-'+people+'.sav')))
   tick(2880)
@@ -79,7 +122,8 @@ for(const people of [1,3]){
   act(1)
   cold()
   act(1104)
-  if(process.argv.includes('--fixtures'))writeFileSync('build/orbit-air-'+people+'.sav',save())
+  const outbound=save()
+  if(process.argv.includes('--fixtures'))writeFileSync('build/orbit-air-'+people+'.sav',outbound)
   for(let n=0;n<100&&debt()!==10800;n++){
     if(stage()===5){
       assert.equal(word(0),32143,'shadow precedes suit transition')
@@ -115,6 +159,7 @@ for(const people of [1,3]){
   assert.equal(debt(),0)
   assert.equal(word(7103592),1)
   console.log('PASS transfer, departure warning, suit boundary, match, replot and home for',people)
+  if(people===3)heldAcrossSuit(outbound)
 }
 
 // An orbital transfer can exhaust the cabin before reaching Thorn.

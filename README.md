@@ -303,7 +303,9 @@ Nacre needs 31 + 32 = 63 units. Planning or cancelling spends none.
 
 1. Select **Plot** and **Fast Time**. At the window, **Burn** or
    **Pass Window**. A missed window uses no fuel. Choose **Replot**.
-2. Speed up again. At the edge of shadow, choose **Proceed**.
+2. Speed up again. During transfer, use **Set 2x** to step through
+   2×, 4×, 32× and 128×, or choose **Fast Time** for 256× from 1×.
+   **Real Time** returns directly to 1×. At the edge of shadow, choose **Proceed**.
    At arrival, **Match** spends the second burn to match the target.
 3. Listen to the tug traffic. **Reply Only** acknowledges a call.
    **Request** asks for a berth. After clearance choose **Dock**.
@@ -455,7 +457,7 @@ part to cycle its options. **Build** is a separate choice.
 | L | Berth radio on a home approach after the first delivery |
 | U | Free flight at a home berth after the first delivery |
 | Tab | Cycle home targets in flight, open the map on fixed routes or advance menu focus |
-| N, T | Toggle the cockpit map, change time rate |
+| N, T | Toggle the cockpit map, cycle time between 1× and 2× with 4× available on guided station cruises until braking |
 | B | Charter at a berth after the first delivery |
 | E | Inspect a pulse, expose the camera or tune the tidal sensor |
 | J | Open or close your dated ship record |
@@ -752,6 +754,11 @@ Generate the extra approach saves with `node tests/lock.mjs --fixtures`,
 Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 `node tests/collision-browser.mjs` against the local server. The desktop
 flight uses real elapsed time and can take several minutes.
+After `npm test`, run `node tests/rate-release-browser.mjs` offline against the
+local server. Hold Time across a permit, braking and ignition, and three orbit controls
+across suit isolation. Release must leave the following tick at 1×. A new
+press must select the displayed rate exactly once.
+
 Run `node tests/alarm-frame-browser.mjs` to check the first phone frame
 after a rebound. It uses two old Kestrel approaches, a 17 or 32 ms interval
 and an ordinary offline reload of each impact checkpoint. See the
@@ -1098,8 +1105,12 @@ permit can draw fire. The actual touchdown point determines any fine.
 The compass holds its approach direction across either pole, then turns
 gradually back to geographic east. It also works after a mid-flight reload.
 
-Use **Time** or **T** for up to 32× during an orbital wait and 4× on
-a safe guided approach. Taking control cancels the planned burn.
+Use **Time** or **T** to cycle through 1×, 2×, 4×, 32× and 128× in
+a stable, unpowered lunar orbit. The next press returns to 1×. A guided
+descent offers up to 4×. Taking control cancels a planned burn. A tower
+reply or loss of cabin air returns the clock to 1× immediately. You can
+choose to speed up again on a stable coast. Damage, air use and the suit
+lock persist. Time advances in the same 1/60 s steps at every rate.
 
 To revisit a remote landing, park and choose **Log site A**. The log
 keeps the spot where you touched down, even if you steered away from
@@ -1176,8 +1187,8 @@ a lift, select **Build lift** separately.
    filing. See [surface radio](#surface-radio) for permission to land elsewhere.
 2. Take control with WASD or the touch stick. Use R to lift and Q to
    descend, or hold the matching touch controls. Press F for guidance.
-   Press **T** or tap **Time** to cycle between 1×, 2× and 4× on a
-   stable orbit or guided descent. The game returns to 1× at important
+   Press **T** or tap **Time** for 2× or 4× on a guided descent.
+   Stable orbital coasts also offer 32× and 128×. The game returns to 1× at important
    radio events, on takeover and by 250 m altitude on final approach.
    Switch sites during approach or abort to orbit. Aim for a speed of
    2 m/s or less within 16 m of the beacon. Pause to export a save.
@@ -1209,7 +1220,7 @@ a lift, select **Build lift** separately.
    The cyan track shows where you will fly. Gold marks the planned burn.
    Check the wait for each beacon and choose **Coast / Auto** or **Cape / Auto**.
    The lander files for clearance and coasts to the chosen approach.
-   Press **T** or tap **Time** up to 32× while waiting. The clock slows
+   Press **T** or tap **Time** up to 128× while waiting. The clock slows
    to 1× for the radio reply and again when the engines start.
    **Abort** during the coast holds the current orbit. **End sortie**
    leaves the lander for the regional survey.

@@ -91,7 +91,7 @@
 
   (func $guild_act (export "guild_act") (param $id i32)
     (local $s i32) (local $h i32) (local $contested i32)
-    (if (i32.eqz (i32.and (i32.load (global.get $charter)) (call $at_home_port))) (then return))
+    (if (i32.eqz (i32.and (i32.load (global.get $charter)) (call $berth_available))) (then return))
     (local.set $s (i32.load (global.get $gd_phase)))
     (local.set $h (i32.load (global.get $kit)))
     (if (i32.eq (local.get $s) (i32.const 7)) (then return))

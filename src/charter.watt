@@ -70,7 +70,7 @@
   (func $frontier_act (param $id i32)
     (if (i32.or (call $system_id) (i32.ge_u (global.get $scene) (i32.const 23)))
       (then (call $veil_act (local.get $id)) return))
-    (if (i32.eqz (call $at_home_port)) (then return))
+    (if (i32.eqz (call $berth_available)) (then return))
     (if (i32.eq (local.get $id) (i32.const 99))
       (then (call $frontier_init) (call $frontier_open (i32.const 16)) return))
     (if (i32.eq (local.get $id) (i32.const 100))

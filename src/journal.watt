@@ -178,7 +178,7 @@
         (call $text (i32.const 42) (i32.const 174) (i32.const 63380) (global.get $ice))
         (call $number (i32.const 236) (i32.const 174) (i32.div_u (call $mill_date) (i32.const 60)) (global.get $cyan))
         (call $text (i32.const 42) (i32.const 194) (i32.const 64520) (global.get $gold))))
-    (if (call $course_available)
+    (if (call $berth_available)
       (then
         (call $button (i32.const 42) (i32.const 220) (i32.const 166) (i32.const 7291320) (i32.const 15) (i32.const 1))
         (call $button (i32.const 213) (i32.const 220) (i32.const 123) (i32.const 7291350) (i32.const 1120) (i32.const 0)))
@@ -232,7 +232,7 @@
 
   ;; Append an unassigned departure only at an eligible home berth, preserving existing route indices.
   (func $free_option
-    (if (call $course_available) (then (call $option (i32.const 7291370) (i32.const 1120)))))
+    (if (call $berth_available) (then (call $option (i32.const 7291370) (i32.const 1120)))))
 
   ;; Offer jobs, survey review or the return crossing according to the saved stage at Kestrel.
   (func $millPage

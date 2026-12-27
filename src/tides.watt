@@ -122,7 +122,7 @@
 
   (func $tides_act (export "tides_act") (param $id i32)
     (local $date i32) (local $cargo i32)
-    (if (i32.or (i32.eqz (i32.load (global.get $charter))) (i32.eqz (call $at_home_port))) (then return))
+    (if (i32.or (i32.eqz (i32.load (global.get $charter))) (i32.eqz (call $berth_available))) (then return))
     (local.set $date (i32.add (call $year) (i32.const 1)))
     (local.set $cargo (call $tides_cargo))
     (if (i32.and (i32.eq (local.get $id) (i32.const 810)) (i32.eqz (call $rill (i32.const 0))))

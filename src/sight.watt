@@ -101,7 +101,7 @@
     (if (i32.eqz (i32.load (global.get $lens_sent))) (then (return (i32.const 0))))
     (i32.ge_u (call $year) (i32.add (i32.load (global.get $lens_sent)) (local.get $port))))
   (func $sight_act (export "sight_act") (param $id i32)
-    (if (i32.eqz (call $at_home_port)) (then return))
+    (if (i32.eqz (call $berth_available)) (then return))
     (if (i32.eq (local.get $id) (i32.const 524)) (then (i32.store (global.get $lens) (i32.const 0)) return))
     (if (i32.or (i32.load (global.get $lens)) (i32.load (global.get $lens_found))) (then return))
     (if (i32.eqz (i32.load (global.get $lens_seen)))

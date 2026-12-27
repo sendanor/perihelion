@@ -1,15 +1,47 @@
 # Which state can authorize a station service?
 
-FL06 · 27 December 2026 · Engine diagnostic only
+FL06 · 27 December 2026 · Station command checks
 
-**Finding.** The current dispatcher refused all 90 attempts to use hidden
+**Original finding on 42631ba.** The dispatcher refused all 90 attempts to use hidden
 controls. Direct calls into six WATT rules were accepted during descent and
 during a Nacre transfer. One such operation can produce an unreadable save.
 No normal player route to that operation in flight has been demonstrated.
 This is a reason to check authority at the operation boundary before adding
 new flight interfaces. It does not justify rejecting previously valid saves.
 
-## Run and interpret
+## Guarded station services
+
+After generating the original berth fixture with
+`node tests/landing.mjs --fixtures`, run
+`node tests/berth-authority-probe.mjs --require-mooring` on the current
+build. The argument selects the regression. The unflagged historical
+diagnostic below still requires exactly the original Wasm.
+
+The service commands reuse the free-launch test. The stored lane berth
+is a valid reference throughout a sortie. Access requires control of
+the ship at that berth. A player can close the planner with 1111 before
+changing the mass. Once committed, the burn and receipt retain their
+original mass. The planner's own return, settlement and cancel commands
+remain independent. Selecting a trader role alone is still allowed.
+
+On build `44c2031212cf412b`, the six legal purchases or orders survive
+both launch paths (12 saves). The same 90 hidden UI attempts fail. The
+104 additional refusals cover eight commands at 13 boundaries, including
+the pre-burn window, the paid burn before motion, matching Nacre, contact,
+climb and held and free orbit. Each leaves the save, scene and account
+unchanged with no new save request. Closing the plan at the dock and
+buying the 900 kg hull still works. The previous `4cfe0081` binary fails
+the same requirement with twelve unauthorized changes.
+
+The independent Seal and Key control reaches the named receiver using
+752, 757, guidance for 4108 ticks, velocity match for one tick and 15.
+A settlement before departure survives reloading in flight. Calling 753
+on an unpaid bag during the sortie has no effect at ticks 0, 60, 3368,
+3428 and 6348 in both directions. Returning via 1181 still erases the
+flight and defeats the check after that point. This is a separate open
+failure. No world mapping, travel time or save format changed.
+
+## Reproduce the original finding
 
 Use the same frozen game and synthetic fixture as [Named return](named-return.md).
 This is isolated from shipping tests and the normal build.
@@ -105,7 +137,7 @@ diagnostic control only. An independent one-off check reproduced the six
 Nacre effects, six current-page refusals, different burn prices and atomic
 import refusal.
 
-## Source owner handoff
+## Original source owner handoff
 
 The 42631ba tree contains 23 direct uses of `$at_home_port` in 14 modules.
 The predicate in `frontier.watt:107–110` excludes corridor flight and

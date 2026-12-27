@@ -2411,3 +2411,12 @@ distinguish a missing 1.86 m drift from a signed zero in the burn vector.
 Keep old holds unchanged. Derive new contact ticks from the stage change,
 never from a range rounded to zero. A scheduled pass and its manually
 timed twin must still have identical touchdown bytes.
+
+### Berth commands · 27 December 2026
+
+Test both the displayed command and the exported WATT operation. A
+remembered lane berth survives a transfer. For a refit, compare opposite
+orders at the same burn tick. Verify the tank debit, mass, receipt,
+write request and cold reload. Never reject a paid contract just because
+the ship is now in flight. Payment before departure can yield the same
+saved state as an illicit midflight call.

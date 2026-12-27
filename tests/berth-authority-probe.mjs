@@ -9,9 +9,12 @@ import {stage} from './lander-state.mjs'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const wasm=readFileSync(process.env.GAME_WASM||'build/game.wasm')
 const berth=Uint8Array.from(readFileSync('build/land-berth.sav'))
-assert.equal(sha(wasm),'c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897')
+const baseline='c13771bb8cf7f698b0b051e150e7837c79c1ac1d6bc819e06106e1cccb8e6897'
 assert.equal(sha(berth),'97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8')
 const strict=process.argv[2]==='--require-mooring'
+// Keep the forensic control pinned. Run the same service checks against
+// the current game when explicitly requiring the corrected behavior.
+if(!strict)assert.equal(sha(wasm),baseline)
 assert.equal(process.argv.length,strict?3:2)
 const code=new WebAssembly.Module(wasm)
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -257,4 +260,78 @@ if(strict){
   assert.deepEqual(unreadable,[['transfer',260]])
   assert.deepEqual(identical,unauthorized.filter(([state,id])=>
     state!=='transfer'||(id!==260&&id!==550)))
+}
+
+// Preserve each control's legitimate ordering. A planner must first be
+// closed before a station service may change the quoted mass.
+if(strict){
+  assert.deepEqual(unreadable,[])
+  let checks=0
+  function guard(label){
+    const bytes=save(),scene=g.scene.value,record=facts()
+    g.request() // consume the preceding legitimate transition's request
+    for(const [name,id] of [...rules,['passage_act',757],['passage_act',758]]){
+      const what=label+'/'+id
+      g[name](id)
+      assert.equal(g.request(),0,what+' save request')
+      assert.equal(g.scene.value,scene,what+' scene')
+      assert.deepEqual(facts(),record,what+' payment')
+      assert.deepEqual(save(),bytes,what+' bytes')
+      checks++
+    }
+  }
+  for(const [state,start] of states){
+    if(state==='docked')continue
+    cold(start)
+    guard(state)
+  }
+
+  const window=windowAtNacre(dock)
+  cold(window)
+  guard('pre-burn')
+  act(1105)
+  guard('committed')
+  tick(1)
+  assert.deepEqual(save(),states.get('transfer'))
+  receipt(save(),1000)
+  function warp(){
+    act(1104)
+    for(let i=0;i<400&&word(7103968)===4;i++)tick(1)
+  }
+  warp()
+  if(word(7103968)===5){
+    guard('correction')
+    act(1108)
+    warp()
+  }
+  assert.equal(word(7103968),6)
+  guard('unmatched')
+  act(1109)
+  assert.equal(word(7103968),7)
+  cold(save())
+  guard('matched remote')
+  cold(window)
+  act(1111)
+  assert.equal(word(7103956),0)
+  cold(save())
+  act(99,106,260)
+  assert.deepEqual(facts(),Object.assign([...stock],{0:4,1:900,2:1}))
+  cold(save())
+  assert.equal(g.refit_mass(),900)
+
+  cold(states.get('descent'))
+  for(let i=0;i<6000&&stage(g)===1;i++)tick(1)
+  assert.equal(stage(g),3)
+  guard('touchdown')
+  act(936)
+  assert.equal(stage(g),2)
+  guard('ascent')
+  for(let i=0;i<6000&&stage(g)===2;i++)tick(1)
+  assert.equal(stage(g),4)
+  cold(save())
+  guard('local orbit')
+  act(998)
+  tick(1)
+  guard('free orbit')
+  console.log(JSON.stringify({checks,legal:legal.size,closedPlannerMass:900}))
 }

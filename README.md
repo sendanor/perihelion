@@ -1728,6 +1728,11 @@ keeps the original position and velocity. A new ascent can consequently
 reach a later landing one tick earlier than a trip resumed from an older
 hold. See the [ascent checks](docs/orbit-entry.md).
 
+Close the orbital planner before using the station workshops. A saved
+departure berth does not allow refits, courier payments or other station
+orders while the ship is descending or transferring. See the
+[service checks and remaining return gap](docs/berth-authority-probe.md).
+
 Run `node tests/lander-bus.mjs --fixtures`, serve the game and run
 `node tests/lander-bus-browser.mjs` with the browser environment above.
 From a fresh delivery, return to Haven and launch for Coast. The previous

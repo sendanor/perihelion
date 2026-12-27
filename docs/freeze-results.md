@@ -37,7 +37,7 @@ The log line numbers refer only to those two runs.
 | [AT03](../PLAN.md#task-at03) | `dated-surface`, `tower`, `tower-save` | F2282, F2303, F2811–2819, A, R | Retarget at 89/90 and one citation after reload. Prior warrant retained through abort, glide, rescue availability and exempt Wisp contact. |
 | [AT04a](../PLAN.md#task-at04a) | `kite-window`, `tow-radio`, `tow-plan`, `towview-browser` | F2832–2835, A, F2374–2385, W57–60, T | 61 Kite samples, then 24 direct and open excursion calls. Receiver visibility at send and reply, intervening obstruction, retry, quote and cancellation before consent. |
 | [AT04b](../PLAN.md#task-at04b) | `jade-moving`, `tow-motion`, `tow-rate` | F2836–2841, A, F2380–2391, T | Moving mooring, drift and fresh fill. Jade at 0 CR, loaded return and separate consent, clamp, release, grant and latch. 1,980 and 598,496 ticks, 42 cold boundaries. No paid peer. |
-| [007](../PLAN.md#task-007) | `landing`, `underground` | F2093–2094, F2593 | Cold site, paid lab and rover held together. The 7 m pickup and adjacent representable miss are controlled range probes. |
+| [007](../PLAN.md#task-007) | `landing`, `underground` | F2093–2094, F2593 | Cold site, paid lab and rover held together. The range probe used the 7 m boundary and the next x coordinate to the west, 32 radius steps outside. |
 | [FIELD05](../PLAN.md#task-field05) | `landing`, `rover` | F2034–2036, F2085, F2093, J | Cold Coast lab state 3 paid 3 CR. Cape kit state 2 paid 1 CR. Repeat pickup preserved both markers, ore and cash. |
 | [F04](../PLAN.md#task-f04) | `underground` | F2593–2597 | Paid shaft and lower lab retained the previous chart. Disconnected corridor refused without ore loss. Coast and Cape records stayed separate. |
 | [087](../PLAN.md#task-087) | `foundry`, `charter` | F2025–2028 | Charter restored unfinished work at 599 and completed at 600. Foundry separately checked stock from one unit and three coils to two units, two plates and one coil, plus two readings at 2 CR each. |
@@ -48,7 +48,7 @@ The log line numbers refer only to those two runs.
 | [024](../PLAN.md#task-024) | `relic` | F2055 | Two delayed Tern windows preserved the prior reading. Repair used one finite spare and a later attempt with none failed. |
 | [025](../PLAN.md#task-025) | `contact`, `garden` | F2039–2040, F2066 | Pell sample and reference enabled the delayed report. The attempted repeat lacked new evidence. Nursery handover checked separately. |
 | [091](../PLAN.md#task-091) | `charter`, `convoy`, `watch` | F2022–2024, F2032, F2072–2075, Q (3619042b and 5f8d2bd4) | Annual, jump, cold Y20 and moving survey checks. Both versions recorded 30 actual versus 10 known at Y22. News dated Y22 paid 4 CR once at Y23. |
-| [098](../PLAN.md#task-098) | `berth-authority-probe`, `charter-arrival` | F2115–2147, F2095–2096, J | 90 airborne denials plus 253 refusals across eleven active rescue records. Only a fresh latch permitted the signed 100 to 80 debit and a single cold receipt. |
+| [098](../PLAN.md#task-098) | `berth-authority-probe`, `charter-arrival` | F2115–2147, F2095–2096, J | 90 hidden input refusals (18 docked and 72 away) plus 253 refusals across eleven active rescue records. Only a fresh latch permitted the signed 100 to 80 debit and a single cold receipt. |
 | [M01](../PLAN.md#task-m01) | `offer-input`, `exit-routes`, `towview-browser` | F2148–2168, F2105–2108, W14–19, W57–64, Q | Six touch-only Charter receipts matched Node at 320 and 390. Held offers, refusal and rearm checked separately. Focus after rotation is a UI01 limitation. Held Accept across rotation left both tow quotes unchanged. Fresh input accepted the near offer or declined the far one. |
 
 ## Verify
@@ -60,7 +60,7 @@ The log line numbers refer only to those two runs.
 | [GR01](../PLAN.md#task-gr01) | `lunar-handoff`, `system-route` | F2277, F2283, F2298, F2304, A | Four inward and outward translations matched six components at one tick. Omitting lunar velocity introduced about 182 m/s error. |
 | [GR02](../PLAN.md#task-gr02) | `gravity` | F1589–1595, A | Both flyby sides at 30, 40 and 60 against the disabled-pull control. Isolated solver only. |
 | [FL06Q](../PLAN.md#task-fl06q) | `system-return`, `system-approach`, `system-max` | F1875, F1910–1911, F2336–2365, A | Cold motion and omitted final thrust, 21,600 admission barriers, manual near misses and aided match. Earlier ±8 versus ±12 µm/s probe separates velocity from position. |
-| [FL01](../PLAN.md#task-fl01) | `system-seam` | F2329 | Six moving seam chords and twelve separating cold steps distinguish one impulse from clear travel and repeated contact. |
+| [FL01](../PLAN.md#task-fl01) | `system-seam` | F2329 | Six moving wheel seam chords and twelve separating cold steps distinguish one impulse from clear travel and repeated contact. |
 | [FL02](../PLAN.md#task-fl02) | `alarm-frame-browser` | W53–56 | First muted frame after contact on four phone sizes in Controls and View. All 32 frames used the current warning or a cleared strip. |
 | [AT00](../PLAN.md#task-at00) | `crew-retarget` | F2842 | Cold Mill–Haven–Mill cycling refreshed relative readings by key and touch. Motion and fuel held, old clearance stayed absent and the cargo leg stayed fixed. |
 | [FL05a](../PLAN.md#task-fl05a) | `flyby`, `follow`, `movinghit`, `lock` | F1631, F2892, F2906, L | Staged close passage at C8940 rejected stale Ibis. Guidance and collision agreed on 0x40000008. Live and cold first impulses spent one unit. |
@@ -73,9 +73,9 @@ The log line numbers refer only to those two runs.
 | [020](../PLAN.md#task-020) | `drift` | F2062, R | Two missed windows matched moving Osprey positions. The Y3 home chart reported the expired Y0 route and sending preserved the save. |
 | [F01d.0](../PLAN.md#task-f01d-0) | `register`, `system-admission`, `system-route` | F2729, F1910, F2277–2321, A (3619042b) | Registry, ownership and refill guards. Earlier switched Petrel replay matched all 18 saves and idle hull through E611748 with 22.023547 m/s left. |
 | [F01d.1](../PLAN.md#task-f01d-1) | `return-heat`, `tower-save`, `system-fall` | F2712–2722, F2815–2819, R | Thermal and airless controls plus a cleared versus withdrawn Cape re-entry. A surface grant persists past 7,290 ticks. Station expiry is separate. |
-| [F01d](../PLAN.md#task-f01d) | `return-heat`, `waypoint` | F2175–2176, F2712–2722, A, Q | Immediate and delayed exits. QA distinguished 898 from 899 at both sites and checked capped or stale forecasts with separate controls. |
-| [WX01](../PLAN.md#task-wx01) | `weather-geography`, `weather`, `climate` | F2639–2641, F2709–2711, A, Q | Aligned exposure cycles and zero active Wisp ticks. QA compared calm Cape E291353 and delayed rain E371886 with matched inputs. |
-| [WX03](../PLAN.md#task-wx03) | `pin-weather`, `weather`, `cross-sortie` | F2202–2214, F2641, A, Q | Twelve pin forecasts and changed departures. QA reports 54 cold comparisons, matching landings at both rates. Contact and air-relative drag checked separately. |
+| [F01d](../PLAN.md#task-f01d) | `return-heat`, `waypoint` | F2175–2176, F2712–2722, A, Q | Immediate and delayed exits. QA on `3619042b` distinguished 898 from 899 at both sites and checked capped or stale forecasts with separate controls. |
+| [WX01](../PLAN.md#task-wx01) | `weather-geography`, `weather`, `climate` | F2639–2641, F2709–2711, A, Q | Aligned exposure cycles and zero active Wisp ticks. QA on `3619042b` compared calm Cape E291353 and delayed rain E371886 with matched inputs. |
+| [WX03](../PLAN.md#task-wx03) | `pin-weather`, `weather`, `cross-sortie` | F2202–2214, F2641, A, Q | Twelve pin forecasts and changed departures. QA on `3619042b` recorded 54 cold comparisons, matching landings at both rates. Contact and air-relative drag checked separately. |
 | [M02](../PLAN.md#task-m02) | `models`, `traffic-camera`, `system-flight` | F1962–1968, F1853–1854, R | Both station bearings and ranges matched. Rearward targets used AFT only. The displaced-eye occlusion control was a renderer probe. |
 | [AT07](../PLAN.md#task-at07) | `defence`, `waypoint` | F2181–2182, F2820–2822, R | Cold Cape pursuit tick 179 to 180 caused one 6,000 power loss. Withdrawal gave one citation and 1 CR debit, retained permission gave neither. |
 | [MAP03d](../PLAN.md#task-map03d) | `camp-view`, `pad-rover` | F2216–2222, F2410–2421, C, camp-pair.log | A/B 200, 30, 7 m and parked frames, contact F22158/F22145, cold turns, shared rocks, paid drafts and fixed-pose storm crops. Editor shadow only for remote terrain. |
@@ -116,7 +116,7 @@ The log line numbers refer only to those two runs.
 | [004](../PLAN.md#task-004) | `survey`, `veil` | F2038, F2045, V | Real Pell and Tern crossings read 36 and 41 s. First buoy held 2 CR, second 62. Repeat destination retained the prior funded pin. |
 | [008](../PLAN.md#task-008) | `crew`, `veil` | F2041–2043, V | Crew crossing paired with solo 331. Light alone could not release. Cold refit 332 and a second Wisp pass unlocked one 4 CR payment. |
 | [009](../PLAN.md#task-009) | `offer-input`, `offer-paths` | F2164 | Cold 335 to 336 versus 339. Transfer and release mutually exclusive. Retired input and resealed conflicting stamps rejected atomically. |
-| [010](../PLAN.md#task-010) | `contact`, `relic` | F2039–2040, F2055, V | Three rejected transmissions kept the Pell reference. Failed alignment 462 restored blank with the full 512-byte record intact. |
+| [010](../PLAN.md#task-010) | `contact`, `relic` | F2039–2040, F2055, V | Pell refused the public feed, credits and alloy offers without losing the reference. Failed alignment 462 restored blank with the full 512-byte record intact. |
 | [011](../PLAN.md#task-011) | `guild` | F2071, D | Two mismatched deputies denied both orders. Six altered sleeve records rejected. Expiry preserved owner, crew, title and lot. |
 | [012](../PLAN.md#task-012) | `guild` | F2071, D | Rook and Kite replies preceded docking. Quiet paid zero, hailed paid 2 CR once. Reply retries changed neither service nor ownership. |
 | [016](../PLAN.md#task-016) | `relic` | F2055, V | Restored ROM and copy survived invalid parameters for both masses without a reading. Separate valid 468 persisted. |
@@ -244,3 +244,43 @@ epoch unknown and refused a stale 1215. For empty cabins the separate
 kept the debt at 10,800 through a match and cleared it after 1114,
 1115 and 1111. Neither recovery establishes a tracked station latch
 or a new timeline.
+
+### Sample distance, observatory glass, contact and billing
+
+Test revision `5e3bc12a3eb1b221693f410573e66c9fa6a387949b88f6783bf8ad4887e055bc`
+used the same v49 Wasm and Node version. The arrival test used v49's
+`build/land-berth.sav` (SHA-256 prefix `97d5fdce09a3`) and both
+`tests/fixtures/charter-key-*.sav` records. Only the five changed
+commands ran. The second charter run adds the order check below.
+All five exited successfully.
+
+| Command with exported GAME_WASM | PASS lines | Elapsed |
+| --- | ---: | ---: |
+| `node tests/landing.mjs` | 17 | 10.540 s |
+| `node tests/relic.mjs` | 2 | 0.807 s |
+| `node tests/contact.mjs` | 2 | 0.574 s |
+| `node tests/charter.mjs` | 7 | 4.681 s |
+| `node tests/charter-arrival.mjs` | 2 | 1.386 s |
+
+- [007](../PLAN.md#task-007) uses controlled Coast poses. At (161, 32)
+  the rover collected a sample exactly 7 m from (168, 32). Adding
+  2⁻⁹ m north made the rounded distance 7 + 2⁻²¹ m, the next larger
+  32-bit float. Both this and the original westward miss showed Brake
+  and left the save unchanged.
+- [024](../PLAN.md#task-024) flew to Tern in years 1, 3, 5 and 7.
+  Casting the second window took the last 2 kg of glass with no further
+  credit charge. In year 7 the display retained the year-6 reading and
+  phase. Both a direct retry and one after a cold restart failed without
+  a save request or a change to the packed career.
+- [025](../PLAN.md#task-025) used the existing 8 KiB memory copy to
+  isolate the first sample, the reference signal and a later observation.
+  Repeating 360 or 361 could not advance the exchange. A same-year pass
+  and a year without a new observation both left the reply unavailable.
+  The delayed echo appeared after the next year's sample at 1,800 m.
+  This test does not restart a complete career.
+- [098](../PLAN.md#task-098) tried order 149 in flight with all ten
+  plates available. A direct call left cash, stock and the save unchanged.
+  Docking allowed one order costing 1 CR and left two plates. A cold
+  retry could not charge again. In the separate Seal and Key flights,
+  753 failed with clearance and speed matched until the actual latch.
+  Each recipient then paid 60 CR once on explicit claim.

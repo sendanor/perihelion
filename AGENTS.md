@@ -151,6 +151,11 @@ absolute paths, agent conversations or machine credentials.
   mooring, prior tow count and full or depot-limited emergency ration when
   testing local-first cycling. An identical state has no provenance bit.
   Never auto-select, start guidance or infer permission from a refill.
+- Keep both surface pins on the same solid moon. The ringed giant and
+  the two moving stations need distinct identities. Compare one tick in
+  the [nearest known common frame](docs/system-frames-v2.md). Never
+  substitute lane arrival ports 0 and 2 for approach legs 3 and 1, or
+  use the planner’s index 0 as a destination in the physical resolver.
 - Compare the first manual and guided arrival writes before another tick.
   Use the [charter arrival cases](docs/charter-arrival.md) in both directions.
   Running the entire frontier update on a button press would age unrelated

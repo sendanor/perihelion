@@ -1741,6 +1741,11 @@ implemented. The existing planner's return point does not designate a
 home or identify a station. A continuous flight from surface orbit to
 a lane berth remains open.
 
+The [moving-frame check](docs/system-frames-v2.md) compares position
+and velocity through a hierarchy of rotating and translating frames at
+one observation tick. It rejects a missing path between the moon and
+a station. Only local observations have authoritative inputs today.
+
 On the Haven and Kestrel Mill lane, manual docking records the charter
 report at the same instant as assisted docking. Parcel delivery remains
 a separate choice. See the [arrival checks](docs/charter-arrival.md).

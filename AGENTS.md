@@ -2401,3 +2401,13 @@ and all three fractional angles. At Wisp, one extra tick of guidance
 before braking changed 1.92 m/s to just above 2 m/s. A full bottle
 after a tow can still be leaking. For patrols test both yaw and pitch.
 The turn that clears the police can leave the ship in Navy reach.
+
+### Orbit acquisition · 27 December 2026
+
+Compare the saved state immediately before automatic hold with a manual
+coast from the same tick. A terminal return from guidance can spend time
+without moving. Check the first held state and one more free step to
+distinguish a missing 1.86 m drift from a signed zero in the burn vector.
+Keep old holds unchanged. Derive new contact ticks from the stage change,
+never from a range rounded to zero. A scheduled pass and its manually
+timed twin must still have identical touchdown bytes.

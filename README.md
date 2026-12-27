@@ -1722,6 +1722,12 @@ The bus uses the same net production as corridor flight, +2 units per tick alone
 or +1 with the Wisp crew, up to 10000. Descent and climb use their own propellant.
 No charging occurs in a paused report, on the survey map, parked or in orbit hold.
 
+The last guided ascent tick coasts under gravity before the orbit hold
+begins. It consumes no additional propellant. Restoring an existing hold
+keeps the original position and velocity. A new ascent can consequently
+reach a later landing one tick earlier than a trip resumed from an older
+hold. See the [ascent checks](docs/orbit-entry.md).
+
 Run `node tests/lander-bus.mjs --fixtures`, serve the game and run
 `node tests/lander-bus-browser.mjs` with the browser environment above.
 From a fresh delivery, return to Haven and launch for Coast. The previous

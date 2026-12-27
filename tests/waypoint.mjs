@@ -1,5 +1,6 @@
 // Start from real flight fixtures. Read the stored vector, never a JS
 // replacement for flight guidance. Stage loads use fresh Wasm instances.
+import {orbitFixture} from './orbit-fixture.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
@@ -11,7 +12,7 @@ function recordTouchdown(name){
   if(process.argv.includes('--fixtures'))writeFileSync('build/patch-'+name+'.sav',snapshot(g))
 }
 const berth=readFileSync('build/land-berth.sav')
-const orbit=readFileSync('build/land-reentry.sav')
+const orbit=readFileSync(process.env.HELD_ORBIT_SAVE||'build/land-reentry.sav')
 let g
 function load(bytes,touch=0){
   g=fresh()
@@ -245,11 +246,27 @@ for(const from of [berth,orbit]){
   console.log('PASS far-side pin, clearance, clock, fast time and restore from',from===berth?'berth':'held orbit')
 }
 
-// The previous 260 m/s rule warned on both sides. A full flight from
-// 465 m/s left 3.9922073591 m/s in orbit. Bracket that flown cost by 1 µm/s.
+// Measure full descent plus the guided climb from the selected hold.
+// The 465 m/s run must reproduce the pinned cost before bracketing the
+// fuel boundary on both sides by 1 µm/s.
+const {farCost}=orbitFixture(orbit)
+{
+  const ample=new Uint8Array(orbit)
+  new DataView(ample.buffer).setFloat64(excursionOffset(ample)+2304+96,465,true)
+  reseal(ample)
+  chart(ample)
+  far()
+  act(1201)
+  advance(24749-tick(g))
+  assert.equal(stage(g),3)
+  act(936)
+  advance(2980)
+  assert.equal(stage(g),4)
+  assert.ok(Math.abs(465-flight(g)[12]-farCost)<1e-10)
+}
 for(const sign of [-1,1]){
   const copy=new Uint8Array(orbit)
-  new DataView(copy.buffer).setFloat64(excursionOffset(copy)+2304+96,461.0077926409+sign*1e-6,true)
+  new DataView(copy.buffer).setFloat64(excursionOffset(copy)+2304+96,farCost+sign*1e-6,true)
   reseal(copy)
   chart(copy)
   far()

@@ -50,7 +50,18 @@ function journey(east,north,abortTick) {
   let result = 0, ticks = 0, resumed
   while(!result && ticks++ < 6000) {
     const before = d.slice()
+    const input = state.slice()
     result = g.climb()
+    if (result === 1) {
+      // The final tick is charged by both live flight and the forecast.
+      // Compare all 120 bytes with an independent unpowered step.
+      const coast = flight(input)
+      assert.equal(coast.g.tick(0,0,0),0)
+      assert.deepEqual(state,coast.state,'orbit acquisition must integrate its last tick')
+      assert.equal(before[12],d[12])
+      assert.equal(d[13],before[13]*0.999)
+      assert.ok(Math.hypot(d[0]-before[0],d[1]-before[1],d[2]-before[2]) > 1.86)
+    }
     assert.ok(Math.hypot(d[0]-before[0],d[1]-before[1],d[2]-before[2]) < 2.5)
     assert.ok(before[12] >= d[12] && before[12]-d[12] <= 8/60 + 1e-10)
     if (resumed) {

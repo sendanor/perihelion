@@ -1,4 +1,5 @@
 // Run node tests/landing.mjs --fixtures before this offline cockpit check.
+import {orbitFixture} from './orbit-fixture.mjs'
 import {continueSave,snapshot} from './game-io.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
@@ -6,7 +7,13 @@ import {readFileSync} from 'node:fs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
-const hold=readFileSync('build/land-reentry.sav').toString('base64')
+const orbit=readFileSync(process.env.HELD_ORBIT_SAVE||'build/land-reentry.sav')
+const hold=orbit.toString('base64')
+// Older calm profiles predate the workshop weather clock.
+const history=orbit.readUInt32LE(orbit.length-4100+2304+180)
+const expected=history?orbitFixture(orbit):{
+  coast:{contact:45996,reserveMilli:109961},cape:{contact:47044,reserveMilli:112231}
+}
 const sizes=[[320,568],[568,320],[390,844],[844,390]]
 async function open(touch){
   const page=await browser.newPage({viewport:touch?{width:320,height:568}:{width:1280,height:720},hasTouch:touch,isMobile:touch})
@@ -22,13 +29,17 @@ async function open(touch){
   const tap=async id=>{await button(id).tap();await wait(170)}
   const press=async key=>{await page.keyboard.press(key);await wait(130)}
   const shot=async label=>page.screenshot({path:'build/pass-'+page.viewportSize().width+'-'+label+'.png'})
+  let attempt=0
   const start=async(save=hold)=>{
-    // Let pagehide finish the prior flight before replacing the fixture.
+    // Load once at document start. Later reloads use normal persistence.
+    await page.addInitScript(({key,bytes})=>{
+      if(window.top!==window||sessionStorage.getItem(key))return
+      sessionStorage.setItem(key,'1')
+      localStorage.setItem('sunwake.flight',bytes)
+    },{key:'test-flight-'+(++attempt),bytes:save})
     await page.reload()
     await page.waitForSelector('#status',{state:'hidden'})
-    await page.evaluate(bytes=>localStorage.setItem('sunwake.flight',bytes),save)
-    await page.reload()
-    await page.waitForSelector('#status',{state:'hidden'})
+    assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),save)
     if(touch)await tap(1)
     else await press('Enter')
     await wait(300)
@@ -61,11 +72,12 @@ async function open(touch){
     await recorded(3,null)
     const bytes=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
     const p=bytes.length-4100+2304
-    assert.equal(bytes.readUInt32LE(p+124),east?47044:45996)
+    const arrival=east?expected.cape:expected.coast
+    assert.equal(bytes.readUInt32LE(p+124),arrival.contact)
     assert.equal(bytes.readDoubleLE(p+48),east?1500:56)
     // The local driving trip before launch shifts Cape into light mist.
-    const weatherTicks=bytes.readUInt32LE(p+180)
-    assert.equal(Math.round(bytes.readDoubleLE(p+96)*1000),east?(weatherTicks?112152:112231):109961)
+    assert.equal(bytes.readUInt32LE(p+180),history)
+    assert.equal(Math.round(bytes.readDoubleLE(p+96)*1000),arrival.reserveMilli)
     await shot('landed')
     console.log('PASS offline arrival',touch?'touch':'keyboard',east?'Cape':'Coast')
   }
@@ -157,9 +169,16 @@ async function open(touch){
     await start()
     await press('Tab');await press('Enter')
     await shot('map')
-    await press('Tab');await press('Tab');await press('Enter')
+    // Coast, Cape, Free Pin, then Plan Passes.
+    for(let i=0;i<3;i++)await press('Tab')
+    await press('Enter')
     await shot('plan')
     await press('Tab');await press('Enter')
+    await recorded(1,0)
+    const order=Buffer.from(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),'base64')
+    const off=order.length-4100+2304
+    assert.equal(order.readDoubleLE(off+48),56,'wrong pass')
+    assert.ok(order.readUInt32LE(off+172)>0,'missing scheduled ignition')
     await wait(2000)
     await shot('waiting')
     for(let i=0;i<3;i++)await press('t')

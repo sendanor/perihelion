@@ -38,6 +38,8 @@
 
   ;; Build the inertial thrust from a radial command and a tangential one.
   ;; Preserve the current orbital plane. From rest, depart eastward.
+  ;; @returns {i32} Continue (0), orbit after this 60 Hz step (1), or
+  ;; failed flight (2). Both the live ship and a forecast own one step.
   (func $climb (export "climb") (result i32)
     (local $r f64) (local $vr f64) (local $vt f64) (local $fraction f64)
     (local $tx f64) (local $ty f64) (local $tz f64) (local $len f64)
@@ -73,7 +75,12 @@
     (if (i32.and (f64.lt (f64.abs (local.get $error)) (f64.const 0.01))
           (i32.and (f64.lt (f64.abs (local.get $vr)) (f64.const 0.001))
             (f64.lt (f64.abs (f64.sub (local.get $goal) (local.get $vt))) (f64.const 0.001))))
-      (then (return (i32.const 1))))
+      (then
+        ;; The incoming state needs no more thrust. Coast through the
+        ;; charged interval before holding the resulting position.
+        (call $manual)
+        (return (select (i32.const 2) (i32.const 1)
+          (call $tick (f64.const 0) (f64.const 0) (f64.const 0))))))
 
     ;; Compensate gravity only to the extent still needed at this speed.
     ;; Limit lateral correction first to keep thrust for an abort near ground.

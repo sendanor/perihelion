@@ -190,6 +190,7 @@
           (i32.store offset=40 (global.get $lume) (select (call $lume_fit (local.get $first))
             (i32.mul (i32.const 2) (local.get $first)) (i32.eq (local.get $id) (i32.const 667))))
           (i32.store offset=44 (global.get $lume) (call $lume_read (i32.const 2)))
+          (global.set $accepted_choice (local.get $id))
           (br $commit)))
       (if (i32.or (i32.load offset=48 (global.get $lume)) (i32.ne (local.get $id) (i32.const 669))) (then return))
       (if (i32.gt_u (i32.sub (i32.add (i32.load offset=44 (global.get $lume)) (i32.const 2)) (call $lume_fit (local.get $first))) (i32.const 4)) (then return))

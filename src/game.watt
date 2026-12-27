@@ -313,6 +313,27 @@
   ;; receipt. A refused command may still retire the menu revision.
   (global $accepted_choice (export "acceptedChoice") (mut i32) (i32.const 0))
 
+  ;; @param id Command number, independent of screen position and input device.
+  ;; Return the first ID in a set of replacement choices, or zero.
+  ;; This classification never grants access. Only offer_key checks
+  ;; whether a choice is live at the current published revision. The
+  ;; final Seam journeys are separate from the probe and its report.
+  (func $offer_family (export "offer_family") (param $id i32) (result i32)
+    (test $note_payment (args 433) (expect 432))
+    (test $salvage_outside_note (args 434) (expect 0))
+    (test $report_after_probe (args 633) (expect 630))
+    (test $separate_journey (args 634) (expect 0))
+    (test $field_radius (args 636) (expect 630))
+    (test $sensor_after_reading (args 669) (expect 667))
+    (if (i32.eq (local.get $id) (i32.const 105)) (then (return (i32.const 105))))
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 432)) (i32.const 2)) (then (return (i32.const 432))))
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 462)) (i32.const 4)) (then (return (i32.const 462))))
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 550)) (i32.const 2)) (then (return (i32.const 550))))
+    (if (i32.or (i32.lt_u (i32.sub (local.get $id) (i32.const 630)) (i32.const 4))
+                (i32.eq (local.get $id) (i32.const 636))) (then (return (i32.const 630))))
+    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 667)) (i32.const 3)) (then (return (i32.const 667))))
+    (i32.const 0))
+
   ;; @param id Published action ID. Return zero outside a live offer.
   ;; The high 16 bits group successive choices. The low 16 identify their
   ;; meaning. Inspection and shipment reuse one ID but have distinct stages.
@@ -323,17 +344,12 @@
     (test $unpublished_grant (args 465) (expect 0))
     (local $group i32) (local $intent i32)
     (if (i32.ne (global.get $site_drawn) (global.get $site_epoch)) (then (return (i32.const 0))))
-    (local.set $intent (local.get $id))
-    (if (i32.eq (local.get $id) (i32.const 105))
-      (then
-        (local.set $group (i32.const 105))
-        (local.set $intent (i32.load (global.get $shortfall)))))
-    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 550)) (i32.const 2))
-      (then (local.set $group (i32.const 550))))
-    (if (i32.lt_u (i32.sub (local.get $id) (i32.const 462)) (i32.const 4))
-      (then (local.set $group (i32.const 462))))
+    (local.set $group (call $offer_family (local.get $id)))
     (if (i32.eqz (local.get $group)) (then (return (i32.const 0))))
     (if (i32.lt_s (call $action_index (local.get $id)) (i32.const 0)) (then (return (i32.const 0))))
+    (local.set $intent (local.get $id))
+    (if (i32.eq (local.get $id) (i32.const 105))
+      (then (local.set $intent (i32.load (global.get $shortfall)))))
     (i32.or (i32.shl (local.get $group) (i32.const 16)) (local.get $intent)))
 
   ;; Since the last command, only the rover's context action can have

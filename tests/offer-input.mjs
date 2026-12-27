@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {actionIds} from './game-io.mjs'
 import {offerInput} from '../web/touch.js'
-import {paths,act,open,save,word} from './offer-paths.mjs'
+import {paths,followUps,act,open,save,word} from './offer-paths.mjs'
 const element={isConnected:true,contains:target=>target===element}
 globalThis.document={elementFromPoint:()=>element}
 function start(path){
@@ -26,12 +26,13 @@ function start(path){
   }
   return {g,tap,input}
 }
-for(const p of paths){
+for(const p of [...paths,...followUps()]){
   const {name,first,next}=p
   const direct=start(p).g
   const before=save(direct)
   const old=direct.offer_key(first),epoch=direct.site_epoch.value
   assert.ok(old)
+  assert.equal(old>>>16,direct.offer_family(first))
   assert.equal(direct.offer_key(0),0)
   assert.equal(direct.acceptedChoice.value,0)
   const at=10000+20*actionIds(direct).indexOf(first)
@@ -46,17 +47,49 @@ for(const p of paths){
   direct.pointer(x,y,1);direct.pointer(x,y,2)
   assert.ok(one.equals(save(direct)),'second press before paint')
   direct.frame(0)
-  assert.equal(direct.action_at(x,y),next)
+  // The actual desktop rectangles can overlap, be adjacent or be clear.
+  // offer-browser checks each physical overlap on the respective device.
+  if(!p.labels)assert.equal(direct.action_at(x,y),next)
+  const updated=10000+20*actionIds(direct).indexOf(next)
+  assert.equal(direct.action_at(word(direct,updated),word(direct,updated+4)),next)
   assert.equal(direct.offer_key(next)>>>16,old>>>16)
   assert.notEqual(direct.offer_key(next),old)
   direct.site_touch(direct.scene.value,next,epoch)
   assert.ok(one.equals(save(direct)),'stale first frame')
   assert.deepEqual([direct.funds(),direct.ore()],p.before)
   act(direct,next)
-  assert.equal(direct.acceptedChoice.value,0)
+  assert.equal(direct.acceptedChoice.value,next===632?632:0)
   const paid=save(direct)
+  assert.ok(!one.equals(paid),name+' distinct second decision')
   assert.deepEqual([direct.funds(),direct.ore()],p.after)
   if(name==='tern')assert.equal(word(direct,7220),6)
+  if(next===633)assert.equal(direct.year(),first===631?4:2)
+  if(next===636)assert.equal(word(direct,7100016),1)
+  if(name==='radius'){
+    const {g,tap}=start(p)
+    assert.ok(tap(630,0))
+    assert.ok(!tap(636,70))
+    assert.ok(tap(636,500))
+    assert.ok(paid.equals(save(g)))
+    assert.ok(tap(636,550),'repeat the same radius switch immediately')
+    assert.ok(one.equals(save(g)))
+
+    // Book a real team for the last two credits. Reading a valid
+    // family code cannot authorize a probe missing from the menu.
+    const empty=open(p.seed)
+    act(empty,99,102,140,146,100,108,613,614,630)
+    assert.equal(empty.funds(),0)
+    empty.frame(0)
+    const available=save(empty)
+    for(const id of [631,632]){
+      assert.equal(empty.offer_family(id),630)
+      assert.equal(empty.offer_key(id),0)
+      assert.ok(!offerInput(empty).down(element,id,{pointerId:5}))
+      empty.site_touch(empty.scene.value,id,empty.site_epoch.value)
+      assert.ok(available.equals(save(empty)))
+    }
+    assert.ok(available.equals(save(open(available))))
+  }
   for(const [ms,dx,allowed] of [[349,15,false],[350,0,true],[1,16,true],[0,0,false]]){
     const {g,tap}=start(p)
     assert.ok(tap(first,50))

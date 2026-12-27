@@ -3,13 +3,14 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
-import {paths,open,act,save,word} from './offer-paths.mjs'
+import {paths,followUps,open,act,save,word} from './offer-paths.mjs'
+import {textRuns} from './game-io.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const url=process.env.GAME_URL||'http://127.0.0.1:4173/'
 const binary=readFileSync(process.env.GAME_WASM||'build/game.wasm')
 const baseline=process.argv.includes('--reproduce')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
-async function check(path,width,height,kind){
+async function check(path,width,height,kind,offsets=[0,0]){
   const {name,first,next,seed,menu}=path
   const phone=width<1000
   const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone})
@@ -47,6 +48,11 @@ async function check(path,width,height,kind){
       WebAssembly.instantiate=async(...args)=>{
         const result=await instantiate(...args),g=result.instance.exports
         const words=new Int32Array(g.memory.buffer)
+        const view=new DataView(g.memory.buffer)
+        window.labels=()=>Array.from({length:g.runsDrawn.value},(_,i)=>{
+          const p=5308416+128*i
+          return new TextDecoder().decode(new Uint8Array(g.memory.buffer,p+16,view.getUint8(p+14)))
+        }).join(' ')
         window.rows=()=>Array.from({length:g.actionCount.value},(_,i)=>{
           const [x,y,w,h,id]=words.slice(2500+5*i,2505+5*i)
           return {x,y,w,h,id,selected:g.actionFocus.value===i}
@@ -79,23 +85,31 @@ async function check(path,width,height,kind){
     const before=save(direct)
     assert.ok(before.equals(await slot()),'opening menu')
     const xy=await point(first)
+    xy[1]+=offsets[0]
     assert.equal(await hit(xy),first)
+    const label=async id=>phone?page.locator('#deck button[data-action="'+id+'"]').innerText():
+      page.evaluate(()=>window.labels())
+    const from=await label(first)
     await page.evaluate(()=>window.physical.length=0)
     await press(...xy)
     await page.waitForTimeout(110)
-    assert.equal(await hit(xy),next,'actual replacement under pointer')
+    xy[1]+=offsets[1]
+    if(kind!=='keyboard')assert.equal(await hit(xy),next,name+' actual replacement under pointer')
+    const to=await label(next)
     const one=await slot()
     const burst=kind==='cancel-burst'||kind==='hold-burst'
     let gap
     if(kind==='keyboard'){
       await page.keyboard.press('Tab')
-      const selected=name==='tern'?464:next
+      const selected=name==='tern'?464:first===432?430:first===630?636:next
       const focused=()=>page.evaluate(()=>{
         const b=document.activeElement
         return [Number(b.dataset.action),b.matches('.primary:focus-visible'),window.rows().find(r=>r.selected)?.id]
       })
       assert.deepEqual(await focused(),[selected,true,selected])
-      if(selected!==next)await page.keyboard.press('ArrowDown')
+      const steps=await page.evaluate(id=>window.rows().findIndex(r=>r.id===id),next)
+      assert.ok(steps>=0)
+      for(let i=0;i<steps;i++)await page.keyboard.press('ArrowDown')
       assert.deepEqual(await focused(),[next,true,next])
       await page.keyboard.press('Enter')
     }else{
@@ -113,6 +127,7 @@ async function check(path,width,height,kind){
       assert.deepEqual(events.slice(0,3).map(e=>e[0]),['pointerdown','pointerup','pointerdown'])
       gap=events[2][1]-events[1][1]
       assert.ok(gap>=0 && gap<350,'test missed repeat window '+gap)
+      assert.equal(Math.hypot(events[1][2]-events[2][2],events[1][3]-events[2][3]),Math.abs(offsets[1]))
       if(kind!=='repeat'){
         assert.equal(events[3][0],kind.startsWith('cancel')?'pointercancel':'pointerup')
         assert.ok(events[3][1]-events[2][1]>=450)
@@ -123,7 +138,17 @@ async function check(path,width,height,kind){
       }
     }
     await page.waitForTimeout(125)
+    direct.frame(0)
+    const printed=textRuns(direct)
     act(direct,first)
+    direct.frame(0)
+    const updated=textRuns(direct)
+    if(path.labels){
+      for(const [text,rows,visible] of [[path.labels[0],printed,from],[path.labels[1],updated,to]]){
+        assert.ok(rows.some(t=>t.includes(text)),name+' printed '+text)
+        assert.ok(visible.toUpperCase().includes(text),visible+' missing '+text)
+      }
+    }
     assert.ok(one.equals(save(direct)),'first command')
     assert.deepEqual([direct.funds(),direct.ore()],path.before)
     const pay=baseline||kind==='keyboard'
@@ -145,7 +170,7 @@ async function check(path,width,height,kind){
     assert.ok(final.equals(await slot()),'offline checkpoint')
     assert.ok(final.equals(save(open(final))),'cold read')
     assert.deepEqual(errors,[])
-    console.log(baseline?'REPRODUCED':'PASS',name,width,kind,xy,gap?.toFixed(1)??'keyboard',pay?'two commands':'one then deliberate')
+    console.log(baseline?'REPRODUCED':'PASS',name,width,kind,xy,gap?.toFixed(1)??'keyboard',pay?'two commands':'one then deliberate',path.labels?.join(' -> ')||'')
   }finally{await page.context().close()}
 }
 try{
@@ -153,5 +178,21 @@ try{
     [[320,568,'cancel-burst'],[568,320,'hold-burst']]:process.argv.includes('--controls')?
     [[390,844,'hold'],[844,390,'cancel'],[568,320,'keyboard']]:
     [[320,568,'repeat'],[1280,720,'repeat']]
-  for(const dimensions of cases)for(const path of paths)await check(path,...dimensions)
+  if(process.argv.includes('--follow-ups')){
+    const offers=followUps()
+    // The desktop note and repayment are separated by a narrow gap.
+    // The last two offsets reach the lower edge and move 10 CSS pixels.
+    const probes=process.argv.includes('--controls')?[
+      ['linnet',390,844,undefined,'hold-burst'],['curve',844,390,undefined,'cancel-burst'],
+      ['radius',568,320,undefined,'hold'],['linnet',568,320,undefined,'keyboard'],
+      ['line',320,568,undefined,'keyboard'],['shortcut',390,844,undefined,'keyboard'],
+      ['probe',844,390,undefined,'keyboard']
+    ]:[
+      ['linnet',320,568],['linnet',1280,720,[20,10]],['line',1280,720],
+      ['curve',320,568],['shortcut',1280,720],['radius',320,568],['report',1280,720]
+    ]
+    for(const [name,w,h,offsets,kind='repeat'] of probes){
+      await check(offers.find(p=>p.name===name),w,h,kind,offsets)
+    }
+  }else for(const dimensions of cases)for(const path of paths)await check(path,...dimensions)
 }finally{await browser.close()}

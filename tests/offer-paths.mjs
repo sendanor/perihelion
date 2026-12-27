@@ -68,3 +68,36 @@ export const paths=[
   assert.equal(hash(seed),sha,name+' checkpoint')
   return {name,menu,first,next,before,after,seed}
 })
+
+// Keep the clock shop, the note and the dust measurement on the same
+// first berth. The archive requires one report and one complete journey
+// through its library, all selected through the visible action table.
+export function followUps(){
+  const seam=[99,108,613,614],archive=[99,108,613,615]
+  const g=open(berth)
+  act(g,...archive,661,663,664,665,100,614,630,631,633,100,615,666)
+  const measured=save(g)
+  assert.equal(hash(measured),'e44ca95d4e44719145fe931c7c14a596eec7a5ffdee53277582c9b8fc04fc034')
+  // Open the field selector cold. The previous tuning command has
+  // already committed, and no contact from that document is pending.
+  const tuned=open(berth)
+  act(tuned,...seam,630)
+  const field=save(tuned)
+  assert.equal(hash(field),'987aa86432b4eb3af82e18d4c7830da1562218320c48b5af02c6623876cdd0eb')
+  const labels={
+    432:'+4 CR',433:'5 CR',667:'EXPECT 0.40',668:'EXPECT 0.60',
+    669:'FIT SENSOR FOR 1 CR',630:'RING THE GLASS',631:'1 CR',632:'2 CR',
+    636:'TRY 10 M',633:'WAIT UNTIL THE REPORT'
+  }
+  return [
+    ['linnet',berth,[99,108,294,296,431],432,433,6,1],
+    ['line',measured,archive,668,669,1,0],
+    ['curve',measured,archive,667,669,1,0],
+    ['shortcut',berth,seam,630,632,2,0],
+    ['radius',berth,seam,630,636,2,2],
+    ['report',field,seam,632,633,0,0],
+    ['probe',field,seam,631,633,1,1]
+  ].map(([name,seed,menu,first,next,before,after])=>
+    ({name,seed,menu,first,next,before:[before,0],after:[after,0],
+      labels:[labels[first],labels[next]]}))
+}

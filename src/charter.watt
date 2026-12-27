@@ -86,7 +86,9 @@
         (if (i32.and (i32.eq (local.get $id) (i32.const 105)) (call $at_mill))
           (then
             (if (i32.eq (i32.load (global.get $shortfall)) (i32.const 2))
-              (then (i32.store (global.get $shortfall) (i32.const 3)))
+              (then
+                (i32.store (global.get $shortfall) (i32.const 3))
+                (global.set $accepted_choice (local.get $id)))
               (else
                 (if (i32.and (i32.eq (i32.load (global.get $shortfall)) (i32.const 3)) (i32.ge_u (call $ore) (i32.const 4)))
                   (then

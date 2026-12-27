@@ -1,0 +1,94 @@
+// Deterministic threshold checks use an actual campaign and the host's
+// pointer adapter. Real event order is checked by offer-browser.mjs.
+import assert from 'node:assert/strict'
+import {actionIds} from './game-io.mjs'
+import {offerInput} from '../web/touch.js'
+import {paths,act,open,save,word} from './offer-paths.mjs'
+const element={isConnected:true,contains:target=>target===element}
+globalThis.document={elementFromPoint:()=>element}
+function start(path){
+  const g=open(path.seed)
+  act(g,...path.menu)
+  g.frame(0)
+  const input=offerInput(g)
+  function tap(id,at,x=100,{hold=10,cancel=false,delay=1,pointerId=7}={}){
+    const event=(type,timeStamp,clientX=x)=>({type,timeStamp,clientX,clientY:120,
+      isTrusted:true,button:0,pointerId,detail:1,preventDefault(){}})
+    const down=event('pointerdown',at)
+    assert.ok(input.down(element,id,down))
+    input.up(element,id,event(cancel?'pointercancel':'pointerup',at+hold))
+    // Deliberately displace the compatibility click as on a snapped edge.
+    const click=event('click',at+hold+delay,x+24)
+    const sent=input.click(element,id,click)
+    assert.ok(!input.click(element,id,click),'one capture cannot authorize two clicks')
+    g.frame(0);input.publish()
+    return sent
+  }
+  return {g,tap,input}
+}
+for(const p of paths){
+  const {name,first,next}=p
+  const direct=start(p).g
+  const before=save(direct)
+  const old=direct.offer_key(first),epoch=direct.site_epoch.value
+  assert.ok(old)
+  assert.equal(direct.offer_key(0),0)
+  assert.equal(direct.acceptedChoice.value,0)
+  const at=10000+20*actionIds(direct).indexOf(first)
+  const x=word(direct,at),y=word(direct,at+4)
+  assert.equal(direct.action_at(x,y),first)
+  assert.notEqual(direct.action_at(x+word(direct,at+8),y),first)
+  direct.pointer(x,y,1);direct.pointer(x,y,2)
+  assert.equal(direct.acceptedChoice.value,first)
+  const one=save(direct)
+  assert.ok(!before.equals(one))
+  assert.equal(direct.offer_key(first),0,'retired row')
+  direct.pointer(x,y,1);direct.pointer(x,y,2)
+  assert.ok(one.equals(save(direct)),'second press before paint')
+  direct.frame(0)
+  assert.equal(direct.action_at(x,y),next)
+  assert.equal(direct.offer_key(next)>>>16,old>>>16)
+  assert.notEqual(direct.offer_key(next),old)
+  direct.site_touch(direct.scene.value,next,epoch)
+  assert.ok(one.equals(save(direct)),'stale first frame')
+  assert.deepEqual([direct.funds(),direct.ore()],p.before)
+  act(direct,next)
+  assert.equal(direct.acceptedChoice.value,0)
+  const paid=save(direct)
+  assert.deepEqual([direct.funds(),direct.ore()],p.after)
+  if(name==='tern')assert.equal(word(direct,7220),6)
+  for(const [ms,dx,allowed] of [[349,15,false],[350,0,true],[1,16,true],[0,0,false]]){
+    const {g,tap}=start(p)
+    assert.ok(tap(first,50))
+    assert.equal(tap(next,60+ms,100+dx),allowed)
+    const saved=save(g)
+    assert.ok(saved.equals(allowed?paid:one),name+' boundary')
+    assert.ok(save(open(saved)).equals(saved),name+' cold read')
+  }
+  for(const cancel of [true,false]){
+    const {g,tap}=start(p)
+    assert.ok(tap(first,0))
+    assert.ok(!tap(next,100,100,{hold:501,cancel}))
+    assert.ok(!tap(next,700))
+    assert.ok(one.equals(save(g)))
+    assert.ok(tap(next,1060))
+    assert.ok(paid.equals(save(g)))
+  }
+  const delayed=start(p)
+  assert.ok(!delayed.tap(first,0,100,{delay:1001}))
+  assert.ok(before.equals(save(delayed.g)))
+  assert.ok(delayed.tap(first,1100))
+  delayed.input.reset()
+  assert.ok(delayed.tap(next,1200))
+  assert.ok(paid.equals(save(delayed.g)))
+  if(name==='tern'){
+    const {g,tap}=start(p)
+    assert.ok(tap(462,10))
+    assert.notEqual(g.site_epoch.value,epoch,'even a refused answer retires the menu')
+    assert.equal(g.acceptedChoice.value,0)
+    assert.ok(before.equals(save(g)))
+    assert.ok(tap(463,80))
+    assert.ok(one.equals(save(g)))
+  }
+  console.log('PASS',name,'receipt, stale row, 349/350 ms, 15/16 px, hold, cancel, expiry, reset, cold replay')
+}

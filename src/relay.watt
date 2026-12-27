@@ -103,6 +103,7 @@
       (then
         (if (i32.ne (i32.load (global.get $voy_spares)) (i32.const 3)) (then return))
         (i32.store (global.get $voy_spares) (i32.const 1))
+        (global.set $accepted_choice (local.get $id))
         (call $stamp (global.get $log_repair)) return))
     (if (i32.ne (i32.load (global.get $voy_spares)) (i32.const 1)) (then return))
     (if (i32.eq (local.get $id) (i32.const 551))

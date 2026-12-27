@@ -1,0 +1,70 @@
+// Start with the first real berth from landing.mjs --fixtures. No injected
+// balances, offer stages, changed checksums or shipping test interfaces.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {actionIds,continueSave,snapshot} from './game-io.mjs'
+
+const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+const berth=readFileSync('build/land-berth.sav')
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
+assert.equal(hash(berth),'97d5fdce09a3e886f3005f363ed139e7d7fbe180e3d363fc36b9b28b4d47a8d8')
+export const open=bytes=>{
+  const g=new WebAssembly.Instance(code).exports
+  continueSave(g,bytes,'read offer checkpoint')
+  g.hd.value=1
+  return g
+}
+export const word=(g,p)=>new DataView(g.memory.buffer).getUint32(p,true)
+export const save=g=>Buffer.from(snapshot(g))
+export function act(g,...ids){
+  for(const id of ids){
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'unavailable row '+id+' on '+g.scene.value)
+    g.site_touch(g.scene.value,id,g.site_epoch.value)
+  }
+}
+function departure(name){
+  const g=open(berth)
+  const go=(...ids)=>act(g,...ids)
+  function key(k){g.frame(0);g.key(k)}
+  function wait(n){for(let i=0;i<n;i++)g.update(0)}
+  function fly(port){
+    key(7)
+    for(let i=0;i<8500 && word(g,44)!==port;i++)g.update(0)
+    assert.equal(word(g,44),port)
+  }
+  function tune(n){
+    go(15,55)
+    for(let i=0;i<n;i++)g.key(6)
+    key(1)
+  }
+  if(name==='mill'){
+    go(99,101,111,114,115)
+    key(2);key(2)
+    go(15,53,84);fly(0)
+    go(15,60,84);fly(2)
+  }else if(name==='tide'){
+    go(15,54,84);fly(0)
+    tune(17);go(56,57,59,61);fly(2)
+    go(15,65,67);wait(420)
+    go(15,68,84);fly(2)
+    tune(22);go(70,72);wait(420)
+  }else{
+    assert.equal(name,'tern')
+    go(99,108,281,285,288);wait(241);fly(2)
+    go(99,294,297,461)
+  }
+  return save(g)
+}
+
+// Each hash was measured on the unchanged earlier release candidate.
+export const paths=[
+  ['mill',[99],105,105,[6,12],[6,8],'2ee3fc630830c1c5be5b09ccbb33b5b35b662f3febc9bca67585c9c47b409d34'],
+  ['tide',[99,108,294,611],550,551,[6,0],[5,0],'dbff5915c54928cd758ad1a6abbf9c48dd94a599cf8d91ada5b158d7f91e0280'],
+  ['tern',[99,294,297],463,465,[2,0],[1,0],'8dfb39dac34c37fdddff9568fb24a4bc414aa9d13d351a7a8132a2169559bd76']
+].map(([name,menu,first,next,before,after,sha])=>{
+  const seed=departure(name)
+  assert.equal(hash(seed),sha,name+' checkpoint')
+  return {name,menu,first,next,before,after,seed}
+})

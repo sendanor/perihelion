@@ -28,7 +28,7 @@ export function veilMarginRuns(runs) {
   });
 }
 
-export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
+export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, offers) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
   const words=new Int32Array(bytes.buffer);
@@ -43,6 +43,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   let aidImage, iceMap, note, controls, telemetry, gauges, info, task, pad, thumb, destination, lock, advice, radio;
   let shownSite, shownEpoch, traffic, life, air, loop, drives;
   const actions=new Map();
+  let hasOffers=false;
   // Only WATT exposes a pilot override during a steerable landing.
   const piloting=()=>screen()===49 && actions.has(934);
   const driving=()=>screen()===51;
@@ -196,19 +197,28 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
       lastRelease=e.detail && (replacement.has(id) || unload || freight || flightExit || cargo || shared || restart || calendar || order || panelExit)
         ? {next:replacement.get(id),unload,freight,flightExit,cargo,shared,restart,calendar,order,panelExit,at:e.timeStamp,x:point.clientX,y:point.clientY}
         : undefined;
+      if(e.detail && source.offer){
+        offers.click(b,id,e);
+        return;
+      }
       game.site_touch(s,id,source.menu);
     },cls);
     // Every menu with a native decision shares the same focus lifetime.
     // In particular, selecting Cancel must retire a held Undock.
     const guardChoice=decision();
     b.onpointerdown=e=>{
-      pressed={id:e.pointerId,...revision()};
+      pressed={id:e.pointerId,...revision(),offer:offers.down(b,id,e)};
       if(guardChoice)pendingChoices.set(b,pressed);
     };
     b.onpointerup=e=>{
+      if(pressed?.offer)offers.up(b,id,e);
       if(pressed?.id===e.pointerId)pressed.lift={clientX:e.clientX,clientY:e.clientY};
     };
-    b.onpointercancel=()=>{pendingChoices.delete(b);pressed=undefined};
+    b.onpointercancel=e=>{
+      if(pressed?.offer)offers.up(b,id,e);
+      pendingChoices.delete(b);
+      pressed=undefined;
+    };
     // Choosing another control retires the held quote or clearance
     // even if the first keystroke only moved focus to Cancel or Back.
     if(guardChoice){
@@ -461,8 +471,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   }
   function scanActions(){
     actions.clear();
+    hasOffers=false;
     for(let i=0;i<game.actionCount.value;i++){
       const p=10000+i*20;
+      hasOffers ||= !!game.offer_key(word(p+16));
       actions.set(word(p+16),textAt(word(10640+i*4)));
     }
   }
@@ -627,7 +639,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
   // never select a different action from the visible native buttons.
   const calendarReview=s=>s===20 && actions.has(216);
   // These menus show the WATT cursor alongside native offer buttons.
-  const previewQuote=s=>s===18 || s===22 || s===29 || s===55 || s===58;
+  const previewQuote=s=>hasOffers || s===18 || s===22 || s===29 || s===55 || s===58;
   const quoteMenu=s=>previewQuote(s) || s===57 || s===59;
   const clearance=s=>s===64 || s===65;
   const dialog=s=>[2,3,4,6,7,15].includes(s) || calendarReview(s);
@@ -1491,4 +1503,97 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes) {
     hidden:()=>active && ['home','pilots','dialog','radio','contacts'].includes(mode),
     berth:()=>active && screen()===1 && !flying(),
     axes(){const value=mask|pulse|lateral;pulse=0;return value}};
+}
+
+// Pointer capture and one-use publication receipts from the input authority
+// experiment. Both native buttons and canvas use the same physical sequence.
+// The keyboard already has a separate focus lifetime in command().
+export function offerInput(game) {
+  const pointers=new Map();
+  const rows=new DataView(game.memory.buffer);
+  let pending, lastRelease;
+  const point=e=>({x:e.clientX,y:e.clientY,at:e.timeStamp});
+  const near=(a,b)=>a && b.at>=a.at && b.at-a.at<350 && Math.hypot(b.x-a.x,b.y-a.y)<16;
+  function reset(){
+    pointers.clear();
+    pending=lastRelease=undefined;
+  }
+  // A compatibility click can be delayed or omit the pointer ID. Bound
+  // completed captures independently of the shorter replacement interval.
+  function prune(at){
+    for(const [id,p] of pointers)if(p.lift && at-p.lift.at>1000)pointers.delete(id);
+  }
+  function down(element,id,e){
+    pointers.delete(e.pointerId);
+    const key=game.offer_key(id);
+    if(!key)return false;
+    if(!e.isTrusted || e.button!==0 || !Number.isInteger(e.pointerId))return true;
+    prune(e.timeStamp);
+    const group=key>>>16;
+    const blocked=lastRelease?.group===group && lastRelease.key!==key && near(lastRelease.lift,point(e));
+    pointers.set(e.pointerId,{
+      element,id,key,group,scene:game.scene.value,revision:game.site_epoch.value,
+      down:e.timeStamp,prior:blocked ? lastRelease : null
+    });
+    if(blocked)e.preventDefault();
+    return true;
+  }
+  function matches(p,element,id){
+    return p.element===element && element.isConnected && !element.disabled &&
+      p.scene===game.scene.value && p.revision===game.site_epoch.value &&
+      p.id===id && p.key===game.offer_key(id);
+  }
+  function up(element,id,e){
+    const p=pointers.get(e.pointerId);
+    if(!p || !e.isTrusted || p.lift || e.timeStamp<p.down)return;
+    const cancelled=e.type==='pointercancel';
+    const lift=point(e);
+    // A held repeat can outlive the interval. Its release may extend
+    // only the original guard, never a newer accepted operation.
+    if(p.prior && p.prior===lastRelease)lastRelease.lift=lift;
+    if(cancelled || !matches(p,element,id) ||
+       !element.contains(document.elementFromPoint(lift.x,lift.y))){
+      pointers.delete(e.pointerId);
+      return;
+    }
+    p.lift=lift;
+  }
+  function click(element,id,e){
+    if(!e.isTrusted || !(e.detail>0))return false;
+    prune(e.timeStamp);
+    let pointer=e.pointerId;
+    if(!Number.isInteger(pointer)){
+      const completed=[...pointers].filter(([,p])=>p.lift && (p.prior || p.element===element));
+      if(completed.length!==1){
+        for(const [key] of completed)pointers.delete(key);
+        return false;
+      }
+      pointer=completed[0][0];
+    }
+    const p=pointers.get(pointer);
+    pointers.delete(pointer);
+    if(!p?.lift || p.prior || e.timeStamp<p.lift.at || !matches(p,element,id))return false;
+    game.site_touch(p.scene,id,p.revision);
+    // A stale or refused command must never arm a guard. A revision
+    // change alone is insufficient. Only the accepting WATT branch sets it.
+    const revision=game.site_epoch.value;
+    pending=revision!==p.revision && game.acceptedChoice.value===id ? {...p,revision} : undefined;
+    return true;
+  }
+  function publish(){
+    const p=pending;
+    if(!p)return;
+    pending=undefined;
+    if(p.revision!==game.site_epoch.value || p.scene!==game.scene.value || game.acceptedChoice.value!==p.id)return;
+    // A committed action might leave no successor, for example when
+    // funds are exhausted. Require a different, newly drawn meaning.
+    for(let i=0;i<game.actionCount.value;i++){
+      const key=game.offer_key(rows.getUint32(10016+20*i,true));
+      if(key && (key>>>16)===p.group && key!==p.key){
+        lastRelease={group:p.group,key:p.key,lift:p.lift};
+        return;
+      }
+    }
+  }
+  return {down,up,click,publish,reset};
 }

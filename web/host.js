@@ -1,5 +1,5 @@
-import { touchDeck } from './touch.js';
-let deck;
+import { touchDeck, offerInput } from './touch.js';
+let deck, offers;
 // The module owns all simulation, controls, UI, drawing and save validation.
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
@@ -446,6 +446,7 @@ function release() {
   held.clear();
   tapped = 0;
   deck?.release();
+  offers?.reset();
   game?.pointer(0, 0, 3);
 }
 const axes = [0, 0, 0, 4, 8, 1, 2, 0, 0, 0, 0, 0, 0, 0, 16, 32, 64, 128];
@@ -564,6 +565,13 @@ function bind() {
   window.onkeyup = event => { held.delete(event.code); };
   window.onblur = release;
   canvas.oncontextmenu = event => event.preventDefault();
+  const logical = event => {
+    const r=canvas.getBoundingClientRect();
+    return [Math.floor(640*(event.clientX-r.left)/r.width),Math.floor(360*(event.clientY-r.top)/r.height)];
+  };
+  canvas.onclick = event => {
+    if(event.detail && offers.click(canvas,game.action_at(...logical(event)),event))outputs();
+  };
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = event => {
     if (deck?.steer(event)) return;
     if (!event.isPrimary) return;
@@ -574,9 +582,12 @@ function bind() {
       unlock();
       canvas.setPointerCapture(event.pointerId);
     }
-    const rect = canvas.getBoundingClientRect();
-    game.pointer(Math.floor(640 * (event.clientX - rect.left) / rect.width),
-                 Math.floor(360 * (event.clientY - rect.top) / rect.height), state);
+    const [x,y]=logical(event);
+    // Only a published offer waits for its physical release. Continuous
+    // steering, drag and ordinary menu input keep their existing timing.
+    if(state===1 && offers.down(canvas,game.action_at(x,y),event))return;
+    if(state>=2)offers.up(canvas,game.action_at(x,y),event);
+    game.pointer(x,y,state);
     outputs();
   };
   canvas.addEventListener('lostpointercapture', event => {
@@ -614,6 +625,7 @@ function draw(now) {
     streamScore();
     if (!deck || deck.due(now)) {
       game.frame(now);
+      offers.publish();
       deck?.render();
       showSaveNotice();
       showCredits();
@@ -658,7 +670,8 @@ async function start() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
-  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes);
+  offers = offerInput(game);
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes,offers);
   bind();
   requestAnimationFrame(draw);
 }

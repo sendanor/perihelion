@@ -30,8 +30,8 @@ The log line numbers refer only to those two runs.
 | [H05](../PLAN.md#task-h05) | `headset` | F2105–2108, A | Tracked controller changes, stale pose, exit priority, loss and rearm. No joint-tracking evidence. |
 | [FL06L](../PLAN.md#task-fl06l) | `orbits` | F2765, A | Command 1106 at the tracked window matched one chart tick through reload. Only the alternate burn spent fuel. |
 | [FL06N](../PLAN.md#task-fl06n) | `system-max`, `system-fall`, `tow-max-journey`, `tow-max-browser` | F2367–2368, F2277–2321, A, F2369–2391, W61–64, Q | Five takeovers, 1,500 restores and 720 burn cases. Genuine 11,124-byte rescue restored offline. Future and damaged inputs refused. Petrel end-to-end is earlier evidence. The v48 final latch matched 995747b6 and left the other hull unchanged. Expired and duplicate requests failed. |
-| [FL06S](../PLAN.md#task-fl06s) | `system-max`, `final-metres-browser` | F2336–2365, A, W49–52 | Manual 100 m handover, six spins, overspeed, assisted settling and drift. Offline Mill at 4.995 m and 1.921 m/s, one latch versus wall at 681358. |
-| [FL06P](../PLAN.md#task-fl06p) | `system-courier` | F2320–2321, A | The named Key paid once after the permitted Mill latch and explicit claim. Airborne, Haven and cold retries refused. |
+| [FL06S](../CHANGELOG.md#task-fl06s) | `system-max`, `final-metres-browser` | F2336–2365, A, W49–52 | Manual 100 m handover, six spins, overspeed, assisted settling and drift. Offline Mill at 4.995 m and 1.921 m/s, one latch versus wall at 681358. |
+| [FL06P](../CHANGELOG.md#task-fl06p) | `system-courier` | F2320–2321, A | The named Key paid once after the permitted Mill latch and explicit claim. Airborne, Haven and cold retries refused. |
 | [MAP02](../PLAN.md#task-map02) | `system-route` | F2181 (waypoint), F2284–2297, F2319, A, W20–23 | Near pin returned at E611738 with identical 1× and 128× receipts. Far pin, water, restrictions, fuel, capped preview and takeover tested. No far transfer inferred. |
 | [F01e](../CHANGELOG.md#task-f01e) | `dated-surface`, `system-route`, `waypoint` | F2278–2281, F2299–2302, A, F2180–2183, F2712–2722, Q | Both routes checked fuel sufficiency and the rounded peak heat against the actual flight. Waiting 72,000 ticks changed the assessment. No numerical fuel prediction error was measured. Manual lift retained. On Wisp 299 and 625 the lift estimate stayed hidden live and cold through F11497, even at a rounded 0 m altitude. At actual contact F11498 both showed AUTO LIFT, FUEL OK and LIFT PEAK 144. Each one-tick cold continuation matched the frozen parked save. |
 | [AT03](../PLAN.md#task-at03) | `dated-surface`, `tower`, `tower-save` | F2282, F2303, F2811–2819, A, R | Retarget at 89/90 and one citation after reload. Prior warrant retained through abort, glide, rescue availability and exempt Wisp contact. |
@@ -87,7 +87,7 @@ The log line numbers refer only to those two runs.
 | [M01d](../PLAN.md#task-m01d) | `waypoint-browser`, `helm-browser`, `waypoint` | F2179, W14–19, ports.log | Offline Wide returns at 320 and 390 with compact controls and rotation. Independent 45° touchdown speed and gear release check. |
 | [UI01](../PLAN.md#task-ui01) | `offer-input`, `exit-routes`, `notices-browser` | F2148–2168, W14–19, W57–64, Q | Held, stale and refused offers plus 29 exits. In six offline rotations native focus dropped. Enter restored 1140 without activation or fuel change. Strict focus retention remains open. At 320 × 568 and 568 × 320 a 1 CR account could not spend 2 CR. Fourteen controller checks included cancelling the eight-plate reservation, a purchase, refund and two Back steps. |
 | [VIEW01](../PLAN.md#task-view01) | `view-browser`, `camp-view` | F2410–2421, S, ports.log | Parked, rover and prepaid overlays preserved full stock and save in 103 checks. 18 stale releases inert and 18 fresh actions matched. Browser view guards also repeated. |
-| [VIEW02](../PLAN.md#task-view02) | `dispatch-frame`, `alarm-frame-browser` | F2689–2690, F2890, W53–56, Q | Dispatch warnings, simultaneous contact frames and four muted phone sizes. A separate desktop comparison found a regression. At C12942 the Contacts button hid 32 lit pixels in the final word of the Classic warning. The HD run ended at x514 beyond the x496 panel edge. See the [v49 repair](verification.md#sites-v49) for a separate verification. |
+| [VIEW02](../CHANGELOG.md#task-view02) | `dispatch-frame`, `alarm-frame-browser` | F2689–2690, F2890, W53–56, Q | Dispatch warnings, simultaneous contact frames and four muted phone sizes. A separate desktop comparison found a regression. At C12942 the Contacts button hid 32 lit pixels in the final word of the Classic warning. The HD run ended at x514 beyond the x496 panel edge. See the [v49 repair](verification.md#sites-v49) for a separate verification. |
 | [VIEW03](../PLAN.md#task-view03) | `camp-view` | F2410–2421, C | Horizon rejection and two cold turns. Classic and HD across standard and tall, Node CPU p95 10.943–22.900 ms. No phone presentation timing. |
 | [VIEW04](../PLAN.md#task-view04) | `camp`, `notices-browser` | F2190, F2438–2441, S | A120, B120 and B180 writes agreed across motion settings. Four vane paths reached one ready cue at 300, with none on refusal or suspension. |
 | [VIEW05](../PLAN.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
@@ -229,7 +229,7 @@ are checkpoint comparisons. The full Petrel flight remains earlier
 evidence. A prior appointment expiring during travel still needs a
 separate comparison.
 
-For [FL06P](../PLAN.md#task-fl06p), hard landings on both branches
+For [FL06P](../CHANGELOG.md#task-fl06p), hard landings on both branches
 blocked 937, 1181 and 1215 before and after reload. Three permitted
 latches reproduced their receipts. In a separate synthetic stock test
 the main tank started at 8,500. With 1,499, 1,500 or 1,501 available
@@ -338,8 +338,8 @@ tracked return checks in the v49 full log (2336–2365) and
 `final-metres-browser` cover radio consent, a turn after matching and an
 assisted approach. A separate four-tick left turn ending at tick 4370
 exposed a lane defect in v49. Dock accepted a yaw rate of −1050 units per
-tick (1/1024 degree each) inside the angular window. [FL06S](../PLAN.md#task-fl06s)
-remains open until verified with this moving case.
+tick (1/1024 degree each) inside the angular window. [FL06S](../CHANGELOG.md#task-fl06s)
+now includes a [cold replay of this turn](#loaded-final-approach).
 
 ### Guided return fuel
 
@@ -357,3 +357,38 @@ At E287196, E289212 on each of two hulls and E394601, compare both destination f
 Opposing control inputs put each pilot near the margin. The parked wait changed the weather while pose, flight tick and reserve stayed fixed. All eight cold comparisons matched. Manual launch 998 hid the recommendation and the first thrust tick used fuel. In the four failed guided ascents the pilot paused and imported the saved viable alternative before launching again. This recovery requires an existing checkpoint. The undated free-pin recovery used the separate 937 path.
 
 For both Wisp poles the final 127 airborne frames, including a cold F11497 reading at rounded zero altitude, showed no launch estimate. Both first displayed FUEL OK and LIFT PEAK 144 at contact F11498. The ascent used 240.235240 m/s per pole. The earlier full v49 run covers both direct descents, dated and undated free pins and damaged Cape entry at F2169–2176, F2278–2282, F2299–2303, F2696–2700 and F2712–2722.
+
+### Tracked berth service
+
+[FL06P](../CHANGELOG.md#task-fl06p) combines the [v49 full run](verification.md#sites-v49) and independent checks of its saved approaches. The original [undated failure](system-flight.md#tracked-career-in-the-local-game) in `tests/frame-chain.mjs` stays reproducible on its earlier inputs.
+
+| Condition | Observation and reproduction |
+| --- | --- |
+| Real return | Run `node tests/system-route.mjs --fixtures --require-no-instant-return`. In the v49 log, lines 2249–2276 and 2305–2321 cover Coast and damaged Cape. Before a physical approach, 1181 and a cold restart preserved the live flight, remaining reserve, empty air, fault and leak. Neither a saved berth nor 937 provided service. The routes reached the selected moving stations at E611748, E562137 and E677657. |
+| Aperture | Lines 1876–1877 and 1910–1911 cover the separate [admission probe](../tests/system-admission.mjs) and [approach probe](../tests/system-approach.mjs). Both hulls and stations were tested. The 12 m and 2 m/s boundaries included equality and excluded the next larger double. The 4,802 attitude cases used both quaternion signs and combinations of yaw, pitch and roll at ±10° and adjacent steps of 1/1024°. An obstructed segment failed even with a valid endpoint. |
+| Restored approach | The [arrival rule](../src/system-arrival.watt) reads consecutive positions during approach and securing. It checks hull, fit, current motion and live permission. A separate command rechecks the settled endpoint. On Petrel the response changed at age 89/90. A renewed grant and a cold read halfway through the 660 settling ticks reproduced the arrival. At E681146 another pilot lost permission at age 7290. Stage 13 returned to 12 with no latch. Nine moving or turning branches lost readiness while nine guided controls retained it. |
+| Positive control | Three real endpoints at Haven and the Mill produced the expected initial receipts and identical cold copies. Suppressing command delivery or presenting the wrong scene in the test adapter broke all six positive checks. The limited-stock cases start from copies of a matched record with synthetic fuel balances. With 8,500 in the tank and 1,499, 1,500 or 1,501 at the depot, the tank finished at 9,999, 10,000 or 10,000. Only the last depot retained one unit. Air returned, the leak remained and retries did not grant another fill. |
+| Payment | [System courier](../tests/system-courier.mjs) and four saved final approaches cover Seal and Key against each station. After the interruption at E611418 and a cold return, only a physical latch at the named berth enabled a distinct 753 claim. Two correct claims paid 60 CR each. Two wrong recipients, airborne attempts and cold duplicates paid nothing. The earlier lawful payment survived the active trip. |
+| Other routes | The ordinary [lane override](../tests/berth.mjs) remained deliberate and fined, lines 2809–2810. A tracked excursion requires admission result 1. The [chart radio procedure](return-orbit.md) can separately restore air on an undated career. It establishes neither a tracked latch nor a new timeline. The hard-landing branches and the two old recoveries remain recorded above. |
+
+The independent v49 record contains `expiry.mjs`, `readiness.mjs`, `disabled.mjs`, `stock.mjs`, `crash.mjs`, `courier.mjs` and 45 distinct synthetic saves. Its ZIP SHA-256 is `22938dafe34a696ed2a520c2b58fd14c1650df2fad9c6ca4a98c9b079cb2c800`. These results leave the full [clock](../PLAN.md#task-fl06l) and [transfer](../PLAN.md#task-fl06n) checks open.
+
+### Loaded final approach
+
+[FL06S](../CHANGELOG.md#task-fl06s) used `dcc94fd1` and Chrome 159 offline. The [freight comparison](../tests/loaded-dock-browser.mjs) ran at 1280 × 720 before the final narrow Classic CSS change. It used the identical game module `b4d27ae4b1903f39ac89356824ce425caae3ad778890e7b0f7fcefa7313281f6`. Neither changed media rule applies at this viewport. The five approaches took 70.759 s together. The log SHA-256 is `352cb0dbd6e60632eb92a1092b1c3aa0a6448bbabb2afd5f34034fa340009db2`.
+
+At 100 m the pilot released guidance and coasted for 30 ticks. The four straight controls reproduced the earlier outcomes above, including the first five cells, delivery, consumption, one rebound per unlatched path and cold records. In the fifth run a four-tick left turn left the ship at 4.988283 m and 1.926892 m/s. Enter kept the actual slot unchanged at C4370. A cold read preserved the rate of −1050. After nine ticks −2 still blocked Dock. At C4380 the rate reached zero and a fresh Enter secured the load. The [steering check](../tests/steering.mjs) adds all six signed directions and two compound cases. The earlier module failed the same moving check. The independent warm and cold pairs rejected all twelve moving attempts.
+
+### Repair offer under a storage warning
+
+[VIEW02](../CHANGELOG.md#task-view02) used `node tests/finch-views-browser.mjs` against build `c6602620aa19be0d`. In Chrome 159 the muted workshop call and leaking hull appeared together at E8520 and E8521 on Classic 640 × 360, HD 1280 × 720 and both orientations of 320 × 568 and 390 × 844. All twelve cases passed in 12.529 s. The log SHA-256 is `908693f95fe85f59862baaec2625cfdd1ca4ae40027c4724ebd17522cf7a76bf`.
+
+In v49 the 24-pixel storage warning reduced the Classic canvas to 598 × 336. The image lost the T in PATCH despite an intact source bitmap. The new [screen check](../tests/finch-views-browser.mjs) samples the actual screenshot after layout. Both visible timing messages, the repair terms, keyboard focus, touch bounds, contrast and the higher priority save warning remain distinguishable. Independent comparison recovered all eleven source points of the T in color and grayscale. Of 482 source points on the offer line, 482 met the independent red-channel threshold and 480 met the grayscale threshold. Some source points share a projected pixel. The other 22 captures were byte-identical.
+
+#### Turn timing on the guided return
+
+A 180° turn at zero linear speed first met the angular alignment limit at step 117. The yaw rate was still −1,488 units of 1/1024° per tick. Step 128 still had −301. [The shared test](../tests/berth-turn.mjs) checks the first 128 denied steps and verifies that the ship settles and latches on step 129. The two origins now start their optional new timelines at C4680 and C8879. Elapsed excursion time still starts at zero.
+
+The first run caught the old 117-step shortcut. A later receipt prediction moved the lane clock and origin forward by twelve ticks but left out the newly dated Mill arrival. [The courier test](../tests/system-courier.mjs) now checks that the original shortage report stays at C8660. The return field remains zero at Haven. At the Mill it changes from zero to C8879 on the latch and stays there through payment. The new receipt hash starts with `3eb49077`. Recomputing the timestamps, cooling, charge and nested checksums of the earlier record independently gave the same result.
+
+Chrome 159 offline used both original C4668 saves and records produced by the new C4680 route. Keep them separate. Use the four original v49 files with the earlier reader or `--v49-fixtures`. For the latter flight run [system-route](../tests/system-route.mjs) with `--fixtures --require-no-instant-return`, then [brief-browser](../tests/brief-browser.mjs) and [system-browser](../tests/system-browser.mjs) with no fixture flag. Both orientations at 320 × 568 passed. The new damaged Haven receipt at E677657 was `f88e787828d6ff7cd39561a72613fe611d33a755f91a769ff50cc5232660bd4c`.

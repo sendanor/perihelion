@@ -9,7 +9,7 @@ The ID links to its single acceptance test, control and design references. For a
 * On the `731e016` line the final ascent tick integrates movement. From the last Coast and Cape steps, compare automatic completion with manual release and a cold restart. After the first neutral update the records agree. Preserve the signed-zero distinction at the Cape transition. See `9fab3f4`.
 * The four named tracks at `d974a8d` check a conditional clock and trajectory. Omitting the last burn can leave a near position and the wrong velocity. Neither its orbital crossings nor the read-only frame checks at `6016cac` and `731e016` grant a berth.
 * `ed57306` dates an accepted manual arrival at the actual tick. Compare old Key departure 8661 with arrival 12769, check the named endpoint and issue action 753 separately. Refusal, cancellation, stale permission, a breach and a paid receipt must remain distinct.
-* For FL06P run `node tests/frame-chain.mjs --require-no-instant-return` with that branch’s fixtures. Expected failure on `731e016` is action 1181 clearing a live hold without approach. On damaged Cape this restores air from 0 to 60 seconds with the leak still present. Both the positive capture and pre-capture denial must pass before closure.
+* For FL06P run `node tests/frame-chain.mjs --require-no-instant-return` with that branch’s fixtures. Expected failure on `731e016` is action 1181 clearing a live hold without approach. On damaged Cape this restores air from 0 to 60 seconds with the leak still present. Preserve this earlier failure separately from the [tracked return and denial checks](freeze-results.md#tracked-berth-service).
 
 ## Recorded checks and remaining limits
 

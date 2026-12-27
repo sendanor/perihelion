@@ -2,13 +2,13 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**155 verified records.** The [four local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**158 verified records.** The [seven local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
 ### v49 · Collision guidance
 
-**Playable now.** The public build is [v49](docs/verification.md#sites-v49), `32f476521e561b17` from `163413b5`. It fixes the clipped [collision instruction](PLAN.md#task-view02) found after v48. [Mayday](docs/flight-rescue.md) can bring Jade to a stranded ship on a feasible course. Each pilot decides whether to accept, link and latch. Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
+**Playable now.** The public build is [v49](docs/verification.md#sites-v49), `32f476521e561b17` from `163413b5`. It fixes the clipped [collision instruction](#task-view02) found after v48. [Mayday](docs/flight-rescue.md) can bring Jade to a stranded ship on a feasible course. Each pilot decides whether to accept, link and latch. Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
 
 **Current release.** [R06](#task-r06) passed separately for v49 on both origins, including the upgrade from v48. The owner authorized the official Sites helper separately for v48 and v49. Recheck authorization before using its hidden input again.
 
@@ -22,7 +22,7 @@ The [v48 release](docs/verification.md#sites-v48) added physical excursion rescu
 
 **Previous release.** [R06](#task-r06) passed for [v47](docs/verification.md#sites-v47), build `86f13a0440a2ffed` from `818114dc`. The 147-command clean suite and independent local browser review covered the v46 upgrade and a 10,884-byte save. Both public origins passed anonymous flight, live upgrade from v46 and cold offline resume. Retain the local `42631ba` Kestrel archive, the earlier failed comparison and the independent review of `39450b07` before physical return. Repeat the gate for each new package.
 
-**Verified locally.** At `818114dc`, three [tracked routes](docs/system-flight.md#local-reproduction-on-game-414b8044) exercised [time and recovery](PLAN.md#task-fl06l), [moving stations](#task-fl06m), [flight control](PLAN.md#task-fl06n) and [physical capture](PLAN.md#task-fl06p) together. In each case 1× and accelerated flight produced identical receipts, including the damaged Cape return. The [undated recovery probe](tests/frame-chain.mjs) still exposes the legacy shortcut. That recovery cannot authorize a dated copy.
+**Verified locally.** At `818114dc`, three [tracked routes](docs/system-flight.md#local-reproduction-on-game-414b8044) exercised [time and recovery](PLAN.md#task-fl06l), [moving stations](#task-fl06m), [flight control](PLAN.md#task-fl06n) and [physical capture](#task-fl06p) together. In each case 1× and accelerated flight produced identical receipts, including the damaged Cape return. The [undated recovery probe](tests/frame-chain.mjs) still exposes the legacy shortcut. That recovery cannot authorize a dated copy.
 
 ## Acceptance checks confirmed on 27 December
 
@@ -58,9 +58,28 @@ The [flight comparisons](docs/freeze-results.md#guided-return-fuel) record the a
 
 - [x] **F01e** · Local · <a id="task-f01e"></a>**Return fuel advisory.** **Finish.** From each dated local arrival compare both estimates with actual immediate guided fuel use. Wait across the reserve boundary, restore cold and require a changed assessment. Manual launch stays available. Reject premature direct polar estimates and stale manual or delayed guidance. **Full scope.** Compare both forecasts to fuel spent in guided landing and immediate guided ascent. Change weather while parked, exercise recovery and launch manually without restriction. Reject an immediate prediction reused for a delayed or manual launch. Show the direct polar shortcut estimate only after landing. [Scope](docs/roadmap-evidence.md#e-f01e) · [Control](tests/return-fuel.mjs) · [clearance.watt](src/clearance.watt) · [R045](docs/round-map.md#r045) [R154](docs/round-map.md#r154)
 
-## Snapshot before the two local reviews
+### Permitted return and one claim
 
-The original [roadmap history](docs/roadmap-history.md) and the pre-split tree at `c899360` preserve the order of work and earlier decisions. These tables preserve the earlier totals. The [current plan](PLAN.md) and the two local reviews above supersede those counts.
+The tracked Coast and damaged Cape flights required an actual approach to the selected moving station. The pilot needed current clearance, a settled ship and a separate latch command. Shore service drew only available fuel and preserved any leak. Only the named recipient could pay the separate courier claim. [Arrival evidence](docs/freeze-results.md#tracked-berth-service) distinguishes the two legacies, a cabin air recovery and a radio override, from the requirements for a tracked excursion.
+
+- [x] **FL06P** · Local · <a id="task-fl06p"></a>**End a sortie at a real berth.** **Finish.** Carry one named parcel through a tracked excursion. Refuse 753 airborne and at the wrong berth, then require exactly one distinct payment at the correct permitted latch after explicit claim. Reload and retry must not pay or service again. **Full scope.** Require `node tests/system-route.mjs --require-no-instant-return` for Coast and damaged Cape in tracked careers. Preserve the separate undated recovery witness in [frame-chain.mjs](tests/frame-chain.mjs). Before capture, 1181 and reload must preserve active flight, depleted air, fault, hull leak and reserve. Then fly to each selected station. Wrong target, expiry, excessive relative speed and bad alignment prevent normal capture. Only eligible physical attachment may grant service once. Require the named recipient for the charter and preserve the deliberate breach path. A disabled return control fails the positive test. Reject 937, a legacy berth record or a chart return as evidence for service or a new timeline. Check the swept path, fit and live hull-specific permission at the moving opening and again at latch. Test at and just beyond the inclusive limits of 12 m, 2 m/s and ±10° on each unrounded axis. Keep the ship airborne and unpaid while securing. Reload mid-approach and mid-latch. Loss of readiness or clearance must return control to approach. Remove residual motion physically. On latch record the actual station, retire the excursion and apply shore air and depot-limited fuel once without repairing leaks. Retry after reload. Keep claim 753 separate, reject payment in flight and preserve an active trip with a lawful earlier payment. `731e016:tests/frame-chain.mjs` · [lander.watt](src/lander.watt) · [R134](docs/round-map.md#r134)
+
+### Settling before docking
+
+Turning at the end of the Kestrel freight run now keeps Dock unavailable even inside the heading limit. The pilot sees **Release turn to settle** until angular motion stops. [Five loaded approaches](docs/freeze-results.md#loaded-final-approach) compare the turn, docking and continued drift across the speed limit.
+
+- [x] **FL06S** · Local · <a id="task-fl06s"></a>**Manual final metres.** **Finish.** Take over at 100 m. At 5 m compare aligned, spinning and overspeed states, continued drift to contact and an assisted match. Only a permitted settled craft may secure. Compare the next cold record. **Full scope.** At Kestrel release guidance at 100 m and coast. Compare Dock at 5 m with coasting past, both above and below the speed limit. Check contact, load transfer and the first reloaded record in Chrome. [manual.mjs](tests/manual.mjs) · [R042](docs/round-map.md#r042) [R134](docs/round-map.md#r134)
+
+### Readable repair offer
+
+A save warning leaves less space for the cockpit. Classic now preserves thin letter strokes when fitting a desktop canvas into that smaller area. [The muted repair call](docs/freeze-results.md#repair-offer-under-a-storage-warning) checks the repair price and delay alongside a hull leak, the next action and the alert in six layouts.
+
+- [x] **VIEW02** · Local · <a id="task-view02"></a>**Readable instruments.** **Verify.** At 640×360, HD and both phone orientations, inspect one real call and hazard together. Require visible next action, readable fallback and muted cues. Reject overlap or obscured focus. **Full scope.** At 640 × 360, HD and both phone orientations, compare the same call and equipment warning. Check text bounds, touch targets, grayscale hierarchy, high-priority errors and fallback glyphs. No control may cover the next action. [Control](tests/hd-frame.mjs) · [pixels.watt](src/pixels.watt) · [R103](docs/round-map.md#r103) [R104](docs/round-map.md#r104)
+
+<a id="snapshot-before-the-two-local-reviews"></a>
+## Snapshot before the local reviews
+
+The original [roadmap history](docs/roadmap-history.md) and the pre-split tree at `c899360` preserve the order of work and earlier decisions. These tables preserve the earlier totals. The [current plan](PLAN.md) and the local reviews above supersede those counts.
 
 **151 checked records and 162 open tasks.** A checked box covers exactly its linked evidence. History (94) records a versioned example, Test (26) covers a regression, Local (23) is limited to the named local check and Published (3) records a public observation. Record (3), Reference (1) and Decided (1) cover a record, a mapping or a decision. A new combination needs its own checks.
 

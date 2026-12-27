@@ -112,8 +112,8 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 100 | 100 | M | perihelion-design-baseline-and-readiness | 79d556c9-1602-49d2-a94c-c91c6fc59948 | 0 | <a id="r100"></a>[100](../CHANGELOG.md#task-100) |
 | 101 | VIEW01 | K | perihelion-second-100-design-program | 60c09e7d-7ef7-4580-bdca-a6e52cec8d56 | 33 | <a id="r101"></a>[VIEW01](../PLAN.md#task-view01) |
 | 102 | VIEW01 | K | perihelion-scene-component-inventory | a325973c-abbc-4d98-ba36-77f2d69ed0a7 | 0 | <a id="r102"></a>[VIEW01](../PLAN.md#task-view01) |
-| 103 | VIEW02 | K | perihelion-visual-design-language | 5e5604d1-16e5-4099-9a11-9f519d5e80e7 | 0 | <a id="r103"></a>[VIEW02](../PLAN.md#task-view02) |
-| 104 | VIEW02 | K | perihelion-responsive-panel-layout | 813b9b11-601c-4dd8-bbca-5b2d7a04df6f | 0 | <a id="r104"></a>[VIEW02](../PLAN.md#task-view02) |
+| 103 | VIEW02 | K | perihelion-visual-design-language | 5e5604d1-16e5-4099-9a11-9f519d5e80e7 | 0 | <a id="r103"></a>[VIEW02](../CHANGELOG.md#task-view02) |
+| 104 | VIEW02 | K | perihelion-responsive-panel-layout | 813b9b11-601c-4dd8-bbca-5b2d7a04df6f | 0 | <a id="r104"></a>[VIEW02](../CHANGELOG.md#task-view02) |
 | 105 | VIEW03 | K | perihelion-material-lighting-grammar | da9216aa-4949-4e70-b6d5-a96733673f40 | 0 | <a id="r105"></a>[VIEW03](../PLAN.md#task-view03) |
 | 106 | VIEW03 | K | perihelion-atmosphere-depth-cues | e8084e88-c164-4e59-b716-953dd04c077c | 0 | <a id="r106"></a>[VIEW03](../PLAN.md#task-view03) |
 | 107 | VIEW03 | K | perihelion-landmarks-and-scale | f9446b49-429e-43e3-b9d8-7a5709675db1 | 0 | <a id="r107"></a>[VIEW03](../PLAN.md#task-view03) |
@@ -143,7 +143,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 131 | FL06N | D | perihelion-flight-maneuver-preview | d6c800bc-788a-41bd-9a23-dc9cb694eef0 | 0 | <a id="r131"></a>[FL06N](../PLAN.md#task-fl06n) |
 | 132 | FL06N | D | perihelion-helm-handover | 8ef57358-607f-46f0-9628-a4cc962118c2 | 0 | <a id="r132"></a>[FL06N](../PLAN.md#task-fl06n) |
 | 133 | FL06Q | D | perihelion-flight-deviation-report | 9980d0e0-e1d4-4f31-bb8c-75c8098ea182 | 0 | <a id="r133"></a>[FL06Q](../PLAN.md#task-fl06q) |
-| 134 | FL06P | D | perihelion-civilian-docking-assist | bdab96e5-a3bd-4b41-8423-3b7af4f0ed7a | 0 | <a id="r134"></a>[FL06P](../PLAN.md#task-fl06p) |
+| 134 | FL06P | D | perihelion-civilian-docking-assist | bdab96e5-a3bd-4b41-8423-3b7af4f0ed7a | 0 | <a id="r134"></a>[FL06P](../CHANGELOG.md#task-fl06p) |
 | 135 | FL06R | D | perihelion-survey-flight-commitments | 95925f30-bed5-4129-a4ae-3a50d5d9e764 | 0 | <a id="r135"></a>[FL06R](../PLAN.md#task-fl06r) |
 | 136 | FIELD01 | M | perihelion-orbital-survey-coverage | 47ea34a6-1afc-47e4-a9bd-1cd8f8710303 | 0 | <a id="r136"></a>[FIELD01](../PLAN.md#task-field01) |
 | 137 | FIELD02 | D | perihelion-landmark-traverse | 60e8bd47-ac56-4048-9b69-3d3ee8d36862 | 0 | <a id="r137"></a>[FIELD02](../PLAN.md#task-field02) |

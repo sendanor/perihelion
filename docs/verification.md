@@ -5862,7 +5862,7 @@ save hashes. Independent public results archive SHA-256
 
 ### Collision warning correction after v48
 
-[VIEW02](../PLAN.md#task-view02) uses the same eight fields in two
+[VIEW02](../CHANGELOG.md#task-view02) uses the same eight fields in two
 rendering paths. With a long brake instruction the right edge reached
 x514 in a panel ending at x496 on the 640 × 360 grid. In Classic the
 Contacts background painted over 32 lit pixels. The HD pass drew text

@@ -20,7 +20,7 @@ Reapply behavior and useful acceptance tests to the current game. Preserve the e
 | `codex/xr-planet-gpu-proof-2019` · `d7fbbc3edad9` | Comparison [H04](../PLAN.md#task-h04) | Prior eye, viewport or GPU evidence only. Compare against the chosen display path. No approval of a second renderer. |
 | `codex/xr-sky-span-2002` · `8b23c0699908` | Comparison [H04](../PLAN.md#task-h04) | Prior eye, viewport or GPU evidence only. Compare against the chosen display path. No approval of a second renderer. |
 | `codex/xr-viewport-2015` · `4684983fc589` | Comparison [H04](../PLAN.md#task-h04) | Prior eye, viewport or GPU evidence only. Compare against the chosen display path. No approval of a second renderer. |
-| `codex/cape-air-boundary-probe-0523` · `a1488e99be8c` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
+| `codex/cape-air-boundary-probe-0523` · `a1488e99be8c` | Evidence [FL06P](../CHANGELOG.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
 | `codex/coast-replay-0713` · `8b3996a14b0f` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/corridor-frame-proof-0015` · `1bfc7fc8be34` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/journal-keys` · `47ae0b9e713c` | Evidence [M01](../PLAN.md#task-m01) | Keep release and navigation notes. No reimplementation. |
@@ -28,11 +28,11 @@ Reapply behavior and useful acceptance tests to the current game. Preserve the e
 | `codex/orbit-frame-proof-2322` · `7efeacafaa16` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/pilot-continuity-1656` · `37bd881de2be` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../PLAN.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/sector-debris-1859` · `2f26e8802377` | Evidence [M02](../PLAN.md#task-m02) | Retain historical comparison. No repeat of sector integration. |
-| `codex/sortie-boundary-probe-0418` · `f7abb4310376` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
+| `codex/sortie-boundary-probe-0418` · `f7abb4310376` | Evidence [FL06P](../CHANGELOG.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
 | `codex/sortie-clock-decision-0558` · `8d6c8beac8ec` | Evidence [FL06L](../PLAN.md#task-fl06l) | Keep the signed limit and cold controls. Only the approved signed clock is eligible. |
 | `codex/sortie-clock-review-0546` · `4b13dfd1fe2b` | Evidence [FL06L](../PLAN.md#task-fl06l) | Keep the signed limit and cold controls. Only the approved signed clock is eligible. |
-| `codex/sortie-observer-0521` · `f967bd1c9a3b` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
-| `codex/sunwake-field-audit-1700` · `923ffa3f42c1` | Evidence [FL06P](../PLAN.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
+| `codex/sortie-observer-0521` · `f967bd1c9a3b` | Evidence [FL06P](../CHANGELOG.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
+| `codex/sunwake-field-audit-1700` · `923ffa3f42c1` | Evidence [FL06P](../CHANGELOG.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
 | `codex/lume-sensor-range-1902` · `9e92dc331b75` | Regression [022](../PLAN.md#task-022) [087](../PLAN.md#task-087) | Inspect both directions of the narrow measuring window and price. |
 | `codex/pell-receipt-dates-1848` · `6cfad78f83cc` | Regression [025](../PLAN.md#task-025) [024](../PLAN.md#task-024) [091](../PLAN.md#task-091) | Inspect dated evidence before seal, after payment, and at cutoff and closure. Compare eb2c3db separately. |
 | `codex/quarry-permits-1857` · `dd122e6c33a9` | Regression [007](../PLAN.md#task-007) [098](../PLAN.md#task-098) | Exercise invalid permit chains and resource exhaustion during a cold load. |

@@ -1,0 +1,103 @@
+# Timing the next native regression
+
+Use one cold run of the ready candidate. Share the source, compiler, config,
+fixtures, commands, outputs and trace with the reviewer. Keep R06 and all
+independent checks. A comparison of small inputs cannot certify a release.
+
+## Capture
+
+Use the usual pinned native WATT, compiler fuel, browser settings and
+release inputs. Choose a new private evidence directory outside the checkout.
+The optional RSS measurement below needs GNU time 1.10 on Linux. Omit
+SUNWAKE_TIME to run the CLI directly and record only the parent peak.
+
+```bash
+export SUNWAKE_TIMING_FILE="${evidence:?}/timing.jsonl"
+export SUNWAKE_TIME="$(type -P time)"
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=file://$PWD/scripts/test-timing.mjs"
+SUNWAKE_CACHE=0 npm test
+```
+
+Record the exit code and both output streams as usual. Keep raw arguments
+and paths private. Use a new file for each invocation, including a resumed
+gate. Check the original command sequence against **process** records.
+**Phase** records time synchronous compact, link and route operations.
+**Child** records include the WATT command, arguments, elapsed milliseconds,
+status and signal. Match **rss** to **child** by ID within this run. GNU time
+reports the CLI's exit or signal and peak KiB. The outer status is the
+wrapper's when timing RSS. For a signalled child use the inner signal.
+Check missing or incomplete records before drawing conclusions. A phase
+can return a rejected command as data. The parent test judges that result.
+
+Use interval unions for nested or concurrent work. Do not add a child's
+wall time to its parent's time. A process peak already includes its workers.
+Compare memory peaks separately. The unit cache keys include the runner and
+build script. Editing either invalidates an earlier warm measurement.
+
+## Optional native experiments
+
+Leave both switches **unset** for the original cold source checks. Record
+either opt-in in the run configuration and distinguish it from the baseline.
+
+- `SUNWAKE_FRESH_PAIR=1` with `SUNWAKE_CACHE=0` and only `--test` lets the
+  pinned c710564 CLI test its own fresh ordinary suite against this run's
+  compact unit. No persistent unit, suite, lint or test result is reused.
+  The runner checks source and sibling imports, compiler and output identity,
+  report hashes and the exact ordered transcript. A mismatch fails. On a
+  case failure the source command restores diagnostics. Unknown hosts,
+  uncovered imports, contracts, coverage requirements, generated and trap
+  cases keep the direct source test. Explicit `--no-cache` always selects
+  that baseline. Keep strict lint and each independent linked-game execution.
+- `SUNWAKE_NATIVE_JOBS=2` allows two threshold checks at once on a locked
+  native run with at least two available CPUs and 2.5 GiB available memory
+  at startup. Otherwise execution stays serial. The startup check
+  reserves no memory. All source queries and WATTLE disk operations
+  stay serial. Each native job has its own source snapshot, imports, working
+  directory, temporary files, profile and captured output. The reader
+  evaluates results in source order. The first failing check stops success
+  reporting. An expected CLI failure must still have the right diagnosis.
+
+`node tests/test-timing.mjs` checks tracing with a worker, missing opt-in,
+nonzero exits and optional RSS. `node tests/unit-cache.mjs` checks fresh
+and cached commands, changes to transitive inputs, report substitution,
+replacement of output with identical bytes and a disagreeing transcript.
+
+## Focused observations on 27 December 2026
+
+The [v50 gate](verification.md#sites-v50) measured 174.727 s in C001,
+83.302 s in C082 and 90.056 s in C105. The 53.378 s and 89.030 s suite
+intervals inferred from file times contain several operations. The
+following measurements isolate smaller parts on Node 24.24.0, with
+v50 Wasm `b4d27ae4` and the pinned CLI `10704572`. Each comparison ran
+the baseline first. Scheduling, warmup and order can affect these results.
+
+| Sample | Before | After | Evidence |
+| --- | ---: | ---: | --- |
+| C001, unit 3 suite emission and execution | 8.584 s | 6.830 s | 54 cases in each run, identical suite and unit |
+| Same unit, independent linked check | 13.034 s | 12.336 s | All 54 cases executed again in each run |
+| C082, three saved intervals at 1× and accelerated | 891 ms | 715 ms | Six trace and save pairs, three deliberately wrong checks |
+| C105, four native commands | 4.193 s | 2.877 s | Two workers overlapped, status 0/1/1/2, identical three PASS lines and empty stderr |
+| Manual page load and menus, mouse and touch combined | 4.295 s | 1.821 s | Both started at 5,600 m, five cells and zero speed |
+| Offline pad menus and layout checks through the fourth phone layout | 10.070 s | 6.241 s | 10,572-byte import, both named pins and their XYZ values |
+
+The C001 sample used the archived compact source `658d30a3` on CPU 1.
+The runner rebuilt `8b2f0fbd`, emitted `38d27f86`, ran the cases, linted
+and tested the original linked game. Both transcripts including the CLI
+version hashed to `230ab905`. The two harness times were 25.198 and 23.249 s.
+Node peak RSS rose from 58,124 to 112,228 KiB. The largest CLI peaks were
+63,056 and 63,248 KiB. The linked test was the longest child in this sample.
+
+C082 used E673856–677657, E287196–291353 and E401738–439564.
+The shared trace digest was `15f0b1be`. The accelerated terminal case alone
+went from 84.97 to 86.93 ms. The reader refreshes the borrowed memory view
+after instance replacement or growth and reads the clock again after each
+cold checkpoint. C105 used the salvo positive, two missing-line negatives
+and a wrong salvo argument on CPUs 0 and 1. The final paired sample started
+with 2,748,059,648 bytes available. Separate test doubles covered low
+memory, a guest, reversed failures, a worker exiting without a reply and
+an interrupted parent with two live readers.
+
+The browser samples measured menu readiness on a local Chrome copy of v50.
+The manual sample ended at launch. The pad sample ended before flight.
+The tests still run the original complete flights, physical holds, rotation,
+contact and offline checks. The samples do not predict the full gate time.

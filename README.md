@@ -666,8 +666,10 @@ Use a trusted local cache per worktree.
 
 For a fresh QA run use `SUNWAKE_CACHE=0 npm test` or
 `node scripts/build.mjs --test --no-cache` for the WATT stage alone.
-Both bypass the unit cache and retain the original source test for each
-compact unit. The unit runner disables the native test result cache too.
+By default both bypass the unit cache and retain the original source test
+for each compact unit. The unit runner disables the native test result
+cache too. See [gate timing](docs/gate-timing.md) for per-child measurements,
+the optional same-run pairing check and the native coverage worker controls.
 For the orbital modules, `SUNWAKE_CACHE=0 node tests/orbital-suite.mjs` checks
 all eight sources with one strict WATT style lint command. Each module runs
 coverage, builds its own Wasm and executes its JS checks in order. The

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
-import {snapshot,continueSave,actionIds} from './game-io.mjs'
+import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
 const saved=g=>Buffer.from(snapshot(g))
@@ -71,6 +71,7 @@ saveControl('initial',cold(mill))
 const routes=[
   {name:'Coast',origin:haven,pin:931,port:1217,entry:289212,land:292580,hold:295560,arrival:600948},
   {name:'Cape',origin:haven,pin:932,port:1216,entry:287196,land:291353,hold:294333,arrival:551337},
+  {name:'Free pin',origin:haven,pin:1200,port:1217,entry:289212,land:292571,hold:295551,arrival:600938},
   {name:'Cape leak',origin:mill,pin:932,port:1217,entry:394601,land:398758,hold:401738,arrival:666857}
 ]
 function fly(plan,fast){
@@ -98,6 +99,12 @@ function fly(plan,fast){
   if(damaged)act(g,1182,1182)
   equal(g,charter,'preview committed a departure')
   act(g,pin)
+  if(pin===1200){
+    // A real chart pixel, outside the 16 m Coast beacon radius.
+    g.pointer(155,169,1)
+    g.pointer(155,169,2)
+    act(g,1201)
+  }
   assert.equal(stage(g),10)
   assert.equal(reserve(g),800)
   mark('departure')
@@ -137,6 +144,12 @@ function fly(plan,fast){
   g.update(0)
   assert.equal(stage(g),3)
   assert.ok(reserve(g)<dv)
+  if(pin===1200){
+    const xyz=new Float64Array(g.memory.buffer,7102304,9)
+    assert.ok(Math.hypot(xyz[0]-56,xyz[1]-56)>16)
+    assert.ok(Math.hypot(xyz[0]-xyz[6],xyz[1]-xyz[7],xyz[2]-xyz[8])<1)
+    assert.ok(choices(g).includes(1205),'expected an unserviced survey site')
+  }
   mark('contact')
   act(g,936)
   assert.equal(stage(g),2)
@@ -273,3 +286,131 @@ function fly(plan,fast){
   return [...trace,['capture',e,hash(receipt)]]
 }
 for(const plan of routes)assert.deepEqual(fly(plan,false),fly(plan,true))
+
+// A free pin on the far hemisphere cannot arm an immediate burn. Use
+// the actual drift from Haven, including the moving giant's tide. Both
+// the selected point and the orbital wait must survive a cold restart.
+function farPin(){
+  const g=cold(haven)
+  act(g,99,101,930,1200)
+  const chart=saved(g)
+  for(let i=0;i<4;i++)g.key(27)
+  for(const x of [154,90]){
+    g.pointer(x,170,1)
+    g.pointer(x,170,2)
+    assert.equal(choices(g).includes(1201),x===90,'water vs dry pin')
+    equal(g,chart,'a map selection spent time or fuel')
+  }
+  act(g,1201)
+  assert.equal(stage(g),10)
+  const pin=ship=>memory(ship).subarray(7102352,7102376)
+  const point=Buffer.from(pin(g))
+  assert.ok(point.readDoubleLE(16)<-9800)
+  once(g,289211)
+  assert.equal(stage(g),11)
+  const before=saved(g)
+  // Taking over one tick before entry must produce the same physical
+  // handoff without either an automatic ignition or a transmission.
+  const hand=cold(before)
+  act(hand,934)
+  hand.update(0)
+  assert.deepEqual([stage(hand),hand.pass_left(),hand.tower_permit()],[1,0,0])
+  const ship=cold(before)
+  ship.update(0)
+  g.update(0)
+  equal(ship,saved(g),'the restored pin differed from the chart selection')
+  assert.deepEqual(pin(ship),point)
+  assert.deepEqual(pose(ship),pose(hand))
+  assert.equal(reserve(ship),reserve(hand))
+  assert.deepEqual([stage(ship),now(ship),ship.pass_left(),ship.tower_wait()],[1,289212,17400,90])
+  assert.equal(ship.tower_target(),3)
+  const coast=saved(ship)
+  const cut=cold(coast)
+  act(cut,934)
+  assert.equal(cut.pass_left(),0)
+  once(cut,18000)
+  assert.ok(Math.hypot(...new Float64Array(cut.memory.buffer,7102304,3))<11900)
+  assert.ok(!choices(cut).includes(1180),'the next chart sample must fail the orbit check')
+  // The preceding ten-second sample is still a valid starting point.
+  // Request the same clearance explicitly and light the drive at 1×.
+  act(hand,1131,1134)
+  once(hand,17400)
+  act(hand,934)
+  once(hand,4698)
+  assert.equal(stage(hand),3)
+  const parked=saved(hand)
+  for(const fast of [false,true]){
+    let c=cold(coast)
+    once(c,89)
+    assert.equal(c.tower_wait(),1)
+    c=cold(saved(c))
+    c.update(0)
+    assert.deepEqual([c.tower_wait(),c.tower_permit()],[0,3])
+    if(fast)act(c,1180,1180,1180,1180)
+    else once(c,17309)
+    if(!fast){
+      assert.equal(c.pass_left(),1)
+      c=cold(saved(c))
+    }
+    for(let i=0;c.pass_left()&&i<200;i++)c.update(0)
+    assert.deepEqual([now(c),c.pass_left(),u(c,7102416)],[306612,0,1])
+    assert.equal(reserve(c),reserve(ship))
+    c=cold(saved(c))
+    once(c,4697)
+    assert.equal(stage(c),1)
+    c.update(0)
+    assert.deepEqual([now(c),stage(c),c.wx_time(),c.tower_strikes()],[311310,3,31970,0])
+    equal(c,parked,'landing differed from the explicitly timed approach')
+    assert.deepEqual(pin(c),point)
+    const error=Math.hypot(...[0,8,16].map(i=>pose(c).readDoubleLE(i)-point.readDoubleLE(i)))
+    assert.ok(Math.abs(error-0.06438006998123427)<1e-8,'v47 explicit approach error in metres')
+    assert.ok(Math.abs(reserve(c)-419.13074606020314)<1e-8)
+  }
+  const up=cold(parked)
+  up.hd.value=1
+  choices(up)
+  assert.ok(textRuns(up).includes('WILDERNESS / LIFT TO ORBIT'))
+  assert.ok(textRuns(up).includes('AUTO LIFT / FUEL OK'))
+  act(up,936)
+  once(up,2980)
+  assert.deepEqual([now(up),stage(up)],[314290,4])
+  assert.ok(Math.abs(reserve(up)-178.94308622195987)<1e-8)
+  choices(up)
+  assert.match(textRuns(up).join(' '),/ORBIT HELD +\/ +CHECK RETURN ROUTE/)
+  // A viable ascent does not promise a station transfer. Neither
+  // destination admits a fit at this exact point in time.
+  const hold=saved(up)
+  for(const port of [1216,1217]){
+    const c=cold(hold)
+    c.hd.value=1
+    act(c,1181,port)
+    assert.deepEqual(choices(c),[1218,1216,1217])
+    assert.ok(textRuns(c).includes('NO SAFE FIT / COURSE KEPT'))
+    act(c,1218)
+    equal(c,hold,'declined station flight spent reserve or lost the pin')
+  }
+  // The actual remaining reserve cannot pay for the centre pin.
+  // Separately saturate only the flight clock on a copy. A forecast that
+  // cannot advance even one tick must not report a measured fuel deficit.
+  for(const capped of [false,true]){
+    const sample=cold(hold)
+    if(capped)memory(sample).writeUInt32LE(0xffffffff,7102428)
+    const input=saved(sample),c=cold(input)
+    c.hd.value=1
+    c.touchUI.value=Number(capped)
+    act(c,937,1200)
+    if(capped){
+      // A point on this side of the moon permits an immediate trial.
+      for(let i=0;i<4;i++)c.key(27)
+      c.pointer(90,170,1)
+      c.pointer(90,170,2)
+    }
+    const ids=choices(c)
+    assert.ok(!ids.includes(1201)&&ids.includes(1202)&&ids.includes(1203))
+    assert.ok(textRuns(c).includes(capped?'FORECAST LIMIT / DESCENT UNKNOWN':'NOT ENOUGH FUEL FOR AUTO LAND'))
+    c.touch_action(c.scene.value,1201)
+    equal(c,input,'a refused chart action changed the orbit')
+  }
+  console.log('PASS tracked far pin, real tide, pre-ignition coast limit, 1× and 128×, cold takeover and ascent')
+}
+farPin()

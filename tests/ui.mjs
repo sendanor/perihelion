@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { textRuns } from './game-io.mjs'
+import { actionIds, importSave, textRuns } from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync('build/game.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(module), [])
@@ -135,6 +135,34 @@ console.log('PASS cockpit rim response to yaw, eclipse and gauge highlights')
 const file=5440000
 const snapshot=g=>new Uint8Array(g.memory.buffer,file,g.pack()).slice()
 const flight=snapshot(game)
+
+// Back from the Observatory may checkpoint a loaded career. An empty or
+// rejected slot must never receive the initialized world from the title.
+const rejected=-1, empty=0, loaded=1
+for (const state of [rejected,empty,loaded]) {
+  const title=fresh()
+  title.hd.value=1
+  title.touchUI.value=1
+  if(state===rejected)assert.equal(importSave(title,flight.subarray(0,-1)),0)
+  if(state===loaded)assert.equal(importSave(title,flight),1)
+  title.boot(state)
+  const checkTitle=()=>{
+    title.frame(0)
+    assert.equal(title.scene.value,0)
+    assert.equal(actionIds(title).includes(1),state===loaded,'Continue on boot '+state)
+    assert.equal(textRuns(title).some(t=>t.includes('OLD/INVALID SAVE')),state===rejected,'Save warning on boot '+state)
+  }
+  checkTitle()
+  title.touch_action(0,5)
+  title.frame(0)
+  assert.equal(title.scene.value,5)
+  assert.equal(title.request(),0,'Opening the Observatory must not write a save')
+  title.touch_action(5,7)
+  checkTitle()
+  assert.equal(title.request(),state===loaded?1:0,'Observatory Back checkpoint on boot '+state)
+  if(state===loaded)assert.deepEqual(snapshot(title),flight)
+}
+
 // A suspended title can learn of a different flight during the input
 // itself. Only a Continue that was already visible can handle that input.
 for(const resume of [false,true])for(const input of ['key','tap']){

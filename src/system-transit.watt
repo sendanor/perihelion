@@ -63,6 +63,16 @@
     (memory.fill (global.get $first_order) (i32.const 0) (i32.const 64))
     (global.set $io (i32.const 1)))
 
+  ;; @returns {f64} Outstanding m/s for validated orders in their own
+  ;; rotating frame. Use the same sum and single division as the reader.
+  (func $ordered_dv (result f64)
+    (local $cost f64)
+    (if (i32.eqz (call $next_order)) (then (return (f64.const 0))))
+    (local.set $cost (call $shoot_cost (global.get $first_order)))
+    (if (i32.eq (i32.load8_u offset=27 (global.get $timeline)) (i32.const 2))
+      (then (local.set $cost (f64.add (local.get $cost) (call $shoot_cost (global.get $second_order))))))
+    (f64.div (local.get $cost) (f64.const 60)))
+
   ;; Advance an accepted burn exactly one F tick. The saved start is the
   ;; next unconsumed tick. Delete, rather than replay, a completed order.
   (func $consume_order
@@ -170,6 +180,7 @@
     (local $scale f64) (local $hit i32) (local $frac f64) (local $station i32)
     (local $ground i32) (local $cross f64) (local $ax f64) (local $ay f64) (local $az f64)
     (local $order i32) (local $t i32) (local $p i32) (local $call i32)
+    (local $tight i32) (local $due f64)
     (local.set $t (i32.load (global.get $land_clock)))
     (if (i32.or (i32.eq (local.get $t) (i32.const -1))
           (i64.ge_u (local.get $e) (i64.const 9223372036854775807))) (then (return (i32.const 0))))
@@ -192,6 +203,20 @@
     (local.set $x (f64.mul (local.get $x) (local.get $scale)))
     (local.set $y (f64.mul (local.get $y) (local.get $scale)))
     (local.set $z (f64.mul (local.get $z) (local.get $scale)))
+    ;; Quaternion projection and the nested planar norm can round on
+    ;; opposite sides of the thrust limit. Check the stored vector with
+    ;; the same dot product as land_valid. Correct the actual impulse
+    ;; before integration and charge, never just the last-burn report.
+    (local.set $p (global.get $next_force))
+    (call $xyz (local.get $p) (local.get $x) (local.get $y) (local.get $z))
+    (if (f64.gt (call $length (local.get $p)) (f64.const 8))
+      (then
+        (local.set $x (f64.mul (local.get $x) (f64.const 0.9999999999999991)))
+        (local.set $y (f64.mul (local.get $y) (f64.const 0.9999999999999991)))
+        (local.set $z (f64.mul (local.get $z) (f64.const 0.9999999999999991)))
+        (call $xyz (local.get $p) (local.get $x) (local.get $y) (local.get $z))
+        (local.set $mag (call $length (local.get $p)))
+        (local.set $scale (f64.const 1))))
     (local.set $p (global.get $next_ship))
     (memory.copy (local.get $p) (global.get $position) (sizeof $GravityShip))
     (if (i32.eqz (call $system_advance (local.get $p) (global.get $field_rows) (local.get $e)
@@ -213,7 +238,9 @@
           (i32.or (i32.eqz (local.get $hit)) (f64.le (local.get $cross) (local.get $frac))))
       (then (local.set $hit (local.get $ground)) (local.set $frac (local.get $cross))))
     (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
-    (call $xyz (global.get $burn) (local.get $x) (local.get $y) (local.get $z))
+    (memory.copy (global.get $burn) (global.get $next_force) (i32.const 24))
+    (if (local.get $order)
+      (then (local.set $tight (f64.eq (f64.load (global.get $reserve)) (call $ordered_dv)))))
     (call $drive_charge (local.get $mag) (local.get $scale))
     (f64.store (global.get $heat) (local.get $heat))
     (memory.copy (global.get $attitude_record) (global.get $next_pose) (i32.const 56))
@@ -232,7 +259,22 @@
     (if (i32.and (i32.ne (local.get $order) (i32.const 0)) (i32.eqz (local.get $hit)))
       (then
         (call $consume_order)
-        (if (f64.lt (local.get $scale) (f64.const 0.9999999999999964)) (then (call $flight_cut (i32.const 3))))))
+        (if (f64.lt (local.get $scale) (f64.const 0.9999999999999964))
+          (then (call $flight_cut (i32.const 3)))
+          (else
+            ;; Repeated subtraction can put an exactly funded plan one
+            ;; spacing below the remaining cost, making our own save fail.
+            ;; Keep the funded balance in the same arithmetic as the orders.
+            ;; A derated burn above always cancels and pays actual impulse.
+            (local.set $due (call $ordered_dv))
+            (if (i32.or (local.get $tight) (f64.lt (f64.load (global.get $reserve)) (local.get $due)))
+              (then (f64.store (global.get $reserve) (local.get $due))))))))
+    ;; A spent drive can still drift into a legal physical match. Release
+    ;; guidance and retire the old helm once, without revoking a valid call.
+    (if (f64.eq (f64.load (global.get $reserve)) (f64.const 0))
+      (then (if (i32.or (f64.gt (local.get $scale) (f64.const 0))
+              (i32.lt_u (i32.sub (call $pilot_owner) (i32.const 1)) (i32.const 2)))
+        (then (call $flight_cut (i32.const 3))))))
     (if (i32.or (i32.ne (local.get $call) (call $pilot_radio))
           (i32.and (i32.eqz (local.get $order)) (i32.ne (call $active_order) (i32.const 0))))
       (then (call $clock_stop)))

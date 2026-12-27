@@ -28,6 +28,395 @@ export function veilMarginRuns(runs) {
   });
 }
 
+// Physical button positions in the browser's standard mapping. An
+// unlabelled flight stick supplies its own explicit mapping to these roles.
+const padRoles = ['Confirm', 'Back', 'Signal / Guide', 'Autopilot',
+  'Roll left', 'Roll right', 'Brake', 'Thrust', 'Map', 'Pause',
+  , , 'Up', 'Down', 'Left', 'Right'];
+const padButtons = Object.keys(padRoles).map(Number);
+const padEdges = [0,1,2,3,8,9,12,13,14,15];
+const edgeMask = padEdges.reduce((mask,i)=>mask|(1<<i),0);
+const stickSlot = 'sunwake.stick.v1';
+
+function deviceKey(pad) {
+  return JSON.stringify([pad.id,pad.mapping,pad.axes.length,pad.buttons.length]);
+}
+
+// Use only the exact calibrated device layout. Refuse truncated profiles,
+// duplicate bindings, missing travel, or limits on the wrong side of centre.
+export function validStick(pad,profile) {
+  if(!profile || pad.mapping!=='' || deviceKey(pad)!==profile.device ||
+      typeof profile.invert!=='boolean' || !Number.isInteger(profile.zone) ||
+      profile.zone<5 || profile.zone>50 || profile.yaw?.index===profile.pitch?.index ||
+      !Array.isArray(profile.buttons) || profile.buttons.length!==padRoles.length)return false;
+  for(const axis of [profile.yaw,profile.pitch]){
+    if(!axis || !Number.isInteger(axis.index) || axis.index<0 || axis.index>=pad.axes.length ||
+        ![axis.min,axis.mid,axis.max].every(n=>Number.isFinite(n) && Math.abs(n)<=1) ||
+        axis.mid-axis.min<.1 || axis.max-axis.mid<.1)return false;
+  }
+  const ids=padButtons.map(i=>profile.buttons[i]).filter(id=>id!==-1);
+  return new Set(ids).size===ids.length &&
+    ids.every(i=>Number.isInteger(i) && i>=0 && i<pad.buttons.length);
+}
+
+function sampleController(pad,profile) {
+  if(!pad?.connected || !Number.isInteger(pad.index) || pad.index<0 ||
+      typeof pad.id!=='string' || !pad.axes || !pad.buttons)return;
+  const standard=pad.mapping==='standard';
+  if(!standard && !validStick(pad,profile))return;
+  const axes=standard?[0,1]:[profile.yaw.index,profile.pitch.index];
+  if(!axes.every(i=>Number.isFinite(pad.axes[i])))return;
+  function travel(axis) {
+    const d=pad.axes[axis.index]-axis.mid;
+    const value=d/(d<0?axis.mid-axis.min:axis.max-axis.mid);
+    return Math.abs(value)<=profile.zone/100 ? 0 : value;
+  }
+  const quantize=n=>Math.round(60*Math.max(-1,Math.min(1,n)));
+  const x=quantize(standard?pad.axes[0]:travel(profile.yaw));
+  const y=quantize(standard?pad.axes[1]:travel(profile.pitch)*(profile.invert?-1:1));
+  if(!Number.isFinite(x) || !Number.isFinite(y))return;
+  let buttons=0, triggersReleased=true;
+  for(const i of padButtons){
+    const index=standard?i:profile.buttons[i];
+    if(index===-1)continue;
+    const b=pad.buttons[index];
+    if(typeof b?.pressed!=='boolean' || !Number.isFinite(b.value) || b.value<0 || b.value>1)return;
+    const trigger=standard && (i===6 || i===7);
+    if(trigger && (b.pressed || b.value>.1))triggersReleased=false;
+    if(trigger?b.value>=.5:b.pressed)buttons|=1<<i;
+  }
+  const neutralStick=Math.max(Math.abs(x),Math.abs(y))<=(standard?9:0);
+  const neutralFlight=neutralStick && !(buttons&0xf0) && triggersReleased;
+  return {device:deviceKey(pad),index:pad.index,x,y,buttons,neutralStick,neutralFlight,neutral:neutralFlight&&!buttons};
+}
+
+// One fresh edge per published menu choice. Keep steering separate from
+// button navigation, including the receiver's left/right tuning commands.
+export function standardPadCommand(button,scene,flying) {
+  if(button===0)return 1;
+  if(button===1)return 2;
+  if(button===9)return [1,2,49,51,56,62,63].includes(scene)?2:0;
+  if(button===8)return scene===1 || scene===8?12:0;
+  if(button===3 && (flying || scene===49 || scene===51 || scene===56))return 7;
+  if(scene===1){
+    if(button===2)return flying?11:13;
+    if(flying && button>=12)return [22,24,9,8][button-12];
+    return 0;
+  }
+  if(button>=12){
+    if([17,23,48].includes(scene))return [28,29,26,27][button-12];
+    // Tab can reach the displayed actions when the arrows are helm keys.
+    if([49,51,54,56].includes(scene))return 12;
+    return [3,4,5,6][button-12];
+  }
+  return 0;
+}
+
+// Use the last WATT action table to distinguish the three helms and the
+// paused picker in scene 49. The local lander has no roll buttons. A dry
+// system ship retains its attitude controls but cannot engage the drive.
+export function controllerHelm(game){
+  const page=game.scene.value;
+  const words=new Int32Array(game.memory.buffer);
+  function hasAction(id){
+    for(let i=0;i<game.actionCount.value;i++)if(words[(10016+20*i)>>2]===id)return true;
+    return false;
+  }
+  if(page===49){
+    if(hasAction(1213))return hasAction(934)?'system':'dry';
+    return hasAction(934)?49:0;
+  }
+  return page===1 && (words[44>>2]&1) || page===51 || page===56 && hasAction(1030)?page:0;
+}
+// Shoulder left/right, trigger left/right. The system helm assigns 4/8
+// to roll, where the original lane uses those bits for thrust and brake.
+const laneBits=[64,128,8,4];
+const helmBits={system:[4,8,64,128],dry:[4,8,0,0],49:[0,0,64,128],51:[0,0,8,4],56:[0,0,8,4]};
+const roverStick=({x,y})=>(x<-15?1:x>15?2:0)|(y<-15?4:y>15?8:0);
+
+// A pad owns only its analog contribution, held bits and one-tick pulse.
+// Relinquish steering before another device writes. An unchanged displaced
+// stick cannot take control back until it moves deliberately.
+export function standardPadInput({read, steer, edge, lost, profile, observe}) {
+  let device,index,armed=false,flightReady=false,owned=false,lastPad=false;
+  let previousButtons=0,bits=0,pulse=0,lastX=0,lastY=0,anchorX=0,anchorY=0;
+  function releaseStick(){if(owned)steer(0,0);owned=false}
+  function stopFlight(){
+    releaseStick();
+    flightReady=false;
+    bits=pulse=0;
+  }
+  function disarm(){
+    stopFlight();
+    device=index=undefined;
+    armed=lastPad=false;
+    previousButtons=lastX=lastY=anchorX=anchorY=0;
+  }
+  function active(){return lastPad||owned||!!(bits|pulse)}
+  function interrupt(){
+    const wasActive=active();
+    disarm();
+    if(wasActive)lost();
+    return wasActive;
+  }
+  function relinquish(){
+    releaseStick();
+    anchorX=lastX;anchorY=lastY;
+    lastPad=false;
+  }
+  function poll(helm){
+    let pad,raw;
+    try{
+      for(const source of read()||[]){
+        if(!source?.connected || !['standard',''].includes(source.mapping) ||
+            !Array.isArray(source.axes) || !Array.isArray(source.buttons) ||
+            !source.axes.every(Number.isFinite) || !source.buttons.every(b=>typeof b?.pressed==='boolean'))continue;
+        if(!raw)raw=source;
+        const candidate=sampleController(source,profile?.());
+        if(!candidate)continue;
+        if(device===undefined || index===candidate.index && device===candidate.device){
+          raw=source;pad=candidate;
+          break;
+        }
+      }
+    }catch{raw=undefined;pad=undefined}
+    // Reading while calibrating is observation only. Unknown devices have
+    // no default buttons, even if they happen to have a standard axis count.
+    if(observe?.(raw)){disarm();return}
+    if(!pad){if(device!==undefined)interrupt();return}
+    if(device===undefined){device=pad.device;index=pad.index}
+    lastX=pad.x;lastY=pad.y;
+    if(!armed){
+      if(pad.neutral){armed=true;anchorX=pad.x;anchorY=pad.y;flightReady=!!helm}
+      return;
+    }
+    const discrete=pad.buttons&~previousButtons&edgeMask;
+    previousButtons=pad.buttons;
+    if(discrete && !(discrete&(discrete-1))){
+      lastPad=true;
+      helm=edge(padEdges.find(i=>discrete===(1<<i))) ?? helm;
+      if(!armed)return; // A physical frame change called release().
+    }
+    if(!helm){stopFlight();return}
+    if(!flightReady){if(pad.neutralFlight)flightReady=true;return}
+    const masks=helmBits[helm]||laneBits;
+    let next=0;
+    for(let i=0;i<4;i++)if(pad.buttons&(16<<i))next|=masks[i];
+    if(next&~bits)lastPad=true;
+    pulse|=next&~bits;bits=next;
+    const moved=Math.max(Math.abs(pad.x-anchorX),Math.abs(pad.y-anchorY))>=4;
+    if(pad.neutralStick){releaseStick();anchorX=pad.x;anchorY=pad.y;return}
+    if(moved){owned=true;lastPad=true;anchorX=pad.x;anchorY=pad.y}
+    if(owned){
+      if(helm===51)bits|=roverStick(pad);
+      else steer(pad.x,pad.y);
+    }
+  }
+  return {poll,relinquish,disarm,interrupt,active,stopFlight,
+    disconnected(pad){if(device!==undefined && pad?.index===index && device===deviceKey(pad))interrupt()},
+    steeringHeld:()=>owned||!!(bits|pulse),
+    status:()=>device===undefined?'No controller':armed?'Ready':'Centre controls to arm',
+    axes(){const value=bits|pulse;pulse=0;return value}};
+}
+
+// Expose the guide in Settings only after the browser reports a device.
+// Learn limits from real travel after an explicit centre sample. Button
+// numbers in the form are one-based. Profiles never use the career slot.
+export function controllerSettings(credits) {
+  let profile,source,dialog,preview;
+  try{profile=JSON.parse(localStorage.getItem(stickSlot))}catch{/* Optional local preference. */}
+  const button=node('button','controller-settings','Controller');
+  button.type='button';
+  button.hidden=true;
+  button.onclick=open;
+  function open(){
+    if(!source || button.hidden || dialog?.open)return;
+    const standard=source.mapping==='standard';
+    const modal=node('dialog','controller-options');
+    if(!modal.showModal)return;
+    dialog=modal;
+    const close=node('button','','Close');
+    close.onclick=()=>modal.close();
+    const title=standard?'Standard gamepad':'Flight stick';
+    modal.setAttribute('aria-label',title);
+    modal.append(node('h2','',title));
+    if(standard){
+      modal.append(node('p','','Release all buttons and centre the stick to start.'),
+        node('p','','Bottom face confirms or docks. Right goes back. Left opens the guide or signal. Top toggles autopilot.'),
+        node('p','','Steer with the left stick. Roll with the shoulders. Left trigger brakes and right trigger thrusts. Centre buttons open Map and Pause.'),
+        node('p','','On a system transfer, use left trigger for reverse and right for thrust. During landing use them to descend or lift.'),
+        node('p','','Use the D-pad for menus and tuning. In flight, up cycles targets, down opens radio, left coasts and right matches velocity.'));
+      let ready=false;
+      preview=pad=>{
+        const state=sampleController(pad);
+        if(state?.neutral)ready=true;
+        if(ready && (state?.buttons&3))modal.close();
+      };
+    }else preview=calibration(modal);
+    modal.append(close);
+    modal.onclose=()=>{modal.remove();if(dialog===modal)preview=undefined};
+    document.body.append(modal);
+    modal.showModal();
+  }
+  function calibration(modal){
+    const current=validStick(source,profile)?profile:null;
+    const fields=node('div','controller-fields');
+    const live=node('p','controller-live');
+    const report=node('p','controller-live');
+    const status=node('p','','');
+    status.setAttribute('role','status');
+    function list(label,count,index=-1){
+      const row=node('label','',label);
+      const select=node('select','');
+      select.append(new Option('—','-1'));
+      for(let i=0;i<count;i++)select.append(new Option(String(i+1),String(i)));
+      select.value=String(index);
+      row.append(select);
+      fields.append(row);
+      return select;
+    }
+    const yaw=list('Yaw axis',source.axes.length,current?.yaw.index);
+    const pitch=list('Pitch axis',source.axes.length,current?.pitch.index);
+    function input(label,type){
+      const row=node('label','',label);
+      const item=node('input','');
+      item.type=type;
+      row.append(item);
+      fields.append(row);
+      return item;
+    }
+    const zone=input('Dead zone %','number');
+    zone.min=5;zone.max=50;zone.value=current?.zone??15;
+    const invert=input('Invert pitch','checkbox');
+    invert.checked=current?.invert??false;
+    const centre=node('button','','Set centre');
+    const bindings=padRoles.map((name,i)=>list(name,source.buttons.length,current?.buttons[i]));
+    const save=node('button','','Save controls');
+    const reset=node('button','','Reset');
+    let axes=current?[{...current.yaw},{...current.pitch}]:null;
+    let recording=false;
+    yaw.onchange=pitch.onchange=()=>{axes=null;recording=false};
+    centre.onclick=()=>{
+      if(yaw.value==='-1' || pitch.value==='-1' || yaw.value===pitch.value){
+        status.textContent='Choose two different axes.';
+        return;
+      }
+      axes=[yaw,pitch].map(select=>{
+        const index=Number(select.value),mid=source.axes[index];
+        return {index,mid,min:mid,max:mid};
+      });
+      recording=true;
+      status.textContent='Move each axis to both ends, then centre it.';
+    };
+    reset.onclick=()=>{
+      profile=axes=null;
+      recording=false;
+      yaw.value=pitch.value='-1';zone.value=15;invert.checked=false;
+      bindings.forEach(select=>select.value='-1');
+      try{localStorage.removeItem(stickSlot);status.textContent='Bindings cleared.'}
+      catch{status.textContent='Cleared for this tab only.'}
+    };
+    save.onclick=()=>{
+      const next={device:deviceKey(source),yaw:axes?.[0],pitch:axes?.[1],zone:Number(zone.value),
+        invert:invert.checked,buttons:bindings.map(select=>Number(select.value))};
+      if(!validStick(source,next)){
+        status.textContent='Check centre, both limits, dead zone (5–50%) and unique button numbers.';
+        return;
+      }
+      recording=false;
+      profile=next;
+      try{localStorage.setItem(stickSlot,JSON.stringify(next));status.textContent='Saved on this device. Release all controls.'}
+      catch{status.textContent='Active in this tab only. Release all controls.'}
+    };
+    modal.append(node('p','','Choose axes, centre the stick, then set centre and move each axis fully both ways. Press buttons to see their numbers. Leave unused actions blank.'),
+      live,report,centre,fields,status,save,reset);
+    return pad=>{
+      const down=[];
+      pad.buttons.forEach((b,i)=>{if(b.pressed)down.push(i+1)});
+      setText(live,'Axes '+Array.from(pad.axes,(n,i)=>(i+1)+' = '+n.toFixed(2)).join('  ')+' · Buttons '+(down.join(', ')||'—'));
+      setText(report,axes?axes.map((axis,i)=>{
+        const value=pad.axes[axis.index];
+        if(recording){
+          axis.min=Math.min(value,axis.min);
+          axis.max=Math.max(value,axis.max);
+        }
+        return (i?'Pitch':'Yaw')+' min / centre / max '+[axis.min,axis.mid,axis.max].map(n=>n.toFixed(2)).join(' / ');
+      }).join(' · '):'Centre not set.');
+    };
+  }
+  function observe(pad,settings) {
+    if(!settings || !pad?.axes?.length || !pad.buttons?.length)pad=undefined;
+    if(dialog?.open && (!pad || pad.index!==source.index || deviceKey(pad)!==deviceKey(source)))dialog.close();
+    source=pad;
+    if(pad && !button.isConnected)credits.append(button);
+    if(button.hidden===!!pad)button.hidden=!pad;
+    if(dialog?.open){preview?.(pad);return true}
+    return false;
+  }
+  return {observe,open,profile:()=>profile,active:()=>!!dialog?.open};
+}
+
+// Controller edges use the last presented page. On phones Confirm focuses
+// a visible choice before clicking it, never a hidden canvas selection.
+export function gameControllers(game,credits,unlock,outputs,refreshTitle,lost){
+  const settings=controllerSettings(credits);
+  const words=new Int32Array(game.memory.buffer);
+  let page,epoch,address,helm=0;
+  function publish(){
+    page=game.scene.value;
+    epoch=game.site_epoch.value;
+    address=game.berth_epoch.value;
+    const next=controllerHelm(game);
+    if(next!==helm)input.stopFlight();
+    helm=next;
+  }
+  function nativeChoice(button){
+    if(!game.touchUI.value || helm===1 || button!==0 && button<12 ||
+        page===12 && button>=14)return false;
+    const choices=[...document.querySelectorAll('#shell[data-page="'+page+'"] #deck button[data-action]:enabled')]
+      .filter(b=>b.getClientRects().length);
+    if(choices[0]?.closest('.panel-return'))choices.push(choices.shift());
+    const i=choices.indexOf(document.activeElement);
+    const step=button===12 || button===14?-1:1;
+    const n=choices.length;
+    if(button===0 && i!==-1)choices[i].click();
+    else if(n){
+      const target=choices[i<0?(step<0?n-1:0):(i+step+n)%n];
+      target.classList.add('pad-focus');
+      target.focus();
+    }
+    return true;
+  }
+  function edge(button){
+    refreshTitle();
+    if(page!==game.scene.value || epoch!==game.site_epoch.value || address!==game.berth_epoch.value)return helm;
+    unlock();
+    if(page===4 && button===2)settings.open();
+    else if(!nativeChoice(button)){
+      const key=standardPadCommand(button,page,!!helm);
+      if(key){
+        game.key(key);
+        outputs();
+      }
+    }
+    return game.scene.value===page?helm:0;
+  }
+  const input=standardPadInput({
+    read:()=>navigator.getGamepads(),profile:settings.profile,
+    observe:pad=>settings.observe(pad,game.scene.value===4),
+    steer:(x,y)=>game.touch_stick(x,y),edge,lost
+  });
+  return {...input,publish,configuring:settings.active,
+    poll(){input.poll(page===game.scene.value?helm:0)},
+    sync(){
+      if(helm && (page!==game.scene.value || helm===1 && !(words[44>>2]&1))){
+        input.stopFlight();
+        helm=0;
+      }
+    }
+  };
+}
+
 export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, offers) {
   const shell=document.querySelector('#shell'), deck=document.querySelector('#deck');
   const bytes=new Uint8Array(game.memory.buffer);
@@ -44,10 +433,10 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   let shownSite, shownEpoch, traffic, life, air, loop, drives;
   let cursorIndex=-1;
   const actions=new Map();
-  // Only WATT exposes a pilot override during a steerable landing.
-  const piloting=()=>screen()===49 && actions.has(934);
-  // One WATT scene also hosts the system helm and its paused picker.
-  const systemHelm=()=>piloting() && actions.has(1213);
+  // The target selector survives drive exhaustion. Keep steering and the
+  // live call on screen when WATT withdraws powered guidance.
+  const systemHelm=()=>screen()===49 && actions.has(1213);
+  const piloting=()=>screen()===49 && (actions.has(934) || systemHelm());
   const routePicker=s=>s===49 && actions.has(1218);
   const driving=()=>screen()===51;
   const surfaceHelm=()=>screen()===49 || driving();
@@ -409,8 +798,9 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     return true;
   }
   canvas.addEventListener('lostpointercapture',e=>{if(stick?.id===e.pointerId)neutral()});
+  let immersive=false;
   function layout() {
-    const enabled=(navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches)
+    const enabled=!immersive && (navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches)
       && (Math.min(innerWidth,innerHeight)<=600 || Math.max(innerWidth,innerHeight)<=1100);
     release();
     game.pointer(0,0,3);
@@ -638,12 +1028,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const row=y=>runs.filter(r=>r.y===y).sort((a,b)=>a.x-b.x).map(r=>r.t).join(y===35||screen()===66&&y===69?' · ':' ').replace(/\s+/g,' ');
     const rows=[35,69,85,116,133,151,170,187,197,207];
     const parts=rows.map(row);
+    // Keep WATT's conditional countdown as one readable number. No
+    // change to the actual in-flight alarm or the cancellation action.
+    const tow=screen()===66 && game.aid_stage()===4 && game.aid_ship()===1;
+    if(tow)parts[rows.indexOf(170)]=row(170).replace(/(\d) +\. +(\d)/,'$1.$2');
+    if(screen()===66)parts[1]=parts[1].replace(/WAIT SEC · (\d+)/,'WAIT SEC $1');
     const key=parts.join('|');
     if(note.dataset.record===key)return;
     note.dataset.record=key;
     note.replaceChildren();
     for(const [i,t] of parts.entries())if(t){
       const line=node('div','line-'+rows[i],t);
+      if(tow && rows[i]===170)line.classList.add('risk');
       if(rows[i]===197 && screen()===66 && game.life_fault())line.classList.add('fault');
       note.append(line);
     }
@@ -1103,6 +1499,12 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   }
   function landingStatus(runs){
     if(rangeBadge)rangeStatus();
+    if(systemHelm()){
+      const dry=!actions.has(934);
+      for(const b of deck.querySelectorAll('.engines .axis'))b.disabled=dry;
+      canvas.setAttribute('aria-label',dry?'Coasting. Drag to turn or hold Roll.':
+        'Drag the sky or stick to turn. Hold Roll, Thrust or Reverse.');
+    }
     const weather=systemHelm()?0:game.wx_kind();
     weatherBadge.hidden=!weather;
     if(weather){
@@ -1128,7 +1530,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     const liftReport=liftRuns.map(r=>r.t).join(' ');
     const status=runs.filter(r=>r.y>=300 && r.y<324 && !liftRuns.includes(r)).map(r=>
       r===title&&work.length?site+' ·':work.includes(r)?'':r.t).filter(Boolean).join(' ');
-    const manual=piloting() && actions.get(934).includes('AUTOPILOT');
+    const manual=piloting() && actions.get(934)?.includes('AUTOPILOT');
     const cue=tip && !game.pass_left() && !/UNSAFE|HOLD LIFT/.test(status);
     const guidance=systemHelm()?runs.filter(r=>r.y===304).map(r=>r.t).join(' · '):
       game.pass_left() ?
@@ -1584,6 +1986,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     return true;
   }
   return {render,release,steer,due,decision,
+    immersive(on){immersive=on;layout()},
     flightTools:()=>active && (mode==='flight' || mode==='landing')?tools:null,
     steeringHeld,
     paused:()=>!!panorama?.open,
@@ -1683,4 +2086,473 @@ export function offerInput(game) {
     }
   }
   return {down,up,click,publish,reset};
+}
+
+// Seated WebXR. The display is fixed to the initial viewer's reference
+// frame until the pilot explicitly recentres. Both the cursor and shader
+// intersect the same 640 × 440 panel, 250 logical pixels per metre.
+const xrDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const xrCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function xrMatrix(m) {
+  if(m?.length!==16 || !Array.from(m).every(Number.isFinite))throw Error('Missing tracked pose');
+  const axes=[0,4,8].map(i=>m.slice(i,i+3));
+  if(!axes.every(a=>Math.abs(xrDot(a,a)-1)<1e-4) ||
+     axes.some((a,i)=>Math.abs(xrDot(a,axes[(i+1)%3]))>=1e-4) ||
+     xrDot(xrCross(axes[0],axes[1]),axes[2])<.9998 ||
+     m[3] || m[7] || m[11] || m[15]!==1)throw Error('Invalid tracking transform');
+  return axes;
+}
+
+// Invert the rigid recenter transform, including the initial orientation.
+// Matrices are column-major. Local +X is right, +Y up, −Z forward.
+export function xrRelative(origin,matrix) {
+  const basis=xrMatrix(origin), axes=xrMatrix(matrix);
+  const local=v=>basis.map(a=>xrDot(a,v));
+  const eye=local([0,1,2].map(i=>matrix[12+i]-origin[12+i]));
+  if(Math.hypot(...eye)>2)throw Error('Tracking outside the seated area');
+  return {eye,axes:axes.map(local)};
+}
+export function xrEye(pilot,{eye,axes}) {
+  const world=([x,y,z])=>[0,1,2].map(i=>pilot[3+i]*x-pilot[6+i]*y-pilot[i]*z);
+  const opposite=v=>world(v).map(n=>-n);
+  return [...opposite(axes[2]),...world(axes[0]),...opposite(axes[1]),
+    ...world(eye).map((v,i)=>pilot[i+9]+v)];
+}
+function xrRay({eye,axes}) {
+  const [x,y,z]=axes[2];
+  const d=(1.6+eye[2])/z;
+  if(!(z>0 && d>0))return;
+  const u=320+250*(eye[0]-x*d),v=220-250*(eye[1]-y*d);
+  if(u>=0 && u<640 && v>=0 && v<440)return [u,v];
+}
+const xrController=s=>s.targetRayMode==='tracked-pointer' && !s.hand &&
+  !s.profiles?.some(p=>p.includes('hand')) && !!s.targetRaySpace;
+// The virtual screen shares the ordinary WATT masks. Negative targets
+// belong only to the extra row below the desktop panel.
+const xrAxes={
+  1:{labels:['Pitch up','Pitch down','Roll left','Roll right'],bits:[16,32,64,128]},
+  49:{labels:['','','Descend','Lift'],bits:helmBits[49]},
+  system:{labels:['Roll left','Roll right','Reverse','Thrust'],bits:helmBits.system},
+  dry:{labels:['Roll left','Roll right','',''],bits:helmBits.dry},
+  51:{labels:['Left','Right','Reverse','Drive'],bits:[1,2,8,4]},
+  56:{labels:['','','Brake','Thrust'],bits:helmBits[56]}
+};
+// Select events carry their own poses. An XR press belongs to its source,
+// drawn command, radio address, menu revision and offer. A lost source,
+// cancelled press or later frame cannot manufacture a new activation.
+export function xrControls(game,outputs) {
+  const ready=new Set(),pressed=new Map();
+  let tracked=[],origin,space,selection,last,stereo=false,stick,pulse=0;
+  const stamp=()=>[game.scene.value,game.site_epoch.value,game.berth_epoch.value,stereo].join('/');
+  const helm=()=>stereo?0:controllerHelm(game);
+  function reset(){
+    ready.clear();
+    pressed.clear();
+    selection=stick=undefined;
+    pulse=0;
+    game.touch_stick(0,0);
+  }
+  function target(point){
+    if(!point)return;
+    const [x,y]=point,column=Math.floor(x/160);
+    if(y>=400)return ['centre',stereo||game.xr_pilot()?'seat':null,game.scene.value===1?'pause':null,'exit'][column];
+    if(y>=360)return xrAxes[helm()]?.bits[column]?-1-column:null;
+    return stereo?null:game.action_at(x,y);
+  }
+  function ray(frame,source){
+    const pose=frame.getPose(source.targetRaySpace,space);
+    if(!pose)throw Error('Controller tracking lost');
+    return xrRay(xrRelative(origin,pose.transform.matrix));
+  }
+  function trigger(event){
+    const source=event.inputSource;
+    if(!ready.has(source) || !tracked.includes(source))return;
+    const press=pressed.get(source);
+    if(event.type==='selectend'){
+      if(press)press.ended=event.timeStamp;
+      return;
+    }
+    const point=ray(event.frame,source),id=target(point);
+    const key=Number.isInteger(id) && id>0?game.offer_key(id):0;
+    if(event.type==='selectstart'){
+      pressed.delete(source);
+      if(!id)return;
+      const domain=helm();
+      const hold=id<0?xrAxes[domain].bits[-1-id]:domain===1 && id>=30 && id<=37?1<<(id-30):0;
+      const repeat=last && event.timeStamp-last.at<350 &&
+        Math.hypot(last.x-point[0],last.y-point[1])<16 &&
+        (last.id!==id || last.key!==key || last.scene!==game.scene.value);
+      pressed.set(source,{id,key,hold,domain,blocked:repeat,stamp:stamp(),scene:game.scene.value,
+        revision:game.site_epoch.value});
+      return;
+    }
+    // WebXR dispatches select either side of selectend. Only the complete
+    // event can activate a menu choice. selectend alone only releases axes.
+    pressed.delete(source);
+    if(!press || !id || press.id!==id || press.key!==key ||
+       press.stamp!==stamp() || (press.ended!=null && event.timeStamp-press.ended>100))return;
+    if(press.blocked){if(last)last.at=event.timeStamp;return}
+    if(press.hold){
+      if(!press.consumed)pulse|=press.hold;
+      return;
+    }
+    // A simultaneous exit from the other controller cancels any queued
+    // action, including Undock. Never execute both on a single frame.
+    if(!selection || id==='exit')
+      selection={...press,source,x:point[0],y:point[1],at:event.timeStamp};
+  }
+  function sample(frame,reference,viewer){
+    space=reference;
+    origin??=viewer.slice();
+    xrRelative(origin,viewer);
+    const sources=Array.from(frame.session.inputSources).filter(xrController);
+    if(tracked.some(s=>!sources.includes(s)))throw Error('Controller disconnected');
+    tracked=sources;
+    const dots=[];
+    let next;
+    for(const source of tracked){
+      const point=ray(frame,source);
+      if(point)dots.push({point,left:source.handedness==='left'});
+      const pad=source.gamepad;
+      if(pad?.connected===false)throw Error('Controller disconnected');
+      const [x,y]=pad?.mapping==='xr-standard' && pad.axes.length>=4 ? pad.axes.slice(2,4):[0,0];
+      if(![x,y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))throw Error('Invalid thumbstick');
+      const neutral=Math.hypot(x,y)<.12;
+      if(neutral && !pad?.buttons.some(b=>b.pressed))ready.add(source);
+      if(ready.has(source) && !neutral && (!next || stick?.source===source))
+        next={source,x:Math.round(60*x),y:Math.round(60*y)};
+    }
+    stick=next;
+    for(const [source,p] of pressed)if(p.ended!=null)pressed.delete(source);
+    const pick=selection;
+    selection=undefined;
+    if(pick && ready.has(pick.source) && pick.stamp===stamp()){
+      last=pick;
+      reset();
+      // File pickers need the ordinary page. Return without consuming
+      // the browser action or opening an inaccessible native dialog.
+      if(pick.id==='exit' || [8,9,1239].includes(pick.id))return;
+      if(pick.id==='centre')origin=viewer.slice();
+      else if(pick.id==='seat')stereo=!stereo && !!game.xr_pilot();
+      else {
+        stereo=false;
+        if(pick.id==='pause')game.suspend();
+        else {
+          game.site_touch(pick.scene,pick.id,pick.revision);
+          if(pick.key && game.acceptedChoice.value!==pick.id)last=undefined;
+        }
+        outputs();
+      }
+    }
+    return {origin,stereo,dots,armed:ready.size>0};
+  }
+  function mask(){
+    const domain=helm();
+    if(!domain){
+      pulse=0;
+      game.touch_stick(0,0);
+      return 0;
+    }
+    let bits=pulse;
+    if(domain===51 && stick)bits|=roverStick(stick);
+    else game.touch_stick(stick?.x??0,stick?.y??0);
+    pulse=0;
+    for(const p of pressed.values()){
+      // A manual takeover can update the menu while the same held axis
+      // remains valid. The host disarms on a physical frame or picker change.
+      if(p.blocked || p.ended!=null || p.domain!==domain)continue;
+      p.consumed=true;
+      bits|=p.hold;
+    }
+    return bits;
+  }
+  return {trigger,sample,mask,reset};
+}
+
+// Validate the whole view pair before consuming the input edge or clock.
+// A compositor can give each eye a different principal point and viewport.
+export function xrViews(pose,layer,origin) {
+  const viewer=pose.transform.matrix;
+  const views=Array.from(pose.views,v=>{
+    const transform=v.transform.matrix,p=v.projectionMatrix,r=layer.getViewport(v);
+    if(p?.length!==16 || !Array.from(p).every(Number.isFinite) || p[0]<=0 || p[5]<=0 ||
+        p[1] || p[3] || p[4] || p[7] || p[11]!==-1 || p[12] || p[13] || p[15])
+      throw Error('Unsupported eye projection');
+    if(!r || ![r.x,r.y,r.width,r.height].every(Number.isSafeInteger) ||
+        r.x<0 || r.y<0 || r.width<=0 || r.height<=0)throw Error('Missing eye viewport');
+    return {eye:v.eye,pose:xrRelative(origin,transform),transform,rect:r,projection:[p[0],p[5],p[8],p[9]]};
+  });
+  const left=views.find(v=>v.eye==='left'),right=views.find(v=>v.eye==='right');
+  if(views.length!==2 || !left || !right)throw Error('Missing stereo pair');
+  const span=xrDot([0,1,2].map(i=>right.transform[12+i]-left.transform[12+i]),viewer);
+  if(!(span>0 && span<.25))throw Error('Invalid eye separation');
+  return views;
+}
+
+// One ordinary desktop frame supplies both screens and the instrument
+// strips in the stationary view. Only the stereoscopic viewport borrows
+// the WATT framebuffer again, once for each tracked eye.
+function xrSurface(gl,game,canvas) {
+  const board=document.createElement('canvas');
+  board.width=1280;
+  board.height=880;
+  const pen=board.getContext('2d',{alpha:false});
+  pen.scale(2,2);
+  pen.textAlign='center';
+  pen.textBaseline='middle';
+  pen.font='600 13px system-ui,sans-serif';
+  const program=gl.createProgram();
+  function shader(kind,code){
+    const s=gl.createShader(kind);
+    gl.shaderSource(s,code);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);
+    gl.deleteShader(s);
+  }
+  shader(gl.VERTEX_SHADER,`
+    attribute vec2 position;
+    varying vec2 ndc;
+    void main(){ndc=position;gl_Position=vec4(position,0.,1.);}`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    varying vec2 ndc;
+    uniform vec4 projection;
+    uniform mat3 axes;
+    uniform vec3 eye;
+    uniform bool seated;
+    uniform sampler2D screen,port;
+    void main(){
+      vec2 tangent=(ndc+projection.zw)/projection.xy;
+      vec3 ray=axes*vec3(tangent,-1.);
+      float d=(-1.6-eye.z)/ray.z;
+      vec2 pixel=vec2(320.,220.)+(eye.xy+ray.xy*d)*vec2(250.,-250.);
+      bool panel=ray.z<0. && d>0. && pixel.x>=0. && pixel.x<640. && pixel.y>=0. && pixel.y<440.;
+      vec2 view=vec2(320.,118.)+tangent*vec2(320.,-320.);
+      if(panel && (!seated || pixel.y<40. || pixel.y>=276.))
+        gl_FragColor=texture2D(screen,pixel/vec2(640.,440.));
+      else if(seated && view.x>=0. && view.x<640. && view.y>=0. && view.y<236.)
+        gl_FragColor=texture2D(port,view/vec2(640.,236.));
+      else gl_FragColor=vec4(.008,.015,.04,1.);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(program,'position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const location=name=>gl.getUniformLocation(program,name);
+  const proj=location('projection'),axes=location('axes'),eye=location('eye'),seat=location('seated');
+  const textures=['screen','port'].map((name,i)=>{
+    const texture=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+i);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,i?640:1280,i?236:880,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.uniform1i(location(name),i);
+    return texture;
+  });
+  function row(y,labels) {
+    labels.forEach((text,i)=>{
+      pen.fillStyle=text?'#14364a':'#081628';
+      pen.fillRect(160*i+2,y+2,156,36);
+      pen.fillStyle='#ddf9ff';
+      pen.fillText(text,160*i+80,y+20);
+    });
+  }
+  function draw(layer,views,{stereo,armed,dots}){
+    const pointer=game.xr_pilot();
+    if(stereo && !pointer)throw Error('Stationary view no longer available');
+    const pilot=stereo && new Float64Array(game.memory.buffer,pointer,12).slice();
+    pen.drawImage(canvas,0,0,640,360);
+    pen.fillStyle='#040d1b';
+    pen.fillRect(0,360,640,80);
+    // The centre of a stereo panel is covered by the eye render. Repeat
+    // WATT's warning in the visible strip below the instruments.
+    const notice=game.save_notice(game.storageError.value,game.scene.value);
+    const mem=notice && new Uint8Array(game.memory.buffer);
+    const warning=notice && decode.decode(mem.subarray(notice,mem.indexOf(0,notice)));
+    const controls=armed && !stereo && xrAxes[controllerHelm(game)];
+    if(controls)row(360,controls.labels);
+    else {
+      pen.fillStyle='#ffc882';
+      pen.fillText(warning || (!armed?'Release controls or connect a tracked controller':
+        stereo?'Seated view   ·   Select Screen for flight controls':
+        'Aim with either controller   ·   Trigger to select   ·   Use the screen for files'),320,380,624);
+    }
+    row(400,['Recenter',stereo?'Screen':pointer?'Seated view':'',game.scene.value===1?'Pause':'','Exit VR']);
+    if(controls && warning && game.scene.value!==1){
+      pen.fillStyle='#ffc882';
+      pen.fillText(warning,320,420,310);
+    }
+    for(const {point:[x,y],left} of dots){
+      pen.beginPath();
+      pen.arc(x,y,5,0,2*Math.PI);
+      pen.lineWidth=3;
+      pen.strokeStyle='#030619';
+      pen.stroke();
+      pen.lineWidth=1.5;
+      pen.strokeStyle=left?'#64fffc':'#ffb55d';
+      pen.stroke();
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,board);
+    gl.uniform1i(seat,stereo?1:0);
+    for(const view of views){
+      const {x,y,width,height}=view.rect;
+      gl.viewport(x,y,width,height);
+      gl.uniform4fv(proj,view.projection);
+      gl.uniformMatrix3fv(axes,false,view.pose.axes.flat());
+      gl.uniform3fv(eye,view.pose.eye);
+      if(stereo){
+        const address=game.xr_eye(...xrEye(pilot,view.pose));
+        if(!address)throw Error('Invalid seated view');
+        gl.activeTexture(gl.TEXTURE1);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,640,236,gl.RGBA,gl.UNSIGNED_BYTE,
+          new Uint8Array(game.memory.buffer,address,640*236*4));
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    }
+  }
+  return {draw,dispose(){
+    for(const t of textures)gl.deleteTexture(t);
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+  }};
+}
+
+// One callback ticket owns the application's 60 Hz accumulator. Retiring a
+// ticket also protects against a cancelled callback already in dispatch.
+// The injectable room boundary exercises the same lifecycle without a device.
+export function headsetClock({xr,game,canvas,outputs,ordinary,advance,paint,change,reset,suspend,
+  visible=()=>!document.hidden,request=cb=>requestAnimationFrame(cb),cancel=id=>cancelAnimationFrame(id),
+  clock=()=>performance.now(),room}) {
+  let owner,ticket,gl;
+  function queue(){
+    if(owner || ticket)return;
+    const token=ticket={};
+    token.id=request(function draw(now){
+      if(ticket!==token || owner)return;
+      ticket=undefined;
+      ordinary(now);
+      queue();
+    });
+  }
+  function finish(s,reason,ended=false){
+    if(owner!==s)return;
+    owner=undefined;
+    clearTimeout(s.timer);
+    s.listeners.abort();
+    try {s.surface?.dispose()}catch { /* The graphics context may already be gone. */ }
+    if(s.session && !ended){
+      try {s.session.end().catch(()=>{})}catch { /* The device can end first. */ }
+    }
+    reset();
+    try {
+      if(s.active)suspend();
+    } finally {
+      queue();
+      change('ordinary',reason);
+    }
+  }
+  function leave(reason='Exit VR'){
+    if(!owner)return false;
+    finish(owner,reason);
+    return true;
+  }
+  function watch(s){
+    clearTimeout(s.timer);
+    s.timer=setTimeout(()=>finish(s,'No tracked frame'),3000);
+  }
+  function frame(s,now,f){
+    if(s!==owner)return;
+    try {
+      if(!visible() || s.session.visibilityState!=='visible' || f.session!==s.session)
+        throw Error('Headset hidden');
+      const start=clock(),gap=now-(s.last??now);
+      if(!Number.isFinite(now) || gap<0 || gap>100)throw Error('Stale headset frame');
+      const pose=f.getViewerPose(s.space);
+      if(!pose)throw Error('Head tracking lost');
+      const viewer=pose.transform.matrix,origin=s.origin??viewer;
+      const views=xrViews(pose,s.layer,origin);
+      const input=s.controls.sample(f,s.space,viewer);
+      if(!input)return finish(s,'Exit VR');
+      // Recenter moves both the panel and stereo origin in this very frame.
+      if(input.origin!==s.origin){
+        s.origin=input.origin;
+        for(const view of views)view.pose=xrRelative(s.origin,view.transform);
+      }
+      s.last=now;
+      watch(s);
+      advance(now,s.controls.mask);
+      paint(now,true);
+      s.surface.draw(s.layer,views,input);
+      // A seated frame over budget for three consecutive callbacks exits.
+      // CPU time and spacing cannot certify device compositor performance.
+      const cost=clock()-start;
+      s.misses=input.stereo && (cost>s.budget || gap>s.budget*1.35)?s.misses+1:0;
+      if(cost>100 || s.misses>=3)throw Error('Headset frame too slow');
+      if(owner===s)s.session.requestAnimationFrame((t,next)=>frame(s,t,next));
+    } catch(error){finish(s,error.message)}
+  }
+  async function enter(){
+    if(owner || !visible())return false;
+    const s=owner={listeners:new AbortController(),misses:0};
+    const listen=(target,name,fn)=>target.addEventListener(name,fn,{signal:s.listeners.signal});
+    if(ticket)cancel(ticket.id);
+    ticket=undefined;
+    reset();
+    change('pending','Waiting for headset');
+    try {
+      // Preserve user activation. Never open a second game, prompt for
+      // hand data or infer movement from a head / controller pose.
+      const session=await xr.requestSession('immersive-vr');
+      if(owner!==s){await session.end();return false}
+      s.session=session;
+      s.controls=xrControls(game,outputs);
+      s.budget=1000/(session.frameRate>=60?session.frameRate:72);
+      watch(s);
+      listen(session,'end',()=>finish(s,'Headset session ended',true));
+      listen(session,'visibilitychange',()=>{
+        if(session.visibilityState!=='visible')finish(s,'Headset hidden');
+      });
+      listen(session,'inputsourceschange',e=>{
+        if(Array.from(e.removed).some(xrController))finish(s,'Controller disconnected');
+      });
+      if(room){
+        Object.assign(s,room(session));
+      }else {
+        if(!gl || gl.isContextLost())
+          gl=document.createElement('canvas').getContext('webgl',{alpha:false,xrCompatible:true});
+        if(!gl)throw Error('WebGL unavailable');
+        listen(gl.canvas,'webglcontextlost',()=>finish(s,'Headset graphics lost'));
+        await gl.makeXRCompatible();
+        if(owner!==s)return false;
+        s.layer=new XRWebGLLayer(session,gl,{alpha:false,antialias:false});
+        session.updateRenderState({baseLayer:s.layer});
+        s.surface=xrSurface(gl,game,canvas);
+      }
+      s.space=await session.requestReferenceSpace('local');
+      if(owner!==s)return false;
+      listen(s.space,'reset',()=>finish(s,'Tracking origin changed'));
+      for(const name of ['selectstart','select','selectend'])listen(session,name,event=>{
+        if(s!==owner || !visible() || session.visibilityState!=='visible')return;
+        try {s.controls.trigger(event)}catch(error){finish(s,error.message)}
+      });
+      if(!visible())throw Error('Document hidden');
+      s.active=true;
+      change('active','Seated virtual screen');
+      session.requestAnimationFrame((t,f)=>frame(s,t,f));
+      return true;
+    } catch(error){finish(s,error.message);return false}
+  }
+  return {queue,enter,leave,disarm:()=>owner?.controls?.reset(),get busy(){return !!owner}};
 }

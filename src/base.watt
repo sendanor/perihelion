@@ -80,6 +80,20 @@
     (call $message (local.get $msg))
     (global.set $io (i32.const 1))
     (global.set $cue (i32.const 3)))
+  ;; @param p Live Coast or Cape site. Break an unfinished forecast.
+  ;; Manufacturing only pauses and retains all work across docking.
+  (func $base_break (param $p i32)
+    (if (i32.le_u (i32.load offset=380 (local.get $p)) (i32.const 2))
+      (then (i32.store offset=384 (local.get $p) (i32.const 0)))))
+
+  ;; A new flight needs a new pulse train even when the signal's
+  ;; 24-tick phase repeats exactly. This event consumes no world tick.
+  (func $survey_break
+    (if (i32.eqz (i32.load (global.get $charter))) (then return))
+    (call $watch_break)
+    (call $base_break (call $base_at (i32.const 1)))
+    (call $base_break (call $base_at (i32.const 2))))
+
   ;; Advance one live site by one simulation tick. Docking breaks a measurement but pauses fabrication.
   ;; Pay the loaded vane once, on a signal peak within 120 metres of the home lane midpoint.
   (func $base_tick (param $p i32)
@@ -90,7 +104,7 @@
     ;; Start at a fresh signal peak. Docking breaks the observation window,
     ;; but a partially manufactured vane remains in the workshop.
     (if (i32.eqz (call $flying))
-      (then (if (i32.le_u (local.get $s) (i32.const 2)) (then (i32.store offset=384 (local.get $p) (i32.const 0)))) return))
+      (then (call $base_break (local.get $p)) return))
     (local.set $peak (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 24))))
     (if (i32.le_u (local.get $s) (i32.const 2))
       (then
@@ -107,7 +121,7 @@
     (if (i32.and (i32.eq (local.get $s) (i32.const 7)) (local.get $peak))
       (then
         (if (i32.or (call $system_id) (i32.load (global.get $voy_sector))) (then return))
-        (if (f64.ge (f64.abs (f64.sub (f64.load (global.get $sim_x)) (f64.const 2800))) (f64.const 120)) (then return))
+        (if (f64.ge (f64.abs (call $lane_midpoint_offset)) (f64.const 120)) (then return))
         (call $earn (i32.const 3))
         (call $base_finish (local.get $p) (i32.const 8) (i32.const 7135400)))))
 

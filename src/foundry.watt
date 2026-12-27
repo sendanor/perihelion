@@ -297,8 +297,14 @@
         return))
     (if (i32.load (global.get $voy_sector)) (then return))
     (if (i32.eqz (call $forge_aligned)) (then return))
+    ;; The trial buoys are 1300 and 3900 metres from the departure
+    ;; socket. Only the installed compass reads the moving midpoint.
+    ;; Keep the original reverse-leg rounding for undated campaigns.
     (local.set $x (call $track))
-    (if (i32.eq (i32.load (global.get $sim_port)) (i32.const 3)) (then (local.set $x (i32.sub (i32.const 5600) (local.get $x)))))
+    (if (i32.eq (i32.load (global.get $sim_port)) (i32.const 3))
+      (then (local.set $x (if (result i32) (call $lane_tracked)
+        (then (i32.trunc_sat_f64_u (f64.sub (call $lane_span) (call $lane_x))))
+        (else (i32.sub (i32.const 5600) (local.get $x)))))))
     (if (i32.and (i32.lt_u (i32.sub (i32.load (global.get $forge_phase)) (i32.const 1)) (i32.const 2)) (i32.lt_u (i32.sub (local.get $x) (i32.const 1300)) (i32.const 300)))
       (then
         (if (i32.eq (i32.load (global.get $forge_phase)) (i32.const 1))
@@ -314,7 +320,8 @@
         (i32.store (global.get $forge_held) (i32.load (i32.const 0))) (i32.store (global.get $forge_phase) (i32.const 4))
         (call $message (i32.const 50393) (; SECOND BUOY 24 MS. MODEL CONFIRMED. ;))
         (global.set $io (i32.const 1)) return))
-    (if (i32.and (call $sensor) (i32.lt_u (i32.sub (local.get $x) (i32.const 2600)) (i32.const 401)))
+    (if (i32.eqz (call $sensor)) (then return))
+    (if (i32.le_u (i32.add (call $lane_midpoint_bin) (i32.const 200)) (i32.const 400))
       (then
         (if (i32.or (call $sensor_read) (i32.eqz (call $forge_power))) (then return))
         (if (i32.ne (call $forge_predict (i32.load (global.get $forge_delay)) (i32.const 3)) (i32.const 21)) (then return))

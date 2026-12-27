@@ -101,6 +101,12 @@
     (if (i32.eqz (call $convoy_valid (i32.add (local.get $p) (i32.const 384)) (local.get $y))) (then (return (i32.const 0))))
     (call $calendar_valid (i32.add (local.get $p) (i32.const 512)) (local.get $y)))
 
+  ;; @returns {i32} A charter holder at a home or Veil berth may trade.
+  ;; The stored lane port stays in the file while another flight owns the ship.
+  (func $charter_berth (result i32)
+    (i32.and (i32.load (global.get $charter))
+      (i32.and (call $lane_control) (i32.eqz (call $flying)))))
+
   (func $at_mill (result i32)
     (if (call $system_id) (then (return (i32.const 0))))
     (i32.and (i32.eq (i32.load (global.get $sim_port)) (i32.const 2)) (i32.ne (i32.load (global.get $voy_sector)) (i32.const 2))))

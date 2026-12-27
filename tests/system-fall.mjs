@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {flight,stage,tick} from './lander-state.mjs'
-import {snapshot,continueSave,actionIds} from './game-io.mjs'
+import {createHash} from 'node:crypto'
+import {snapshot,continueSave,actionIds,importSave,textRuns} from './game-io.mjs'
 import {excursionOffset,reseal,resealFlight6} from './save-envelope.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -44,6 +45,9 @@ function seed(id,height,speed,mode=3,tangent=0,wind=false){
   p.forEach((a,i)=>b.writeDoubleLE(a,L+8*i))
   b.fill(0,pose,pose+56).writeDoubleLE(1,pose)
   b.set([mode===0?0:1,mode,1,mode===2?2:0],b.length-12)
+  return seal(b)
+}
+function seal(b){
   resealFlight6(b.subarray(0,far+4100))
   for(const [v,end] of [[7,far+4172],[8,far+4184],[9,pose],[10,b.length]]){
     b[28]=v
@@ -165,3 +169,115 @@ for(const id of [1,2]){
   stillFlying(resumed)
   console.log('PASS swept body',id,{elapsed,contact:tick(slow)-F})
 }
+
+// Full manual thrust while turning. At F329763 v47 wrote a force one
+// spacing above 8 and could no longer read the flight it had just saved.
+const reader=new WebAssembly.Instance(code).exports
+const hash=b=>createHash('sha256').update(b).digest('hex')
+function roundTrip(bytes){
+  assert.equal(importSave(reader,bytes),1,'refused own save at F'+bytes.readUInt32LE(L+124))
+  assert.ok(packed(reader).equals(bytes),'repacked new bytes')
+}
+function reject(g,b){
+  const before=packed(g)
+  assert.equal(importSave(g,b),0)
+  assert.ok(Buffer.from(g.memory.buffer,5440000,b.length).equals(b),'rejected input changed')
+  assert.ok(packed(g).equals(before),'live flight changed')
+}
+for(const mask of [129,130,149,154,85]){
+  const g=cold(original)
+  let spent=0
+  for(let i=1;i<=300;i++){
+    g.update(mask)
+    const b=packed(g),[x,y,z]=flight(g).slice(9,12)
+    if(i===25&&mask===129){
+      // Reconstruct the exact archived record with the v47 report.
+      const old=Buffer.from(b)
+      const burn=[4.705032497885739,-4.355053667836598,4.784994957583769]
+      burn.forEach((v,j)=>old.writeDoubleLE(v,L+72+j*8))
+      seal(old)
+      assert.equal(hash(old),'47653104f711f5348a87daa2bdc8a05ed3652b132c4c32ffc138ee3f7314517f')
+      roundTrip(old)
+      const tooMuch=Buffer.from(old).fill(0,L+72,L+96)
+      tooMuch.writeDoubleLE(8.000000000000004,L+72)
+      reject(g,seal(tooMuch))
+      const warm=cold(old),fresh=cold(b)
+      warm.update(0)
+      fresh.update(0)
+      assert.ok(packed(warm).equals(packed(fresh)))
+    }
+    const a=Math.sqrt(x*x+(y*y+z*z))
+    assert.ok(a<=8&&a>7.99999999999998,'incorrect delivered thrust at '+tick(g))
+    spent+=a/60
+    close(flight(g)[12],reserve-spent,1e-11)
+    assert.equal(tick(g),F+i)
+    roundTrip(b)
+  }
+}
+console.log('PASS five manual takeovers, 1500 cold reads and v47 one-spacing report')
+
+// Opposite orders with exactly enough reserve. Each partial burn must
+// remain payable after a cold read. No historical tolerance on commands.
+function exactPair(a,f=F){
+  const b=Buffer.from(original)
+  b.writeUInt32LE(f,L+124)
+  b.writeDoubleLE(4*a,L+96)
+  for(const [p,t,x] of [[pose+56,f,a],[pose+88,f+120,-a]]){
+    b.fill(0,p,p+32)
+    b.writeUInt32LE(t,p)
+    b.writeUInt32LE(t+120,p+4)
+    b.writeDoubleLE(x,p+8)
+  }
+  return seal(b)
+}
+for(const a of [7,7.25,8]){
+  const b=exactPair(a)
+  let g=cold(b)
+  const short=Buffer.from(b)
+  short.writeDoubleLE(4*a-4e-15,L+96)
+  reject(g,seal(short))
+  reject(g,exactPair(8.000000000000002))
+  for(let i=1;i<=240;i++){
+    g.update(0)
+    const data=packed(g)
+    assert.equal(tick(g),F+i)
+    assert.equal(data.at(-9),i<120?2:i<240?1:0)
+    assert.equal(flight(g)[12],a*(240-i)/60)
+    close(Math.hypot(...flight(g).slice(9,12)),a,1e-13)
+    roundTrip(data)
+    if([4,119,120,121,239,240].includes(i))g=cold(data)
+  }
+  assert.deepEqual([...packed(g).subarray(-12,-8)],[1,3,1,0])
+  g.hd.value=1
+  assert.ok(!choices(g).includes(934))
+  assert.ok(textRuns(g).some(s=>s.includes('DRIVE EMPTY')))
+  assert.ok(!textRuns(g).some(s=>s.includes('THRUST')))
+  const dry=packed(g),coast=cold(dry)
+  g.key(7)
+  g.touch_action(49,934)
+  assert.ok(packed(g).equals(dry),'restored guidance without fuel')
+  g.update(128)
+  coast.update(0)
+  assert.deepEqual(flight(g),flight(coast))
+  assert.equal(flight(g)[12],0)
+  assert.equal(tick(g),F+241)
+  assert.deepEqual([word(g,100),word(g,140)],[word(master,100),word(master,140)])
+}
+// The current tick fits both files. Only the earlier plan finishes before
+// the signed clock reserve runs out. Use H from the actual inner record.
+const end=3*144000+32767-original.readUInt32LE(L+180)
+function limit(f){
+  const b=exactPair(7,f)
+  b.writeBigUInt64LE(64051194670551n,b.length-36)
+  return seal(b)
+}
+const edge=cold(limit(end-240))
+reject(edge,limit(end-239))
+for(let i=0;i<240;i++)edge.update(0)
+assert.equal(tick(edge),end)
+const stopped=packed(edge)
+edge.update(0)
+assert.equal(edge.scene.value,2)
+assert.ok(packed(edge).equals(stopped))
+roundTrip(stopped)
+console.log('PASS 720 partial and completed burns, dry coasting, last recordable burn')

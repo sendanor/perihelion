@@ -188,4 +188,87 @@
   ;; Restore the exact basis saved by the current terrain or patrol pass.
   (func $restore_view_axes
     (memory.copy (i32.const 20000) (i32.const 7291200) (i32.const 72)))
+
+  ;; Length squared in the current camera frame. NaN and infinity must
+  ;; fail ordered comparisons before the first scratch or framebuffer write.
+  (func $seat_norm (param $x f64) (param $y f64) (param $z f64) (result f64)
+    (f64.add (call $sq (local.get $x))
+      (f64.add (call $sq (local.get $y)) (call $sq (local.get $z)))))
+
+  ;; Read only the published seat from camera.watt's $space. The host
+  ;; offers entry after a normal frame. Reject absent, exterior, unberthed
+  ;; and stale positions. Return twelve borrowed f64 values or null.
+  (func $xr_pilot (export "xr_pilot") (result i32)
+    (test $xr_no_title_camera (args) (expect 0))
+    (if (i32.ne (global.get $scene) (i32.const 1)) (then (return (i32.const 0))))
+    (if (i32.or (call $system_id) (call $flying)) (then (return (i32.const 0))))
+    ;; Continue and Import expose the berth for one paint before update
+    ;; rejoins an interrupted ferry or jump. The crossing already owns time.
+    (if (i32.or (i32.load (global.get $veilTimer)) (i32.load (global.get $voy_warpTime)))
+      (then (return (i32.const 0))))
+    (if (f64.ne (call $speed) (f64.const 0)) (then (return (i32.const 0))))
+    ;; A dated Kestrel save stores an offset. Compare the rendered lane
+    ;; coordinate, even when the offset is zero at a secured socket.
+    (if (f64.ne (f64.load (i32.const 20072)) (call $lane_x)) (then (return (i32.const 0))))
+    (if (f64.ne (f64.load (i32.const 20080)) (f64.load (global.get $sim_y))) (then (return (i32.const 0))))
+    (if (f64.ne (f64.load (i32.const 20088)) (f64.load (global.get $sim_z))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $seat_unit
+        (f64.load (i32.const 20000)) (f64.load (i32.const 20008)) (f64.load (i32.const 20016))))
+      (then (return (i32.const 0))))
+    (i32.const 20000))
+
+  ;; Unit vector within transform rounding tolerance.
+  (func $seat_unit (param $x f64) (param $y f64) (param $z f64) (result i32)
+    (f64.lt (f64.abs (f64.sub (call $seat_norm (local.get $x) (local.get $y) (local.get $z))
+      (f64.const 1))) (f64.const 0.0002)))
+
+  ;; World-space forward, right, down and eye in metres. Only presentation
+  ;; scratch is borrowed. Return a 640 x 236 RGBA8 view or zero. Consume the
+  ;; result before drawing another eye. Do not run gameplay or UI dispatch.
+  (func (export "xr_eye") (param $fx f64) (param $fy f64) (param $fz f64)
+    (param $rx f64) (param $ry f64) (param $rz f64)
+    (param $dx f64) (param $dy f64) (param $dz f64)
+    (param $ex f64) (param $ey f64) (param $ez f64) (result i32)
+    (test $xr_no_title_eye (args 1 0 0 0 1 0 0 0 1 0 0 0) (expect 0))
+    (local $time i32) (local $progress i32)
+    (local $x f64) (local $y f64) (local $z f64)
+    (if (i32.eqz (call $xr_pilot)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $seat_unit (local.get $fx) (local.get $fy) (local.get $fz))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $seat_unit (local.get $rx) (local.get $ry) (local.get $rz))) (then (return (i32.const 0))))
+    (if (i32.eqz (call $seat_unit (local.get $dx) (local.get $dy) (local.get $dz))) (then (return (i32.const 0))))
+    ;; Rigid, right handed basis. Down must agree with forward cross right.
+    (if (i32.eqz (f64.lt (f64.abs (f64.add (f64.mul (local.get $fx) (local.get $rx))
+      (f64.add (f64.mul (local.get $fy) (local.get $ry)) (f64.mul (local.get $fz) (local.get $rz)))))
+      (f64.const 0.0002))) (then (return (i32.const 0))))
+    (if (i32.eqz (f64.lt (call $seat_norm
+      (f64.sub (local.get $dx) (f64.sub (f64.mul (local.get $fy) (local.get $rz)) (f64.mul (local.get $fz) (local.get $ry))))
+      (f64.sub (local.get $dy) (f64.sub (f64.mul (local.get $fz) (local.get $rx)) (f64.mul (local.get $fx) (local.get $rz))))
+      (f64.sub (local.get $dz) (f64.sub (f64.mul (local.get $fx) (local.get $ry)) (f64.mul (local.get $fy) (local.get $rx)))))
+      (f64.const 0.00000016))) (then (return (i32.const 0))))
+    (local.set $x (f64.load (i32.const 20072)))
+    (local.set $y (f64.load (i32.const 20080)))
+    (local.set $z (f64.load (i32.const 20088)))
+    (if (i32.eqz (f64.le (call $seat_norm
+      (f64.sub (local.get $ex) (local.get $x)) (f64.sub (local.get $ey) (local.get $y))
+      (f64.sub (local.get $ez) (local.get $z))) (f64.const 4))) (then (return (i32.const 0))))
+    (call $save_view_axes)
+    (f64.store (i32.const 20000) (local.get $fx)) (f64.store (i32.const 20008) (local.get $fy)) (f64.store (i32.const 20016) (local.get $fz))
+    (f64.store (i32.const 20024) (local.get $rx)) (f64.store (i32.const 20032) (local.get $ry)) (f64.store (i32.const 20040) (local.get $rz))
+    (f64.store (i32.const 20048) (local.get $dx)) (f64.store (i32.const 20056) (local.get $dy)) (f64.store (i32.const 20064) (local.get $dz))
+    (f64.store (i32.const 20072) (local.get $ex)) (f64.store (i32.const 20080) (local.get $ey)) (f64.store (i32.const 20088) (local.get $ez))
+    (local.set $time (select (i32.load (i32.const 0)) (i32.const 0) (global.get $motion)))
+    (local.set $progress (call $progress))
+    ;; No snapped backdrop or cached eye. Use the existing native model pass.
+    (call $stars (local.get $time))
+    (call $nebula (local.get $time))
+    (call $galaxy (local.get $time))
+    (if (i32.eqz (call $eclipse_lane)) (then (call $local_sky (local.get $time))))
+    (call $planet (local.get $time))
+    (if (call $eclipse_lane) (then (call $sun (local.get $progress) (local.get $time))))
+    (call $models (local.get $time) (local.get $progress))
+    (call $restore_view_axes)
+    (f64.store (i32.const 20072) (local.get $x))
+    (f64.store (i32.const 20080) (local.get $y))
+    (f64.store (i32.const 20088) (local.get $z))
+    (i32.const 167936))
 )

@@ -12,7 +12,9 @@
   (data (i32.const 5452460) "MATCHING SOCKET / WAIT\00")
   (data (i32.const 5452500) "MATCHED / CONFIRM DOCK\00")
   (data (i32.const 5452540) "MANUAL / PLAN CANCELLED\00")
-  (data (i32.const 5452580) "DRIVE EMPTY / COAST\00")
+  (data (i32.const 5453840) "MANUAL / AUTO TO MATCH\00")
+  (data (i32.const 5453800) "RELEASE TURN TO SETTLE\00")
+  (data (i32.const 5452580) "DRIVE EMPTY / COAST OR IMPORT SAVE\00")
 
   ;; @param body Selected physical body.
   ;; @returns {f64} Metres to its centre at the current model tick.
@@ -64,10 +66,24 @@
       (f64.load (local.get $p)) (f64.load offset=8 (local.get $p))
       (f64.load offset=16 (local.get $p)) (f64.load offset=24 (local.get $p)))))
 
+  ;; @returns {i32} The two exact steering endpoints. Manual release
+  ;; damps all inertial rates to zero. Guidance finishes by writing the
+  ;; current opening's spin about Y. Neither case needs an angle tolerance.
+  ;; A mid-turn save is still valid, only attachment must wait.
+  (func $socket_turn_settled (result i32)
+    (local $p i32) (local $y f64)
+    (local.set $p (global.get $attitude_record))
+    (if (f64.ne (f64.load offset=32 (local.get $p)) (f64.const 0)) (then (return (i32.const 0))))
+    (if (f64.ne (f64.load offset=48 (local.get $p)) (f64.const 0)) (then (return (i32.const 0))))
+    (local.set $y (f64.load offset=40 (local.get $p)))
+    (i32.or (f64.eq (local.get $y) (f64.const 0))
+      (f64.eq (local.get $y) (call $system_axis (call $timeline_now) (i32.const 4)))))
+
   ;; @returns {i32} Stage and current socket motion agree. A command at
   ;; rest has no travel segment. Recheck the state at this exact epoch.
   (func $socket_matched (result i32)
     (if (i32.ne (call $landing) (i32.const 13)) (then (return (i32.const 0))))
+    (if (i32.eqz (call $socket_turn_settled)) (then (return (i32.const 0))))
     (if (i32.eqz (call $terminal_settled (call $pilot_body) (call $timeline_now)
       (i32.const 0) (global.get $position))) (then (return (i32.const 0))))
     (if (i32.ne (call $pilot_radio) (i32.const 2)) (then (return (i32.const 0))))
@@ -79,13 +95,23 @@
   ;; @returns {i32} Status for the selected station. Never grant by proximity.
   (func $pilot_notice (result i32)
     (local $s i32)
+    (if (i32.and (i32.eq (call $landing) (i32.const 13)) (i32.ne (call $pilot_owner) (i32.const 1)))
+      (then (if (i32.eqz (call $socket_turn_settled)) (then (return (i32.const 5453800))))))
+    ;; The live radio state stays on the lower line. Never advise waiting
+    ;; for a powered correction when only a coast is physically possible.
+    (if (f64.eq (f64.load (global.get $reserve)) (f64.const 0))
+      (then (return (select (i32.const 5452500) (i32.const 5452580) (call $socket_matched)))))
     (if (global.get $travel_alert) (then (return (global.get $travel_alert))))
     (if (i32.eq (call $landing) (i32.const 13))
-      (then (return (select (i32.const 5452500) (i32.const 5452460) (call $socket_matched)))))
+      (then
+        ;; A cleared manual ship can coast straight through this envelope.
+        ;; Only the active controller is actually removing residual motion.
+        (if (call $socket_matched) (then (return (i32.const 5452500))))
+        (return (select (i32.const 5452460) (i32.const 5453840)
+          (i32.eq (call $pilot_owner) (i32.const 1))))))
     (local.set $s (call $pilot_radio))
     (if (i32.ge_s (local.get $s) (i32.const 0))
       (then (return (i32.add (i32.const 5452300) (i32.mul (local.get $s) (i32.const 40))))))
-    (if (f64.eq (f64.load (global.get $reserve)) (f64.const 0)) (then (return (i32.const 5452580))))
     (select (i32.const 5452540) (i32.const 0) (i32.eq (call $pilot_owner) (i32.const 3))))
 
   ;; @param stage New physical owner. Retire held taps at a handoff.

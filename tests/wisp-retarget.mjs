@@ -23,7 +23,12 @@ let autoCompleted=0
 for(const [name,touch] of [['wisp-north',0],['wisp-south',1],['wisp-far',0],['wisp-plus-x',1]]){
   restore(readFileSync(`${fixtures}/${name}.sav`),touch);assert.equal(stage(g),3);const contact=pose().slice(0,3),beforeReserve=reserve();act(936);assert.equal(stage(g),2);until(()=>stage(g)!==2,10000);assert.equal(stage(g),4);assert.ok(reserve()<beforeReserve);assert.ok(distance(pose().slice(0,3),contact)>1000,'no physical ascent');
   const held=snapshot(g),heldPose=pose(),heldReserve=reserve(),heldTick=tick(g),heldTarget=target();
-  assert.match(frame(),/ORBIT HELD/);assert.match(frame(),/LANDING MAP/);newChart(held);const below=pin();const hasAuto=actionIds(g).includes(1201);if(name==='wisp-north'||name==='wisp-south'){assert.equal(hasAuto,false);assert.match(frame(),/NO SAFE PATH/);}
+  assert.match(frame(),/ORBIT HELD/);assert.match(frame(),/LANDING MAP/);newChart(held);const below=pin();const hasAuto=actionIds(g).includes(1201)
+  if(name==='wisp-north'||name==='wisp-south'){
+    assert.equal(hasAuto,false)
+    assert.match(frame(),/NOT ENOUGH FUEL FOR AUTO LAND/)
+    assert.equal(reserve(),heldReserve)
+  }
   console.log(`${name}: reserve ${heldReserve.toFixed(2)}, nadir ${below.map(x=>x.toFixed(2))}, ${hasAuto?'guided descent offered':'guided descent unavailable'}`);
   for(let n=0;n<120;n++)g.update(0);assert.deepEqual(snapshot(g),held,'preview consumes time/fuel');
   // Drag / rotate and pick a genuinely different body point. The map is

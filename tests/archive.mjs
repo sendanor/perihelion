@@ -157,6 +157,18 @@ for (const backup of [0,1]) {
   g.archive_tick()
   assert.deepEqual(state(),armed)
   put(104,9500)
+  // Start each probe with the armed sensor and exactly enough power and
+  // cooling. The lane coordinate is truncated to whole metres before use.
+  const midpoint = g
+  for (const [x,hit] of [[2699.75,false],[2700,true],[2900.75,true],[2901,false]]) {
+    reload()
+    view().setFloat64(64,x,true)
+    g.archive_tick()
+    const heat = view().getUint32(104,true), power = view().getUint32(108,true)
+    assert.deepEqual([at(52),heat,power,g.funds()],
+      hit ? [1234,10000,0,3] : [0,9500,1000,0], 'dust scan at x = '+x+' m')
+    g = midpoint
+  }
   g.archive_tick()
   assert.equal(at(52),1234)
   assert.equal(at(56),backup?30:40)

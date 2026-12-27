@@ -374,11 +374,12 @@ body:not(.phone) #copy {
   position:fixed;top:2vh;right:2vw;padding:6px 12px;border-radius:8px;background:#030a18ed
 }
 #copy {flex-basis:100%;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-#share,#fullscreen {
+#share,#fullscreen,#headset {
   min-height:44px;background:#102435;color:#fff;cursor:pointer;
   border:1px solid #3e607b;border-radius:9px;padding:9px 13px;font:650 14px system-ui,sans-serif;
 }
-#share:hover,#share:active,#fullscreen:hover,#fullscreen:active {background:#235070}
+body > #headset {position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:20}
+#share:hover,#share:active,#fullscreen:hover,#fullscreen:active,#headset:hover,#headset:active {background:#235070}
 .phone #credits {margin-top:14px;flex-shrink:0}
 .phone #credits div {font-size:13px}
 .phone #shell[data-mode=home] #credits button {font-size:12px;min-height:44px;padding:7px}
@@ -472,6 +473,7 @@ body:not(.phone) #copy {
 /* Keep target selection on the same focus path as the other dialogs.
    The system helm reserves its middle slot for Request Dock or Latch. */
 .phone #shell[data-mode=dialog] [data-action="1218"] {grid-column:1/-1}
+.phone #shell[data-page="49"] .switches [data-action="1213"] {grid-column:2}
 .phone #shell[data-page="49"] .switches:has([data-action="1213"]) [data-action="936"] {grid-column:4}
 .phone #shell[data-page="49"] .switches:has([data-action="1213"]) button {padding:2px;letter-spacing:0}
 .phone #shell[data-page="49"]:has([data-action="1213"]) .landing-data div {display:block}
@@ -1069,6 +1071,7 @@ dialog.panorama {
 .phone .readings .sos.calling {background:#773512;color:white}
 .phone [data-page="66"] .choices {grid-template-rows:repeat(2,minmax(46px,auto))}
 .phone [data-page="66"] .line-197 {color:var(--glow);font-weight:730}
+.phone [data-page="66"] .line-170.risk,
 .phone [data-page="66"] .line-197.fault {color:#ffad75}
 .phone [data-action="1140"] {grid-area:1/1}
 .phone [data-action="1141"],.phone [data-action="1143"] {grid-area:1/2}
@@ -1242,3 +1245,22 @@ dialog.panorama {
   outline-offset:-4px;
   box-shadow:inset 0 0 0 6px #032238;
 }
+
+/* Device preferences stay inside Settings, outside the live cockpit. */
+.controller-settings,.controller-options button,.controller-options select,.controller-options input {
+  min-height:44px;background:#102435;color:#fff;cursor:pointer;
+  border:1px solid #3e607b;border-radius:9px;padding:8px 10px;font:650 14px system-ui,sans-serif;
+}
+.controller-options {
+  width:min(94vw,540px);max-height:88dvh;overflow:auto;box-sizing:border-box;
+  background:#0b182c;color:#cee1ef;border:1px solid #3e607b;border-radius:12px;
+  padding:16px;font:500 15px/1.45 system-ui,sans-serif;
+}
+.controller-options::backdrop {background:#02091cce}
+.controller-options h2 {margin:0;color:#ffbd6f;font-size:20px}
+.controller-options button {margin:4px 6px 4px 0}
+.controller-options input[type=checkbox] {width:24px}
+.controller-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(192px,1fr));gap:5px 16px}
+.controller-fields label {display:flex;align-items:center;justify-content:space-between}
+.controller-live {font-variant-numeric:tabular-nums;color:#7bf4ed;overflow-wrap:anywhere}
+.phone #deck .pad-focus:focus {outline:3px solid #ffbf78;outline-offset:-3px}

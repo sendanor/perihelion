@@ -207,7 +207,7 @@
   (func $archive_tick (export "archive_tick")
     (if (i32.or (i32.eqz (i32.load offset=48 (global.get $lume))) (i32.load offset=52 (global.get $lume))) (then return))
     (if (i32.or (i32.eqz (call $flying)) (i32.eqz (i32.load (i32.const 0)))) (then return))
-    (if (i32.gt_u (i32.sub (call $track) (i32.const 2700)) (i32.const 200)) (then return))
+    (if (i32.gt_u (i32.add (call $lane_midpoint_bin) (i32.const 100)) (i32.const 200)) (then return))
     (if (i32.eqz (call $forge_power)) (then return))
     (i32.store (global.get $sim_heat) (i32.add (i32.load (global.get $sim_heat)) (i32.const 500)))
     (i32.store (global.get $sim_power) (i32.sub (i32.load (global.get $sim_power)) (i32.const 1000)))

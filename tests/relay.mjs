@@ -238,12 +238,68 @@ function staleOffer(sampled,origin){
   reload(sampled) // retain the original independent repair and validation cases
 }
 
+// The relay, Rill and rail are three independent instruments on the
+// same flight. Use a returning pilot who can actually commission all three.
+function movingPass() {
+  const choose=id=>{
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'Missing '+id+' in '+actionIds(g))
+    g.touch_action(g.scene.value,id)
+  }
+  for(const id of [15,53,84])choose(id)
+  fly(0)
+  g.request()
+  g.suspend()
+  assert.equal(g.request(),1)
+  g.storage(1)
+  choose(1210)
+  choose(1212)
+  assert.equal(g.request(),6)
+  assert.equal(g.timeline_prepare(456n),5480)
+  g.timeline_commit(456n)
+  reload()
+  tick(50000)
+  assert.equal(g.timeline_now(),50000n)
+  act(551)
+  advance(2)
+  g.hd.value=1
+  panel()
+  assert.match(textRuns(g).join(' '),/AUTO READ WITHIN 400 M OF MIDPOINT/)
+  for(const id of [99,108,619,620,751,755,100,622,810])choose(id)
+  reload()
+  const records=()=>[word(4296),word(7101540),word(7101044)]
+  assert.deepEqual(records(),[0,0,1])
+  for(const id of [15,60,84])choose(id)
+  key(7)
+  const metric=p=>new DataView(g.memory.buffer).getFloat64(p,true)
+  const thresholds=[400,200,30]
+  const expected=[0,0,1]
+  let count=0
+  for(let i=0;i<8000 && word(44)!==2;i++){
+    tick(1)
+    if(count===3)continue
+    const x=metric(64)-g.lane_span()/2
+    const distance=count===1?Math.hypot(x,metric(72),metric(148)):Math.abs(Math.floor(x))
+    if(distance<=thresholds[count]){
+      assert.ok(metric(64)>3200,'beyond the old relay window')
+      expected[count]=[2,3,2][count]
+      count++
+    }
+    assert.deepEqual(records(),expected,'at E'+g.timeline_now())
+  }
+  assert.deepEqual([word(44),count,word(7101048)],[2,3,3])
+  reload()
+  assert.deepEqual(records(),[2,3,2])
+  console.log('PASS moving relay, Rill and rail survey with three different apertures')
+}
+
 const codes = Array.from({length:12},(_,i)=>i).filter(i=>g.relay_candidate(i))
 assert.deepEqual(codes,[0,3,4,7,8])
 for(const origin of [0,1]) {
   pilot(origin)
   const cash=g.funds()
   const unpaid=save()
+  if(!origin){movingPass();reload(unpaid)}
   // Isolate catalog dispatch from the validator. A full-range sample ID
   // is a component input, not a claim that the campaign can reach that tick.
   for(const sample of [0,1,2,3,4,0xfffffffb,0xfffffffc,0xfffffffd,0xfffffffe,0xffffffff]){
@@ -285,6 +341,9 @@ for(const origin of [0,1]) {
   refuse(553)
   refuse(554)
   assert.equal(word(4296),0)
+  g.hd.value=1
+  panel()
+  assert.match(textRuns(g).join(' '),/AUTO READ AT 2400 TO 3200 M/)
   reload()
   enter()
   enter(1) // Select freight home.

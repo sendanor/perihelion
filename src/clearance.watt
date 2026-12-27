@@ -321,7 +321,8 @@
       (then
         (block $stop (loop $trial
           (call $land_departure)
-          (br_if $stop (i32.eqz (call $lunar_sample (i32.add (local.get $start) (local.get $i)))))
+          (if (i32.eqz (call $lunar_sample (i32.add (local.get $start) (local.get $i))))
+            (then (global.set $trial_hazard (global.get $way_unknown)) (br $stop)))
           (local.set $result (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
           (global.set $trial_peak (f64.max (global.get $trial_peak) (f64.load (global.get $heat))))
           (global.set $trial_hazard (call $land_hazard))
@@ -329,8 +330,12 @@
           (if (local.get $result)
             (then (local.set $ok (i32.and (i32.eq (local.get $result) (i32.const 1))
                 (f64.le (call $land_range) (f64.const 16)))) (br $stop)))
-          (br_if $stop (f64.le (f64.load (global.get $reserve)) (f64.const 0)))
-          (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))))))
+          ;; Only report fuel exhaustion when the trial stopped for that
+          ;; reason. A successful last impulse may leave a zero balance.
+          (if (f64.le (f64.load (global.get $reserve)) (f64.const 0))
+            (then (global.set $trial_hazard (global.get $way_short)) (br $stop)))
+          (br_if $trial (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 18000)))
+          (global.set $trial_hazard (global.get $way_unknown))))))
     ;; The legs may settle centimetres from the pin. A safe contact in a
     ;; different district would be an unlicensed landing under this request.
     (if (local.get $ok)

@@ -165,7 +165,7 @@
 
   (func $beacon_act (export "beacon_act") (param $id i32)
     (local $cost i32) (local $start i32)
-    (if (call $flying) (then return))
+    (if (i32.eqz (call $charter_berth)) (then return))
     (global.set $warning (i32.const 0))
     (if (i32.le_u (i32.sub (local.get $id) (i32.const 430)) (i32.const 1))
       (then (global.set $linnetTab (i32.sub (local.get $id) (i32.const 430))) return))

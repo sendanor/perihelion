@@ -2,11 +2,15 @@
 ;; SPDX-License-Identifier: FSL-1.1-MIT
 
 (module
+  (global $way_short i32 (i32.const 7159680))
+  (global $way_unknown i32 (i32.const 7159720))
+  (data (i32.const 7159680) "NOT ENOUGH FUEL FOR AUTO LAND\00")
+  (data (i32.const 7159720) "FORECAST LIMIT / DESCENT UNKNOWN\00")
   (global $way_border i32 (i32.const 7338934))
   (data (i32.const 7338934) "BORDER / MOVE THE PIN\00")
   (data (i32.const 7338304) "REQUEST PLANETARY\00")
   (data (i32.const 7338330) "FREE PIN\00")
-  (data (i32.const 7338360) "WILDERNESS / LIFT TO RETURN\00")
+  (data (i32.const 7338360) "WILDERNESS / LIFT TO ORBIT\00")
   (data (i32.const 7338400) "FREE PIN M\00")
   (data (i32.const 7338420) "MARK CENTRE\00")
   (data (i32.const 7338440) "BEACONS\00")
@@ -88,6 +92,15 @@
   (data (i32.const 7337910) "DELAY 20 MIN T\00")
   (data (i32.const 7337940) "DELAY 30 MIN T\00")
 
+  ;; @returns {i32} A planning cue, never an impact or rescue notice from
+  ;; the simulated landing. A border, water and low reserve need different
+  ;; decisions. An incomplete forecast cannot certify terrain or fuel.
+  (func $way_refusal (result i32)
+    (if (i32.eq (global.get $trial_hazard) (global.get $way_border)) (then (return (global.get $way_border))))
+    (if (i32.eq (global.get $trial_hazard) (global.get $way_short)) (then (return (global.get $way_short))))
+    (if (i32.eq (global.get $trial_hazard) (global.get $way_unknown)) (then (return (global.get $way_unknown))))
+    (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200))))
+
   ;; Keep manual and silent flight at fixed positions even when guidance fails.
   (func $way_brief
     (local $title i32)
@@ -116,9 +129,7 @@
           (else (call $way_report)))
         (call $button (i32.const 320) (i32.const 277) (i32.const 145) (i32.const 7338460) (i32.const 1201) (i32.const 0)))
       (else (call $text (i32.const 320) (select (i32.const 251) (i32.const 155) (call $moon_departure))
-        (select (global.get $way_border)
-          (select (i32.const 7338610) (i32.const 7338640) (i32.eq (global.get $trial_hazard) (i32.const 7148200)))
-          (i32.eq (global.get $trial_hazard) (global.get $way_border))) (global.get $gold))))
+        (call $way_refusal) (global.get $gold))))
     (call $button (i32.const 475) (i32.const 277) (i32.const 145) (i32.const 7338480) (i32.const 1202) (i32.const 0))
     (if (call $wisp) (then
       (call $text (i32.const 320) (i32.const 233) (i32.const 7338850) (global.get $white))

@@ -155,6 +155,7 @@
   ;; a new hull inspection. Return any unsent consignment to Kestrel.
   ;; @param inspection Whether this journey includes hull repair.
   (func $course_arrive (param $inspection i32)
+    (call $survey_break)
     (if (i32.and (i32.load (global.get $course)) (i32.const 2))
       (then (i32.store (global.get $voy_flight) (i32.const 0)))
       (else (call $refit_arrive (local.get $inspection))))

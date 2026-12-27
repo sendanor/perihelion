@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { reseal } from './save-envelope.mjs'
+import { continueSave, snapshot } from './game-io.mjs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => new WebAssembly.Instance(module).exports
 let g = fresh()
@@ -422,3 +423,84 @@ wait(214)
 wait(210)
 rejectNextPledgeYear({year:40, stamp:40, freight:40},'the pledge window closed before the year-40 delivery')
 console.log('PASS first and last night-line pledges, future and late dates rejected after reload')
+
+// A single signed career links council construction, the team, Kio's cap,
+// a shipment and a loan. Compare the full file rather than the v4 district
+// prefix. No ship time passes while charter years elapse.
+function openHistory(bytes) {
+  g=fresh()
+  continueSave(g,bytes)
+  assert.deepEqual(snapshot(g),bytes)
+  base()
+}
+resumeCharter()
+for (const id of [
+  108,294,296,431,432,100, // borrow four
+  295,400,402,100,100,     // refit one lab, council finishes during absence
+  291,330,100,100,         // hire Nia and Tavi
+  104,211,216,100,103,180,100, // depart Y2
+  108,291,338,342,100,100 // two-credit cap
+]) select(id)
+const orders=snapshot(g)
+assert.equal(orders.length,5444)
+assert.deepEqual([g.year(),g.funds(),word(6152),word(6160),word(5156)],[2,2,3,0,3])
+const parked=word(0)
+for (const funded of [false,true]) {
+  const cash=funded?0:2
+  const stop=funded?110:50
+  const reference=new Map()
+  for (const annual of [true,false]) {
+    openHistory(orders)
+    if (funded) { select(104); wait(214); back() }
+    const compare=(year)=>{
+      assert.equal(word(0),parked)
+      if (annual) reference.set(year,snapshot(g))
+      else assert.deepEqual(snapshot(g),reference.get(year),'complete career in Y'+year)
+    }
+    const until=year=>{
+      assert.ok(year>g.year())
+      do { g.advance(annual?1:year-g.year()) } while(g.year()<year)
+      assert.equal(g.year(),year)
+    }
+    if (annual) {
+      until(4)
+      // The note cannot spend either predicted payment.
+      const before=snapshot(g)
+      for (const id of [108,294,296,431,433,100,100,100]) select(id)
+      assert.deepEqual(snapshot(g),before)
+      until(5)
+      assert.deepEqual([word(5164),g.funds(),word(3608),g.convoy_stock(1)],[4,cash+5,0,20])
+      until(6)
+      assert.deepEqual([g.convoy_stock(2),word(3608),g.funds()],[30,0,cash+5])
+    }
+    until(7)
+    assert.deepEqual([word(3608),g.funds()],[1,cash+9])
+    for (const id of [108,294,296,431,433,100,100,100]) select(id)
+    assert.deepEqual([word(6692),word(6696),g.funds()],[8,0,cash+4])
+    compare(7)
+    if (annual) {
+      until(10)
+      assert.equal(word(6696),0)
+      until(11)
+      assert.equal(word(6696),12)
+    }
+    until(20)
+    compare(20)
+    if (!annual) openHistory(snapshot(g))
+    for (const id of [108,291,335,336]) select(id)
+    assert.deepEqual([word(5132),word(6696),word(3720)],[21,12,20])
+    for (const year of [100,110,999]) {
+      until(year)
+      assert.deepEqual([g.tram_cells(),word(3728),g.funds(),word(6160)],
+        [Math.max(0,stop-year),year>=stop?stop:0,cash+4,0])
+      compare(year)
+    }
+    const final=snapshot(g)
+    openHistory(final)
+    g.advance(1)
+    g.beacon_act(433)
+    g.crew_act(336)
+    assert.deepEqual(snapshot(g),final)
+  }
+}
+console.log('PASS Y5 skiff, Y7 freight and repayment, Y11 bank, Y20 succession, independent tram stops through Y999')

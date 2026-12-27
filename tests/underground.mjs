@@ -337,6 +337,15 @@ assert.equal(g.deep_kind(7058500,27),0)
 assert.equal(g.deep_kind(7058500,107),3)
 reload()
 assert.deepEqual([...bytes().slice(coast+456,coast+462)],[0,5,0,5,0,0])
+// At 32 m the fifth placement supplied the second generator. The older
+// survey must have had power at its own position in the construction log.
+open()
+act(1067,1072,1070,1062,1068) // extend the lower corridor to cell 98
+act(1074,1075,1076)
+reload()
+assert.deepEqual([...bytes().slice(coast+456,coast+462)],[0,6,0,6,0,5])
+forged('lower survey cannot be its own predecessor',(b,p)=>{b[p+461]=6})
+forged('lower survey before the second generator',(b,p)=>{b[p+461]=4})
 
 // An underground lab alone supports local work and the shared recorder.
 reload(lab)

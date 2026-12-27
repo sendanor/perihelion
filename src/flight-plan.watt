@@ -106,5 +106,10 @@
         (f64.convert_i32_u (i32.sub (local.get $after) (local.get $start))))))
       (local.set $p (i32.add (local.get $p) (i32.const 32)))
       (br $burns)))
+    ;; A valid current tick does not imply the last paid burn can finish.
+    ;; Check its exclusive end on the staged history, including reserved C.
+    (if (i64.lt_s (call $system_elapsed (i32.const 0) (i64.load (local.get $footer))
+          (i32.load offset=180 (local.get $land)) (local.get $after)) (i64.const 0))
+      (then (return (i32.const 0))))
     (f64.le (f64.div (local.get $total) (f64.const 60)) (f64.load offset=96 (local.get $land))))
 )

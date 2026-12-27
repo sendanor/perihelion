@@ -1,5 +1,7 @@
-// Meet the same archive city on two actual flights. Only the caravan
-// choices use direct exports, so these checks don't depend on menu order.
+// Fly to the same archive city with and without its radio. Exercise
+// direct caravan rules and the Wisp counter through its visible button.
+import {createHash} from 'node:crypto'
+import {textRuns} from './game-io.mjs'
 import {reseal} from './save-envelope.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -13,6 +15,15 @@ const record = () => new Uint32Array(g.memory.buffer,ark,64).slice()
 const step = n => { while (n--) g.update(0) }
 const key = k => { g.frame(1000); g.key(k) }
 const save = () => new Uint8Array(g.memory.buffer,5440000,g.pack()).slice()
+// The v6 fleet starts 1280 bytes into the final 4096-byte block before the checksum.
+const rejectFleetWord = (original,offset,value) => {
+  const corrupt=original.slice()
+  new DataView(corrupt.buffer).setUint32(corrupt.length-4-4096+1280+offset,value,true)
+  reseal(corrupt)
+  new Uint8Array(g.memory.buffer,5440000,corrupt.length).set(corrupt)
+  assert.equal(g.unpack(corrupt.length),0)
+  assert.deepEqual(save(),original)
+}
 const resume = bytes => {
   g = fresh()
   new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
@@ -97,6 +108,84 @@ const branch = radio => {
   assert.deepEqual(shares(),radio?[80,80]:[20,80])
   assert.equal(g.sable_stores(),70)
 }
+// Preserve v47's exact first Wisp payments, including the original
+// signed years, independent hull debts, kits and radio subscription.
+const hash=()=>createHash('sha256').update(save()).digest('hex')
+const terms = () => {
+  const before=save()
+  g.hd.value=1
+  g.frame(1000)
+  g.runsDrawn.value=0
+  check()
+  const rows=textRuns(g)
+  g.hd.value=0
+  assert.deepEqual(save(),before)
+  return rows
+}
+function inTransit() {
+  const rows=terms()
+  const due=rows.indexOf('WISP RECEIVES THE LICENSE IN YEAR')
+  assert.ok(due>=0)
+  assert.equal(rows[due+1],'6')
+  assert.doesNotMatch(rows.join(' '),/2 CR|KITS PER HULL|LENDS MAPS|LEND MAPS/)
+  assert.equal(canDeliver(),false)
+  reject(786)
+}
+function firstTrade(radio) {
+  const council=save()
+  assert.equal(g.year(),4)
+  inTransit()
+  home()
+  assert.equal(g.year(),5)
+  inTransit()
+  resume(save())
+  inTransit()
+  key(19)
+  select(108)
+  visit(3,true)
+  assert.equal(g.year(),6)
+  assert.equal(g.press_offer(),2)
+  const berth=save()
+  const custom=radio?'WISP   /   BOTH HULLS LEND MAPS AT THE SAME RATE.':
+    'WISP   /   PELL LENDS MAPS MORE OFTEN THAN ARK 07.'
+  assert.ok(terms().includes(custom))
+  assert.equal(canDeliver(),true)
+
+  // A descent preserves the port number. A stale delivery, publication
+  // or license sale must not spend that port's purse over the polar ice.
+  select(299)
+  step(1)
+  assert.deepEqual([word(44),g.scene.value],[2,49])
+  const ice=save()
+  for (const [command,id] of [['flotilla_act',786],['bulletin_act',490],['bulletin_act',491]]) {
+    resume(ice)
+    assert.equal(g.press_offer(),0)
+    assert.equal(canDeliver(),false)
+    g.request()
+    g[command](id)
+    assert.equal(g.request(),0)
+    assert.deepEqual(save(),ice)
+  }
+
+  resume(berth)
+  assert.equal(g.press_offer(),2)
+  key(1)
+  select(619)
+  select(621)
+  assert.ok(terms().includes(custom))
+  const funds=g.funds()
+  select(786)
+  assert.deepEqual([g.funds(),word(ark+32),g.sable_stores(),g.sable_pell()],[funds+2,6,39,55])
+  assert.equal(hash(),radio?'8b00f9ff9b5f60460f9ca0c71b57526866da2a031cd5b23d79bdffea76093553':
+    'bf06cd372b196758b8ae740573e197c3c0f9f31970559a4d179f08f75d707cf4')
+  resume(save())
+  assert.ok(terms().includes(custom))
+  assert.equal(canDeliver(),false)
+  reject(786)
+  resume(council)
+  key(1)
+}
+
 branch(false)
 act(782)
 assert.equal(g.sable_stores(),52)
@@ -128,6 +217,7 @@ assert.equal(g.funds(),wallet+3)
 assert.deepEqual(shares(),[32,74])
 reject(785)
 const allied=save()
+firstTrade(false)
 reject(786)
 home()
 visit(3)
@@ -163,6 +253,8 @@ assert.deepEqual([g.sable_stores(),g.sable_pell()],[34,50])
 key(1)
 home()
 visit(3)
+assert.equal(canDeliver(),false)
+assert.doesNotMatch(terms().join(' '),/WISP|KITS PER HULL/)
 reject(786)
 branch(true)
 reject(783) // Radio took one of the two spare credits.
@@ -171,6 +263,7 @@ home()
 visit(1)
 act(784)
 assert.deepEqual(shares(),[80,80])
+firstTrade(true)
 branch(false)
 act(783)
 home()
@@ -200,15 +293,31 @@ resume(base)
 act(780)
 g.advance(111)
 assert.deepEqual(record(),closed)
+
+// The last legal call starts its own season. The light meter saturates
+// one year before the berth closes and the last report is dated.
+resume(base)
+g.advance(980)
+act(780)
+assert.equal(word(ark),981)
+g.advance(1)
+assert.equal(g.sable_dim(),8)
+// At year 981 this stamp is current, but beyond the enrollment window.
+rejectFleetWord(save(),0,982)
+g.advance(8)
+resume(save())
+assert.equal(g.sable_dim(),72)
+g.advance(1)
+assert.deepEqual([g.year(),g.sable_dim(),word(ark+28)],[990,80,0])
+g.advance(1)
+assert.deepEqual([g.year(),g.sable_dim(),word(ark+28)],[991,80,990])
+resume(base)
+g.advance(981)
+reject(780)
+
 resume(allied)
 // A well-formed file with a false debt must fail atomically.
-const corrupt=allied.slice()
-const view=new DataView(corrupt.buffer)
-view.setUint32(corrupt.length-4100+1280+40,5,true)
-reseal(corrupt)
-new Uint8Array(g.memory.buffer,5440000,corrupt.length).set(corrupt)
-assert.equal(g.unpack(corrupt.length),0)
-assert.deepEqual(save(),allied)
+rejectFleetWord(allied,40,5)
 
 const candidate=new Uint32Array(g.memory.buffer,ark,64)
 for(let i=0;i<64;i++){

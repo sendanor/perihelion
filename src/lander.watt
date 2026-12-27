@@ -167,11 +167,13 @@
     (local.set $radius (call $length (local.get $p)))
     ;; Inertial XYZ (m) and velocity (m/s) have no lunar radius or speed
     ;; limit. The last applied acceleration is in inertial m/s². The plan
-    ;; validator also requires the local controls cleared.
+    ;; validator also requires the local controls cleared. A v47 manual
+    ;; turn under full thrust can leave the historical vector one binary64
+    ;; spacing above 8. This tolerance never applies to a future order.
     (if (local.get $inertial)
       (then (return (i32.and (f64.lt (local.get $radius) (f64.const inf))
         (i32.and (f64.lt (call $length (i32.add (local.get $p) (i32.const 24))) (f64.const inf))
-          (f64.le (call $length (i32.add (local.get $p) (i32.const 72))) (f64.const 8)))))))
+          (f64.le (call $length (i32.add (local.get $p) (i32.const 72))) (f64.const 8.000000000000002)))))))
     (if (i32.eqz (i32.and (f64.ge (local.get $radius) (f64.const 9999.9999))
       (f64.le (local.get $radius) (f64.const 30000)))) (then (return (i32.const 0))))
     (if (i32.eqz (f64.le (call $length (i32.add (local.get $p) (i32.const 24))) (f64.const 1100))) (then (return (i32.const 0))))

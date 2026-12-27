@@ -320,6 +320,8 @@
     (call $text (i32.const 280) (i32.const 197) (i32.const 5374060) (; CREW ;) (global.get $ice))
     (call $number (i32.const 314) (i32.const 197) (call $life_crew) (global.get $white)))
 
+  (data (i32.const 7335870) "KITE / WAIT SEC\00")
+  (data (i32.const 7335890) "KITE / REPLY WINDOW SHORT\00")
   (data (i32.const 7335940) "FUEL ONLY / FINCH FOR LEAKS\00")
   (data (i32.const 7335980) "3 S PATCH / BEFORE SUITS\00")
   (data (i32.const 7336010) "3 S PATCH / LAST BREATH\00")
@@ -345,7 +347,7 @@
   ;; Draw the paused rescue channel. Only commands and fixed ticks change the call.
   (func $aid_draw
     (local $s i32) (local $k i32) (local $link i32) (local $d i32) (local $eta i32)
-    (local $unavailable i32)
+    (local $unavailable i32) (local $wait i32)
     (local.set $s (call $aid_stage))
     (local.set $k (call $aid_ship))
     (local.set $link (call $aid_link))
@@ -368,6 +370,19 @@
         (select (i32.const 7336350) (call $aid_status) (i32.eq (local.get $s) (i32.const 6)))
         (local.get $unavailable))
       (global.get $white))
+    ;; Even a direct ray can fall behind the rock while the Mill moves.
+    ;; Forecast at rest in lane coordinates and preserve the Send choice.
+    (if (i32.and (i32.eqz (local.get $s))
+          (i32.and (i32.or (i32.ne (local.get $link) (i32.const 1))
+            (i32.and (call $lane_tracked) (f64.gt (call $aid_origin) (f64.const 0))))
+            (f64.eq (call $lane_speed_to (i32.const 0)) (f64.const 0)))) (then
+      (local.set $wait (call $aid_retry_seconds))
+      (if (i32.gt_s (local.get $wait) (i32.const 0))
+        (then
+          (call $text (i32.const 350) (i32.const 69) (i32.const 7335870) (global.get $gold))
+          (call $number (i32.const 448) (i32.const 69) (local.get $wait) (global.get $white)))
+        (else (if (i32.and (i32.gt_s (local.get $link) (i32.const 0)) (i32.lt_s (local.get $wait) (i32.const 0)))
+          (then (call $text (i32.const 350) (i32.const 69) (i32.const 7335890) (global.get $gold))))))))
     (call $aid_view (local.get $k) (local.get $d) (global.get $clock))
     (call $aid_read (i32.const 116) (i32.const 7334630) (local.get $d))
     (if (i32.le_u (i32.sub (local.get $s) (i32.const 3)) (i32.const 2))
@@ -375,8 +390,12 @@
         (call $aid_terms (local.get $k) (select (global.get $aid_quote) (i32.load offset=40 (global.get $aid))
           (i32.eq (local.get $s) (i32.const 3)))))
       (else
-        (local.set $eta (call $aid_eta))
-        (if (i32.gt_u (local.get $s) (i32.const 5))
+        ;; A dispatched responder keeps pursuing in shadow. An unsent
+        ;; call with no route cannot yet have a time to contact.
+        (if (i32.or (i32.gt_s (local.get $link) (i32.const 0)) (i32.eq (local.get $s) (i32.const 2)))
+          (then (local.set $eta (call $aid_eta))))
+        (if (i32.or (i32.gt_u (local.get $s) (i32.const 5))
+              (i32.and (i32.eqz (local.get $s)) (i32.le_s (local.get $link) (i32.const 0))))
           (then (call $text (i32.const 55) (i32.const 133) (i32.const 7336250) (global.get $ice)))
           (else (if (local.get $eta)
             (then (call $aid_read (i32.const 133) (i32.const 7334650) (i32.div_u (i32.add (local.get $eta) (i32.const 59)) (i32.const 60))))
@@ -430,6 +449,8 @@
             (select (i32.const 7334770) (i32.const 7335160) (local.get $s))
             (local.get $unavailable))
           (i32.ge_u (local.get $s) (i32.const 5))) (global.get $aid_quote))
-        (i32.const 7336050) (i32.gt_s (local.get $link) (i32.const 0))) (global.get $gold))
+        (i32.const 7336050) (i32.or (i32.gt_s (local.get $link) (i32.const 0))
+          (i32.or (i32.eq (local.get $s) (i32.const 2))
+            (i32.and (i32.eqz (local.get $s)) (i32.gt_s (local.get $wait) (i32.const 0)))))) (global.get $gold))
     (call $aid_choices (local.get $s) (local.get $link)))
 )

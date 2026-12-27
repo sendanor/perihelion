@@ -93,7 +93,7 @@
   (func $relay_tick (export "relay_tick")
     (if (i32.or (i32.load (global.get $tideSeen)) (i32.eqz (call $relay_gap))) (then return))
     (if (i32.or (call $system_id) (i32.or (i32.load (global.get $voy_sector)) (i32.eqz (call $flying)))) (then return))
-    (if (i32.le_u (i32.sub (call $track) (i32.const 2400)) (i32.const 800))
+    (if (i32.le_u (i32.add (call $lane_midpoint_bin) (i32.const 400)) (i32.const 800))
       (then
         (i32.store (global.get $tideSeen) (call $year))
         (global.set $io (i32.const 1)) (global.set $cue (i32.const 3)))))
@@ -191,6 +191,7 @@
   (data (i32.const 5562200) "REPEATER LOST   /   DRIFT PROBE\00")
   (data (i32.const 5562300) "FLY HAVEN TO KESTREL OR BACK TO CATCH THE LOG.\00")
   (data (i32.const 5562400) "MIDPOINT   /   AUTO READ AT 2400 TO 3200 M\00")
+  (data (i32.const 5562450) "AUTO READ WITHIN 400 M OF MIDPOINT\00")
   (data (i32.const 5562500) "SCHOOL TENDER ARRIVES IN YEAR\00")
   (data (i32.const 5562600) "LOG   /   FULL POWER. RADIO LOOP OPEN.\00")
   (data (i32.const 5562700) "LOG   /   RADIO INTACT. CELL AT ZERO.\00")
@@ -259,7 +260,7 @@
     (if (i32.eqz (i32.load (global.get $tideSeen)))
       (then
         (call $relay_note (i32.const 202) (i32.const 5562300))
-        (call $relay_note (i32.const 221) (i32.const 5562400)) return))
+        (call $relay_note (i32.const 221) (select (i32.const 5562450) (i32.const 5562400) (call $lane_tracked))) return))
     (call $relay_row (i32.const 191) (i32.const 5563500) (i32.load (global.get $tideSeen)))
     (call $relay_note (i32.const 207) (select (i32.const 5562700) (i32.const 5562600) (local.get $cell)))
     (if (global.get $warning) (then (call $relay_note (i32.const 222) (global.get $warning))))

@@ -21,9 +21,9 @@
   (data (i32.const 5511024) "CONVERT ONE   /   20 UNITS   5 DAYS\00")
   (data (i32.const 5511088) "BUILD ONE   /   35 UNITS   8 DAYS\00")
   (data (i32.const 5511152) "THE CREW WILL FINISH IF YOU LEAVE FOR A YEAR.\00")
-  (data (i32.const 5511216) "8 DAY TRIAL   /   500 KG WATER IN RESERVE\00")
+  (data (i32.const 5511216) "8 DAY TRIAL   /   STARTING WATER 500 KG\00")
   (data (i32.const 5511280) "DAILY NEEDS    CREW 600 KG    REEF FISH 400 KG\00")
-  (data (i32.const 5511344) "FILTERS WORN. 90% RECOVERY LASTS FIVE DAYS.\00")
+  (data (i32.const 5511344) "90% WORN\00")
   (data (i32.const 5511408) "AN EMERGENCY TANKER TAKES 2 CR FROM PAY.\00")
   (data (i32.const 5511472) "RUN AT 90%   /   DRAW 100 KG A DAY\00")
   (data (i32.const 5511536) "RESTORE TO 95%   /   USE 45 MATERIALS\00")
@@ -52,6 +52,15 @@
   (data (i32.const 5513008) "300 K   /   LINK ON   LOW LOAD   /   CHANGE\00")
   (data (i32.const 5513072) "RUN ONE HOUR\00")
   (data (i32.const 5513136) "FINISH AT THIS SETTING\00")
+  (data (i32.const 5513200) "95% RESTORED\00")
+  (data (i32.const 5513264) "90% WITH ICE\00")
+  (data (i32.const 5513328) "KG/DAY NET\00")
+  (data (i32.const 5513392) "FULL DAYS\00")
+  (data (i32.const 5513456) "FULL DAYS OF WATER LEFT\00")
+  (data (i32.const 5513520) "REFIT   /   1 IDLE DOCK\00")
+  (data (i32.const 5513584) "NEW   /   4 IDLE DOCKS\00")
+  (data (i32.const 5513648) "UNITS\00")
+  (data (i32.const 5513712) "DAYS\00")
   ;; Lumen Dock. One council grant of 105 units, three sequential builds.
   ;; 0 project, 4 founding year, 8 completed modules, 12 water plan,
   ;; 16 occupied trial days, 20 tanker used, 24 next thermal mode,
@@ -202,6 +211,7 @@
     ;; TODO(070): Restore paid construction and completion once. Hold broader district conversion and property transfer.
     ;; TODO(PANEL07): Deferred. Validate escape paths, escort availability and refuge capacity.
     (local $plan i32) (local $day i32)
+    (if (i32.eqz (call $charter_berth)) (then return))
     (if (i32.eqz (call $lum (i32.const 0))) (then
       (if (i32.le_u (i32.sub (local.get $id) (i32.const 400)) (i32.const 1)) (then
         (call $lum_set (i32.const 0) (i32.sub (local.get $id) (i32.const 399)))
@@ -295,6 +305,21 @@
     (call $number (i32.const 562) (local.get $y) (local.get $n) (global.get $mint)))
   (func $lum_button (param $y i32) (param $s i32) (param $id i32)
     (call $button (i32.const 333) (local.get $y) (i32.const 286) (local.get $s) (local.get $id) (i32.const 0)))
+  ;; Quote the same net makeup water that each supervised day will use.
+  ;; @param y Pixel row in the right column.
+  ;; @param name Label for an available recovery plan.
+  ;; @param plan Worn (1), restored (2) or ice-assisted (3), all with positive loss.
+  ;; Show full days from the starting reserve without an emergency purchase.
+  (func $lum_forecast (param $y i32) (param $name i32) (param $plan i32)
+    (local $loss i32)
+    (local.set $loss (call $lum_loss (local.get $plan)))
+    (call $lum_line (local.get $y) (local.get $name))
+    (call $number (i32.const 430) (local.get $y) (local.get $loss) (global.get $mint))
+    (call $text (i32.const 454) (local.get $y) (i32.const 5513328) (global.get $ice))
+    (call $number (i32.const 526) (local.get $y)
+      (i32.div_u (call $lum_water (local.get $plan) (i32.const 0) (i32.const 0)) (local.get $loss)) (global.get $mint))
+    (call $text (i32.const 544) (local.get $y) (i32.const 5513392) (global.get $ice)))
+
   (func $habitat_draw (export "habitat_draw") (param $now i32)
     (local $path i32) (local $built i32) (local $reuse i32) (local $days i32) (local $plan i32)
     (local $mode i32) (local $work i32) (local $heat i32) (local $left i32)
@@ -321,12 +346,21 @@
       (call $lum_value (i32.const 151) (i32.const 5510960) (; UNRESERVED MATERIALS ;) (i32.sub (i32.const 105) (call $lum_materials (local.get $path))))
       (call $lum_button (i32.const 200) (select (i32.const 5511024) (; CONVERT ONE   /   20 UNITS   5 DAYS ;) (i32.const 5511088) (; BUILD ONE   /   35 UNITS   8 DAYS ;) (local.get $reuse)) (i32.const 402))
       (call $lum_line (i32.const 259) (i32.const 5511152) (; THE CREW WILL FINISH IF YOU LEAVE FOR A YEAR. ;)) return))
+    ;; Keep the construction receipt beside the original year through
+    ;; the water test, model runs and final payment, even on a later visit.
+    (call $lum_line (i32.const 291) (select (i32.const 5513520) (i32.const 5513584) (local.get $reuse)))
+    (call $number (i32.const 484) (i32.const 291) (call $lum_materials (local.get $path)) (global.get $mint))
+    (call $text (i32.const 508) (i32.const 291) (i32.const 5513648) (global.get $ice))
+    (call $number (i32.const 556) (i32.const 291) (call $lum_days (local.get $path) (local.get $built)) (global.get $mint))
+    (call $text (i32.const 574) (i32.const 291) (i32.const 5513712) (global.get $ice))
     (if (i32.lt_u (local.get $days) (i32.const 8)) (then
-      (call $lum_line (i32.const 85) (i32.const 5511216) (; 8 DAY TRIAL   /   500 KG WATER IN RESERVE ;))
+      (call $lum_line (i32.const 85) (i32.const 5511216) (; 8 DAY TRIAL   /   STARTING WATER 500 KG ;))
       (call $lum_line (i32.const 103) (i32.const 5511280) (; DAILY NEEDS    CREW 600 KG    REEF FISH 400 KG ;))
       (if (i32.eqz (local.get $plan)) (then
-        (call $lum_line (i32.const 129) (i32.const 5511344) (; FILTERS WORN. 90% RECOVERY LASTS FIVE DAYS. ;))
-        (call $lum_line (i32.const 147) (i32.const 5511408) (; AN EMERGENCY TANKER TAKES 2 CR FROM PAY. ;))
+        (call $lum_forecast (i32.const 125) (i32.const 5511344) (i32.const 1))
+        (if (local.get $reuse) (then (call $lum_forecast (i32.const 142) (i32.const 5513200) (i32.const 2))))
+        (call $lum_forecast (i32.const 159) (i32.const 5513264) (i32.const 3))
+        (call $lum_line (i32.const 271) (i32.const 5511408) (; AN EMERGENCY TANKER TAKES 2 CR FROM PAY. ;))
         (call $lum_button (i32.const 182) (i32.const 5511472) (; RUN AT 90%   /   DRAW 100 KG A DAY ;) (i32.const 403))
         (if (local.get $reuse) (then (call $lum_button (i32.const 211) (i32.const 5511536) (; RESTORE TO 95%   /   USE 45 MATERIALS ;) (i32.const 404))))
         (call $lum_button (i32.const 240) (i32.const 5511600) (; 90% PLUS LOCAL ICE   /   ADD 40 KG A DAY ;) (i32.const 405)) return))
@@ -335,6 +369,8 @@
       (call $lum_value (i32.const 166) (i32.const 5511792) (; NET LOSS KG PER DAY ;) (call $lum_loss (local.get $plan)))
       (local.set $left (call $lum_water (local.get $plan) (local.get $days) (call $lum (i32.const 20))))
       (call $lum_value (i32.const 184) (i32.const 5511856) (; RESERVE KG ;) (local.get $left))
+      (call $lum_value (i32.const 222) (i32.const 5513456)
+        (i32.div_u (local.get $left) (call $lum_loss (local.get $plan))))
       (call $box (i32.const 333) (i32.const 208) (i32.const 250) (i32.const 5) (global.get $edge))
       (call $box (i32.const 333) (i32.const 208) (i32.div_u (local.get $left) (i32.const 2)) (i32.const 5) (global.get $cyan))
       (if (local.get $left) (then (call $lum_button (i32.const 240) (i32.const 5511920) (; RUN ONE DAY ;) (i32.const 406)))

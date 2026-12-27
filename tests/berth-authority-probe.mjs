@@ -361,6 +361,15 @@ if(strict){
     ['foundry_act',[140],()=>assert.equal(word(3392),1)],
     ['convoy_act',[180],()=>assert.equal(g.funds(),5)],
     ['calendar_act',[212,216],()=>assert.equal(g.year(),12)],
+    // The local and Veil directories share these same contracts. Recheck
+    // both the dated entries and the financial consequence after reload.
+    ['crew_act',[330],()=>assert.deepEqual([word(5120),word(5124),g.funds()],[1,3,5])],
+    ['crew_act',[342],()=>assert.deepEqual([word(5152),word(5156),g.funds()],[2,3,4])],
+    ['flotilla_act',[781],()=>assert.deepEqual([word(7101280),word(7101284),g.funds()],[3,1,5])],
+    ['watch_act',[880],()=>assert.deepEqual([word(7102048),g.funds()],[1,4])],
+    ['beacon_act',[432],()=>assert.deepEqual([word(6688),g.funds()],[3,10])],
+    ['signals_act',[690],()=>assert.deepEqual([word(7100512),g.funds()],[1,6])],
+    ['habitat_act',[400],()=>assert.deepEqual([word(6144),word(6148),g.funds()],[1,2,6])],
     ['command',[1],()=>assert.equal(word(44),3)]
   ]
   const errors=[]
@@ -392,5 +401,5 @@ if(strict){
   }
   console.log(JSON.stringify({orders:operations.length,denied,errors}))
   assert.deepEqual(errors,[],'A second command path reused the stored berth')
-  assert.equal(denied,24)
+  assert.equal(denied,59)
 }

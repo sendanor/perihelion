@@ -3,7 +3,7 @@
 import {reentry} from './reentry.mjs'
 import {landingTime} from './landing-time.mjs'
 import {laneTime} from './lane-time.mjs'
-import {actionIds,continueSave,importSave,snapshot} from './game-io.mjs'
+import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {excursionOffset,reseal,resealFlight6} from './save-envelope.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -32,11 +32,7 @@ function frame() {
 function readout(expected){
   g.hd.value=1
   frame()
-  const labels=Array.from({length:g.runsDrawn.value},(_,i)=>{
-    const p=5308416+128*i
-    return Buffer.from(g.memory.buffer,p+16,v().getUint8(p+14)).toString()
-  })
-  assert.match(labels.join(' '),expected)
+  assert.match(textRuns(g).join(' '),expected)
 }
 function act(id){
   frame()
@@ -364,6 +360,28 @@ tick(841,4)
 act(971)
 assert.ok(Math.hypot(168-px(),32-py())<7,'direct drive to crystal')
 fixture('crystal')
+// The Coast crystal at (168, 32) m is reachable at exactly 7 m.
+// One f32 step west of 161 m (2^-16 m), action 971 must still say Brake.
+const manualDrive=g
+for(const [east,label,aboard] of [[161-2**-16,'BRAKE',0],[161,'SAMPLE',1]]){
+  const stopped=snapshot(manualDrive)
+  const lander=excursionOffset(stopped)+2304
+  const pose=new DataView(stopped.buffer)
+  pose.setFloat32(lander+132,east,true)
+  pose.setFloat32(lander+136,32,true)
+  reseal(stopped)
+  reload(stopped)
+  assert.equal(px(),east)
+  assert.equal(py(),32)
+  g.hd.value=1
+  frame()
+  assert.ok(textRuns(g).includes(label),'Expected '+label+' at easting '+east+' m')
+  act(971)
+  assert.equal(core(),aboard,'Sample at easting '+east+' m')
+  assert.equal(money(),before,'Only unloading pays')
+  if(!aboard)assert.deepEqual(save(),stopped)
+}
+g=manualDrive
 act(971)
 assert.equal(core(),1)
 assert.equal(money(),before)
@@ -546,10 +564,30 @@ invalid(256+298,0)
 reload()
 tick(507)
 assert.equal(count(),4)
+const labPending=save()
+assert.equal(v().getUint8(plot+294),5,'All five placements are paid')
+assert.equal(v().getUint16(plot+296,true),1,'One construction tick remains')
 tick(1)
 assert.equal(count(),5)
 assert.equal(g.ore(),2)
 fixture('built')
+// The incoming Coast lab must be complete, even if the live lab is ready.
+// Site byte 362 records field analysis (2) or laboratory analysis (3).
+function withAnalysis(bytes,result){
+  const copy=bytes.slice()
+  const coast=excursionOffset(copy)+2304+256
+  copy[coast+362]=result
+  reseal(copy)
+  return copy
+}
+const labReady=save()
+assert.equal(load(withAnalysis(labPending,3)),0,'A paid lab cannot analyse before completion')
+assert.deepEqual(save(),labReady)
+for(const valid of [withAnalysis(labPending,2),withAnalysis(labReady,3)]){
+  const reader=fresh()
+  assert.equal(importSave(reader,valid),1)
+  assert.deepEqual(snapshot(reader),valid)
+}
 act(949)
 act(970)
 fixture('yard')

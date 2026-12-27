@@ -276,7 +276,10 @@ flight time, rounded up. Return to flight to let work continue.
 A call or arrival never places an order. You can wait, end the call,
 decline by leaving the channel without accepting, or cancel unfinished
 work. If you see **Radio Shadow**, fly clear or wait for the Kite relay
-and try again. **Pause → Rescue Tug** remains a separate recovery
+and try again. At rest, **Kite / Wait Sec** suggests how many flight
+seconds to wait for a send window covering the reply. The report pauses
+time. Resume flight, then check the link again. Once a responder has
+answered, a brief shadow does not end pursuit. On the original lane, **Pause → Rescue Tug** remains a separate recovery
 option if you cannot get help. It returns you to your departure point
 with a full tank. An ordinary Mayday tow leaves you outside the dock.
 If your tank is empty when Jade stops, open **Mayday** at the mooring.
@@ -416,8 +419,10 @@ or in pause, then **Settings → Import save** at the new address. Export any
 existing destination save first if you want to keep it.
 
 **Share game** shares the public link only. The title, pause and settings
-screens include the publisher and contact. See [controller plans](docs/controllers.md)
-and [VR feasibility](docs/vr.md) for proposed hardware support.
+screens include the publisher and contact. See [gamepad and flight stick controls](docs/controllers.md) and
+[seated WebXR](docs/vr.md) for setup, neutral input and recovery. Hardware
+support depends on the device and browser. The headset’s stationary
+stereo check and the seated virtual screen are separate modes.
 
 ## First flight with a keyboard
 
@@ -859,6 +864,8 @@ npx playwright install chromium
 node tests/replay.mjs --browser
 node tests/campaign.mjs --browser
 node tests/browser.mjs
+node tests/standard-pad-browser.mjs
+node tests/headset-browser.mjs
 node tests/helm-browser.mjs
 node tests/helm-browser.mjs --pole
 node tests/lock.mjs --fixtures

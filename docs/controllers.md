@@ -1,11 +1,88 @@
 # Joysticks and gamepads for Sunwake Quest
 
-**Verdict.** A standard gamepad is the smallest change. A configurable flight
-stick is a medium project. Both can reuse WATT steering and fixed simulation
-ticks. An immersive headset has a separate [rendering and input plan](vr.md).
-These are proposals, outside the released controls.
+## Play with a standard gamepad
 
-## Evidence
+Press a button to let the browser discover your controller. Centre the
+stick and release all buttons before making a choice. On a phone the
+D-pad focuses a visible control. Confirm without focus selects the first
+control, then a fresh press activates it. On desktop use the canvas cursor.
+
+| Position | Action |
+| --- | --- |
+| Left stick | Yaw and pitch. Steer the rover on the ground. |
+| Shoulder buttons | Roll left or right |
+| Left and right triggers | Brake and thrust at half travel |
+| D-pad | Navigate menus or tune the receiver |
+| D-pad during station flight | Up cycles available targets. Down opens the radio. Left coasts and right matches velocity. |
+| Bottom face | Confirm, depart, dock or transfer |
+| Right face | Back |
+| Left face | Guide at berth, signal in flight, controller bindings in Settings |
+| Top face | Autopilot |
+| Centre buttons | Map and Pause |
+
+**Settings → Controller** shows the bindings once the browser reports
+a device. The host samples the [Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API)
+in the ordinary frame loop. Only the [standard mapping](https://www.w3.org/TR/gamepad/#remapping)
+gets default bindings. The first usable device owns input until disconnected.
+Missing permissions leave keyboard and touch available. Browser restrictions
+on sound, downloads and file pickers may require a key or tap.
+
+Use a separate press for each action. Changing scenes retires held flight
+inputs. Release the triggers before activating the next helm. Losing the
+active controller, focus or sampling access during flight pauses the game.
+Reconnect with controls centred, then explicitly resume. Idle controllers
+leave the touch stick alone. A displaced stick must move again after a
+deliberate keyboard or touch steering input.
+
+## Calibrate a flight stick
+
+Connect the stick on its own. Use a tap or mouse in **Settings → Controller**
+to prepare an unmapped stick. Move each axis separately to identify its
+number in the live display. Choose distinct yaw and pitch axes. Release
+the stick, choose **Set centre**, move both axes to their limits in both
+directions, then return to centre. Review the measured limits, choose
+pitch inversion if needed and set a dead zone from 5 to 50 percent.
+
+Press each button to see its number. Assign each number to one action
+only. Leave unused actions blank. Choose **Save controls**. **Reset** clears
+the profile. Calibration belongs to this browser and origin. It uses
+the reported device ID and layout, independently of flight exports.
+If storage is unavailable, the profile lasts for this tab only.
+Continuous throttle and twist remain disabled. WATT receives its usual
+stick values and held button bits on fixed simulation ticks.
+
+## Verification
+
+Run the following on the same build. Start the server in a separate
+terminal before running the browser check.
+
+```sh
+node tests/standard-pad.mjs
+node scripts/serve.mjs
+node tests/standard-pad-browser.mjs
+```
+
+The Node check feeds the host adapter synthetic devices for a complete
+first delivery, including a signal scan, one settlement and exact cold
+recovery. It compares a calibrated stick replay with the corresponding
+WATT commands byte for byte. The browser check uses a local offline
+profile for blocked access, calibration, loss and reconnection.
+
+On 27 December 2026 both checks passed locally using the v47 Wasm
+`414b8044` and the controller-only host package `9b4196a44155db74`.
+The offline Chrome run also checked keyboard and touch when access was
+denied, saved stick bindings across reload, reset, phone menu focus,
+blur during thrust and a byte-exact paused export. Browser samples
+were injected before startup. The Node run rejected non-finite axes
+and compared a 26-tick calibrated burn with direct WATT commands.
+
+H01 and H02 still require separate physical runs. Record controller,
+OS, browser, diagonal flight, unplug during thrust, neutral reconnect,
+scan, delivery and resume. Repeat with a calibrated stick, including
+drift, remapping and reset. Verify PS4 browser Wasm and actual device
+access separately. The [headset controls](vr.md) have separate checks.
+
+## Earlier feasibility evidence
 
 On 2026-12-22 both public origins served the game over HTTPS. In desktop
 Chrome the top-level document allowed `gamepad` and `xr-spatial-tracking`.
@@ -47,42 +124,6 @@ Chrome 159.0.8154.112 passed the following tests with release
   right trigger. Check that release produces one select and removing the
   right source during the next burn pauses the simulation.
 
-The adapter exists only in the test. This bypasses OS discovery, real
+The earlier adapter exists only in that test. This bypasses OS discovery, real
 device mappings, and the shipping host's input loop. The two view poses
 exercise the XR session interface without drawing a stereo frame.
-
-## Implementation order
-
-1. **Standard pad.** Poll the latest [Gamepad API state](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API)
-   each browser frame after interaction. Handle missing access, empty slots,
-   disconnection and controller changes. Apply the following defaults only for
-   [standard mapping](https://www.w3.org/TR/gamepad/#remapping).
-   Show the current bindings beside the relevant control in the guide.
-
-   | Control | Action |
-   | --- | --- |
-   | Left stick, axes 0 and 1 | Yaw and pitch |
-   | Shoulder buttons 4 and 5 | Roll |
-   | Left and right triggers 6 and 7 | Brake and thrust above a threshold |
-   | Direction pad 12–15 | Navigate menus or tune the receiver |
-   | Face buttons 0, 1, 2 and 3 | Confirm or dock, back, context action, autopilot |
-   | Centre buttons 8 and 9 | Map and pause |
-
-   Send one edge per discrete press to `game.key`, and held bits to each
-   `game.update`. Quantize the stick to ±60 for `game.touch_stick`.
-   Reuse its dead zone and response curve. Keep touch and pad state separate,
-   and give steering to the last deliberately moved device. An idle device
-   must never zero another input. On focus loss or removal of the active
-   device, release held inputs, pause, and require neutral before resuming.
-2. **Flight stick.** For unmapped hardware, ask the player to centre the stick,
-   move each axis in turn and press the desired buttons. Show a live preview,
-   min/centre/max, inversion, dead zone and a reset. Store bindings locally,
-   independently of campaign saves. Avoid guessing from device names.
-   Support buttons for thrust and roll first. Continuous throttle and twist
-   require an explicit WATT input extension with deterministic replay checks.
-3. **Hardware acceptance.** Start, launch, scan, dock, transfer, save and
-   resume with a physical standard pad and a separate calibrated stick.
-   Verify diagonal input, remapping, drift, cancelling a menu, disconnect
-   during thrust, reconnect with a held button, switching to touch and
-   restoring saved preferences. Record device, OS, browser and results.
-   Keep the desktop and phone routes working with the API blocked.

@@ -1,7 +1,8 @@
 // Lumen Dock. Compare the three water plans and replay every compute mode.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { actionIds, textRuns } from './game-io.mjs'
+import { createHash } from 'node:crypto'
+import { actionIds, textRuns, continueSave, snapshot } from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
@@ -48,6 +49,16 @@ function waterPanel(kg, action) {
   const runs = textRuns(g)
   const label = runs.indexOf('RESERVE KG')
   assert.notEqual(label, -1)
+  assert.ok(runs.includes('8 DAY TRIAL   /   STARTING WATER 500 KG'))
+  assert.ok(!runs.includes('8 DAY TRIAL   /   500 KG WATER IN RESERVE'))
+  const loss = [0, 100, 50, 60][word(12)]
+  for (const [name, expected] of [['NET LOSS KG PER DAY', loss],
+    ['DAILY RECYCLING KWH', word(12) === 2 ? 475 : 450],
+    ['FULL DAYS OF WATER LEFT', Math.floor(kg / loss)]]) {
+    const row = runs.indexOf(name)
+    assert.ok(row >= 0, name)
+    assert.equal(runs[row + 1], String(expected), name)
+  }
   assert.equal(runs[label + 1], String(kg), 'displayed water reserve in kg')
   assert.deepEqual(actionIds(g), [action], 'available water action')
 }
@@ -99,7 +110,7 @@ for (const [path, plan] of [[1, 1], [1, 2], [2, 3]]) {
         reject(407)
       } else {
         // The tanker command also runs day six. The last two days need no refill.
-        if (plan === 1 && mode === 0 && day >= 6) waterPanel(day === 6 ? 200 : 100, 406)
+        if (mode === 0) waterPanel(500 + (day > 5 && plan === 1 ? 300 : 0) - day * [0, 100, 50, 60][plan], 406)
         act(406)
       }
     }
@@ -152,3 +163,92 @@ for (const [coldHours, leftWh, savedWh, pay] of [[3, 15520, 76416, 5], [4, 12360
   assert.equal(g.funds() - balance, pay, 'chart payment after ' + coldHours + ' cold hours')
 }
 console.log('PASS Lumen Dock renewal, water trials, heat exchange, resumed modelling and once-only chart payment')
+
+// A real pilot can see the cost and endurance before committing day one.
+// Match all three signed receipts captured through these controls on v47.
+const openDock = () => new WebAssembly.Instance(module).exports
+const command = (...ids) => {
+  for (const id of ids) {
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id), 'unavailable Lumen command ' + id)
+    g.site_touch(g.scene.value, id, g.site_epoch.value)
+  }
+}
+function restore(bytes) {
+  g = openDock()
+  continueSave(g, bytes)
+  assert.deepEqual(snapshot(g), bytes)
+  command(99, 108, 294, 295)
+}
+function review(path) {
+  const prior = snapshot(g)
+  g.hd.value = 1
+  g.frame(0)
+  const rows = textRuns(g)
+  const spans = new Map()
+  const view = new DataView(g.memory.buffer)
+  for (let i = 0; i < rows.length; i++) {
+    const p = 5308416 + 128 * i
+    const x = view.getUint32(p, true), y = view.getUint32(p + 4, true)
+    if (x < 333 || y < 80 || y > 300) continue
+    const end = x + rows[i].length * view.getUint8(p + 13)
+    assert.ok(end <= 620, rows[i])
+    assert.ok(!spans.has(y) || spans.get(y) <= x, 'overlap ' + rows[i])
+    spans.set(y, end)
+  }
+  assert.deepEqual(snapshot(g), prior)
+  const history = path === 400
+    ? ['REFIT   /   1 IDLE DOCK', '60', 'UNITS', '15', 'DAYS']
+    : ['NEW   /   4 IDLE DOCKS', '105', 'UNITS', '24', 'DAYS']
+  const index = rows.indexOf(history[0])
+  assert.deepEqual(rows.slice(index, index + history.length), history)
+  return rows
+}
+g = openDock()
+g.boot(0)
+const key = k => { g.frame(0); g.key(k) }
+for (const k of [1, 1, 1, 1, 7]) key(k)
+for (let i = 0; i < 8000 && new DataView(g.memory.buffer).getUint32(44, true) !== 2; i++) g.update(0)
+key(1)
+for (let i = 0; i < 180; i++) g.update(0)
+command(99, 108, 294, 295)
+const berth = snapshot(g)
+assert.equal(berth.length, 5444)
+for (const [path, plan, pay, receipt] of [
+  [400, 403, 3, '14a84a119141aa334a2a082f0baf0ae12a02951c1da86b69249f01ceafc8b0ef'],
+  [400, 404, 5, '4504e671348807b399a9a9a280ced0852fc29d7a54052049d95f215c364d7693'],
+  [401, 405, 6, '16bc898f1d7722a3f8889418da11e161697148d8ad10af7514a3bff62a3bdbd5']
+]) {
+  restore(berth)
+  const initial = g.funds()
+  command(path, 402, 402, 402)
+  const rows = review(path)
+  for (const [label, loss, available] of [['90% WORN', 100, true], ['95% RESTORED', 50, path === 400], ['90% WITH ICE', 60, true]]) {
+    const row = rows.indexOf(label)
+    assert.equal(row >= 0, available, label)
+    if (available) assert.deepEqual(rows.slice(row + 1, row + 5), [String(loss), 'KG/DAY NET', String(Math.floor(500 / loss)), 'FULL DAYS'])
+  }
+  assert.equal(actionIds(g).includes(404), path === 400)
+  command(plan, 406, 406, 406, 406)
+  restore(snapshot(g))
+  if (plan === 403) {
+    waterPanel(0, 407)
+    reject(406)
+    command(407)
+    restore(snapshot(g))
+    waterPanel(200, 406)
+    reject(407)
+  } else command(406)
+  command(406, 406)
+  assert.deepEqual([word(16), word(20), g.funds()], [8, Number(plan === 403), initial])
+  command(408, 408, 410, 411)
+  const paid = snapshot(g)
+  assert.equal(createHash('sha256').update(paid).digest('hex'), receipt)
+  restore(paid)
+  assert.ok(review(path).includes('CHART DELIVERED AND PAID IN YEAR'))
+  assert.equal(g.funds(), initial + pay)
+  reject(407)
+  reject(411)
+  assert.deepEqual(snapshot(g), paid)
+}
+console.log('PASS Lumen projections, restored water supply, eight supervised shifts and three v47 payments')

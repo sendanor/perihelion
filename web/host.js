@@ -1,5 +1,5 @@
-import { touchDeck, offerInput } from './touch.js';
-let deck, offers;
+import { touchDeck, offerInput, headsetClock, gameControllers } from './touch.js';
+let deck, offers, headset, controllers;
 // The module owns all simulation, controls, UI, drawing and save validation.
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
@@ -144,7 +144,7 @@ function present() {
   layer.putImageData(pixels, 0, 0);
   screen.drawImage(scene, 0, 0, canvas.width, canvas.height);
   compositeGeometry(game.film_width.value);
-  if (deck?.berth()) return;
+  if (!headset?.busy && deck?.berth()) return;
   const labels = new Uint8Array(game.memory.buffer, 81 * 65536, 65536);
   const words = new Int32Array(labels.buffer, labels.byteOffset, 16384);
   const end = game.runsDrawn.value * 128;
@@ -419,12 +419,22 @@ function streamScore() {
   }
 }
 
+// An explicit gesture may arrive before the previous XR audio suspension
+// resolves. Honour that gesture only while it still belongs to this page.
+let xrSilence, xrPaused=false;
+function resumeAudio() {
+  if (document.hidden) return;
+  if (xrSilence) xrSilence.resume = audio.state !== 'suspended';
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+}
+
 function unlock() {
+  xrPaused = false;
   if (!window.AudioContext) return;
   try {
     audio ??= new AudioContext();
     prepareInstruments();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    resumeAudio();
   } catch { /* Audio is optional. */ }
 }
 
@@ -494,6 +504,7 @@ function transmit(clip, volume) {
 
 let wasTitle = true, helmDomain = 0;
 function outputs() {
+  if (!headset?.busy) controllers?.sync();
   // A station picker or a change of physical frame retires earlier holds,
   // even when WATT stays in the same scene throughout the transition.
   const domain = game.helm_domain?.() ?? 0;
@@ -559,6 +570,8 @@ const bindings = {
 const held = new Set();
 let tapped = 0;
 function release() {
+  headset?.disarm();
+  controllers?.disarm();
   game?.land_realtime();
   held.clear();
   tapped = 0;
@@ -579,6 +592,26 @@ function keyboardAxes() {
   let keys = 0;
   for (const code of held) keys |= code==='Space' && game.scene.value===56 ? 256 : axes[bindings[code]];
   return keys;
+}
+
+function bindControllers(){
+  if(!('getGamepads' in navigator))return;
+  controllers=gameControllers(game,credits,unlock,outputs,refreshTitle,()=>{
+    release();
+    game.suspend();
+    outputs();
+    previous=undefined;
+    elapsed=0;
+  });
+  window.addEventListener('gamepaddisconnected',event=>{
+    if(!headset?.busy)controllers.disconnected(event.gamepad);
+  });
+  // A fresh drag takes over the stick before WATT sees the pointer.
+  const drag=event=>{
+    if(event.buttons && event.target.closest?.('#view canvas,.pad'))controllers.relinquish();
+  };
+  document.addEventListener('pointerdown',drag,true);
+  document.addEventListener('pointermove',drag,true);
 }
 
 function bind() {
@@ -606,7 +639,7 @@ function bind() {
   },true);
   window.addEventListener('orientationchange', release);
   window.onkeydown = event => {
-    if (deck?.paused()) return;
+    if (deck?.paused() || controllers?.configuring()) return;
     if (event.code === 'Escape' && document.fullscreenElement) {
       // Let the browser use Escape without also firing a game command.
       if (!event.repeat) document.exitFullscreen().catch(syncDisplay);
@@ -669,6 +702,7 @@ function bind() {
     if (event.repeat) return;
     if (event.code === 'Tab' && game.scene.value === 1 && game.course_switchable()) id = 22;
     unlock();
+    controllers?.relinquish();
     held.add(event.code);
     if (event.code === 'Space' && game.scene.value === 56) {
       tapped |= 256;
@@ -682,7 +716,10 @@ function bind() {
   // Returning false here cancels the native Space click on a button
   // whose keydown correctly bypassed the flight controls.
   window.onkeyup = event => { held.delete(event.code); };
-  window.onblur = release;
+  window.onblur = () => {
+    if (xrSilence) xrSilence.resume = false;
+    if (!headset?.leave('Focus lost') && !controllers?.interrupt()) release();
+  };
   canvas.oncontextmenu = event => event.preventDefault();
   const logical = event => {
     const r=canvas.getBoundingClientRect();
@@ -716,45 +753,146 @@ function bind() {
     previous = undefined;
     elapsed = 0;
     release();
-    if (document.hidden) {
+    if (document.hidden && xrSilence) xrSilence.resume = false;
+    if (document.hidden && !headset?.leave('Page hidden') && !xrPaused) {
       game.suspend();
       outputs();
     }
   };
 }
 
+// The window and headset borrow this same fixed-step pump. The stereo
+// presenter receives a finished frame and never advances either eye.
+function advance(now, headsetMask) {
+  // Drop stale host time on resume and bound catch-up after a stall.
+  elapsed += Math.min(now - (previous ?? now), 100);
+  previous = now;
+  while (elapsed >= tick) {
+    // Preserve a quick tap between frames for exactly one simulation tick.
+    const keys = headsetMask ? headsetMask() :
+      keyboardAxes() | tapped | (deck?.axes() || 0) | (controllers?.axes() || 0);
+    game.update(keys);
+    tapped = 0;
+    outputs();
+    elapsed -= tick;
+  }
+  streamScore();
+}
+
+function paint(now, immersive = false) {
+  game.frame(now);
+  if (immersive) return present();
+  offers.publish();
+  deck?.render();
+  controllers?.publish();
+  showSaveNotice();
+  showCredits();
+  if (!deck?.hidden()) present();
+  // The first frame supplies the title actions and the touch buttons.
+  if (!status.hidden) status.hidden = true;
+}
+
 function draw(now) {
   if (deck?.paused()) {
+    controllers?.disarm();
     // Drop wall time while inspecting a still, including during rotation.
     previous = undefined;
     elapsed = tapped = 0;
     held.clear();
   } else if (!document.hidden) {
-    // Drop stale host time on resume and bound catch-up after a stall.
-    elapsed += Math.min(now - (previous ?? now), 100);
-    previous = now;
-    while (elapsed >= tick) {
-      const keys = keyboardAxes();
-      // Preserve a quick tap between frames for exactly one simulation tick.
-      game.update(keys | tapped | (deck?.axes() || 0));
-      tapped = 0;
-      outputs();
-      elapsed -= tick;
+    if (controllers) {
+      if (document.hasFocus()) controllers.poll();
+      else controllers.interrupt();
     }
-    streamScore();
-    if (!deck || deck.due(now)) {
-      game.frame(now);
-      offers.publish();
-      deck?.render();
-      showSaveNotice();
-      showCredits();
-      if (!deck?.hidden()) present();
-      // The first frame supplies the title actions and the touch buttons.
-      // Removing the loading notice earlier can lose the first menu key.
-      if (!status.hidden) status.hidden = true;
-    }
+    advance(now);
+    if (!deck || deck.due(now)) paint(now);
   }
-  requestAnimationFrame(draw);
+  if (!headset) requestAnimationFrame(draw);
+}
+
+function suspendHeadset() {
+  xrPaused = true;
+  game.suspend();
+  outputs();
+  silence(warning);
+  silence(tower);
+  if (!audio) return;
+  const token = xrSilence = {};
+  audio.suspend().then(() => {
+    if (xrSilence !== token) return;
+    xrSilence = undefined;
+    if (token.resume) resumeAudio();
+  }, () => { if (xrSilence === token) xrSilence = undefined; });
+}
+
+function connectHeadset() {
+  let xr;
+  try { xr = navigator.xr; } catch { return; }
+  if (!xr?.requestSession || !xr.isSessionSupported) return;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'headset';
+  toggle.textContent = 'Enter VR';
+  toggle.setAttribute('aria-live', 'polite');
+  const shell = document.querySelector('#shell');
+  let active = false;
+  headset = headsetClock({
+    xr,game,canvas,outputs,ordinary:draw,advance,paint,suspend:suspendHeadset,
+    reset() {
+      previous = undefined;
+      elapsed = 0;
+      release();
+      game.touch_stick(0,0);
+    },
+    change(mode,reason) {
+      const idle = mode === 'ordinary';
+      shell.inert = !idle;
+      toggle.title = reason;
+      toggle.textContent = idle ? 'Enter VR' : mode === 'pending' ? 'Cancel VR' : 'Exit VR';
+      // Credits can be inside the touch deck when the permission prompt
+      // opens. Keep Cancel reachable outside the inert subtree.
+      if (!idle) document.body.append(toggle);
+      if (mode === 'active') {
+        active = true;
+        deck?.immersive(true);
+      }
+      if (idle) {
+        if (active) deck?.immersive(false);
+        active = false;
+        credits.insertBefore(toggle, share);
+        if (!document.hidden) paint(performance.now());
+      }
+    }
+  });
+  toggle.onclick = () => {
+    toggle.blur();
+    if (headset.leave() || document.hidden || deck?.paused() || deck?.steeringHeld() ||
+        controllers?.configuring() || controllers?.steeringHeld() || keyboardAxes()) return;
+    pendingImport = undefined;
+    unlock();
+    void headset.enter();
+  };
+  // No hidden native input, browser key repeat, or captured pointer may
+  // steer in XR. Releasing a stale key after exit remains harmless.
+  function isolate(event) {
+    if (!headset.busy || event.target === toggle && (!event.code || ['Enter','Space'].includes(event.code))) return;
+    if (event.code === 'Escape' && event.type === 'keydown' && !event.repeat) headset.leave();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  for (const name of ['keydown','keyup','click','pointerdown','pointermove','pointerup','pointercancel','wheel'])
+    window.addEventListener(name,isolate,{capture:true,passive:false});
+  window.addEventListener('pagehide', () => headset.leave('Page hidden'));
+  async function check() {
+    try {
+      const supported = await xr.isSessionSupported('immersive-vr');
+      if (headset.busy) return;
+      if (supported) credits.insertBefore(toggle, share);
+      else toggle.remove();
+    } catch { /* Denied or unsupported. The ordinary controls stay available. */ }
+  }
+  xr.addEventListener?.('devicechange',check);
+  void check();
 }
 
 async function start() {
@@ -792,9 +930,13 @@ async function start() {
     navigator.serviceWorker.ready.then(() => game.offline(1)).catch(() => game.offline(0));
   }
   offers = offerInput(game);
-  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,keyboardAxes,offers);
+  bindControllers();
+  if (hd) deck = touchDeck(game,canvas,unlock,outputs,pixels,
+    ()=>keyboardAxes() | (controllers?.steeringHeld() ? 1 : 0),offers);
   bind();
-  requestAnimationFrame(draw);
+  connectHeadset();
+  if (headset) headset.queue();
+  else requestAnimationFrame(draw);
 }
 
 start().catch(error => {

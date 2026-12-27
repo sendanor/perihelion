@@ -63,7 +63,7 @@
     (if (i32.load offset=4 (local.get $p)) (then (return (i32.const 2))))
     (i32.ne (i32.load (local.get $p)) (i32.const 0)))
   (func $press_port (result i32)
-    (if (i32.or (i32.ne (i32.load (global.get $sim_port)) (i32.const 2)) (i32.load (global.get $veilTimer))) (then (return (i32.const -1))))
+    (if (i32.or (i32.ne (i32.load (global.get $sim_port)) (i32.const 2)) (i32.eqz (call $charter_berth))) (then (return (i32.const -1))))
     (if (i32.eq (call $system_id) (i32.const 3)) (then (return (i32.const 1))))
     (select (i32.const 0) (i32.const -1) (call $at_mill)))
   (func $press_offer (export "press_offer") (result i32)

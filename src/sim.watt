@@ -270,6 +270,8 @@
         (i32.store (global.get $sim_phase) (i32.const 2))
         (call $sim_event (i32.const 2))))
     (call $sync_reset)
+    ;; Older saves can still hold an interrupted exposure at the dock.
+    (call $survey_break)
     (call $steer_clear)
     (if (i32.eqz (local.get $preserve))
       (then (i32.store (global.get $sim_angle) (i32.mul (local.get $port) (i32.const 90)))))

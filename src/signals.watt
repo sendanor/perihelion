@@ -179,7 +179,7 @@
   (func $signals_tick (export "signals_tick")
     (if (i32.or (i32.eqz (i32.load (global.get $chorus))) (call $chorus_read (i32.const 4))) (then return))
     (if (i32.or (call $system_id) (i32.or (i32.load (global.get $voy_sector)) (i32.eqz (call $flying)))) (then return))
-    (if (i32.or (i32.eqz (i32.load (i32.const 0))) (i32.gt_u (i32.sub (call $track) (i32.const 2700)) (i32.const 200))) (then return))
+    (if (i32.or (i32.eqz (i32.load (i32.const 0))) (i32.gt_u (i32.add (call $lane_midpoint_bin) (i32.const 100)) (i32.const 200))) (then return))
     (call $chorus_write (i32.const 4) (i32.load (i32.const 0)))
     (call $chorus_write (i32.const 8) (i32.add (call $year) (i32.const 1)))
     (call $message (i32.const 7020000) (; ECLIPSE RECORDED / DISTANT VOICES ;)))
@@ -196,7 +196,7 @@
 
   (func $signals_act (export "signals_act") (param $id i32)
     (local $step i32) (local $job i32) (local $stop i32)
-    (if (i32.or (call $flying) (i32.eqz (i32.load (global.get $charter)))) (then return))
+    (if (i32.eqz (call $charter_berth)) (then return))
     (if (i32.eqz (call $chorus_read (i32.const 4)))
       (then
         (if (i32.and (i32.eqz (i32.load (global.get $chorus))) (i32.eq (local.get $id) (i32.const 690))) (then (call $chorus_write (i32.const 0) (i32.const 1))))

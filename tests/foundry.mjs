@@ -3,9 +3,17 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
-const fresh = () => {
+const fresh = (dated = false) => {
   const g = new WebAssembly.Instance(module).exports
-  g.init(1)
+  if (dated) {
+    g.boot(0)
+    g.timeline_seed(456n)
+    for (const id of [2,50]) {
+      g.frame(0)
+      g.touch_action(g.scene.value,id)
+    }
+    assert.equal(g.timeline_now(),0n)
+  } else g.init(1)
   g.frontier_init()
   return g
 }
@@ -50,8 +58,8 @@ const tick = (port,x,count=1) => {
   check()
   panel()
 }
-const supply = () => {
-  g = fresh()
+const supply = (dated = false) => {
+  g = fresh(dated)
   for (const id of [110,114,115,115,115]) g.quarry_act(id)
   assert.equal(g.ore(),36)
 }
@@ -171,3 +179,39 @@ assert.equal(g.quarry_access(1),0)
 reject(140)
 assert.equal(word(3392),0)
 console.log('PASS charter, rival takeover, lease, reservations, echo trials, assembly and telemetry')
+
+// The two lab trials use fixed distances from Kestrel. The fitted
+// instrument instead follows the midpoint on alternating freight legs.
+supply(true)
+put(0,50000)
+assert.ok(g.lane_span()>7300)
+act(140)
+act(147)
+function separation() {
+  const e = g.timeline_now() + 1n // tick() advances before sampling.
+  const delta = i => g.system_body(4,e,i)-g.system_body(3,e,i)
+  return Math.hypot(delta(0),delta(1))
+}
+for (const [range,stage] of [[1300,2],[3900,3]]) {
+  tick(3,separation()-range+0.25)
+  assert.equal(word(3400),stage)
+  tick(3,separation()-range-0.25)
+  assert.equal(word(3400),stage+1,'trial at '+range+' metres from Kestrel')
+}
+act(149)
+act(151)
+tick(1,999,600)
+act(152)
+const fee = g.funds()
+for (const port of [3,1]) {
+  const before = g.funds()
+  tick(port,2800)
+  assert.equal(g.funds(),before,'former midpoint is outside the aperture')
+  tick(port,separation()/2-200.25)
+  assert.equal(g.funds(),before)
+  tick(port,separation()/2-199.75)
+  tick(port,separation()/2)
+  assert.equal(g.funds(),before+2,'pay only the first matching echo on this leg')
+}
+assert.equal(g.funds(),fee+4)
+console.log('PASS dated lab buoys, fitted compass and two alternating passes')

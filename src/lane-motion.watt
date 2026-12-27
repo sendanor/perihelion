@@ -43,6 +43,18 @@
       (then (call $lane_span))
       (else (f64.load (global.get $sim_x)))))
 
+  ;; @returns {f64} Signed metres from the instantaneous lane midpoint.
+  ;; Sample X and both sockets on the same tick, including after a diversion.
+  ;; Other charts and undated careers still use their 5600 m corridor.
+  (func $lane_midpoint_offset (result f64)
+    (f64.sub (call $lane_x) (f64.mul (call $lane_span) (f64.const 0.5))))
+
+  ;; @returns {i32} Lower edge of the current whole-metre survey bin.
+  ;; Lume, the Chorus and the Echo Compass include both end bins. A
+  ;; negative fraction immediately before the first bin stays outside it.
+  (func $lane_midpoint_bin (result i32)
+    (i32.trunc_sat_f64_s (f64.floor (call $lane_midpoint_offset))))
+
   ;; @returns {f64} Stored X at an accepted capture. The shared latch
   ;; clears the other position and velocity words on both controllers.
   (func $lane_park_x (result f64)

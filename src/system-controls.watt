@@ -4,7 +4,7 @@
 (module
   (global $route_pick (mut i32) (i32.const 0))
   (data (i32.const 5452660) "CHOOSE STATION\00")
-  (data (i32.const 5452680) "ORBIT HELD  /  SELECT A RETURN FLIGHT\00")
+  (data (i32.const 5452680) "ORBIT HELD  /  CHECK RETURN ROUTE\00")
   (data (i32.const 5452730) "KESTREL MILL\00")
   (data (i32.const 5452750) "HAVEN\00")
   (data (i32.const 5452770) "CANCEL\00")
@@ -148,6 +148,18 @@
     (call $manual)
     (if (local.get $pilot)
       (then (if (call $land_file (call $current_pin)) (then return))
+        ;; A far pin may be below the limb at handoff. Recompute the pass
+        ;; from this exact orbit and saved destination, even after Continue.
+        ;; Only the coast is armed here. pass_tick rechecks the full descent
+        ;; before ignition and manual input still cancels it immediately.
+        (if (call $way_active) (then
+          (call $way_pass (global.get $target))
+          (if (i32.and (i32.ne (global.get $way_eta) (i32.const 0))
+                       (i32.ne (global.get $way_wait) (i32.const 0)))
+            (then
+              (i32.store (global.get $pass_clock) (global.get $way_wait))
+              (call $tower_plan)
+              return))))
         (global.set $warning (global.get $land_refused))))
     (call $tower_file (i32.const 0) (i32.const 0)))
 
@@ -175,6 +187,7 @@
     (if (i32.eq (local.get $id) (i32.const 1215)) (then (call $secure_ship) return))
     (if (i32.eq (local.get $id) (i32.const 936)) (then (call $flight_cut (i32.const 3)) return))
     (if (i32.ne (local.get $id) (i32.const 934)) (then return))
+    (if (f64.eq (f64.load (global.get $reserve)) (f64.const 0)) (then return))
     (if (i32.lt_u (i32.sub (call $pilot_owner) (i32.const 1)) (i32.const 2))
       (then (call $flight_cut (i32.const 0)) return))
     (if (i32.eq (local.get $s) (i32.const 11))

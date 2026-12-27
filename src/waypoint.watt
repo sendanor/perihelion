@@ -91,15 +91,20 @@
       (call $wx_speed (call $wx_gust (local.get $t) (local.get $level))
         (f64.load (global.get $position)) (f64.load offset=16 (global.get $position)) (local.get $radius))))))
 
+  ;; Test a transient chart selection before committing to that point.
+  (func $way_predict
+    (call $way_pass (global.get $way_pin)))
+
+  ;; @param pin Chart XYZ or the flight's own saved XYZ on lunar arrival.
   ;; Advance only the scratch flight to an inbound pass. A high-latitude
   ;; target can lie outside the orbital plane. Use the maximum attainable
   ;; radial projection there instead of waiting for an impossible overflight.
-  (func $way_predict
-    (local $t i32) (local $blocked i32) (local $along f64) (local $across f64) (local $limit f64)
+  (func $way_pass (param $pin i32)
+    (local $t i32) (local $sample i32) (local $blocked i32) (local $along f64) (local $across f64) (local $limit f64)
     (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (if (i32.eqz (call $landing)) (then (call $wx_start (global.get $sortie_budget))))
     (call $manual)
-    (memory.copy (global.get $target) (global.get $way_pin) (i32.const 24))
+    (memory.copy (global.get $target) (local.get $pin) (i32.const 24))
     (local.set $along (f64.div (call $descent_dot (global.get $position) (global.get $target)) (call $length (global.get $position))))
     (local.set $across (f64.div (call $descent_dot (global.get $velocity) (global.get $target)) (call $length (global.get $velocity))))
     (local.set $limit (f64.min (f64.const 9400) (f64.mul (f64.const 0.98)
@@ -113,6 +118,12 @@
         (f64.ge (call $descent_dot (global.get $position) (global.get $target))
           (f64.mul (call $length (global.get $position)) (local.get $limit)))))
       (br_if $stop (i32.ge_u (local.get $t) (i32.const 60000)))
+      ;; The giant's tide can take us out of the verified coast before
+      ;; closest approach. Keep the last complete track sample for a
+      ;; descent trial. No nested route_trial owns clear_backup until
+      ;; after this scratch coast has ended.
+      (local.set $sample (local.get $t))
+      (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
       (loop $coast
         (br_if $stop (local.tee $blocked (i32.eqz (call $pass_sample (local.get $t)))))
         (drop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
@@ -121,14 +132,11 @@
       (br $sample)))
     (if (local.get $blocked)
       (then
-        (call $wx_clear)
-        (global.set $way_wait (i32.const 0))
-        (global.set $way_eta (i32.const 0))
-        (global.set $trial_hazard (i32.const 0)))
-      (else
-        (global.set $way_wait (local.get $t))
-        ;; Only descent success enables Auto Land. A short return remains advisory.
-        (global.set $way_eta (call $route_trial (i32.const 2) (local.get $t) (i32.const 1)))))
+        (local.set $t (local.get $sample))
+        (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))))
+    (global.set $way_wait (local.get $t))
+    ;; Only descent success enables Auto Land. A short return remains advisory.
+    (global.set $way_eta (call $route_trial (i32.const 2) (local.get $t) (i32.const 1)))
     (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 

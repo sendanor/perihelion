@@ -93,6 +93,7 @@
     (call $lock_release)
     (global.set $life_debt (i32.const 0))
     (call $shore) (call $steer_clear) (call $course_release)
+    (call $survey_break)
     (memory.fill (global.get $sim_y) (i32.const 0) (i32.const 24))
     (memory.fill (global.get $sim_z) (i32.const 0) (i32.const 24))
     (i32.store (global.get $sim_mode) (i32.const 0))

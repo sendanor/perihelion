@@ -1,36 +1,61 @@
 # Sunwake Quest in a headset
 
-**Feasibility study.** Start with a seated virtual screen and tracked
-controllers. This reuses the flight game and needs a small 3D scene around
-it. A cockpit where you can lean forward, look around a strut and see the
-docking ring in depth requires a new rendering path. No headset or controller
-has been verified on physical hardware. The [Chrome study](controllers.md)
-now verifies emulated input routing, a tracked ray and two XR views.
+## Virtual screen
 
-## What we can reuse
+On a browser that reports immersive VR support, choose **Enter VR** on
+the title, Pause or Settings page. Allow the request while seated. You
+can cancel a pending request. If permission is denied, use the normal
+page. Leave the headset via **Exit VR**, Escape or the headset menu.
 
-- [The host](../web/host.js) runs 60 Hz simulation ticks and composites
-  WATT pixels, foreground samples and text into a 2D canvas. A separate
-  XR-compatible WebGL canvas can put that texture on a screen fixed in the
-  room. Use the complete desktop canvas in this mode. The mobile controls
-  live in the DOM and would be missing from the texture.
-- [The game](../src/game.watt) already accepts analog steering, held inputs
-  and scene-checked actions. Read controllers from
-  [WebXR input sources](https://developer.mozilla.org/en-US/docs/Web/API/XRInputSource).
-  Intersect the pointing ray from `targetRaySpace` with the screen, convert
-  to 640 × 360 coordinates and dispatch one action per `select`. Keep
-  ordinary gamepad polling separate. Check each source's optional
-  [XR gamepad mapping](https://www.w3.org/TR/webxr-gamepads-module-1/)
-  before using thumbstick axes 2 and 3. Offer ray controls when sticks are absent.
-- [The camera](../src/camera.watt) currently projects one view at a fixed
-  centre and focal length. The backdrop cache depends on orientation, so
-  turning the head can invalidate it every frame. For stereo, keep WATT in
-  charge of the world and visibility. Prototype a WATT draw list for nearby
-  meshes and a direction-based sky rendered by the GPU. Use each
-  [XR view](https://developer.mozilla.org/en-US/docs/Web/API/XRView)'s supplied
-  projection, inverse view pose and layer viewport. Convert headset metres
-  to ship axes as right × x − down × y − forward × z after recentering.
-  Head motion must leave thrust and navigation unchanged.
+Point either tracked controller at the screen. Release the trigger on
+the same control to select it. Press and hold the flight controls to
+steer, thrust or brake. The extra strip controls pitch and roll. A
+controller with an XR standard thumbstick can also steer. Centre it
+and release the triggers before taking control. The left cursor is cyan
+and the right cursor is amber. Files require the ordinary page. Choosing
+a file control leaves VR so you can select the file command there.
+
+Choose **Recenter** to set the panel in front of you again. At a secured
+berth on the original corridor, **Seated view** shows the ship's window
+in stereo. Lean or turn your head to look around. The camera has a
+limited field of view with dark borders. Choose **Screen** to return to
+the full controls before departure. The seated view rejects a flight,
+a pending jump, a ferry crossing or a different planetary system.
+Head motion never steers. Hand tracking and in-flight stereo remain
+disabled pending measured performance, comfort and recovery on hardware.
+
+Loss of head or controller tracking, loss of focus or a session ending
+during flight clears held controls, pauses and requests a checkpoint.
+Resume explicitly on the ordinary page or re-enter from Pause and aim
+at Resume. A stale grant, late frame or held trigger cannot restart
+the flight.
+
+## Implementation and local checks
+
+[The host](../web/host.js) switches ownership of the same 60 Hz
+accumulator and the existing career. Both eyes see the same committed
+state. [The input and display adapter](../web/touch.js) intersects the
+controller ray with the same room-fixed panel used for both eyes. It
+uploads the complete desktop canvas, including on touch devices. WATT
+supplies action rectangles, revisions, continuous steering, camera
+and world rendering. The ordinary page layout is rebuilt on return.
+
+[The stationary camera](../src/camera.watt) uses the current lane
+position, including the moving Kestrel socket on a dated career. Each
+eye borrows the camera scratch and pixels for one draw. The host converts
+metres from the recentered pose to ship axes as right × x − down × y −
+forward × z. The [view](https://developer.mozilla.org/en-US/docs/Web/API/XRView)
+supplies its own asymmetric projection and viewport. A tracking jump
+over two metres, a callback gap over 100 ms or three consecutive
+over-budget stereo frames ends the session. These are local safeguards.
+They cannot measure headset presentation.
+
+After building, run `node tests/headset.mjs` for two controller-only
+deliveries on synthetic tracked rays, stereo views, stale commands and
+session recovery. With the local distribution served on `GAME_URL` and
+the browser dependencies in README, run `node tests/headset-browser.mjs`
+for the offline host and WebGL path with synthetic session callbacks.
+Real headset performance and comfort remain unverified.
 
 ## Cost check
 
@@ -50,7 +75,7 @@ only `frame(0)` with `performance.now()`. Discard the first 60 of each
 group and take sorted samples 120 and 228 of the remaining 240, counting
 from one.
 
-## Proposed acceptance tests
+## Physical acceptance checks
 
 1. **Session.** On each published HTTPS origin, check `navigator.xr` and
    `isSessionSupported('immersive-vr')`. Request a session on player action.
@@ -60,8 +85,8 @@ from one.
    game playable. Verify only one animation loop advances game time.
 2. **Screen and controls.** Use the XR session frame loop for the room,
    updating the game texture independently. Fly to Kestrel, scan and
-   transfer five cells with controllers alone. Test remapping, switching
-   hands, disconnect while thrusting and restoring tracking. Release held
+   transfer five cells with controllers alone. Test switching
+   controllers, disconnect while thrusting and restoring tracking. Release held
    inputs and pause on lost control. Resume from neutral without catch-up.
 3. **Stereo flight.** From a seated berth, recenter, lean and rotate.
    Check nearby parallax, a stable distant sky and readable cockpit

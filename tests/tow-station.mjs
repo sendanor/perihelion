@@ -58,6 +58,7 @@ function preview(g){
   checked[Number(hazard)]++
 }
 const cases=[
+  [239,24,0],[241,24,0],[481,24,0],
   [4.1,50,0],[6,-10,60],[15,0,-200],[9,180,270],
   [-120,0,180],[-170,300,0],[-222,0,270],[-250,0,0],
   [-250,0,-300],[-320,230,0],[-320,140,200],[-320,350,0],
@@ -65,6 +66,7 @@ const cases=[
 ]
 for(const mill of [false,true]){
   const face=mill?5600:0,sign=mill?1:-1
+  const directQuotes=[]
   // Positions reached under an accepted v45 tow, just behind Haven's wings.
   const routes=mill?cases:cases.concat([[-166.3397,471.4307,0],[-162.8029,-451.4588,0]])
   for(const [out,y,z] of routes){
@@ -95,6 +97,12 @@ for(const mill of [false,true]){
     const label=textRuns(g).join(' ').replace(/\s+/g,' ')
     const seconds=Number(/TOW SEC(?: EST)? (\d+)/.exec(label)?.[1])
     assert.ok(seconds>0,mark+' '+label)
+    // A direct tow covers four metres per tick. Check the displayed
+    // duration on both sides of a whole second against the flown route.
+    const from=pos(),delta=[-from[0],24-from[1],-from[2]]
+    const direct=hit(...from,...delta,4,Number(mill))===-1
+    const straightTicks=Math.ceil(Math.hypot(...delta)/4)
+    if(direct)assert.equal(seconds,Math.ceil(straightTicks/60),mark+' direct tow quote')
     act(1144)
     let ticks=0
     while(g.aid_stage()===4&&ticks<1000){
@@ -111,10 +119,15 @@ for(const mill of [false,true]){
     assert.equal(g.aid_stage(),5,mark)
     assert.deepEqual(pos().map(n=>n||0),[0,24,0])
     assert.ok(ticks<=seconds*60,mark+' '+ticks+' vs '+seconds)
+    if(direct){
+      assert.equal(ticks,straightTicks,mark+' direct tow actual ticks')
+      if([239,241,481].includes(out))directQuotes.push([seconds,ticks])
+    }
     assert.equal(v.getUint32(100,true),0)
     assert.ok(g.berth_status()<=0)
     load(snapshot(g))
   }
+  assert.deepEqual(directQuotes,[[1,60],[2,61],[3,121]])
   console.log('PASS',mill?'Kestrel':'Haven',routes.length,'tow approaches, restored, no capture')
 }
 

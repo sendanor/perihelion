@@ -25,6 +25,22 @@ const surveyed = (instance, order) => {
   return map
 }
 assert.deepEqual(surveyed(g,[0,1,2,3]),[40,30,20,10])
+// Test prerequisites before any seam is depleted. A missing mining
+// permit would otherwise reject the record for a second reason.
+const orbit=1, coast=2, ice=4, ridge=8
+function validWith(mask) {
+  const saved=state[1]
+  state[1]=mask
+  const result=g.quarry_valid(3264,0)
+  state[1]=saved
+  return result
+}
+assert.equal(validWith(orbit | ice),1)
+assert.equal(validWith(coast | ridge),1)
+assert.equal(validWith(coast | ice),0,'Ice requires Orbit')
+assert.equal(validWith(orbit | ridge),0,'Ridge requires Coast')
+assert.equal(validWith(0b1111),1)
+assert.equal(validWith(0b11111),0,'only four site permits exist')
 assert.equal(g.funds(),2)
 act(114)
 act(115)
@@ -39,6 +55,7 @@ assert.equal(g.funds(),3)
 assert.equal(g.ore(),12)
 assert.equal(state[7],4,'two energy spent')
 assert.deepEqual(surveyed(g,[0,1,2,3]),[40,18,20,10])
+assert.equal(validWith(orbit | ice),0,'mined Coast needs its own permit')
 // Destroy the terrain cache by rebuilding the instance from the site record.
 const restored = fresh()
 cells(restored).set(state)

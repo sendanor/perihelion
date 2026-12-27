@@ -143,6 +143,11 @@ for (const iris of [0, 1]) {
     }
     reject(724)
     if (iris) reject(729)
+    if (option === 'absence') {
+      // Separate isolation, certification and payment. Dates store year + 1.
+      assert.deepEqual([word(0), word(12)], [3, 53])
+      g.advance(1)
+    }
     const wet = iris || option === 'suit' || option === 'mantle'
     const route = option === 'mantle' ? 4 : iris ? 3 : wet ? 2 : 1
     act(wet ? 730 : 729)
@@ -150,6 +155,10 @@ for (const iris of [0, 1]) {
     assert.equal(g.garden_minutes(route), [0, 7, 9, 4, 3][route])
     assert.equal(word(24), g.year() + 1)
     corrupt(24, 0)
+    if (option === 'absence') {
+      corrupt(24, word(12) - 1) // After isolation, before the pressure seal.
+      corrupt(24, g.year() + 2) // One year beyond the saved calendar.
+    }
     corrupt(20, 5)
     corrupt(16, 1)
     reload()

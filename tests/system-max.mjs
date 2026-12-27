@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {snapshot,continueSave,actionIds} from './game-io.mjs'
+import {snapshot,continueSave,actionIds,textRuns} from './game-io.mjs'
 import {flight,stage,tick} from './lander-state.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
@@ -146,3 +146,146 @@ radio(g,90,2)
 assert.equal(stage(g),13)
 const renewed=secure(save(g),677748)
 console.log('PASS maximum Mill return',{batches,mouth,firstReceipt,renewed})
+
+// This is still the authentic transfer, with the renewed Mill permission.
+// A ship inside the angle window can be spinning through it. A saved turn
+// must load as a turn, not authorize capture or persist an input hold.
+const ready=save(g)
+const rates=a=>Array.from(new Float64Array(a.memory.buffer,5451032,3))
+for(const key of [1,2,4,8,16,32]){
+  const live=cold(ready)
+  assert.ok(choices(live).includes(1215))
+  for(let i=0;i<4;i++)live.update(key)
+  radio(live,94,2)
+  assert.deepEqual([now(live),stage(live)],[677752,13])
+  assert.ok(Math.hypot(...rates(live))>1)
+  const turn=save(live)
+  live.touch_action(49,1215) // last drawn action is still visible until redraw
+  assert.ok(save(live).equals(turn))
+  if(key===1)assert.equal(hash(turn),'7c506c0ee69abfa3ba5a70e14914e6f80c5d63286214c3158d331b596c619068')
+  live.hd.value=1
+  denied(live)
+  assert.ok(textRuns(live).includes('RELEASE TURN TO SETTLE'))
+  const released=cold(turn)
+  denied(released)
+  advance(released,9)
+  assert.ok(Math.hypot(...rates(released))>0)
+  denied(released)
+  advance(released,1)
+  assert.deepEqual(rates(released),[0,0,0])
+  radio(released,104,2)
+  assert.equal(reserve(released),reserve(live))
+  secure(save(released),677762)
+  // Re-engaging guidance uses the rotating axis at the current epoch.
+  press(live,934)
+  advance(live,55)
+  denied(live)
+  advance(live,1)
+  assert.deepEqual(rates(live),[0,live.system_axis(live.timeline_now(),4),0])
+  radio(live,150,2)
+  secure(save(live),677808)
+}
+console.log('PASS six signed turns, live and restored refusals, manual and guided settling')
+
+// Exhaust the remaining propellant by hand. Radio keeps ageing while
+// unpowered, and a valid reply alone still cannot deliver shore services.
+const dry=cold(ready)
+for(let i=0;i<517;i++)dry.update(128)
+assert.equal(now(dry),678265)
+assert.equal(reserve(dry),0)
+const drifting=cold(save(dry))
+drifting.hd.value=1
+denied(drifting)
+radio(drifting,607,2)
+assert.ok(!choices(drifting).includes(934))
+assert.ok(textRuns(drifting).includes('CLEARED'))
+assert.ok(textRuns(drifting).some(s=>s.includes('DRIVE EMPTY')))
+const empty=save(drifting)
+drifting.touch_action(49,934)
+assert.ok(save(drifting).equals(empty))
+drifting.update(1)
+dry.update(0)
+// Steering changes the nose, so zero commanded thrust has a negative
+// Y sign here. Retain the report, including that sign, across cold reads.
+const zero=flight(dry)
+assert.equal(zero[10],0)
+zero[10]=-0
+assert.deepEqual(flight(drifting),zero)
+cold(save(drifting))
+assert.ok(Math.hypot(...rates(drifting))>0)
+radio(drifting,608,2)
+assert.deepEqual([drifting.life_seconds(),drifting.life_fault(),word(drifting,44)],[0,4,3])
+intact(drifting)
+console.log('PASS dry approach retains steering and real clearance without service')
+
+// Release at the first approach sample within 100 m. Use the independent
+// moving-axis derivative, including angular transport, for every comparison.
+function atMill(a){
+  const e=a.timeline_now()
+  const [x,y,z,v,u,w]=flight(a)
+  const [x0,z0,v0,w0]=[0,1,2,3].map(i=>a.system_body(4,e,i))
+  const [c,s,o]=[0,1,4].map(i=>a.system_axis(e,i))
+  const dx=x-x0,dz=z-z0,dv=v-v0-o*dz,dw=w-w0+o*dx
+  return {range:Math.hypot(dx,y,dz),speed:Math.hypot(dv,u,dw),
+    along:c*dx+s*dz,closing:c*dv+s*dw}
+}
+const final=cold(approach)
+advance(final,8500)
+press(final,1214)
+advance(final,675643-now(final))
+assert.ok(atMill(final).range>100)
+advance(final,1)
+assert.ok(atMill(final).range<=100)
+press(final,934)
+const fuel=reserve(final)
+while(atMill(final).range>10&&now(final)<676629)final.update(0)
+assert.equal(reserve(final),fuel)
+assert.ok(atMill(final).range<=10)
+for(const [brake,five,settle,hit,loss] of [
+  [0,676629,677332,678174,578],
+  [28,676697,677388,681050,205],
+  [29,676703,677394,681358,0]
+]){
+  const coast=cold(save(final))
+  for(let i=0;i<brake;i++)coast.update(64)
+  advance(coast,five-now(coast)-1)
+  assert.ok(atMill(coast).range>5)
+  advance(coast,1)
+  const {range,speed}=atMill(coast)
+  assert.ok(range<=5)
+  assert.equal(speed<=2,brake===29)
+  assert.equal(stage(coast),brake===29?13:12)
+  radio(coast,five-675357,2)
+  coast.hd.value=1
+  denied(coast)
+  if(brake===29)assert.ok(textRuns(coast).includes('MANUAL / AUTO TO MATCH'))
+  assert.ok(!textRuns(coast).includes('MATCHING SOCKET / WAIT'))
+  const left=reserve(coast)
+  assert.ok(Math.abs(left-fuel+brake*8/60)<1e-10)
+  const assisted=cold(save(coast))
+  press(assisted,934)
+  assert.deepEqual(flight(assisted),flight(coast))
+  advance(assisted,settle-five-1)
+  denied(assisted)
+  advance(assisted,1)
+  assert.ok(reserve(assisted)<left)
+  secure(save(assisted),settle)
+  // Without a correction the pilot passes through and hits the backstop.
+  // Count the axial crossing, not the distance from the opening centre.
+  advance(coast,hit-five-1)
+  assert.ok(atMill(coast).along<144&&atMill(coast).closing>0)
+  const wall=cold(save(coast))
+  advance(coast,1)
+  advance(wall,1)
+  assert.ok(save(wall).equals(save(coast)))
+  assert.ok(Math.abs(atMill(wall).along-144)<1e-8&&atMill(wall).closing<0)
+  assert.equal(word(wall,108),10000-loss)
+  assert.equal(reserve(wall),left)
+  intact(wall)
+  const after=cold(save(wall))
+  denied(after)
+  advance(after,1)
+  assert.ok(atMill(after).along<144)
+  assert.equal(word(after,108),Math.min(10000,10002-loss))
+  console.log('PASS Mill handover',{brake,five,range,speed,settle,hit,loss})
+}

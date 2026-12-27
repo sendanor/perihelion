@@ -10,7 +10,7 @@ Thirty-one previously held IDs have an implementation, a dedicated check or a re
 
 ## How to read the evidence
 
-At v52 a ten-year jump can pay a later refund before an earlier freight receipt. The same final balance can conceal this. The playback and phone checks also need to catch a failed score block and a cropped bow. Keep results from fixes separate from the public build. The FIELD05 receipt candidate `6e3e2a28` and the separate test changes `3c3e8192` and `4327c577` are outside the v52 gate. The twin-store test `4327c577` covers F04c. It does not qualify the moving entrance.
+At v52 a ten-year jump can pay a later refund before an earlier freight receipt. The same final balance can conceal this. The [local v53 comparison](verification.md#local-v53-candidate) covers that ordering error, a failed score block and a cropped bow. Earlier rows below describe the v52 baseline. The FIELD05 receipt candidate `6e3e2a28` and the separate test changes `3c3e8192` and `4327c577` are outside the v52 gate. The twin-store test `4327c577` covers F04c. It does not qualify the moving entrance.
 
 | ID | Evidence | Existing behavior or nearest boundary | Remaining check |
 | --- | --- | --- | --- |

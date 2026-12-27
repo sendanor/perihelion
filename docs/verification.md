@@ -6265,3 +6265,118 @@ worker lifecycle. Neither upgrade logged a page error.
 | Native save check | `8d83d5296761c84f4c56b0e1d50bf271a52a386a32c4f6e79b3334b5c1cda667` |
 | Local QA archive | `7d53f2c9202713cabd9f47d6e311bfc8d5cad85f328ae844ac193c08305fd9d7` |
 | Public upgrade archive | `53f7bbbd22abf908a6f513e1a984beda3bdb88d6e80d54c5798bad647b105e8c` |
+
+## Local v53 candidate
+
+The terrain preview and landing now use the same outcrop flags at Coast.
+The cockpit separates height above a raised surface from descent rate.
+The calendar settles each year in order during jumps. A failed Web Audio
+score start releases its source so that flight and radio inputs continue.
+The phone title keeps both engine silhouettes and the bow in view.
+
+| Identity | Value |
+| --- | --- |
+| Source | `97a9d4608d5d2318327411ba4288d8140368914fbf922471dd595fa2d9cd143c` |
+| Build | `bf990e1ef3d1c063` |
+| Wasm SHA-256 | `e470956e7543bed5dd31379ae3ee0cbf70cfe6073f780571b1bf4bb5e2333c0e` |
+| Ordered distribution manifest | `96a3a9bd75226431c039e8059c790c128097df29ebf1174d23acc317a89234bf` |
+| Checked ZIP SHA-256 | `76334b7c8298955bde5c45af65812315ffb4fed387942e51331d5d74e280efc9` |
+| Source manifest, 761 files | `b01c4d41659c6c7b868e87e88f47cf1a9eb370a019bd927d2580ebfd2b26491c` |
+| WATT c710564 | `107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81` |
+
+### Cold run and restore checks
+
+Use a fresh archive with Node 24.24.0, npm 11.21.3, the pinned WATT
+and both original recordings. Use a fresh private timing file and the
+per-process timing setup in [the timing guide](gate-timing.md).
+
+```bash
+export SOUND_INPUT="$PWD/assets/sound" SUNWAKE_CACHE=0 SUNWAKE_FRESH_PAIR=1 SUNWAKE_NATIVE_JOBS=2
+export NODE_OPTIONS="--import=file://$PWD/scripts/test-timing.mjs"
+taskset -c 0,1 npm test
+```
+
+All 162 commands passed in order in 741.211 s with 2,645 PASS lines.
+The only added command was the annual order check, C062, in 0.819 s.
+The previous 161 commands retained their order. C001 took 162.323 s
+including 75.692 s for the six linked retests. The nine measured flight
+sections ran inside C083, which took 81.380 s. Under the memory guard
+C106 used two workers for 74 coverage calls. Those calls overlapped by
+39.815 s. C106 took 45.922 s including 20 source queries. The v52 run
+took 849.701 s on different game inputs with serial coverage. The wall
+time difference cannot be attributed to one change.
+
+The guest comparison used `WATT_COMPILER_FUEL=100000000000` and 120,000 ms
+compiler and command timeouts. Six game and six ledger units and both
+links matched their native bytes. All 87 guest checks passed, including
+eight save notices. The guest interval was 40.166 s by file timestamps.
+Both v52 and candidate readers accepted all 163 saves. Conflict and retry
+renders matched. All 652 invalid inputs left the active state intact.
+
+With the timing preload disabled, run `node scripts/package.mjs` with
+the verified v52 distribution as its argument. The 17 files match the
+ZIP. The older game, host, touch script and CSS remain byte-identical.
+Both sets of seven integrity fields match. Node gzip level 9 per file
+gave 1,683,132 bytes for eight cached assets and the worker, 2,421,309
+for all 13 current files and 3,074,560 with the four older files.
+The game has no imports and uses 9,764,864 fixed bytes.
+
+### Local browser and update checks
+
+The 26 browser groups completed on their first attempts in 574.417 s.
+The run included the manual approach, loaded and empty docking controls,
+touch and keyboard holds across rotation, interrupted rescue, local saves,
+both sets of system-flight fixtures and the audio and visual alternatives.
+All four replay paths matched the fixture at 120,000 ticks. All twelve
+altered replay reports were rejected.
+
+The following checks use the same 17 files. Use the local server and
+the landing and Mayday fixtures described in the [browser instructions](../README.md).
+
+- `node tests/score-fault-browser.mjs` took 5.657 s. On v52, a simulated
+  score start failure stopped flight and radio painting. The candidate
+  detached the failed source once and played a fresh block. The ordinary
+  and injected paths each drew ten flight and six radio frames. They kept
+  the pending Mayday receipt and matched the reference pause saves at ticks
+  5262 and 5261 respectively. This addresses the playback failure in
+  [AUD01](../PLAN.md#task-aud01). Listening and recognition remain open.
+- `node tests/title-crop-browser.mjs` took 5.010 s. Before the fix the bow
+  reached x=334.82 on a 320 px screen. An intermediate layout dropped
+  footer contrast to 4.338. Both engine silhouettes and the bow now fit on
+  all eight new and returning pilot views. The lowest measured contrast
+  was 8.85. [VIEW05](../PLAN.md#task-view05) still needs the shipyard
+  silhouette and lighting comparison. The underlying artwork is unchanged.
+- `node tests/clearance-browser.mjs` took 3.801 s. The [survey and ridge comparison](freeze-results.md#observed-sites-and-ridge-clearance) separates the
+  earlier logged contacts from the final package's 60 horizon cases,
+  four phone layouts and cold reload. The same manual control survived
+  the six-to-five instrument change.
+- The additional Lumen, Pell and Coast controls used the five unchanged
+  v52 inputs. All 21 offline states passed in 15.789 s. All 74 images
+  matched v52. This includes 285 phone text rectangles across 37 scroll
+  positions and 133 desktop ink rectangles.
+
+With v52 as the predecessor, independent review ran the rollout and
+update checks in 7.407 and 6.497 s. A missing game, a 404 and eight
+wrong HTTP 200 responses failed installation. The prior version still
+opened offline. The repaired update waited for both old tabs, retained
+the save and the unrelated cache and started offline.
+
+At 844 × 390 in HD the independent offline S51 check warmed up for 10 s
+and sampled for 30 s. The 1,178 browser animation intervals had a
+nearest-rank p95 of 33.4 ms and maximum of 50.0 ms. Draw p95 was
+22.1 ms. The v52 comparison measured 33.4, 50.0 and 24.6 ms respectively.
+The callback p95 remains above 33.3 ms. This is separate from target Pi
+presentation timing, physical controls, headset tests and participant studies.
+
+| Record | SHA-256 |
+| --- | --- |
+| Native log | `bbb584bbcb783915f23aef2b725d4d6d90a830ac1d0ce9854e4ff5538ba96231` |
+| Timing log | `bf2350bd2ac3df27e06213dfbc21a5ac9a2ad9e932a122665629daf6ed1709ec` |
+| Shared test manifest | `cfdf38f832035c5702b050488f5fb05f9a9ee9a5c3f4e0a0c2110535ce055ff8` |
+| Additional browser manifest | `cab3c70633a4d99229b99b3cca7b666cfa010d809096445af4b2f8fc785e407f` |
+| Independent local QA archive | `fa0bf919263e2914aba44c370facd3eec8633c8f6084e33fca3f00b5e540988d` |
+
+The local review archive has SHA-256
+`beca484362bc88d5f0b515bb671dc936692a4f7380f3f71c822c7cd42bcd4262`.
+This record covers the local gate only. Public deployment and the two
+live upgrades require separate evidence.

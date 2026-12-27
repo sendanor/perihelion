@@ -696,6 +696,7 @@ If the compiler changes that instruction, review the probe before relying
 on the result. Comparing only the final balance missed a reversed payment.
 
 After the native checks, serve the local package with `node scripts/serve.mjs`.
+See the [local v53 results](docs/verification.md#local-v53-candidate) for the frozen inputs and limits.
 With the browser setup below, run `node tests/score-fault-browser.mjs` and
 `node tests/title-crop-browser.mjs`. The first uses `build/mayday-clear.sav`
 and checks flight, radio and a fresh block after an audio failure. The

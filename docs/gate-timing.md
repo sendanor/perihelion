@@ -218,3 +218,29 @@ fresh run of all five loaded approach cases.
 These checks include flight, input holds and real browser rendering.
 Compare each physical endpoint before considering changes to waiting
 or scheduling. Keep actual travel and every independent cold resume.
+
+## Cold measurements on 28 December 2026
+
+The [local v53 run](verification.md#local-v53-candidate) used game
+`e470956e`. The timing manifest matched 173 Node records, 13 phases
+and 143 timed CLI calls with a corresponding resident memory record
+for each. Eleven nested processes ran within the 162 package commands.
+
+| Step | v52 seconds | v53 seconds |
+| --- | ---: | ---: |
+| Cold native shell | 849.701 | 741.211 |
+| C001 build and test | 195.018 | 162.323 |
+| Six linked tests inside C001 | 95.705 | 75.692 |
+| Route, C082 then C083 | 82.853 | 81.380 |
+| Coverage, C105 then C106 | 93.728 | 45.922 |
+| Manual arrival | 81.296 | 81.240 |
+| Two pad contacts | 97.992 | 97.856 |
+| Loaded approach and rebound | 69.004 | 68.478 |
+
+The 74 coverage calls used two workers for v53 and one for v52.
+The v53 child intervals totalled 80.351 s and occupied 40.536 s
+of wall time. The 20 queries took 5.242 s. Changes in inputs and
+memory availability limit the comparison. The table contains nested
+intervals. Do not sum its rows. All six suite binaries matched v52.
+The new C062 calendar check took 0.819 s. Keep the independent linked
+tests and the time spent flying and holding controls.

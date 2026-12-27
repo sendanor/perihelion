@@ -2562,3 +2562,15 @@ ice pixels. Test the roof separately when the centre passes below
 the horizon. Keep the range and bearing tied to the pad.
 See the [Coast comparison](docs/freeze-results.md#following-the-coast-pressure-door)
 and [v52 evidence](docs/verification.md#sites-v52).
+
+## Local v53 checks · 28 December 2026
+
+An identical closing balance can hide a refund posted before a freight
+receipt. Compare intermediate years and a same-year tie. In the first
+descent preview use the same outcrop flags as the lander. Check the
+first and last frames over a raised surface. A timer that refreshes
+the numbers slowly must still allow a new reading to appear or clear
+without replacing a held control. On the title screen, inspect the
+composited pixels with and without text to compare the label against
+its actual background. Keep the physical and listening checks open.
+See [the run and its limits](docs/verification.md#local-v53-candidate).

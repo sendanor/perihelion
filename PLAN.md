@@ -34,7 +34,7 @@ Each [round](docs/round-map.md) has one primary ID. Several rounds can share an 
 
 Work in parallel on distinct files. Assign one owner to each shared state change and its tests. Keep a separate reviewer for the combined candidate. Reuse matching evidence and run the complete release gate once for the frozen combination. See [working instructions](AGENTS.md) and [the v52 baseline](docs/verification.md#sites-v52).
 
-Keep the [091 payment order](CHANGELOG.md#task-091) as a regression. Continue with audio recovery in [AUD01](#task-aud01), the phone crop in [VIEW05](#task-view05) and the original sample receipt in [FIELD05](#task-field05). Preserve the earlier [area counts and dependencies](docs/roadmap-history.md) and keep [G02](#task-g02) open until its full conditions hold. Changes to alternative rules, cross-career exchange, or unapproved extensions still need a separate decision.
+Keep [091](CHANGELOG.md#task-091) and [FIELD01](CHANGELOG.md#task-field01) as regressions. The [local v53 checks](docs/verification.md#local-v53-candidate) cover the score failure and phone crop. Keep the listening test in [AUD01](#task-aud01), the shipyard comparison in [VIEW05](#task-view05) and the original sample receipt in [FIELD05](#task-field05) open. Preserve the earlier [area counts and dependencies](docs/roadmap-history.md) and keep [G02](#task-g02) open until its full conditions hold. Changes to alternative rules, cross-career exchange, or unapproved extensions still need a separate decision.
 
 ## Round-by-round checklist
 

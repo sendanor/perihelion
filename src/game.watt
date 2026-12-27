@@ -420,7 +420,7 @@
     (global.set $site_epoch (i32.add (global.get $site_epoch) (i32.const 1))))
 
   ;; TODO(M01): Finish a career on real phones and verify visible focus and recovery.
-  ;; TODO(VIEW04): Tie acknowledgements and cancellation to actual mechanism state.
+  ;; NOTE(VIEW04): The Thorn winch retires old presses when its mode changes.
   ;; @param page Page shown when the control was pressed.
   ;; @param id Command on that exact control.
   ;; @param epoch Last drawn revision before the press, never the release frame.

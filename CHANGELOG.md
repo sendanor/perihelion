@@ -2,7 +2,7 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**158 verified records.** The [seven local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**159 verified records.** The [eight local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
@@ -83,6 +83,12 @@ Turning at the end of the Kestrel freight run now keeps Dock unavailable even in
 A save warning leaves less space for the cockpit. Classic now preserves thin letter strokes when fitting a desktop canvas into that smaller area. [The muted repair call](docs/freeze-results.md#repair-offer-under-a-storage-warning) checks the repair price and delay alongside a hull leak, the next action and the alert in six layouts.
 
 - [x] **VIEW02** · Local · <a id="task-view02"></a>**Readable instruments.** **Verify.** At 640×360, HD and both phone orientations, inspect one real call and hazard together. Require visible next action, readable fallback and muted cues. Reject overlap or obscured focus. **Full scope.** At 640 × 360, HD and both phone orientations, compare the same call and equipment warning. Check text bounds, touch targets, grayscale hierarchy, high-priority errors and fallback glyphs. No control may cover the next action. [Control](tests/hd-frame.mjs) · [pixels.watt](src/pixels.watt) · [R103](docs/round-map.md#r103) [R104](docs/round-map.md#r104)
+
+### Thorn winch feedback
+
+The [winch check](tests/thorn-motion.mjs) follows the pilot out and back on both approaches. Reeling in one tick before entry retraces the route. Continuing from that same save secures the tether on the next tick. [The v49 and v50 comparisons](docs/freeze-results.md#thorn-winch-feedback) include a stale press, a speed refusal and reduced motion.
+
+- [x] **VIEW04** · Local · <a id="task-view04"></a>**Acknowledge real motion.** **Verify.** For existing timed work compare accepted, interrupted and finished states including reduced motion. A stale action or refusal must not report completion. **Full scope.** For a moving actuator distinguish acceptance, travel, interruption and completion by text and motion. Reverse before completion, replay a stale press and enable reduced motion. Require identical events and no success cue on refusal. `731e016:tests/offer-input.mjs` · [game.watt](src/game.watt) · [R108](docs/round-map.md#r108) [R109](docs/round-map.md#r109)
 
 <a id="snapshot-before-the-two-local-reviews"></a>
 ## Snapshot before the local reviews

@@ -117,8 +117,8 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 105 | VIEW03 | K | perihelion-material-lighting-grammar | da9216aa-4949-4e70-b6d5-a96733673f40 | 0 | <a id="r105"></a>[VIEW03](../PLAN.md#task-view03) |
 | 106 | VIEW03 | K | perihelion-atmosphere-depth-cues | e8084e88-c164-4e59-b716-953dd04c077c | 0 | <a id="r106"></a>[VIEW03](../PLAN.md#task-view03) |
 | 107 | VIEW03 | K | perihelion-landmarks-and-scale | f9446b49-429e-43e3-b9d8-7a5709675db1 | 0 | <a id="r107"></a>[VIEW03](../PLAN.md#task-view03) |
-| 108 | VIEW04 | K | perihelion-motion-animation-grammar | 6a751fa8-ece3-4598-adfc-d2ff28576624 | 0 | <a id="r108"></a>[VIEW04](../PLAN.md#task-view04) |
-| 109 | VIEW04 | K | perihelion-interaction-feedback | 3bf7a85e-3848-4cfd-bed1-d7a16230f5c2 | 0 | <a id="r109"></a>[VIEW04](../PLAN.md#task-view04) |
+| 108 | VIEW04 | K | perihelion-motion-animation-grammar | 6a751fa8-ece3-4598-adfc-d2ff28576624 | 0 | <a id="r108"></a>[VIEW04](../CHANGELOG.md#task-view04) |
+| 109 | VIEW04 | K | perihelion-interaction-feedback | 3bf7a85e-3848-4cfd-bed1-d7a16230f5c2 | 0 | <a id="r109"></a>[VIEW04](../CHANGELOG.md#task-view04) |
 | 110 | VIEW01 | M | perihelion-design-system-workbench | 60eb6c75-e4bc-4716-b6e4-8625f0de30e6 | 0 | <a id="r110"></a>[VIEW01](../PLAN.md#task-view01) |
 | 111 | PANEL01 | D | perihelion-cockpit-equipment-architecture | 9a2336d4-8176-49d9-a3ef-7719fbadba4f | 0 | <a id="r111"></a>[PANEL01](../PLAN.md#task-panel01) |
 | 112 | PANEL01 | D | perihelion-flight-instrument-cluster | fab4a1d0-72a1-4df7-b7ef-1e83a15506c1 | 0 | <a id="r112"></a>[PANEL01](../PLAN.md#task-panel01) |

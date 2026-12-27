@@ -15,7 +15,7 @@ The ID links to its single acceptance test, control and design references. For a
 
 | ID | Boundary of the evidence |
 | --- | --- |
-| <a id="e-r06"></a>[R06](../PLAN.md#task-r06) | Public v46 is the recorded control in docs/verification.md. See the [release boundary](roadmap-history.md#release-boundary). |
+| <a id="e-r06"></a>[R06](../PLAN.md#task-r06) | [Public v47](verification.md#sites-v47) passed on both origins, including cold offline resume after upgrading from [v46](verification.md#sites-v46). See the [release boundary](roadmap-history.md#release-boundary). |
 | <a id="e-r09"></a>[R09](../PLAN.md#task-r09) | scripts/source-lint.mjs and tests/source-lint.mjs reject new omissions by declaration and rule. |
 | <a id="e-gr01"></a>[GR01](../PLAN.md#task-gr01) | tests/gravity.mjs checks six isolated flybys. The integrator in src/gravity.watt is isolated from live flight. |
 | <a id="e-fl01"></a>[FL01](../PLAN.md#task-fl01) | tests/impact.mjs, tests/mill-casing.mjs and tests/haven-wings.mjs cover station cores, rings, exchanger boxes and outer panels. tests/movinghit.mjs covers six passages. tests/tow-station.mjs and tests/tow-rim.mjs cover Jade against fixed station profiles. |

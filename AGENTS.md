@@ -2465,3 +2465,11 @@ route. Compare both destinations. Test the leak before service, on
 shore air, after reload and one tick after the next undocking. Preserve
 ordinary lane inspections. In narrow landscape test actual glyph bounds
 on the first briefing line as well as button reach and stability.
+
+## Sites v47 · 27 December 2026
+
+Keep the frozen package in `dist/` and the matching comparison file in
+`build/game.wasm` when running `node tests/public.mjs` per origin. A fresh
+profile cannot verify a waiting update. Keep separate synthetic prior
+profiles, close their old tabs and compare each save before Continue
+on a cold offline restart. See the [v47 results](docs/verification.md#sites-v47).

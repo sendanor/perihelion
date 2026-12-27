@@ -5558,3 +5558,95 @@ for this host comparison. This section does not claim another full run.
 | Active manifest | `ebb803dfb1b7cee9f0c000ad42a2cf97d5d65f2a3ab2b1bd8171e449b2ef4f16` |
 | Upgrade manifest | `5eb4be597cd59baff310282b55d226ed670fbfea7d2b9a70b9ac97983ca9c9c1` |
 | Local test ZIP | `3bb6b0a84b8b0599b431d4bb27781e1c2486cff8cedc1fe1803d4e0f1dfb341f` |
+
+## Sites v47
+
+Published 27 December 2026 on the existing public [Sunwake Quest](https://sunwake.quest/)
+and [original Sites address](https://sunwake.jheusala.chatgpt.site/).
+This release adds [tracked moon flights](system-flight.md#tracked-career-in-the-local-game)
+to a moving station, selectable coast rates and an optional v10 career copy.
+It also brings the saved transit, station approach, tow and control fixes
+recorded above. Older careers can remain undated. Their legacy recovery
+shortcut cannot authorize a dated copy or count as physical capture.
+
+| Item | Exact identity |
+| --- | --- |
+| Frozen game source | `818114dc0859a0bfeeb9d7100d1a207699104e1d89945d972cdf20cf58b77b9e` |
+| Build | `86f13a0440a2ffed` |
+| Game Wasm SHA-256 | `414b804418592d533ed99a8ede88695f59010786cc141f2fa63d8e0d192563bd` |
+| 17 files, SHA-256 of ordered `sha256sum dist/*` | `4fd94b7460a54c17017f6ba93833d9142b0c02293c9ea1916723a7ded913fd0c` |
+| Independently tested ZIP SHA-256 | `2917059853d7cb37a96430e4fc2496e0f8df99cb660dd5151504e98fdc7ecb82` |
+| Dedicated Sites source | `38914952c8c0b46b5aa682f7abdcdee98b4a2ba1` |
+| Local hosting archive SHA-256 | `df85ee9a7960305fdc923bf6b973e2415bc20b93034e9d89d35cd2629f9fb297` |
+| Sites storage content hash | `sha256:f29e21207e93dd07ec036ba598c78414c85949472dc650ed41055fc77d54afdb` |
+| Deployment at 14:55:17 UTC | `appgdep_6b3126ca83088191b1c2abbc22e79a31` succeeded |
+
+The clean `SUNWAKE_CACHE=0` run passed 147 commands in 11 min 56.598 s.
+Checked 707 source files, 57 products and 156 saves. The [v44](#sites-v44)
+compiler pins still matched. Native and C3 agreed on all six game and
+six ledger parts, both relinks and 76 guest checks. Independent Chrome
+QA passed 11 groups on the extracted ZIP including failed updates, offline
+recovery and six exports of the 10,884-byte save. Truncated, oversized,
+unsupported and damaged inputs preserved the active career.
+
+At 1× and accelerated rates the three tracked trips produced identical
+receipts for Coast to Haven, Cape to Kestrel Mill and a damaged Cape
+return to Haven. The last retained its leak after shore air was restored.
+The separate undated 931 and 932 diagnostic still fails its strict physical
+return test as expected. Keep these controls separate.
+
+The dedicated source started at the [v46](#sites-v46) revision and matched
+its 15-file digest. Only `dist/` changed. All 17 files in the local hosting
+archive matched the ZIP and the new Sites commit, including four v46
+dependencies. The extra file in the hosting archive is the static manifest.
+The storage service reports its own hash separately.
+
+Run `node tests/public.mjs` on the frozen package with each address as
+`GAME_URL`. Keep the corresponding `build/game.wasm` next to the test.
+The first local verification directory missed that comparison file after
+the online file check. Restoring it from the frozen build allowed the
+unchanged test to finish. Both anonymous Chrome 159 profiles passed the
+17-file check, pilot selection, launch, offline reload and resume.
+Offline Chrome logged a failed request for the hosting provider's challenge
+script on each origin. The game used its complete eight-request cache.
+With JavaScript off, both roots served directly without a redirect.
+Canonical and social metadata, both PNGs, robots, sitemap and license passed.
+
+### Independent live upgrades
+
+Chrome 159 reopened two isolated v46 test profiles offline, then went
+online to fetch the real worker. The new worker waited for the old page
+to close. Each origin retained one current game cache with eight verified
+responses. HTML allowed the provider's challenge insertion. The other
+seven responses matched exactly. The decoded save bytes stayed identical
+through activation and a separate offline Chrome restart, before Continue.
+
+| Origin | Last v46 page closed | v47 active | Offline Continue and next observed save | Save SHA-256 prefixes |
+| --- | ---: | ---: | --- | --- |
+| sunwake.quest | 62.066 s | 63.115 s | 4780 → 4800 | `f35c28d6` → `0e97d43c` |
+| sunwake.jheusala.chatgpt.site | 61.721 s | 62.782 s | 4908 → 5100 | `6c90c6f8` → `59206560` |
+
+Times start at each monitor's launch and include the browser update
+delay and deliberate wait with the old page open. Both pilots remained
+at Kestrel Mill with five cells consumed, zero aboard and zero at the
+station. Each used the same address throughout. The independent live
+upgrade archive has SHA-256
+`fade6e47b0221acbe300515b4f3da63ed10267eb2d400f7dbbb2d8b78e7a6d24`.
+
+### Measurements and studies for v47
+
+The initial assets and worker total 1,656,229 bytes using Node 24 gzip
+level 9. The 13 current files including social previews total 2,394,406
+bytes by the same method. The initial download meets the 2 MiB target.
+Wasm uses a fixed 149 pages (9,764,864 bytes), within 32 MiB.
+Of six local scenes, the yard drive (S51) had the highest measured draw
+cost at both sizes. After 10 s warmup, a 30 s run recorded 1,086 Chrome
+callback intervals at 1280 × 720 and 1,087 at 844 × 390. Both p95 values
+were 33.4 ms with a 50.1 ms maximum. Draw p95 was 27.5 and 27.6 ms.
+
+* S01 remains unrun on the reference Pi. Local callback p95 exceeded
+  33.3 ms by 0.1 ms. Presented intervals and browser memory are unmeasured.
+* S02 first-flight novice comparison remains unrun.
+* S03 autonomy and voluntary continuation study remains unrun.
+* S04 return-visit interviews remain unrun.
+* S05 three-node economic benchmark remains undecided and unrun.

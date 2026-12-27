@@ -13,7 +13,7 @@ The original lists, dated reports, proposed alternatives, first-person experimen
 | `42631ba` | Local stable candidate | 137 checked and 109 unchecked entries. The old summary excluded planned fieldwork. |
 | `731e0168afe101a4ca99555649abbb75a9def36d609667a77edbf5a4c19b54e8` | Local flight research before the roadmap | All 254 IDs, 145 checked and 109 unchecked. Includes the 243 IDs on develop. |
 
-Two tasks checked in the earlier develop snapshot are open here. Round 052 needs a physical stratigraphy investigation after the grid prototype was retired on the flight branch. R06 needs fresh evidence for each new candidate even after an earlier release succeeds. Earlier passes remain in their original records.
+The initial roadmap reopened two tasks checked in the earlier develop snapshot. Round 052 needs a physical stratigraphy investigation after the grid prototype was retired on the flight branch. R06 needs fresh evidence for each new candidate even after an earlier release succeeds. Earlier passes remain in their original records.
 
 The old numbered list actually contained 44 completed examples, 45 partial rounds, four planned field studies on real terrain (053–056), five decisions and two studies. Its heading said 45 done, 48 partial, five decisions and two studies. The individual records take precedence. Keep the 100 [original cases](round-checks.md) and their proposed negative controls even where the scene or fixture has retired.
 
@@ -23,13 +23,14 @@ The first review covered playable coastal bases, interiors and orbital building,
 
 | Source | Evidence | Still required |
 | --- | --- | --- |
-| `9563f76` | [v46](verification.md#sites-v46), build `11000a7556c80f41`, verified 26 December | Keep this last verified public build as the update control on both origins. |
+| `9563f76` | [v46](verification.md#sites-v46), build `11000a7556c80f41`, verified 26 December | This was the upgrade control for v47 on both origins. |
 | `d6cd26f`, `7c720a9` | Local Mayday forecast, separate drift and pre-cancellation coast estimates | Retest AT04a and AT04b together with the flight branch before integration. Keep the separate release record. |
 | `7e0d077` | Uncached run with 136 commands, 56 products and 156 saves. Independent Chrome checked 23 of 24 cases on the first attempt, eight of nine groups passed. | At tick 12942 mobile telemetry showed 0.1 s for one frame when the engine said 4.4 s. Preserve the failed comparison. |
 | `42631ba` | Local `da2b9725a5294c9f`, 17 archive members, SHA-256 `3bb6b0a84b8b0599b431d4bb27781e1c2486cff8cedc1fe1803d4e0f1dfb341f`. Changed Kestrel group 4/4 from the ZIP, including immediate 4.4 s and exact cold restores. | This rerun covers one group. R06 requires full qualification of the exact final source and archive plus a supported Sites action and live checks. |
-| `731e016` | Separate local branch with navigation, arrival and frame work | Full combined gameplay qualification and delivery still open. |
+| `731e016` | Separate local branch with navigation, arrival and frame work | Combined gameplay qualification and delivery were open at this checkpoint. |
+| `818114dc` | [v47](verification.md#sites-v47), build `86f13a0440a2ffed`, published 27 December. Both public origins passed fresh launch and the independent v46 upgrade with offline resume. | Use this distribution as the next update control. Repeat R06 on the next exact candidate. |
 
-The publication decision stands. The credential transfer was denied. Preserve the package and wait for an official supported path without that transfer. Never retry it, create a replacement Site or redirect either origin. Documentation and TODO integration alone changes no public version.
+An earlier denial held publication. For v47 only, the owner explicitly authorized the official Sites helper's hidden input. The existing public Site served the verified package at both addresses. This grants no general exception for retries or transfers. Keep both origins without redirection. Documentation and TODO changes alone do not trigger a release.
 
 ## Source boundaries
 

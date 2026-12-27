@@ -24,7 +24,16 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v46](docs/verification.md#sites-v46).
+The [public game](https://sunwake.quest/) is on [v47](docs/verification.md#sites-v47).
+In a tracked career, fly to Coast or Cape on the same moon and return
+to a moving Haven or Kestrel Mill. Match the station's motion, request
+clearance and confirm the latch. Fly at 1× or select 2×, 4×, 32× or 128×
+on an eligible coast. You get one 800 m/s allowance for the whole excursion.
+
+Older careers still work. After a fresh permitted docking you can start a
+separate [tracked copy](docs/system-flight.md#tracked-career-in-the-local-game).
+Export the original first. Version 46 cannot open the new v10 save format.
+
 Watch for the rescue ship after a reply. Jade can tow around the station
 rim and wings. The estimated time may shorten as a direct path opens.
 Canceling a tow keeps your velocity. Check your path before letting go.

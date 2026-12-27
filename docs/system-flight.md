@@ -86,13 +86,8 @@ the last thrust tick. Omitting that tick leaves a speed error above
 1200 m approach over 180 s. A disposable coast prediction supplies
 the velocity correction for each next step. Only the finite command
 advances the actual test state. The wrong opening stays over 4 km away.
-To be valid both at the first speed match and at the final tick, a
-request needs an offset in 3511…10050. Check one tick before and after
-that interval, missing contact, the wrong station and a different hull.
-Omitting the braking impulse at tick 10140 leaves the trial ship inside
-12 m but still above 2 m/s. Both trajectories have the same valid reply.
-Only the corrected motion passes the two kinematic checks. The experiment
-checks the existing centre envelope. It cannot certify attitude or capture.
+See [readiness](#readiness-at-the-moving-opening) for the corresponding
+radio, braking and attitude checks.
 
 ## Time selection and moving station contact
 
@@ -136,6 +131,39 @@ tangent segment onto either side of the wheel at 334 m. Compare a clear
 path 10 nm outside and a radial crossing ending 10 nm inside. This is a
 roundoff check. It establishes neither continuous arc accuracy at that
 scale nor clearance for every approach or attitude.
+
+## Readiness at the moving opening
+
+[Admission](../src/system-admission.watt) reads consecutive observations
+from the integrator, the selected body, a validated ship register entry
+and the current reply. The segment must be clear. Use the existing limits
+of 12 m and 2 m/s relative to the rotating opening. Compare the three
+unrounded angles with the inclusive 10° limit. Reject invalid fits, a
+changed registered hull and replies addressed to the other station.
+A manual warning and a confirmed violation remain separate traffic
+outcomes. Neither can override a physical rejection.
+
+The model takes the current unit rotation as an input. In the shared
+lane the Mill expects yaw 0° and Haven 180°. At Haven the pilot faces
+the opposite way with the same down direction. Using the opening's
+inward X and unchanged Y directly as the ship's forward and right axes
+would turn the ship upside down. [Angle checks](../tests/system-admission.mjs)
+cover 4802 combined orientations, both quaternion signs and steps of
+1/1024° on either side of the limits. The roundoff allowance is 16
+binary64 spacings at one on the squared norm and direction products.
+
+[Both approaches](../tests/system-approach.mjs) supply aligned attitudes.
+Range qualifies at step 10112. Speed qualifies at 10140. Omitting one
+braking tick fails even with a valid reply. For the same permission to
+cover steps 10140 through 10800, issue the call between steps 3511 and
+10050 inclusive. The earlier neighbour expires at the end and the later
+one is still pending at the first qualifying sample. The test replays
+the last 661 steps from an independent instance.
+
+The decision is read-only. A clear segment cannot establish its own
+origin. Only the flight integrator can supply the actual preceding and
+current states, hull, attitude and common tick. A test that passes an
+arbitrary pair of endpoints cannot establish a flown arrival.
 
 ## Remaining gate
 

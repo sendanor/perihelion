@@ -1,0 +1,153 @@
+;; Copyright Sendanor <info@sendanor.fi>
+;; SPDX-License-Identifier: FSL-1.1-MIT
+
+(module
+  ;; The 10 degree corridor limits use unrounded yaw, pitch and bank.
+  ;; Compare direction cosines in the moving reference axes. The legacy
+  ;; renderer approximates sine for drawing and is not an attitude sensor.
+
+  ;; @param body Selected station identity, never an old berth code.
+  ;; @param e Known 60 Hz tick shared with the observed motion.
+  ;; @param w Scalar part of the unit rotation from ship to inertial axes.
+  ;; @param i X component of the rotation.
+  ;; @param j Y component of the rotation.
+  ;; @param k Z component of the rotation.
+  ;; @returns {i32} One if each signed axis is inside its inclusive limit.
+  ;; Ship axes are forward, right, down. In the shared lane the Mill
+  ;; expects yaw zero and Haven yaw 180 with zero pitch and bank. Thus
+  ;; Haven reverses forward and right. Down is unchanged at both ports.
+  ;; Use a roundoff allowance of 16 binary64 spacings at one for the
+  ;; unit check and composed products. No displayed degree rounding.
+  (func $system_alignment (export "system_alignment") (param $body i32) (param $e i64)
+      (param $w f64) (param $i f64) (param $j f64) (param $k f64) (result i32)
+    (test $unknown (args 0 0 1 0 0 0) (expect 0))
+    (test $missing (args 4 0 0 0 0 0) (expect 0))
+    (local $a f64) (local $b f64) (local $norm f64) (local $tol f64)
+    (local $fx f64) (local $fy f64) (local $fz f64)
+    (local $rx f64) (local $rz f64) (local $dx f64) (local $dz f64)
+    (local $front f64) (local $pitch f64) (local $bank f64) (local $down f64)
+    (if (i32.or (i32.eqz (call $system_port (local.get $body))) (i64.lt_s (local.get $e) (i64.const 0)))
+      (then (return (i32.const 0))))
+    (local.set $tol (f64.const 3.552713678800501e-15))
+    (local.set $norm (f64.add
+      (f64.add (f64.mul (local.get $w) (local.get $w)) (f64.mul (local.get $i) (local.get $i)))
+      (f64.add (f64.mul (local.get $j) (local.get $j)) (f64.mul (local.get $k) (local.get $k)))))
+    (if (i32.eqz (f64.le (f64.abs (f64.sub (local.get $norm) (f64.const 1))) (local.get $tol)))
+      (then (return (i32.const 0))))
+    ;; The seven required entries of the ship rotation, scaled by norm².
+    (local.set $fx (f64.sub (local.get $norm) (f64.mul (f64.const 2)
+      (f64.add (f64.mul (local.get $j) (local.get $j)) (f64.mul (local.get $k) (local.get $k))))))
+    (local.set $fy (f64.mul (f64.const 2) (f64.add
+      (f64.mul (local.get $i) (local.get $j)) (f64.mul (local.get $w) (local.get $k)))))
+    (local.set $fz (f64.mul (f64.const 2) (f64.sub
+      (f64.mul (local.get $i) (local.get $k)) (f64.mul (local.get $w) (local.get $j)))))
+    (local.set $rx (f64.mul (f64.const 2) (f64.sub
+      (f64.mul (local.get $i) (local.get $j)) (f64.mul (local.get $w) (local.get $k)))))
+    (local.set $rz (f64.mul (f64.const 2) (f64.add
+      (f64.mul (local.get $j) (local.get $k)) (f64.mul (local.get $w) (local.get $i)))))
+    (local.set $dx (f64.mul (f64.const 2) (f64.add
+      (f64.mul (local.get $i) (local.get $k)) (f64.mul (local.get $w) (local.get $j)))))
+    (local.set $dz (f64.sub (local.get $norm) (f64.mul (f64.const 2)
+      (f64.add (f64.mul (local.get $i) (local.get $i)) (f64.mul (local.get $j) (local.get $j))))))
+    (local.set $a (call $system_axis (local.get $e) (i32.const 0)))
+    (local.set $b (call $system_axis (local.get $e) (i32.const 1)))
+    (local.set $front (f64.add (f64.mul (local.get $a) (local.get $fx)) (f64.mul (local.get $b) (local.get $fz))))
+    (if (i32.eq (local.get $body) (i32.const 3)) (then (local.set $front (f64.neg (local.get $front)))))
+    (local.set $pitch (f64.sub (f64.mul (local.get $a) (local.get $fz)) (f64.mul (local.get $b) (local.get $fx))))
+    (local.set $bank (f64.sub (f64.mul (local.get $a) (local.get $rz)) (f64.mul (local.get $b) (local.get $rx))))
+    (local.set $down (f64.sub (f64.mul (local.get $a) (local.get $dz)) (f64.mul (local.get $b) (local.get $dx))))
+    ;; cos(pitch) is positive throughout capture. Cancel it from yaw and bank.
+    (i32.and
+      (f64.le (f64.abs (local.get $pitch))
+        (f64.add (local.get $tol) (f64.mul (f64.const 0.17364817766693033) (local.get $norm))))
+      (i32.and
+        (f64.le (f64.abs (local.get $fy))
+          (f64.add (local.get $tol) (f64.mul (f64.const 0.17632698070846498) (local.get $front))))
+        (f64.le (f64.abs (local.get $bank))
+          (f64.add (local.get $tol) (f64.mul (f64.const 0.17632698070846498) (local.get $down)))))))
+
+  ;; @param body Selected physical station, distinct from contract recipient.
+  ;; @param e Committed arrival sample tick. Its predecessor must exist.
+  ;; @param ship Address of the current GravityShip in inertial m and m/s.
+  ;; @param x Previous X in the same inertial frame, metres.
+  ;; The integrator must supply consecutive states. A chord alone cannot
+  ;; establish that the ship reached this endpoint by legal thrust.
+  ;; @param y Previous Y, metres.
+  ;; @param z Previous Z, metres.
+  ;; @param w Current ship to inertial unit rotation, scalar.
+  ;; @param i Rotation X.
+  ;; @param j Rotation Y.
+  ;; @param k Rotation Z.
+  ;; @returns {i32} 0 ready to begin securing, 1 outside, 2 too fast,
+  ;; 3 attitude, 4 blocked interval or invalid observation. Read-only.
+  (func $system_barrier (export "system_barrier") (param $body i32) (param $e i64)
+      (param $ship i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $w f64) (param $i f64) (param $j f64) (param $k f64) (result i32)
+    (test $no_interval (args 4 0 1024 0 0 0 1 0 0 0) (expect 4))
+    (test $not_a_port (args 2 1 1024 0 0 0 1 0 0 0) (expect 4))
+    (local $u f64) (local $v f64) (local $r f64) (local $hit i32)
+    (if (i32.or (i64.le_s (local.get $e) (i64.const 0)) (i32.eqz (call $system_port (local.get $body))))
+      (then (return (i32.const 4))))
+    (if (i32.eqz (call $gravity_room (local.get $ship) (i32.const 0) (i32.const 0)))
+      (then (return (i32.const 4))))
+    (local.set $u (f64.load (local.get $ship)))
+    (local.set $v (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $y))))
+    (local.set $r (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $z))))
+    (call $system_contact (i64.sub (local.get $e) (i64.const 1))
+      (local.get $x) (local.get $y) (local.get $z) (local.get $u) (local.get $v) (local.get $r))
+    drop local.set $hit
+    (if (local.get $hit) (then (return (i32.const 4))))
+    (call $system_aperture (local.get $body) (local.get $e)
+      (local.get $u) (local.get $v) (local.get $r)
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vx)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vy)))
+      (f64.load (i32.add (local.get $ship) (offsetof $GravityShip $vz))))
+    local.set $r local.set $v local.set $u local.set $z local.set $y local.set $x
+    (if (i32.eqz (call $gravity_finite (local.get $u) (local.get $v) (local.get $r)))
+      (then (return (i32.const 4))))
+    (if (f64.gt (call $sim_length (local.get $x) (local.get $y) (local.get $z)) (f64.const 12))
+      (then (return (i32.const 1))))
+    (if (f64.gt (call $sim_length (local.get $u) (local.get $v) (local.get $r)) (f64.const 2))
+      (then (return (i32.const 2))))
+    (if (i32.eqz (call $system_alignment (local.get $body) (local.get $e)
+          (local.get $w) (local.get $i) (local.get $j) (local.get $k)))
+      (then (return (i32.const 3))))
+    i32.const 0)
+
+  ;; @param body Selected destination at this tick, not an earlier berth.
+  ;; @param owner Registered hull that began the flight.
+  ;; @param hull Active registered hull. The shape and paint do not identify it.
+  ;; @param fit Installed parts word from the active, validated register.
+  ;; @param word Live request and reply bits in the unscheduled channel.
+  ;; @param sent Request tick in the same time basis as e.
+  ;; @param command 0 assisted, 1 manual or 2 separately confirmed breach.
+  ;; @param e Current signed tick. Motion and permission are read together.
+  ;; @param ship Current inertial GravityShip address.
+  ;; @param x Previous X in metres.
+  ;; @param y Previous Y in metres.
+  ;; @param z Previous Z in metres.
+  ;; @param w Ship to inertial unit rotation, scalar.
+  ;; @param i Rotation X.
+  ;; @param j Rotation Y.
+  ;; @param k Rotation Z.
+  ;; @returns {i32} Traffic decision only. 0 hold, 1 permitted to secure,
+  ;; 2 warn, 3 deliberate breach. No physical latch or service is committed.
+  ;; No legacy reservation or off-channel exception is valid here.
+  (func $system_admission (export "system_admission")
+      (param $body i32) (param $owner i32) (param $hull i32) (param $fit i32)
+      (param $word i32) (param $sent i64) (param $command i32) (param $e i64)
+      (param $ship i32) (param $x f64) (param $y f64) (param $z f64)
+      (param $w f64) (param $i f64) (param $j f64) (param $k f64) (result i32)
+    (test $unowned (args 4 2 2 0 0 0 2 90 1024 0 0 0 1 0 0 0) (expect 0))
+    (test $changed (args 4 0 1 0 21 0 1 90 1024 0 0 0 1 0 0 0) (expect 0))
+    (if (i32.or (i32.gt_u (local.get $hull) (i32.const 1)) (i32.ne (local.get $owner) (local.get $hull)))
+      (then (return (i32.const 0))))
+    (if (i32.eqz (call $rig_config (local.get $fit))) (then (return (i32.const 0))))
+    (call $radio_admit
+      (i32.eqz (call $system_barrier (local.get $body) (local.get $e)
+        (local.get $ship) (local.get $x) (local.get $y) (local.get $z)
+        (local.get $w) (local.get $i) (local.get $j) (local.get $k)))
+      (call $system_radio (local.get $body) (local.get $hull) (local.get $word)
+        (local.get $sent) (local.get $e))
+      (local.get $command)))
+)

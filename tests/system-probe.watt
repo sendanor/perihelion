@@ -4,7 +4,8 @@
 (module
   (import-source "traffic.watt" "recipient" (func $recipient (param i32 i32) (result i32)))
   (import-source "traffic.watt" "traffic_action" (func $request (param i32 i32 i32 i64 i64 i32 i32) (result i32)))
-  (import-source "traffic.watt" "admission" (func $admit (param i32 i32 i32) (result i32)))
+  (import-source "traffic.watt" "admission" (func $radio_admit (param i32 i32 i32) (result i32)))
+  (import-source "flight.watt" "norm" (func $sim_norm (param f64 f64) (result f64)))
   ;; @param ship Offset of the caller's 48 byte ship, after the gravity rows.
   ;; @param e Nonnegative signed 60 Hz tick with space for one step.
   ;; @param ax Applied X acceleration in m/s².
@@ -35,7 +36,7 @@
   (func $checked (export "checked") (param $ready i32) (param $status i32) (result i32)
     (test $no_override (args 1 0) (expect 0))
     (test $unmatched (args 0 2) (expect 0))
-    (call $admit (local.get $ready) (local.get $status) (i32.const 0)))
+    (call $radio_admit (local.get $ready) (local.get $status) (i32.const 0)))
 
   ;; Multi-value observation is private to the composed module. Expose
   ;; complete tuples only here for the independent SI comparisons.

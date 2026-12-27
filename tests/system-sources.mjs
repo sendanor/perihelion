@@ -15,7 +15,7 @@ export function checkSources(cli){
   assert.notEqual(five,original)
   assert.notEqual(second,five)
   const file=mkdtempSync('build/row-')
-  // Put the source beside its three import-source neighbours.
+  // Put the source beside its import-source neighbours.
   const source=file+'.watt',binary=file+'/probe.wasm'
   function trial(text){
     writeFileSync(source,text)

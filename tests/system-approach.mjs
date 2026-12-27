@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {replayReturn} from './system-return.mjs'
+import {attitude} from './system-admission.mjs'
 
 const module=new WebAssembly.Module(readFileSync('build/system-flight.wasm'))
 const fresh=()=>new WebAssembly.Instance(module).exports
@@ -58,6 +59,12 @@ for(const i of [0,1]){
   const first=local(0)
   assert(Math.abs(first[0]+1200)<0.01 && speed(first)<0.00001)
   let near,match,cold,terminal=0,maxAcceleration=0
+  // One conditionally aligned observation per tick. The two requests
+  // cover the first and last possible issue times for this approach.
+  const calls=[3511n,10050n].map((offset,hull)=>{
+    const sent=start+offset
+    return {hull,sent,word:g.ask(body,hull,sent),fit:hull?513:0}
+  })
   for(let j=1;j<=count;j++){
     const t=start+BigInt(j-1)
     const before=ship.slice()
@@ -73,6 +80,14 @@ for(const i of [0,1]){
     assert.deepEqual(g.system_contact(t,before[0],before[1],before[2],ship[0],ship[1],ship[2]),[0,-1])
     const rel=local(j), r=range(rel), v=speed(rel)
     assert(range(local(j,7-body))>4000)
+    const now=t+1n, q=attitude(g,body,now), prev=before.subarray(0,3)
+    const barrier=g.system_barrier(body,now,1024,...prev,...q)
+    assert.equal(barrier,r>12?1:v>2?2:0)
+    for(const {hull,sent,word,fit} of calls){
+      if(now<sent)continue
+      const entry=command=>g.system_admission(body,hull,hull,fit,word,sent,command,now,1024,...prev,...q)
+      for(const command of [0,1])assert.equal(entry(command),Number(j>=10140))
+    }
     if(r<=12){
       near??=j
       if(v<=2)match??=j
@@ -80,13 +95,20 @@ for(const i of [0,1]){
     // At the first matching tick the coast prediction and the ship
     // have the same valid reply. Only the ship took the last impulse.
     if(j===10140){
-      const now=t+1n, asked=start+10050n
+      const asked=start+10050n
+      assert.equal(g.system_barrier(body,now,2048,...prev,...q),2)
       const coast=g.system_aperture(body,now,...prediction)
       assert(range(coast)<12 && speed(coast)>2)
       const motion=p=>Number(range(p)<=12 && speed(p)<=2)
       for(const hull of [0,1]){
         const request=g.ask(body,hull,asked)
         const reply=g.system_radio(body,hull,request,asked,now)
+        const check=(ptr,rotation,cmd)=>g.system_admission(body,hull,hull,0,request,asked,cmd,now,ptr,...prev,...rotation)
+        for(const command of [0,1,2]){
+          assert.equal(check(2048,q,command),0)
+          assert.equal(check(1024,attitude(g,body,now,0,0,10+1/1024),command),0)
+          assert.equal(check(1024,attitude(g,body,now,10,10,-10),command),1)
+        }
         assert.equal(reply,2)
         assert.equal(g.checked(motion(coast),reply),0)
         assert.equal(g.checked(motion(rel),reply),1)
@@ -100,6 +122,11 @@ for(const i of [0,1]){
     }else if(cold){
       assert.equal(cold.system_step(1024,t,...a),1)
       assert.deepEqual(slot(cold,1024),ship)
+      for(const {hull,fit,word,sent} of calls){
+        assert.equal(cold.system_admission(body,hull,hull,fit,word,sent,0,now,1024,...prev,...q),1)
+        assert.equal(cold.system_admission(body,hull,hull,fit,word,sent-1n,0,now,1024,...prev,...q),
+          Number(now-(sent-1n)<=7289n))
+      }
     }
   }
   console.log(body,{start,near,match,terminal,maxAcceleration,spent,end:local(count)})
@@ -110,3 +137,4 @@ for(const i of [0,1]){
   channel(g,body,start,match)
 }
 console.log('PASS terminal motion, two apertures, two registered hulls and permission edges')
+console.log('PASS all 21600 barriers, live requests, fresh instances and one-tick expiry')

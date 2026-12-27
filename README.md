@@ -1766,7 +1766,9 @@ a station. The [known-time model](docs/system-flight.md) now checks the
 shared clock arithmetic and two conditional approaches. The isolated test
 sweeps both moving station profiles and compares 1×, 2×, 4×, 32× and 128×
 coasting against one-tick flight, including stops before a possible impact.
-Run `node tests/system-model.mjs` to reproduce them. These tests run
+For both approaches it checks the last interval, rotating velocity,
+supplied attitude, active hull and addressed permission at the same tick.
+Run `node tests/system-model.mjs` to reproduce these checks. These tests run
 outside the playable career. Older weather records alone cannot identify
 the corresponding station positions.
 

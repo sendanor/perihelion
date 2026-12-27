@@ -2491,3 +2491,16 @@ on a cold offline restart. See the [v47 results](docs/verification.md#sites-v47)
   in `tests/jade-moving.mjs`. Distinguish the maximum 11,124-byte active
   tow from a 10,884-byte pre-rescue save and re-export after each failed
   import. See the [v48 checks](docs/verification.md#sites-v48).
+
+## Reading instrument rows · 27 December 2026
+
+Test both the queued text and the last paint in Classic. In v48 the
+Contacts plate hid the end of the brake instruction. HD painted it over
+the button instead. With the radio visible at C12942, compare the actual
+bitmap glyphs after all controls have been drawn and verify an identical
+save in both modes. Keep both 10.0 s and single-digit times in the check.
+
+A journal route opens a confirmation with Cancel selected. Check port
+and labels before confirming either departure in the four-leg expedition.
+For the browser suite stage the nine nested approach and final-metre
+saves as well as the top-level files. See [v49](docs/verification.md#sites-v49).

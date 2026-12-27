@@ -5778,3 +5778,131 @@ instruction extending to x514 beyond the panel's x496 edge. In Classic the
 Contacts button covered 32 lit pixels. The selected port, countdown and
 stored career remained correct. Keep this failure against the published
 artifact when testing a repair.
+
+## Sites v49
+
+[Play on the canonical domain](https://sunwake.quest/) or
+[resume on the original domain](https://sunwake.jheusala.chatgpt.site/).
+Each address retains its own offline saves. This release fixes the
+clipped collision instruction in Classic and the overlap with Contacts
+in HD. It changes no flight, rescue, save, input or pricing rule.
+
+| Item | Exact identity |
+| --- | --- |
+| Game source | `163413b5cb9b9236cb30fb62f2a9b00a720f2a74727f772800285f5498a6b4aa` |
+| Build | `32f476521e561b17` |
+| Wasm SHA-256 | `6f1d4630d5fb160f68ce7af7803ebc129fec68a07434c62ea3a70787c49d47dc` |
+| Ordered distribution manifest | `7292bac3a9997d15fd9427137bdebc2b58ef7ff6c71056574698c790af7b4da5` |
+| Verified ZIP SHA-256 | `3a609dae9e0b05bfbcb7918bc9e442dd7f8e04019ac452b20902fb1460728b57` |
+| Dedicated Sites source | `828b8579f4ef0c1e5cf8b444e9223554e7e863a6` |
+| Archive SHA-256 | `7e8592abbf01adfacd6b96ba26e2fbfd0825120975fefab9404c14fab3720712` |
+| Sites storage content hash | `sha256:8228ffc76af6a6c5dcc17538899b0e74b078702eda6939aa10d84eb8a5ecfe8b` |
+| Deployment | `appgdep_6b315271f7108191928e452bdeec4861` succeeded at 2026-12-27T18:01:33.164567+00:00 |
+
+### Reproduction and limits
+
+Use the [v48 procedure](#sites-v48) with its 17-file release as the
+predecessor. At the [pinned compiler revision](#sites-v44), the clean
+`SUNWAKE_CACHE=0` run covered 161 commands with 2,548 PASS lines. All 739
+source hashes were unchanged. Native and guest builds matched on six game
+and six ledger units, both links and 87 guest checks. The ZIP retained the
+v48 host and game. The two touch files were already identical. The initial
+load was 1,680,782 bytes, all 13 current assets 2,418,959 bytes and the
+15-file package 3,013,204 bytes under Node 24 gzip level 9 per file. Wasm
+memory remained fixed at 149 pages or 9,764,864 bytes.
+
+The first browser batch stopped at `brief-browser` with a missing input
+before opening the scenario. We verified and staged all nine nested approach
+and final-metre saves and continued at that test. All 163 other pinned saves
+stayed byte-identical. Chrome 159 checked both preview images without
+JavaScript, a manual arrival at 5 m and 0 m/s, a 32-frame muted contact
+matrix, call and audio interruptions, copy consent, both towing offers,
+a maximum v11 export, invalid imports, rotations and offline continuation.
+
+Two offline returns used the game's time controls and a 10,572-byte
+export. The flight on the 844-pixel layout reached pad B at F22145.
+The desktop flight reached pad A at F22158. Distances
+were 0.011631 m and 0.012675 m respectively. The saved plot records
+survived entry to the editor. Reproduce with
+`node tests/waypoint-browser.mjs --camps --fly`.
+
+Independent Chrome QA checked the frozen ZIP and the v48 upgrade with
+two open pages. The rollout had three passes. The update had nine passes
+and two identical dependencies were reused. An interrupted update preserved
+the old career and an unrelated cache.
+
+In Chrome 159 on desktop Linux, the busy S51 view ran offline at an
+emulated 844 × 390. A 10 s warm-up preceded 1,109 callback intervals in
+30,032.2 ms. Callback p95 was 33.4 ms, maximum 50.1 ms and draw p95
+26.9 ms. The previous v48 sample had 1,069 intervals at the same callback
+p95 and maximum with draw p95 29.2 ms. These are single runs. Both
+exceeded the 33.3 ms reference by 0.1 ms. The v49 sample SHA-256 was
+`7c8f6da9c4a2a34725a96a2387a81121e1431ae7f681dc0a8c608d1d381ef700`.
+
+S01 has no Raspberry Pi presentation result. S02 first-delivery comprehension,
+S03 voluntary continuation and S04 follow-up interviews remain unrun.
+S05 remains undecided and unrun. Simulated controllers and the stationary
+headset view remain separate from physical hardware and comfort results.
+
+Sites confirmed public deployment. All 15 files matched on each origin.
+With scripts disabled, both previews, the crawler files and license were
+available. Fresh anonymous profiles launched and resumed offline on both.
+An external hosting challenge failed to load when offline on each origin.
+No game request failed.
+
+Independent testing used two existing v48 profiles. On each origin v49
+cached all eight entries, waited until the last v48 page closed and
+retired the previous cache. A new Chrome process opened offline and
+continued the existing career. On sunwake.quest C5124 (`bd898f84`)
+advanced to C5400 (`2ad58258`). On sunwake.jheusala.chatgpt.site C5428
+(`c869f560`) advanced to C5700 (`09116a7d`). Both retained port 2 and
+the 0/0/5 delivery record. Both versions in Node reproduced all four
+save hashes. Independent public results archive SHA-256
+`3a6fb828abaa5b786320c2aaa54626553a63a6ae3f56c84fe8b5bcc902bdbf9d`.
+
+### Collision warning correction after v48
+
+[VIEW02](../PLAN.md#task-view02) uses the same eight fields in two
+rendering paths. With a long brake instruction the right edge reached
+x514 in a panel ending at x496 on the 640 × 360 grid. In Classic the
+Contacts background painted over 32 lit pixels. The HD pass drew text
+over the button instead. Muting the audio makes this instruction
+especially important.
+
+#### Check the repaired row
+
+Start with the pre-contact save. Present the first frame after C12942
+and leave the radio and Contacts visible. A late capture after the next
+redraw can hide an instrument mismatch. Read the WATT text queue, render
+Classic with the identical state, then compare the instruction to the
+source glyphs after the buttons have been drawn. The original build failed
+at the right edge. The repaired instruction uses x376 through x489. The
+new timer starts at x340 and the longest value, 10.0S, occupies columns through x369.
+
+- [Collision checks](../tests/collision.mjs) compare non-overlap, ink and
+  unchanged saves. A supplemental control checked both stations, all six
+  directions and 10.0 s and 4.5 s. All 24 rows fit.
+- Independent controls found all 652 and 625 expected lit pixels at
+  10.0 s and 4.4 s. The HD count inside Contacts fell from 193 to zero.
+  The rendered rightmost pixel was x979 at 1280 × 720.
+- The [expedition test](../tests/expedition.mjs) also checks the Cancel
+  default and explicitly confirms departure to Echo and Meridian.
+  This changes only the test driver.
+
+#### What stayed the same
+
+Source `163413b5cb9b9236cb30fb62f2a9b00a720f2a74727f772800285f5498a6b4aa`
+has a single changed WATT file. Comparing its 2,344 compiled function
+bodies with v48 showed only body 392 changed. Four integer coordinates
+account for five changed bytes because 400 and 376 differ in both
+encoded bytes. The same change appeared in the 2,355-body test module.
+All other sections matched, including data, exports and memory.
+
+The two versions read each of 163 saves in both directions. Each save
+retained its bytes after storage errors and cold restarts. Two invalid
+variants per direction failed without replacing the active slot, giving
+652 checks. Two Node runs and Chrome and Firefox each matched the
+[fixture](../tests/fixtures/orbit-transfer-01.json) at tick 120000 before
+comparison with each other. Twelve controls changed consumption or a digest.
+All twelve failed. Source lint showed the same 450 missing contracts and
+90 missing inline tests as the reviewed baseline.

@@ -848,6 +848,14 @@ twelve game flights. After `node tests/landing.mjs --fixtures`, run
 library](src/radiopath.watt) tests direct links, blocked paths and a
 moving relay with `node tests/radiopath.mjs`. Run `node tests/mayday.mjs --fixtures`
 and `node tests/mayday-browser.mjs` to test the playable service.
+With the same Mayday fixtures and the local package, run
+`node tests/audio-fault-browser.mjs` for rejected Web Audio starts and
+stops. Keep the compact build units and set `WATT` to the pinned compiler.
+Run `node tests/receiver-fault.mjs --fixtures` to produce the two response
+checkpoints and `node tests/receiver-report-browser.mjs` to compare a lost
+response, a muted cockpit and a hidden display. The [receiver check](docs/freeze-results.md#mayday-reception-and-playback)
+uses a temporary test unit and leaves the playable package unchanged.
+
 For emergency air, run `node tests/course.mjs --fixtures` and
 `node tests/life.mjs --fixtures` first. Then use
 `node tests/life-browser.mjs` and `node tests/mayday-browser.mjs --repair`

@@ -2,7 +2,7 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**159 verified records.** The [eight local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**160 verified records.** The [nine local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
@@ -89,6 +89,12 @@ A save warning leaves less space for the cockpit. Classic now preserves thin let
 The [winch check](tests/thorn-motion.mjs) follows the pilot out and back on both approaches. Reeling in one tick before entry retraces the route. Continuing from that same save secures the tether on the next tick. [The v49 and v50 comparisons](docs/freeze-results.md#thorn-winch-feedback) include a stale press, a speed refusal and reduced motion.
 
 - [x] **VIEW04** · Local · <a id="task-view04"></a>**Acknowledge real motion.** **Verify.** For existing timed work compare accepted, interrupted and finished states including reduced motion. A stale action or refusal must not report completion. **Full scope.** For a moving actuator distinguish acceptance, travel, interruption and completion by text and motion. Reverse before completion, replay a stale press and enable reduced motion. Require identical events and no success cue on refusal. `731e016:tests/offer-input.mjs` · [game.watt](src/game.watt) · [R108](docs/round-map.md#r108) [R109](docs/round-map.md#r109)
+
+### Mayday reception and playback
+
+The [local browser correction](docs/freeze-results.md#mayday-reception-and-playback) keeps the cockpit responsive if an instrument tone fails. A failed receiver reports lost contact. Muting a delivered message keeps the caption. This change awaits the next release check.
+
+- [x] **PANEL04** · Local · <a id="task-panel04"></a>**Explain a missing alarm.** **Verify.** Reproduce weak and confirmed receptions, mute and playback failure. Preserve authorized captions and focus. No receipt or clearance may appear for an undelivered signal. **Full scope.** Mute a delivered alert, break the receiver and fail only the display in separate runs. Preserve authorized captions on mute, conceal undelivered content and keep a local action available without relying on sound or colour. Check focus and saved evidence. [Control](tests/echo-reception-browser.mjs) · [alarms.watt](src/alarms.watt) · [R118](docs/round-map.md#r118) [R124](docs/round-map.md#r124)
 
 <a id="snapshot-before-the-two-local-reviews"></a>
 ## Snapshot before the local reviews

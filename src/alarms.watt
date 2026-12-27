@@ -64,7 +64,7 @@
     (call $message (i32.add (i32.const 7336530) (i32.mul (local.get $severity) (i32.const 40))))
     (global.set $cue (i32.const 6)))
 
-  ;; TODO(PANEL04): Separate failed reception, playback and display in local warnings.
+  ;; NOTE(PANEL04) See tests/receiver-fault.mjs and tests/audio-fault-browser.mjs for independent failure paths.
   ;; @param prediction Station or traffic code in the low two bits, then
   ;; tenths to first contact. The phone reflows the same six text fields.
   (func $alarm_draw (param $prediction i32)

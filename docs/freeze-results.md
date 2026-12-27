@@ -91,7 +91,7 @@ The log line numbers refer only to those two runs.
 | [VIEW03](../PLAN.md#task-view03) | `camp-view` | F2410–2421, C | Horizon rejection and two cold turns. Classic and HD across standard and tall, Node CPU p95 10.943–22.900 ms. No phone presentation timing. |
 | [VIEW04](../CHANGELOG.md#task-view04) | `camp`, `notices-browser` | F2190, F2438–2441, S | A120, B120 and B180 writes agreed across motion settings. Four vane paths reached one ready cue at 300, with none on refusal or suspension. |
 | [VIEW05](../PLAN.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
-| [PANEL04](../PLAN.md#task-panel04) | `distress-report`, `berth-audio-browser` | W37–43, Q, fresh-expedition.log | Mist C6399 and C6400 straddled the response boundary. Delayed tower, mute and decoder failure checked. No strict native focus retention through rotation. The Echo receiver passed five checks across keyboard and phone input with sound on or muted. The four offline legs included explicit confirmation for Echo and Meridian. Its harness originally waited at port after choosing Cancel. |
+| [PANEL04](../CHANGELOG.md#task-panel04) | `distress-report`, `berth-audio-browser` | W37–43, Q, fresh-expedition.log | Mist C6399 and C6400 straddled the response boundary. Delayed tower, mute and decoder failure checked. No strict native focus retention through rotation. The Echo receiver passed five checks across keyboard and phone input with sound on or muted. The four offline legs included explicit confirmation for Echo and Meridian. Its harness originally waited at port after choosing Cancel. |
 | [PANEL09](../PLAN.md#task-panel09) | `camp`, `survey-drive` | F2185–2201, F2216–2222, S | 54 comparisons preserved 48 signed XYZ bytes. Paid B remained a survey at 119, gained pad access at 120 and showed two units at 180. |
 | [GC2](../PLAN.md#task-gc2) | `pad-handoff-browser`, `pad-rover` | F2185–2195, F2216–2222, S, Q | Separate A/B contact ticks and cold handoff with retained work, command guards and rover state. QA reported five checks on this candidate. Both pad approaches were replayed at 200 m, 30 m and rest across four phone sizes. See the short timing sample below. |
 | [095](../PLAN.md#task-095) | `coverage-thresholds`, `replay` | F1946, F2541–2591, replay.log | Missing lines and malformed reports refused. Four 120,000-tick fixture comparisons including Chrome and Firefox. Measured modules only. Thirty thresholds covered 1,304 report slots with overlap. F2570 rejected uncovered statement 372. The separate verify-095 comparison rejected missing line 189. Independent checks failed when consumption or an event hash changed. No whole-game coverage percentage follows. |
@@ -402,3 +402,52 @@ Accepting a move changed the text to **Tether moving** before the pilot moved. R
 At 479/60 m, one tick short of entry, a cold reversal returned the pilot to the ship. Continuing instead reached **Inside Thorn / Tether secure** at 8 m with the exact uninterrupted save. On each route the two motion settings agreed on all 1,076 event records and 25 frame checks, including controls, text, view pixels and save hashes. The ambient chart moved only when enabled and matched at a common animation time.
 
 Node 24.24.0 reproduced the same route-specific digests on [v49](verification.md#sites-v49) (`6f1d4630`) and [v50](verification.md#sites-v50) (`b4d27ae4`). The repository test repeated the v50 result in 1.174 s. This local check covers the actuator and its feedback. [Interior exploration](../PLAN.md#task-f04c) and [the asteroid interior](../PLAN.md#task-f04c2) remain open.
+
+### Mayday reception and playback
+
+[PANEL04](../CHANGELOG.md#task-panel04) passed locally on `7a924ea3`, host build
+`0e8c12347411dec9`, with the [v50](verification.md#sites-v50) game
+`b4d27ae4`. Chrome 159 ran offline after loading the local package. These
+checks cover the cockpit, relay and local controls. The public v50 host still
+has the playback fault. A new public build requires its own R06 checks.
+
+**Playback.** A synthetic failure on the first 988 Hz instrument tone stopped
+v50 from drawing. Independent comparison counted zero game frames during
+ten browser callbacks and zero during six more after Y. The [local host](../web/host.js)
+drew ten and six respectively. A rejected stop also escaped in v50. The
+[playback test](../tests/audio-fault-browser.mjs) checked start and stop
+separately. The failed source disconnected, a failed stop was retried
+immediately and the remaining notes were discarded. Opening and closing
+Mayday played two fresh key cues. Moving the selection to End call and
+back preserved the checkpoint. Both paused saves at C5244 matched a
+fresh engine advanced three ticks from the C5241 reply.
+
+**Reception.** The [receiver test](../tests/receiver-fault.mjs) first linked the
+ordinary units and checked the game byte for byte. It then compiled one
+private unit with the pilot's receiver disabled only for the pending reply
+at C5241, age 60. The radio geometry still ran. Both direct and relay input
+were unavailable to that receiver during delivery. No test code entered the
+package. The two paths shared the C5181 request and every save through C5240.
+
+| C5241 outcome | Stored stage | SHA-256 of the checkpoint |
+| --- | ---: | --- |
+| Mist inbound | 2 | `1bedf38734ed46bc142450a2d6499989937f5a00ae01b5ce209c4185d3fbd01a` |
+| Contact lost | 6 | `003aaead0b702fb96e65a235b55795f0022227deb51ce0add1a5f84be8eb9a75` |
+
+Both paths saved their local status and emitted the same local cue.
+Only stage 2 reported an incoming tanker. The restored Kite link did
+not turn a loss into a reply, even after a cold read on the ordinary
+game and another tick. Both retained two credits, zero fuel and no
+clearance. Return to flight (1140) remained available.
+
+**Independent channels.** The [report test](../tests/receiver-report-browser.mjs)
+loaded the lost report in the regular offline browser and flew the working
+case twice, once muted and once with the canvas made transparent. Muting
+kept the caption with zero reply tones. A blank canvas left the accessibility
+tree and keyboard usable. In all three cases Return to flight was selected,
+Enter resumed the same flight and the saved outcome stayed unchanged.
+[Echo](../tests/echo-reception-browser.mjs) passed five keyboard and touch
+cases with sound on or muted, including phone rotation. Weak reception and
+a tuning lock both left proof at zero. Explicit confirmation at lock set it
+to one. These are controlled software faults and browser observations.
+Physical device behavior and native focus across rotation remain separate.

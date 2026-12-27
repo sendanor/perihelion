@@ -127,13 +127,13 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 115 | PANEL02 | D | perihelion-communications-translation | 5fe53288-fce0-4bef-9955-a186e6f3a1bd | 0 | <a id="r115"></a>[PANEL02](../PLAN.md#task-panel02) |
 | 116 | PANEL03 | D | perihelion-engineering-power-console | 65c26110-8216-49f2-bdfe-8b173bf0adab | 0 | <a id="r116"></a>[PANEL03](../PLAN.md#task-panel03) |
 | 117 | PANEL03 | D | perihelion-thermal-headroom | 6b85b00e-c998-453f-b28d-9c10ce8fc453 | 0 | <a id="r117"></a>[PANEL03](../PLAN.md#task-panel03) |
-| 118 | PANEL04 | K | perihelion-fault-evidence | 44c4643d-9fca-4029-bb30-6d2074235623 | 0 | <a id="r118"></a>[PANEL04](../PLAN.md#task-panel04) |
+| 118 | PANEL04 | K | perihelion-fault-evidence | 44c4643d-9fca-4029-bb30-6d2074235623 | 0 | <a id="r118"></a>[PANEL04](../CHANGELOG.md#task-panel04) |
 | 119 | PANEL05 | D | perihelion-engineering-work-orders | 3bcc969e-cc07-4770-a1f8-60e4cb113e9b | 0 | <a id="r119"></a>[PANEL05](../PLAN.md#task-panel05) |
 | 120 | PANEL05 | D | perihelion-engineering-watch | ca414ca8-5685-4ba9-85c5-79a65bfec26d | 0 | <a id="r120"></a>[PANEL05](../PLAN.md#task-panel05) |
 | 121 | PANEL06 | D | perihelion-medical-status-panel | 792c4ede-ef26-4c7e-b9b2-b378e4b2fb6f | 0 | <a id="r121"></a>[PANEL06](../PLAN.md#task-panel06) |
 | 122 | PANEL06 | D | perihelion-habitat-compatibility | 6465ad98-961d-4234-ab70-320ccfe5784f | 0 | <a id="r122"></a>[PANEL06](../PLAN.md#task-panel06) |
 | 123 | PANEL06 | D | perihelion-watch-relief-and-rest | c5bcdcd2-3e3a-4501-b5cc-afc760facaf0 | 0 | <a id="r123"></a>[PANEL06](../PLAN.md#task-panel06) |
-| 124 | PANEL04 | K | perihelion-local-alarm-paths | 808ec60c-5da3-4551-a832-92483875902b | 0 | <a id="r124"></a>[PANEL04](../PLAN.md#task-panel04) |
+| 124 | PANEL04 | K | perihelion-local-alarm-paths | 808ec60c-5da3-4551-a832-92483875902b | 0 | <a id="r124"></a>[PANEL04](../CHANGELOG.md#task-panel04) |
 | 125 | PANEL07 | D | perihelion-evacuation-deck-map | 29bd4e31-7e43-47e5-bb28-b8d3f73713e7 | 0 | <a id="r125"></a>[PANEL07](../PLAN.md#task-panel07) |
 | 126 | FL06Q | D | perihelion-encounter-flight-map | af5c1b10-be21-49d4-b159-0b2015a9b719 | 0 | <a id="r126"></a>[FL06Q](../PLAN.md#task-fl06q) |
 | 127 | PANEL08 | D | perihelion-forecast-evidence-history | 62ede104-c6ba-4ac0-b292-7580b9560216 | 0 | <a id="r127"></a>[PANEL08](../PLAN.md#task-panel08) |

@@ -121,6 +121,29 @@ function retrySpent(receipt){
   readout(receipt)
   assert.deepEqual([core(),core(1),money(),g.ore()],totals,'no second analysis')
 }
+// On a stopped rover the map may change the scene, but it never settles a claim.
+// Check the entire reward line so a fresh quote cannot pass as an earned receipt.
+function checkMapReward(expected){
+  const driving=save(), hd=g.hd.value
+  const totals=()=>[core(),money(),g.funds(),g.ore()]
+  const before=totals()
+  act(974)
+  const opened=save()
+  for(const cold of [false,true]){
+    if(cold)reload(opened)
+    assert.equal(g.scene.value,52)
+    g.hd.value=1
+    frame()
+    const labels=textRuns(g).map(s=>s.replace(/ +/g,' '))
+    assert.deepEqual(labels.filter(s=>/\bCR\b/.test(s)),[expected])
+    assert.equal(labels.includes('SPENT CRYSTAL'),before[0]!==0)
+    assert.deepEqual(totals(),before)
+    assert.deepEqual(save(),opened)
+  }
+  act(979)
+  assert.deepEqual(save(),driving,'Back from the map restores the stopped drive')
+  g.hd.value=hd
+}
 // A rock-stop can leave the rover in a traversable part of a cell
 // whose centre is inside the outcrop. Depart from the wheels instead.
 function departRock(site){
@@ -417,6 +440,7 @@ act(971)
 assert.equal(stage(),3)
 reload(parked)
 act(970)
+checkMapReward('FIELD KIT 1 CR')
 act(974)
 assert.equal(stage(),8)
 reload()
@@ -481,6 +505,7 @@ finishRoute()
 fixture('dock')
 compass(0xff72bdff)
 assert.equal(core(),1,'guidance leaves unloading to the driver')
+checkMapReward('FIELD KIT 1 CR')
 // Unload range is measured from the touchdown, not the beacon. Move only
 // the stopped rover, from 7 m east of the ship to the next f32 outside.
 const dockedCore=save()
@@ -615,6 +640,7 @@ assert.equal(core(),2,'unpaid lab cannot analyse a sample')
 // A later lab must not upgrade a field-kit receipt. Revisit the actual
 // crystal via the map. Crew alone targets the ship once a core is filed.
 assert.deepEqual([money(),g.ore()],[before+1,12])
+checkMapReward('FIELD ANALYSIS COMPLETE / 1 CR EARNED')
 act(971)
 act(938)
 act(957)
@@ -627,6 +653,7 @@ assert.equal(count(),5)
 act(949)
 act(970)
 readout(/FIELD ANALYSIS COMPLETE +\/ +1 CR EARNED/)
+checkMapReward('FIELD ANALYSIS COMPLETE / 1 CR EARNED')
 act(974)
 readout(/SPENT CRYSTAL/)
 act(976)
@@ -675,6 +702,7 @@ for(const valid of [withAnalysis(labPending,2),withAnalysis(labReady,3)]){
 act(949)
 act(970)
 fixture('yard')
+checkMapReward('LAB REWARD 3 CR')
 function view(){
   frame()
   // Compare just the 3D horizon and ground. Exclude cockpit and compass.
@@ -707,6 +735,7 @@ const marker=view()
 assert.ok(marker.reduce((n,p,i)=>n+(p!==unmined[i]),0)>100,'visible change at collection')
 reload()
 assert.deepEqual([core(),money(),g.ore()],[1,before,2])
+checkMapReward('LAB REWARD 3 CR')
 act(973)
 finishRoute()
 assert.equal(money(),before+3)
@@ -714,6 +743,7 @@ assert.equal(core(),3)
 assert.equal(core(1),0)
 reload()
 readout(/LAB ANALYSIS COMPLETE +\/ +3 CR EARNED/)
+checkMapReward('LAB ANALYSIS COMPLETE / 3 CR EARNED')
 act(971)
 assert.equal(stage(),3)
 act(936)

@@ -267,7 +267,7 @@
       (br_if $step (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 4800))))
     (i32.const 0))
 
-  ;; TODO(F01e): Check both fuel forecasts against actual immediate returns.
+  ;; NOTE(F01e): Check both fuel forecasts against actual immediate returns.
   ;; @returns Immediate guided ascent result using actual touchdown and weather.
   ;; Recheck on the ground because waiting changes wind and the pilot can divert.
   (func $parked_return (result i32)

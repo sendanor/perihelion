@@ -2,7 +2,7 @@
 
 [Open work](PLAN.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**154 verified records.** The [three local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**155 verified records.** The [four local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 27 December 2026
 
@@ -49,6 +49,14 @@ Wisp learned the terms in year six. Its trade panel then described the different
 The [reproduction record](docs/freeze-results.md#sable-reunion) links the two original sale receipts to the expanded checks.
 
 - [x] **021** · Local · <a id="task-021"></a>**Cultural divergence.** **Finish.** Keep reunion vote 784 fixed and compare the radio and blackout branches through the same restored Wisp sale. Verify lending 80/80 versus 32/74, one 2 CR delivery and refusal on repeat. Vote 785 must not unlock that sale. **Full scope.** Start two settlements with shared customs. Compare isolation and reunion with a continuously connected pair. Measure one surviving practice and one changed practice. Show the difference in a trade after reunion and exclude terms the buyer has yet to learn. [Scope](docs/roadmap-evidence.md#e-021) · [Control](tests/flotilla.mjs) · [flotilla.watt](src/flotilla.watt) · [Case](docs/round-checks.md#021) · [R021](docs/round-map.md#r021)
+
+### Return fuel in changing weather
+
+On v49, each Coast and Cape forecast correctly classified the immediate guided return and showed the rounded peak heat. In four flights near the fuel limit, waiting on the surface for 72,000 ticks reversed the answer. Restoring a saved checkpoint and flying manually remained available. At Wisp both polar approaches withheld the estimate until ground contact.
+
+The [flight comparisons](docs/freeze-results.md#guided-return-fuel) record the actual expenditure, the saved alternatives and the limits of the display.
+
+- [x] **F01e** · Local · <a id="task-f01e"></a>**Return fuel advisory.** **Finish.** From each dated local arrival compare both estimates with actual immediate guided fuel use. Wait across the reserve boundary, restore cold and require a changed assessment. Manual launch stays available. Reject premature direct polar estimates and stale manual or delayed guidance. **Full scope.** Compare both forecasts to fuel spent in guided landing and immediate guided ascent. Change weather while parked, exercise recovery and launch manually without restriction. Reject an immediate prediction reused for a delayed or manual launch. Show the direct polar shortcut estimate only after landing. [Scope](docs/roadmap-evidence.md#e-f01e) · [Control](tests/return-fuel.mjs) · [clearance.watt](src/clearance.watt) · [R045](docs/round-map.md#r045) [R154](docs/round-map.md#r154)
 
 ## Snapshot before the two local reviews
 

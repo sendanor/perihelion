@@ -33,7 +33,7 @@ The log line numbers refer only to those two runs.
 | [FL06S](../PLAN.md#task-fl06s) | `system-max`, `final-metres-browser` | F2336–2365, A, W49–52 | Manual 100 m handover, six spins, overspeed, assisted settling and drift. Offline Mill at 4.995 m and 1.921 m/s, one latch versus wall at 681358. |
 | [FL06P](../PLAN.md#task-fl06p) | `system-courier` | F2320–2321, A | The named Key paid once after the permitted Mill latch and explicit claim. Airborne, Haven and cold retries refused. |
 | [MAP02](../PLAN.md#task-map02) | `system-route` | F2181 (waypoint), F2284–2297, F2319, A, W20–23 | Near pin returned at E611738 with identical 1× and 128× receipts. Far pin, water, restrictions, fuel, capped preview and takeover tested. No far transfer inferred. |
-| [F01e](../PLAN.md#task-f01e) | `dated-surface`, `system-route`, `waypoint` | F2278–2281, F2299–2302, A, F2180–2183, F2712–2722, Q | Both routes checked fuel sufficiency and the rounded peak heat against the actual flight. Waiting 72,000 ticks changed the assessment. No numerical fuel prediction error was measured. Manual lift retained. On Wisp 299 and 625 the lift estimate stayed hidden live and cold through F11497, even at a rounded 0 m altitude. At actual contact F11498 both showed AUTO LIFT, FUEL OK and LIFT PEAK 144. Each one-tick cold continuation matched the frozen parked save. |
+| [F01e](../CHANGELOG.md#task-f01e) | `dated-surface`, `system-route`, `waypoint` | F2278–2281, F2299–2302, A, F2180–2183, F2712–2722, Q | Both routes checked fuel sufficiency and the rounded peak heat against the actual flight. Waiting 72,000 ticks changed the assessment. No numerical fuel prediction error was measured. Manual lift retained. On Wisp 299 and 625 the lift estimate stayed hidden live and cold through F11497, even at a rounded 0 m altitude. At actual contact F11498 both showed AUTO LIFT, FUEL OK and LIFT PEAK 144. Each one-tick cold continuation matched the frozen parked save. |
 | [AT03](../PLAN.md#task-at03) | `dated-surface`, `tower`, `tower-save` | F2282, F2303, F2811–2819, A, R | Retarget at 89/90 and one citation after reload. Prior warrant retained through abort, glide, rescue availability and exempt Wisp contact. |
 | [AT04a](../PLAN.md#task-at04a) | `kite-window`, `tow-radio`, `tow-plan`, `towview-browser` | F2832–2835, A, F2374–2385, W57–60, T | 61 Kite samples, then 24 direct and open excursion calls. Receiver visibility at send and reply, intervening obstruction, retry, quote and cancellation before consent. |
 | [AT04b](../PLAN.md#task-at04b) | `jade-moving`, `tow-motion`, `tow-rate` | F2836–2841, A, F2380–2391, T | Moving mooring, drift and fresh fill. Jade at 0 CR, loaded return and separate consent, clamp, release, grant and latch. 1,980 and 598,496 ticks, 42 cold boundaries. No paid peer. |
@@ -340,3 +340,20 @@ assisted approach. A separate four-tick left turn ending at tick 4370
 exposed a lane defect in v49. Dock accepted a yaw rate of −1050 units per
 tick (1/1024 degree each) inside the angular window. [FL06S](../PLAN.md#task-fl06s)
 remains open until verified with this moving case.
+
+### Guided return fuel
+
+[F01e](../CHANGELOG.md#task-f01e) used the [v49 module](verification.md#sites-v49) and the [paired flight check](../tests/forecast-pairs.mjs) in `5e2614a3`. Set `GAME_WASM` to the release module, `FORECAST_BUILD` to the fixture root and `FORECAST_QA` to its `forecast` directory. Run `node tests/forecast-pairs.mjs`. The nine input files include three archived v10 arrivals. Each loaded on v49 and saved back identically. The input manifest SHA-256 was `f09014774257db10015390ce3c1379ea9f6e703adae1d6ed15d6ecc4e2259d33`. The result log was `c33d993db10e12802529b01bfbd132b4f1ec3e62a05e4a01f14bde93496da22c` in 7.889 s. The committed test removes one final blank line from the executed copy.
+
+At E287196, E289212 on each of two hulls and E394601, compare both destination forecasts with the actual descent and immediate guided ascent. All eight classifications and rounded heat peaks matched. The test records the fuel used in m/s separately. The display predicts sufficiency.
+
+| Approach | Parked epoch | Reserve in m/s | Result now | Result 72,000 ticks later |
+| --- | ---: | ---: | --- | --- |
+| Haven to Cape | 291865 | 239.973784 | Depleted | 0.037524 left |
+| Haven to Coast, courier | 293698 | 240.036338 | Depleted | 0.084002 left |
+| Haven to Coast, Petrel | 293698 | 240.036338 | Depleted | 0.085717 left |
+| Mill to Cape | 399300 | 240.052829 | 0.196703 left | Depleted |
+
+Opposing control inputs put each pilot near the margin. The parked wait changed the weather while pose, flight tick and reserve stayed fixed. All eight cold comparisons matched. Manual launch 998 hid the recommendation and the first thrust tick used fuel. In the four failed guided ascents the pilot paused and imported the saved viable alternative before launching again. This recovery requires an existing checkpoint. The undated free-pin recovery used the separate 937 path.
+
+For both Wisp poles the final 127 airborne frames, including a cold F11497 reading at rounded zero altitude, showed no launch estimate. Both first displayed FUEL OK and LIFT PEAK 144 at contact F11498. The ascent used 240.235240 m/s per pole. The earlier full v49 run covers both direct descents, dated and undated free pins and damaged Cape entry at F2169–2176, F2278–2282, F2299–2303, F2696–2700 and F2712–2722.

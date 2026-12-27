@@ -101,3 +101,40 @@ The browser samples measured menu readiness on a local Chrome copy of v50.
 The manual sample ended at launch. The pad sample ended before flight.
 The tests still run the original complete flights, physical holds, rotation,
 contact and offline checks. The samples do not predict the full gate time.
+
+## Cold measurements on 27 December 2026
+
+The v51 candidate `afb4d54f` used the same compiler, engine, 163 saves and
+161 commands as the accepted v50 checks. The host, stylesheet and test
+tools changed. This run enabled both native experiments, kept the unit
+cache off and recorded all 143 WATT children with GNU time. The 161
+successful top-level Node intervals totalled 742.761 s against 813.018 s
+in v50. The v50 total excludes two failed attempts. The v51 shell took
+751.291 seconds in one pass. Browser work ran on separate CPUs. These are individual
+observations with different host loads.
+
+| Command | v50 s | v51 s | Peak Node KiB v50 → v51 | Measured work |
+| --- | ---: | ---: | ---: | --- |
+| C001 build and test | 174.727 | 164.562 | 289,676 → 356,372 | 49 CLI calls, six fresh unit pairs, six independent linked checks |
+| C082 system route | 83.302 | 83.332 | 160,280 → 123,324 | Four pairs of flights and the far pin |
+| C105 coverage thresholds | 90.056 | 47.597 | 59,464 → 99,716 | 20 serial queries and 74 isolated coverage calls on two workers |
+
+The 51 ordered coverage messages matched the previous run byte for byte
+(SHA-256 `d3045b6fb047d73548056038b7f8282e0d17946ade625c4d522e58a5daaf9ba0`).
+Of the 74 calls, 13 exited 0, 49 exited 1 and 12 exited 2. Each expected
+failure had to give the right diagnosis. Their 83.195 s sum occupied
+42.011 s of wall time. The two workers overlapped for 41.184 s.
+Low-memory and guest runs retain the serial path.
+
+The six linked checks occupied 78.134 s. Compacting and linking the two
+binaries together took under 0.7 s. The shorter route samples did not
+predict a full-flight gain. The 1× cases took 44.326 s, accelerated
+cases 33.466 s and the far pin 5.300 s. Any further investigation
+should separate route planning and flight phases without timing
+every individual tick.
+
+Chrome manual docking took 81.504 s against 82.761 s. The complete pad
+returns took 97.701 s against 101.738 s with identical output logs.
+The separate loaded-ship check took 68.503 s. Its three coast cases
+occupied 58.930 s including setup and reload. Keep every contact,
+collision, held control and offline transition when measuring these cases.

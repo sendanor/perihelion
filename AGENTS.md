@@ -1,5 +1,7 @@
 # Working on Sunwake Quest
 
+**Feature freeze, 27 December 2026.** Follow the active scope in [PLAN.md](PLAN.md) before older development priorities or journal entries. Stabilize existing play and finish the approved FL06 physical return and regressions. Keep other feature work on hold. Review impact and alternatives with the creator before activating or implementing new scope. Preserve the existing R06 checks and independent approval. Documentation and source comments may be maintained directly on develop after verifying unchanged program behavior. Keep functional changes separate.
+
 Follow the [Sprint 2 baseline](docs/sprint-2-baseline.md) and current creator authorization before implementation. The bounded local baseline work on 26 December does not authorize recurring development, a push or a release.
 
 On 27 December 2026 the creator gave standing Sites release approval for stable Sunwake Quest versions. Publish the newest stable playable version to the existing public Site as soon as its R06 checks and independent QA pass. Keep both origins and the public audience. If publication is blocked, retain the verified package and report the blocker. This approval leaves the implementation gates and the restriction on pushing the main Git remote in place.

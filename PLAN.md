@@ -2,13 +2,17 @@
 
 27 December 2026 · [All 200 design rounds](docs/round-map.md) · [Evidence and limits](docs/roadmap-evidence.md) · [Release history](docs/roadmap-history.md)
 
+## Feature freeze · 27 December 2026
+
+**Active scope.** Stabilize existing play, finish work already in flight and its regressions, and qualify a stable build under R06. The approved FL06 correction includes the shared clock and geography, continuous flight to a selected real station, and physical capture. Check fuel, elapsed time, permission, wrong targets, speed, abort, cold restore, current valid saves and one service or contract handoff. Preserve manual and delegated controls. Keep the existing safety and release gates.
+
+**Inactive backlog.** All other design and expansion work is on hold. The 200 rounds, status labels, priorities and source TODOs preserve evidence and dependencies. No design round, open checkbox or TODO authorizes implementation. Before adding a requirement to the active plan or implementing it, compare impact and alternatives and obtain the creator’s agreement. No new persistent format is approved here. The WATT feature freeze remains in force.
+
 **Playable now.** The last verified public build is [v46](docs/verification.md#sites-v46). Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
 
 **Awaiting release.** [R06](#task-r06) remains open. The local 42631ba archive passed the changed Kestrel group. Keep that archive and the earlier failed comparison. Final package qualification and a supported official publication path are separate requirements. No later local work is included in the public claim.
 
 **In progress.** [FL06L](#task-fl06l) and [FL06M](#task-fl06m) cover time and geography. Coast and Cape share one solid moon. Haven and Kestrel Mill have separate orbits in the same ringed giant system. There is no default home. Coordinate checks work for known frames. Leaving a sortie can still jump back to a berth. [FL06P](#task-fl06p) requires real, permitted capture before normal service. Preserve deliberate breach consequences separately.
-
-**Next.** Review entry risk and carried landers before changing damage or loss. Finish physical fieldwork and the return to a recognisable pad. Obtain human and device evidence before expanding interiors, orbital construction, the economy and careers. Keep optional equipment and speculative decisions separate. The WATT feature set stays frozen. This plan grants no new implementation, schema or release authority.
 
 <a id="completion-goals"></a>
 ## Reading the list
@@ -29,11 +33,12 @@ The [index](docs/round-map.md) assigns every number to one primary task. This ta
 
 <a id="next-playable-releases"></a>
 <a id="regional-weather-and-surface-hazards"></a>
-## Priority and dependencies
+<a id="priority-and-dependencies"></a>
+## Historical priorities and dependencies
 
-Follow the open tasks in order, respecting the dependencies in each test. Preserve the checked examples throughout. Each open ID has one `TODO(ID)` in its linked source or nearest current test boundary. For studies and decisions it marks where the result will be used. No placeholder implementation is implied.
+Use this table to locate the original requirements and their tests. Only the active scope above proceeds during the freeze. Each open ID has one `TODO(ID)` in its linked source or nearest current test boundary. For studies and decisions it marks where the result will be used. No placeholder implementation is implied.
 
-| Start here | Open | Checked |
+| Roadmap area | Open | Checked |
 | --- | ---: | ---: |
 | [Release and scope](#task-r06) | 2 | 1 |
 | [Flight and physical return](#task-fl06l) | 22 | 0 |

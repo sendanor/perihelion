@@ -115,7 +115,11 @@ for(const target of [1217,1216]){
   at(611748,13)
   assert.equal(word(7104004),mill?49:51)
   assert.equal(g.timeline_now()-v.getBigUint64(7104008,true),3801n)
+  // The earlier Haven report survives. Only the first Mill arrival
+  // records the return, using the lane clock rather than elapsed flight.
+  assert.deepEqual([word(3220),word(3224)],[8660,0])
   act(1215)
+  assert.deepEqual([word(3220),word(3224)],[8660,mill?8879:0])
   assert.deepEqual([now(),word(7102424),word(44),...account()],[611748,0,mill?2:0,...due])
   const receipt=save()
   g.touch_action(49,1215)
@@ -127,7 +131,8 @@ for(const target of [1217,1216]){
   if(mill){
     act(753)
     assert.deepEqual(account(),[180,2,2,0])
-    assert.equal(hash(save()),'f316ffba5f1dd062156b488626d229ce58e73bee8a4d754b3e72f49f0d5c3b9a')
+    assert.equal(word(3224),8879)
+    assert.equal(hash(save()),'3eb49077395e6c9811f8b4b731e0e488f011ca1d9ef40ef286614909f169c416')
   }else{
     assert.ok(menu().includes(754))
     assert.deepEqual(account(),[120,2,1,0])

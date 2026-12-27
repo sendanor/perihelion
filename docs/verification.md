@@ -5042,3 +5042,46 @@ Game SHA-256 `169b9a3109c700866cf79096b96da98ff159bcf47589a1a1a16fb4345f91c64f`.
 The 13-file manifest SHA-256 is
 `da08ccf85f19f3ec396f4bf976e2ced4b6f96c11206f0d932232aba2605d84e6`.
 The host input code is unchanged. The public version remains 46.
+
+At 03.37 the independent review of `3d49cf5` passed all 30 offline
+Chrome 159 checks. They included ten Seam runs, four pairs at the
+15 and 16 pixel boundary, three keyboard choices, three activations
+without pointer input and all 30 cold reads. The earlier purchase
+checks and eight paths through the new choices also matched.
+
+## Workshop refunds and crew consent
+
+A cancelled trial must remain cancelled. A refund or reservation must
+not trigger its inverse. Neither keeping a record private nor sending
+the readings releases the team. Reviewing a change of command must
+leave command with the pilot until a separate confirmation.
+
+Start with `node tests/landing.mjs --fixtures`. The [offer paths](../tests/offer-paths.mjs)
+fly the return freight route, open the free bench, book a trial or
+reserve eight plates. The crew path hires the team and flies to Wisp.
+Advancing the charter before departure gives separate years 1, 19 and
+21. These states match three independently derived 5,444-byte saves.
+
+| Helsinki time, 27 December 2026 | Evidence |
+| --- | --- |
+| 03.34 | On `3d49cf5`, cancellation at desktop x 840, y 292 or 320 left 6 CR, then a repeat booked the opposite trial and left 4. At y 512, reservation and release exchanged places. The phone repeated cancellation at 320 × 568 and reservation at 568 × 320. |
+| 03.37 | On `ae036ab`, seven independent repeats and holds released a crew or transferred command. At year 21, review followed by a repeat at (860, 402) appointed Nia. The private record at (860, 316) dismissed both specialists at year 1. Two deliberate controls worked. |
+| 03.40 | On `3d49cf5`, all ten cases in `node tests/offer-browser.mjs --teams --reproduce` committed a second choice within 117–155 ms. The tested game and the service worker came from that build. Reload used normal persistence. |
+| 03.41 | The new build passed those ten cases with `--teams`. Adding `--controls` passed seven more including a held second press, cancellation, a third tap and keyboard confirmation. After the repeat, a fresh choice still worked and the offline bytes matched the direct command. |
+| 03.43 | The independent copy passed 29 of 29 offline browser checks, including short and long presses, cancellation, 15 and 16 pixel edges, keeping command and all seven direct routes. Checkpoints matched before Continue and after replaying the measured steps. |
+
+WATT records the accepted change of page for Review Terms even though
+it changes no save bytes. Opening those terms offers Keep Command first.
+A year-19 snapshot cannot open or accept a handover. The two-credit
+trial is unavailable at one credit. That refusal sets no receipt, and
+releasing the plates allows a distinct order. The [input checks](../tests/offer-input.mjs)
+now run after the first real berth in `npm test`.
+
+The source revision is
+`69a1d2cf993bc6629f5afaca97832994fdb1fa0fdad234db9e4eb0ca6ab1acfd`.
+Game SHA-256 `1e1d49770652ccd0d889fd05501d3fed38573d51280cfb7b10d6274a9419b3f8`.
+The 13 active files of `431551bb72568a24` give manifest SHA-256
+`c13d044a7bca7c6f9de33ebe99d59dd9e7d94f4b9a0bf45fd76f9fb2f80e0f4e`.
+Native and guest builds linked identically from all six game units.
+The 73 final-unit test results matched byte for byte. The scoped
+review covers these files and leaves publication separate.

@@ -19,6 +19,12 @@ related commands. At zero credits, the Seam still has a field selector
 but no probe order. Check that the selector can be used twice, and that
 ordering a probe cannot also advance the charter to the report date.
 
+Review Terms at Wisp changes only the page. A changed save is therefore
+insufficient evidence for a new offer. Check the original receipt, the
+actual new rows, the year-19 refusal and the final chair date. Compare
+the final booking as well as the balance after a refund. Switching the
+trial colour can leave the same balance. See [crew consent](docs/verification.md#workshop-refunds-and-crew-consent).
+
 Check a pending file read before passing any bytes to WATT. Returning
 to the same menu can leave its scene number and the checkpoint unchanged.
 Hold one real file read, exit and reopen the menu, then finish the read.

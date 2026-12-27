@@ -836,6 +836,8 @@ node tests/offer-browser.mjs --controls
 node tests/offer-browser.mjs --burst
 node tests/offer-browser.mjs --follow-ups
 node tests/offer-browser.mjs --follow-ups --controls
+node tests/offer-browser.mjs --teams
+node tests/offer-browser.mjs --teams --controls
 node tests/inspection.mjs
 node tests/regions.mjs --capture --bench
 node tests/trail-browser.mjs

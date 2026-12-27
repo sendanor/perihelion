@@ -1,6 +1,7 @@
 // Pell contact. Simulate repeated visits, silence and ownership at a berth.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
   const g = new WebAssembly.Instance(module).exports
@@ -36,10 +37,15 @@ const reload = () => {
   g = fresh()
   new Uint8Array(g.memory.buffer).set(copy)
 }
-const reject = (offset,bad) => {
+const reject = (offset,bad,id) => {
   const old = word(5632+offset)
   put(5632+offset,bad)
   assert.equal(g.contact_valid(5632,g.year()),0)
+  if(id){
+    g.request()
+    refuse(id)
+    assert.equal(g.request(),0)
+  }
   put(5632+offset,old)
 }
 const radio = () => {
@@ -72,6 +78,7 @@ sample(1,1800)
 check(1)
 refuse(361)
 g=firstSample
+reject(4,0,360)
 accept(360,2)
 refuse(360)
 refuse(361)
@@ -86,6 +93,14 @@ g.advance(1)
 refuse(361) // Time alone cannot substitute for the return observation.
 sample(1,1799)
 check(2)
+const stamp=word(5636)
+put(5636,0)
+const incomplete=state()
+g.request()
+sample(1,1800)
+assert.equal(g.request(),0)
+assert.deepEqual(state(),incomplete,'return without the original sample')
+put(5636,stamp)
 sample(1,1800)
 check(3)
 assert.match(radio(),/TWO TONES\. HIGH TIDE\. A DELAYED ECHO\?.*SEND THREE FLASHES AT LOW TIDE/)
@@ -98,8 +113,10 @@ assert.match(radio(),/DOCK AT PELL FOR LOCAL EXCHANGE/)
 sample(1,1800)
 check(3)
 refuse(362)
-reject(12,1) // No instant reply.
+reject(8,0,361) // Missing high-tide reference.
+reject(12,1,361) // No instant reply.
 accept(361,4)
+reject(16,0,362) // The private feed needs the low-tide result.
 refuse(361)
 assert.match(radio(),/THREE TONES\. A NEW SIGN MARKS LOW TIDE\./)
 refuse(366)
@@ -148,6 +165,116 @@ assert.equal(g.pell_food(40),800)
 assert.equal(g.pell_stores(11),0)
 console.log('PASS Pell delayed reference, berth, refusal, repair reserve, growing cartridges, vent telemetry and one-use consent')
 
+// Neither silence nor the pair proves a response. Apply each pattern to
+// both sources at the same age. Only the changed low-tide return diverges.
+for(const years of [0,1,2])for(const flashes of [2,3]){
+  const trial=source=>[g.pell_tones(years,flashes,source),g.pell_distinct(years,flashes,source)]
+  assert.deepEqual(trial(0),[years && flashes===2 ? 2 : 0,0])
+  assert.deepEqual(trial(1),[years ? flashes : 0,years && flashes===3 ? 1 : 0])
+  assert.deepEqual(trial(2),[0,0])
+}
+
+// Start both return trips at the same real Pell dock. The mineral model is
+// a prediction on the hydrophone. Only the flight and flash observations
+// may write the record or offer the private feed.
+function cold(bytes=snapshot(g)){
+  g=new WebAssembly.Instance(module).exports
+  continueSave(g,bytes)
+  assert.deepEqual(snapshot(g),bytes)
+  g.hd.value=1
+}
+function choose(id){
+  g.frame(0)
+  assert.ok(actionIds(g).includes(id),'unavailable '+id)
+  g.touch_action(g.scene.value,id)
+}
+function visit(before,after){
+  choose(285)
+  choose(288)
+  for(let i=0;i<241;i++)g.update(0)
+  assert.equal(g.system_id(),1)
+  g.key(7)
+  for(let i=0;i<1500;i++)g.update(0)
+  cold()
+  assert.ok(mem().getFloat64(64,true)<1800)
+  check(before)
+  g.update(0)
+  assert.ok(mem().getFloat64(64,true)>=1800)
+  check(after)
+  for(let i=0;i<6000 && word(44)!==2;i++)g.update(0)
+  assert.equal(word(44),2)
+  cold()
+}
+function panel(tones,choices){
+  const saved=snapshot(g)
+  g.frame(0)
+  const rows=textRuns(g)
+  assert.deepEqual(actionIds(g),[...choices,100])
+  // Count separated bursts on the actual 640 x 360 trace at phase zero.
+  // Ignore the central band of continuous low-amplitude sound.
+  let bursts=0,last=-100
+  for(let x=21;x<283;x++)for(let y=85;y<140;y++){
+    if(word(65536+4*(640*y+x))!==0xfff9e45e)continue
+    if(x-last>28)bursts++
+    last=x
+    break
+  }
+  assert.equal(bursts,tones)
+  assert.deepEqual(snapshot(g),saved)
+  if(tones){
+    const i=rows.indexOf('MINERAL MODEL / HIGH TIDE')
+    assert.deepEqual(rows.slice(i,i+4),['MINERAL MODEL / HIGH TIDE','2','LOW TIDE','0'])
+    let right=307
+    for(let n=i;n<i+4;n++){
+      const p=5308416+128*n,x=word(p)
+      assert.equal(word(p+4),105)
+      assert.ok(x>=right)
+      right=x+mem().getUint8(p+13)*rows[n].length
+    }
+    assert.ok(right<=617)
+  }else assert.doesNotMatch(rows.join(' '),/MINERAL MODEL|TWO TONES|THREE TONES/)
+  return rows.join(' ')
+}
+cold(Uint8Array.from(readFileSync('tests/fixtures/charter-key-docked.sav')))
+choose(99)
+choose(108)
+visit(0,1)
+const arrival=snapshot(g)
+for(const sent of [false,true]){
+  cold(arrival)
+  g.key(1)
+  choose(292)
+  if(sent){
+    choose(360)
+    assert.match(panel(0,[]),/BOTH THEORIES STILL FIT.*A YEAR AWAY/)
+  }
+  g.key(2)
+  choose(293)
+  for(let i=0;i<241;i++)g.update(0)
+  visit(sent?2:1,sent?3:1)
+  assert.equal(g.year(),3)
+  g.key(1)
+  choose(292)
+  if(!sent){
+    assert.match(panel(0,[360]),/A MINERAL CHIME OR SOMETHING LISTENING/)
+    refuse(361)
+    continue
+  }
+  const pair=panel(2,[361])
+  assert.match(pair,/TWO TONES\. HIGH TIDE\. A DELAYED ECHO\?/)
+  assert.doesNotMatch(pair,/THREE TONES|PRIVATE FEED/)
+  refuse(362)
+  choose(361)
+  const triple=panel(3,[362])
+  assert.match(triple,/THREE TONES\. A NEW SIGN MARKS LOW TIDE\./)
+  assert.deepEqual([4,8,12,16,20].map(o=>word(5632+o)),[2,2,4,4,0])
+  cold()
+  g.key(1)
+  choose(292)
+  assert.equal(panel(3,[362]),triple)
+  refuse(361)
+}
+console.log('PASS Pell cold returns with and without a reference, mineral prediction, two high tones and three low tones before consent')
 
 // A controlled contact at 250 m. A real pulse spends the same charge on
 // hit and miss, but only a hit should lower the target drive reading.

@@ -56,6 +56,49 @@
     (f32.store offset=8 (local.get $p) (f32.div (f32.const 1) (local.get $depth)))
     (i32.add (local.get $p) (i32.const 16)))
 
+  ;; Track the projected footprint of a landmark for the current HUD pass.
+  ;; The land renderer resets these bounds and supplies the spherical limb
+  ;; only when the mesh can straddle it. Other views keep their normal Z test.
+  (global $mark_active (mut i32) (i32.const 0))
+  (global $mark_left (mut f32) (f32.const 640))
+  (global $mark_right (mut f32) (f32.const 0))
+  (global $mark_top (mut i32) (i32.const 360))
+  (global $mark_bottom (mut i32) (i32.const 0))
+  (global $mark_clip (mut i32) (i32.const 0))
+  (global $mark_q (mut f32) (f32.const 0))
+  (global $mark_forward (mut f32) (f32.const 0))
+  (global $mark_down (mut f32) (f32.const 0))
+
+  ;; @param a Squared length of a camera ray with forward component one.
+  ;; @param b Negative dot product of the eye in metres and the ray.
+  ;; @param q Squared eye radius minus squared solid radius in square metres.
+  ;; @param w Reciprocal forward depth of the sample in inverse metres.
+  ;; @returns {i32} One if the near surface is strictly before the sample.
+  ;; Solve a*t*t - 2*b*t + q = 0 in reciprocal depth, without cancellation.
+  (func $model_hidden (export "model_hidden") (param $a f32) (param $b f32) (param $q f32) (param $w f32) (result i32)
+    (test $in_front (args 1 5 9 2) (expect 0))
+    (test $far_side (args 1 5 9 0.125) (expect 1))
+    (test $above_limb (args 2 4 9 0.1) (expect 0))
+    (test $outward (args 1 -5 9 0.1) (expect 0))
+    (local $d f32)
+    (local.set $d (f32.sub (f32.mul (local.get $b) (local.get $b)) (f32.mul (local.get $a) (local.get $q))))
+    (if (f32.le (local.get $d) (f32.const 0)) (then (return (i32.const 0))))
+    (f32.gt (f32.add (local.get $b) (f32.sqrt (local.get $d))) (f32.mul (local.get $q) (local.get $w))))
+
+  ;; Project a surface mesh or point light at its own pixel on a level camera.
+  ;; @param u Screen column in the terrain pass.
+  ;; @param v Screen row in the terrain pass.
+  ;; @param w Inverse forward distance in metres.
+  ;; @returns {i32} One if the moon hides this sample.
+  (func $mark_hidden (param $u i32) (param $v i32) (param $w f32) (result i32)
+    (local $x f32) (local $y f32)
+    (local.set $x (f32.mul (f32.convert_i32_s (i32.sub (local.get $u) (i32.const 320))) (global.get $ray_pitch)))
+    (local.set $y (f32.mul (f32.convert_i32_s (i32.sub (local.get $v) (i32.const 180))) (global.get $ray_pitch)))
+    (call $model_hidden
+      (f32.add (f32.const 1) (f32.add (f32.mul (local.get $x) (local.get $x)) (f32.mul (local.get $y) (local.get $y))))
+      (f32.add (global.get $mark_forward) (f32.mul (global.get $mark_down) (local.get $y)))
+      (global.get $mark_q) (local.get $w)))
+
   ;; Draw a horizontal half-open span with depth testing at pixel centres.
   (func $model_span (param $y i32) (param $x f32) (param $w f32) (param $end f32) (param $far f32)
     (local $a f32) (local $b f32) (local $dw f32) (local $p i32) (local $stop i32)
@@ -69,11 +112,20 @@
     (local.set $p (i32.add (local.get $p) (i32.mul (i32.trunc_f32_s (local.get $a)) (i32.const 4))))
     (if (global.get $inlay)
       (then (call $inlay_span (local.get $p) (local.get $stop) (local.get $w) (local.get $dw)) return))
+    (if (global.get $mark_active) (then
+      (global.set $mark_left (f32.min (global.get $mark_left) (local.get $a)))
+      (global.set $mark_right (f32.max (global.get $mark_right) (local.get $b)))
+      (if (i32.lt_u (local.get $y) (global.get $mark_top)) (then (global.set $mark_top (local.get $y))))
+      (if (i32.gt_u (local.get $y) (global.get $mark_bottom)) (then (global.set $mark_bottom (local.get $y))))))
     (loop $pixel
       (if (f32.gt (local.get $w) (f32.load offset=2097152 (local.get $p)))
         (then
-          (f32.store offset=2097152 (local.get $p) (local.get $w))
-          (i32.store offset=65536 (local.get $p) (global.get $model_paint))))
+          (block $hidden
+            (if (global.get $mark_clip) (then
+              (br_if $hidden (call $mark_hidden (i32.rem_u (i32.shr_u (local.get $p) (i32.const 2)) (i32.const 640))
+                (local.get $y) (local.get $w)))))
+            (f32.store offset=2097152 (local.get $p) (local.get $w))
+            (i32.store offset=65536 (local.get $p) (global.get $model_paint)))))
       (local.set $w (f32.add (local.get $w) (local.get $dw)))
       (local.set $p (i32.add (local.get $p) (i32.const 4)))
       (br_if $pixel (i32.lt_u (local.get $p) (local.get $stop)))))
@@ -222,6 +274,8 @@
     (local.set $v (i32.trunc_sat_f32_s (f32.nearest (f32.add (select (f32.const 158) (global.get $sample_y) (global.get $film_pass)) (f32.mul (f32.load (i32.const 32008)) (f32.mul (f32.const 320) (local.get $d)))))))
     (if (i32.or (i32.ge_u (local.get $u) (i32.const 640)) (i32.ge_u (i32.sub (local.get $v) (global.get $model_top)) (i32.sub (global.get $model_end) (global.get $model_top)))) (then return))
     (local.set $p (i32.add (i32.mul (local.get $v) (i32.const 2560)) (i32.mul (local.get $u) (i32.const 4))))
+    (if (global.get $mark_clip) (then
+      (if (call $mark_hidden (local.get $u) (local.get $v) (local.get $d)) (then return))))
     ;; A point source either clears the silhouette or it does not. Reuse
     ;; one visibility decision in all four film samples to avoid striping.
     (if (global.get $film_pass)

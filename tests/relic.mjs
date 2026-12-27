@@ -178,8 +178,7 @@ function home() {
   step(240)
   assert.equal(g.system_id(),0)
 }
-function reopen() {
-  const file = packed(g)
+function reopen(file=packed(g)) {
   g = new WebAssembly.Instance(mod).exports
   continueSave(g,file)
   assert.deepEqual(packed(g),file)
@@ -187,6 +186,7 @@ function reopen() {
   choose(294,297)
 }
 function panel(kg,made,year,phase) {
+  assert.deepEqual([word(44),word(48)],[rom,rom])
   g.hd.value=1
   g.frame(0)
   const rows=textRuns(g)
@@ -196,11 +196,11 @@ function panel(kg,made,year,phase) {
   }
   return rows
 }
-function noRepair() {
+function unavailable(id) {
   const file=packed(g)
-  assert.ok(!actionIds(g).includes(470))
+  assert.ok(!actionIds(g).includes(id))
   g.request()
-  g.relic_act(470)
+  g.relic_act(id)
   assert.equal(g.request(),0)
   assert.deepEqual(packed(g),file)
 }
@@ -216,21 +216,28 @@ choose(461,463)
 const balance=g.funds()
 choose(465)
 assert.equal(g.funds(),balance-1)
-choose(468,469)
+choose(468)
+const commissioned=packed(g)
+choose(469)
 assert.equal(g.funds(),balance+3)
 home()
+const first=word(60)
 visit(3)
+panel(4,0,2,first)
 choose(470)
+panel(2,1,3,3)
+unavailable(470)
 home()
+const second=word(60)
 visit(5)
-panel(2,1,4,word(60))
+panel(2,1,4,second)
 const wallet=g.funds()
 choose(470)
 assert.equal(g.funds(),wallet)
-panel(0,2,5,word(60))
-noRepair()
+panel(0,2,5,5)
+unavailable(470)
 reopen()
-panel(0,2,5,word(60))
+panel(0,2,5,5)
 home()
 const last=word(60)
 assert.equal(word(56),7) // The year-six observation is stored as year + 1.
@@ -239,6 +246,49 @@ for (let pass=0; pass<2; pass++) {
   if (pass) reopen()
   assert.deepEqual([word(56),word(60)],[7,last])
   assert.ok(panel(0,2,6,last).includes('NO GLASS LEFT. THE FINAL READING IS SAFE.'))
-  noRepair()
+  unavailable(470)
 }
 console.log('PASS Tern last 2 kg spent once, year-six phase retained and no repair live or cold at year seven')
+
+// Keep the tender from the very same commissioning. Its two preloaded
+// windows are separate from the 4 kg the outpost can cast locally.
+reopen(commissioned)
+let afterFirst
+for (const [year,spares,reading,phase] of [[1,2,1,3],[3,1,3,3],[5,0,5,5],[7,0,6,last]]) {
+  if (year>1) {
+    home()
+    visit(year)
+  }
+  const file=packed(g)
+  if (year===3) afterFirst=file
+  for (let pass=0; pass<2; pass++) {
+    if (pass) reopen(file)
+    const rows=panel(4,0,reading,phase)
+    const i=rows.indexOf('TENDER SPARES LEFT')
+    assert.ok(i>=0 && rows[i+1]===String(spares))
+    assert.ok(rows.includes(year===7 ? 'DARK   /   OPTICAL WINDOW ERODED' : 'ADAPTER ONLINE   /   WINDOW LIFE 2 YEARS'))
+    unavailable(470)
+    g.relic_time(year-1,year)
+    assert.deepEqual(packed(g),file)
+  }
+}
+
+// Release the tender after its first replacement. The remaining spare
+// leaves with it. At year five only a local repair can end the outage.
+reopen(afterFirst)
+choose(469)
+panel(4,0,3,3)
+unavailable(469)
+unavailable(470)
+home()
+visit(5)
+reopen()
+assert.ok(panel(4,0,4,second).includes('DARK   /   OPTICAL WINDOW ERODED'))
+const beforeRepair=g.funds()
+choose(470)
+reopen()
+panel(2,1,5,5)
+assert.equal(g.funds(),beforeRepair)
+unavailable(469)
+unavailable(470)
+console.log('PASS Tern tender 2/1/0/0, release after one spare, year-five outage and one local repair')

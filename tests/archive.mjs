@@ -1,6 +1,7 @@
 // One-way Lume exchange. Every history starts in a separate Wasm instance.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import {actionIds,continueSave,snapshot,textRuns} from './game-io.mjs'
 
 const module = new WebAssembly.Module(readFileSync(process.env.GAME_WASM || 'build/game.wasm'))
 const fresh = () => {
@@ -15,7 +16,8 @@ const bytes = () => new Uint8Array(g.memory.buffer)
 const state = () => bytes().slice(base,base+256)
 const view = () => new DataView(g.memory.buffer)
 const put = (address,n) => view().setUint32(address,n,true)
-const at = offset => view().getUint32(base+offset,true)
+const word = p => view().getUint32(p,true)
+const at = offset => word(base+offset)
 const valid = () => assert.equal(g.archive_valid(base,g.year()),1)
 function reload() {
   valid()
@@ -190,3 +192,97 @@ g.advance(999)
 assert.match(lines(),/TOO LATE FOR DELIVERY WITHIN THE CHARTER/)
 refuse(660)
 console.log('PASS Lume receipt order, independent histories, fading key, two models and two dust surveys')
+
+// Fork one delivered song between Kestrel and Haven. Use the whole campaign
+// here so even the unrelated tide observation and freight account must survive.
+function cold(saved=snapshot(g)) {
+  g = new WebAssembly.Instance(module).exports
+  continueSave(g,saved)
+  g.hd.value=1
+  assert.deepEqual(snapshot(g),saved)
+}
+function choose(...ids) {
+  for (const id of ids) {
+    g.frame(0)
+    assert.ok(actionIds(g).includes(id),'unavailable '+id+' on '+g.scene.value)
+    g.site_touch(g.scene.value,id,g.site_epoch.value)
+  }
+}
+function interpretation(song,ledger) {
+  assert.equal(g.scene.value,38)
+  assert.deepEqual([at(28),at(24)],[song,ledger],'transcription years')
+  g.frame(0)
+  const rows=textRuns(g).join('\n')
+  assert.equal(rows.includes('FIVE CHIMES THEN A LONG REST.'),song!==0)
+  assert.equal(rows.includes('THE SIXTH CHIME BELONGS TO THE SHIP.'),ledger!==0)
+  assert.equal(rows.includes('THEY LEFT ROOM FOR THE RETURNING PILOT TO ANSWER.'),!!(song && ledger))
+  return rows
+}
+function rejectCopy(id) {
+  assert.ok(!actionIds(g).includes(id))
+  const rows=textRuns(g)
+  const before=snapshot(g)
+  g.request()
+  g.archive_act(id)
+  assert.equal(g.request(),0)
+  assert.deepEqual(snapshot(g),before,'duplicate or unavailable source '+id)
+  g.frame(0)
+  assert.deepEqual(textRuns(g),rows)
+}
+const library=[99,108,613,615]
+const fourYears=[211,216,211,216]
+const mill=Uint8Array.from(readFileSync(new URL('fixtures/charter-key-docked.sav',import.meta.url)))
+cold(mill)
+assert.deepEqual([g.system_id(),word(44),word(0),g.year(),g.funds()],[0,2,12769,0,5])
+choose(99,108,619,622,810,100,100) // Arm the Rill tide sampler.
+choose(613,615,660,663,664)
+const songOnly=snapshot(g)
+assert.match(interpretation(1,0),/I KEPT THE TIDE/)
+rejectCopy(664)
+choose(665)
+cold()
+choose(...library)
+interpretation(1,1) // Different sources, even with identical transcription dates.
+
+cold(songOnly)
+choose(15,53,84)
+g.frame(0)
+g.key(7)
+for (let i=0;i<4109;i++) g.update(0)
+assert.deepEqual([g.system_id(),word(44),word(0),g.year(),g.funds()],[0,0,16878,1,8])
+assert.deepEqual([word(7101536),word(7101540)],[1,2],'Rill sampler and observation')
+choose(99,104,...fourYears,100,108,613,615)
+assert.equal(g.year(),5)
+interpretation(1,0)
+assert.ok(actionIds(g).includes(665))
+const lastYear=snapshot(g)
+for (const copy of [false,true]) {
+  cold(lastYear)
+  if (copy) choose(...library,665,100,100,100,100)
+  choose(99,104,210,216)
+  cold()
+  choose(...library)
+  assert.deepEqual([g.year(),g.funds(),word(7101540)],[6,8,2])
+  const rows=interpretation(1,copy?5:0)
+  assert.match(rows,/I KEPT THE TIDE/)
+  assert.equal(rows.includes('A WARNING OR A WELCOME? THE LEDGER IS SILENT.'),!copy)
+  rejectCopy(665)
+  rejectCopy(664)
+  cold()
+  choose(...library)
+  assert.equal(interpretation(1,copy?5:0),rows)
+}
+
+// A spare key can recover the same ledger. Neither key supplies the song.
+cold(mill)
+choose(...library,661,663,100,100,100)
+choose(104,...fourYears,210,216,100,108,613,615,665)
+assert.deepEqual([at(20),g.year(),g.funds()],[60,6,5])
+interpretation(0,6)
+rejectCopy(665)
+cold()
+choose(...library)
+interpretation(0,6)
+choose(664)
+assert.match(interpretation(6,6),/CODA MISSING/)
+console.log('PASS Lume song and ledger at Kestrel and Haven, Y5 copy vs Y6 loss, spare key and duplicate sources')

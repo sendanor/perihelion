@@ -61,6 +61,19 @@
   (data (i32.const 5513584) "NEW   /   4 IDLE DOCKS\00")
   (data (i32.const 5513648) "UNITS\00")
   (data (i32.const 5513712) "DAYS\00")
+  (data (i32.const 5513776) "COUNCIL DOCKS   /   8 CREW BAYS PROTECTED\00")
+  (data (i32.const 5513840) "WORK DAY\00")
+  (data (i32.const 5513904) "DOCK\00")
+  (data (i32.const 5513968) "CLOSED   /   LAB\00")
+  (data (i32.const 5514032) "OPEN\00")
+  (data (i32.const 5514096) "NEW SPINE   /   LAB\00")
+  (data (i32.const 5514160) "DAILY LIMITS KWH   /   GRID\00")
+  (data (i32.const 5514224) "COOLING\00")
+  (data (i32.const 5514288) "WATER OUT. REFILL BEFORE THE NEXT SHIFT.\00")
+  (data (i32.const 5514352) "TRIAL CLOSED DAY 8   /   WATER LEFT KG\00")
+  (data (i32.const 5514416) "PUMP POWER RETURNS AS HEAT TO THE RADIATOR.\00")
+  (data (i32.const 5514480) "RECOVERED KG   /   CREW\00")
+  (data (i32.const 5514544) "REEF\00")
   ;; Lumen Dock. One council grant of 105 units, three sequential builds.
   ;; 0 project, 4 founding year, 8 completed modules, 12 water plan,
   ;; 16 occupied trial days, 20 tanker used, 24 next thermal mode,
@@ -81,14 +94,35 @@
     (test (args 2 3) (expect 24))
     (i32.mul (local.get $count) (select (i32.const 5) (i32.const 8) (i32.eq (local.get $path) (i32.const 1)))))
 
+  ;; @param plan Worn (1), restored (2) or ice-assisted (3) filters.
+  ;; @param demand Crew (600) or reef (400) circulation in kg/day.
+  ;; @returns {i32} Water recovered in kg/day, excluding imported ice.
+  (func $lum_recovered (export "lum_recovered") (param $plan i32) (param $demand i32) (result i32)
+    (test $crew_worn (args 1 600) (expect 540))
+    (test $reef_worn (args 1 400) (expect 360))
+    (test $crew_restored (args 2 600) (expect 570))
+    (test $reef_restored (args 2 400) (expect 380))
+    (i32.div_u (i32.mul (local.get $demand)
+      (select (i32.const 95) (i32.const 90) (i32.eq (local.get $plan) (i32.const 2)))) (i32.const 100)))
+
+  ;; @returns {i32} Total recovered from the 1,000 kg/day shared loop, in kg.
+  (func $lum_recycled (export "lum_recycled") (param $plan i32) (result i32)
+    (test $both_sections (args 2) (expect 950))
+    (i32.add (call $lum_recovered (local.get $plan) (i32.const 600))
+      (call $lum_recovered (local.get $plan) (i32.const 400))))
   ;; 90%, restored 95%, or 90% plus local ice. 1,000 kg/day circulation.
+  ;; @returns {i32} Daily electrical load in kWh at 0.5 kWh per kg recovered.
   (func $lum_energy (export "lum_energy") (param $plan i32) (result i32)
+    (test $ice_does_not_reduce_recycling (args 3) (expect 450))
     (test (args 2) (expect 475))
-    (i32.div_u (select (i32.const 950) (i32.const 900) (i32.eq (local.get $plan) (i32.const 2))) (i32.const 2)))
-  (func $lum_loss (param $plan i32) (result i32)
-    (select (i32.const 50) (select (i32.const 60) (i32.const 100)
-      (i32.eq (local.get $plan) (i32.const 3))) (i32.eq (local.get $plan) (i32.const 2))))
-  ;; TODO(071): Check initial, forecast and remaining water through an actual delivery. Hold broader occupant budgets.
+    (i32.div_u (call $lum_recycled (local.get $plan)) (i32.const 2)))
+  ;; @returns {i32} Daily draw in kg after recovery and any 40 kg ice supply.
+  (func $lum_loss (export "lum_loss") (param $plan i32) (result i32)
+    (test $worn_draw (args 1) (expect 100))
+    (test $ice_draw (args 3) (expect 60))
+    (i32.sub (select (i32.const 960) (i32.const 1000) (i32.eq (local.get $plan) (i32.const 3)))
+      (call $lum_recycled (local.get $plan))))
+  ;; TODO(071): Check both sections against the shared supply, grid and radiator before each shift.
   ;; @param plan 1 for worn filters, 2 for restored filters, 3 for local ice.
   ;; @param days Completed days, including the day the tanker arrived.
   ;; @param tank 1 after the single 300 kg delivery, 0 before it.
@@ -105,14 +139,66 @@
   ;; Ideal radiator, 100 square metres, emissivity 0.9, deep space at 3 K.
   ;; Budget down to whole tens of watts. Keep full rejection available even
   ;; when the other operator accepts heat. 5 kW baseline on a 30 kW bus.
-  (func $lum_limit (export "lum_limit") (param $temp i32) (result i32)
+  ;; @param temp Operating temperature in kelvin, limited to the hot setting.
+  ;; @returns {i32} Cooling capacity after baseline heat, in W before the grid cap.
+  (func $lum_cooling (export "lum_cooling") (param $temp i32) (result i32)
     (local $t2 f64)
+    (test $cold_radiator (args 200) (expect 3160))
+    (test $warm_radiator (args 300) (expect 36330))
+    (local.set $t2 (f64.min (f64.const 300) (f64.convert_i32_u (local.get $temp))))
+    (local.set $t2 (f64.mul (local.get $t2) (local.get $t2)))
+    (i32.mul (i32.const 10) (i32.trunc_sat_f64_u
+      (f64.sub (f64.mul (f64.const 0.0000005103)
+        (f64.sub (f64.mul (local.get $t2) (local.get $t2)) (f64.const 81))) (f64.const 500)))))
+  ;; @returns {i32} Maximum model power in W given the radiator and spare grid.
+  (func $lum_limit (export "lum_limit") (param $temp i32) (result i32)
     (test (args 200) (expect 3160))
     (test (args 300) (expect 25000))
-    (local.set $t2 (f64.mul (f64.convert_i32_u (local.get $temp)) (f64.convert_i32_u (local.get $temp))))
-    (i32.mul (i32.const 10) (i32.trunc_sat_f64_u (f64.max (f64.const 0) (f64.min (f64.const 2500)
-      (f64.sub (f64.mul (f64.const 0.0000005103)
-        (f64.sub (f64.mul (local.get $t2) (local.get $t2)) (f64.const 81))) (f64.const 500)))))))
+    (call $clamp (call $lum_cooling (local.get $temp)) (i32.const 0) (i32.const 25000)))
+
+  ;; @param plan Daily recovery choice for both occupied sections.
+  ;; @param kg Reserve including any delivery made before this shift.
+  ;; @param grid Electrical energy available in kWh after base consumption.
+  ;; @param cooling Heat rejection available in kWh after the same base load.
+  ;; @returns {i32} Both sections can run a full day. All pump energy becomes heat.
+  (func $lum_shift (export "lum_shift") (param $plan i32) (param $kg i32) (param $grid i32) (param $cooling i32) (result i32)
+    (local $load i32)
+    (test $last_worn_shift (args 1 100 450 450) (expect 1))
+    (test $insufficient_makeup_water (args 1 99 450 450) (expect 0))
+    (test $last_restored_shift (args 2 50 475 475) (expect 1))
+    (test $low_grid (args 2 50 474 475) (expect 0))
+    (test $low_cooling (args 2 50 475 474) (expect 0))
+    (test $ice_still_needs_power (args 3 60 449 450) (expect 0))
+    (local.set $load (call $lum_energy (local.get $plan)))
+    (i32.and (i32.ge_s (local.get $kg) (call $lum_loss (local.get $plan)))
+      (i32.and (i32.ge_s (local.get $grid) (local.get $load)) (i32.ge_s (local.get $cooling) (local.get $load)))))
+
+  ;; @param watts Spare power or cooling capacity in W for 24 hours.
+  ;; @returns {i32} Whole kWh available during one occupied trial shift.
+  (func $lum_daily (export "lum_daily") (param $watts i32) (result i32)
+    (test $grid_after_base (args 25000) (expect 600))
+    (test $radiator_after_base (args 36330) (expect 871))
+    (i32.div_u (i32.mul (local.get $watts) (i32.const 24)) (i32.const 1000)))
+
+  ;; @param plan Recovery choice already permitted by the construction grant.
+  ;; @param day Completed shifts, zero when selecting the plan.
+  ;; @param tank Whether the single tanker has already delivered its load.
+  ;; @returns {i32} 406 for an ordinary shift, 407 if delivery must precede
+  ;; service, or 0 when blocked. Trials use the warm radiator before modelling.
+  (func $lum_offer (export "lum_offer") (param $plan i32) (param $day i32) (param $tank i32) (result i32)
+    (local $kg i32) (local $fill i32)
+    (test $last_full_day (args 1 4 0) (expect 406))
+    (test $refill_first (args 1 5 0) (expect 407))
+    (test $already_supplied (args 1 6 1) (expect 406))
+    (test $trial_finished (args 2 8 0) (expect 0))
+    (if (i32.ge_u (local.get $day) (i32.const 8)) (then (return (i32.const 0))))
+    (local.set $kg (call $lum_water (local.get $plan) (local.get $day) (local.get $tank)))
+    (local.set $fill (i32.and (i32.eqz (local.get $tank)) (i32.eqz (local.get $kg))))
+    (if (local.get $fill) (then (local.set $kg (i32.const 300))))
+    (if (i32.eqz (call $lum_shift (local.get $plan) (local.get $kg)
+        (call $lum_daily (i32.const 25000)) (call $lum_daily (call $lum_cooling (i32.const 300)))))
+      (then (return (i32.const 0))))
+    (i32.add (i32.const 406) (local.get $fill)))
   ;; 0 cold, 1 hot detached, 2 hot coupled, 3 hot coupled at part load.
   (func $lum_rate (param $mode i32) (result i32)
     (select (i32.const 5000) (call $lum_limit (select (i32.const 300) (i32.const 200) (local.get $mode)))
@@ -211,9 +297,9 @@
   ;; outside the current construction, water trial or tide model phase.
   ;; Date and pay the chart once, only after the remaining work reaches 0 Wh.
   (func $habitat_act (export "habitat_act") (param $id i32)
-    ;; TODO(070): Restore paid construction and completion once. Hold broader district conversion and property transfer.
+    ;; TODO(070): Restore the council's dated conversions and reject redevelopment outside the grant.
     ;; HOLD(PANEL07): Deferred. Validate escape paths, escort availability and refuge capacity.
-    (local $plan i32) (local $day i32)
+    (local $plan i32) (local $day i32) (local $offer i32)
     (if (i32.eqz (call $charter_berth)) (then return))
     (if (i32.eqz (call $lum (i32.const 0))) (then
       (if (i32.le_u (i32.sub (local.get $id) (i32.const 400)) (i32.const 1)) (then
@@ -227,14 +313,14 @@
       (local.set $plan (i32.sub (local.get $id) (i32.const 402)))
       (if (i32.gt_u (i32.sub (local.get $plan) (i32.const 1)) (i32.const 2)) (then return))
       (if (i32.and (i32.eq (local.get $plan) (i32.const 2)) (i32.gt_u (call $lum_materials (call $lum (i32.const 0))) (i32.const 60))) (then return))
+      (if (i32.ne (call $lum_offer (local.get $plan) (i32.const 0) (i32.const 0)) (i32.const 406)) (then return))
       (call $lum_set (i32.const 12) (local.get $plan))
       (call $lum_set (i32.const 16) (i32.const 1)) return))
     (local.set $day (call $lum (i32.const 16)))
     (if (i32.lt_u (local.get $day) (i32.const 8)) (then
-      (if (i32.and (i32.eq (local.get $plan) (i32.const 1)) (i32.eq (local.get $day) (i32.const 5)))
-        (then (if (i32.ne (local.get $id) (i32.const 407)) (then return))
-          (call $lum_set (i32.const 20) (i32.const 1)))
-        (else (if (i32.ne (local.get $id) (i32.const 406)) (then return))))
+      (local.set $offer (call $lum_offer (local.get $plan) (local.get $day) (call $lum (i32.const 20))))
+      (if (i32.or (i32.eqz (local.get $offer)) (i32.ne (local.get $id) (local.get $offer))) (then return))
+      (if (i32.eq (local.get $offer) (i32.const 407)) (then (call $lum_set (i32.const 20) (i32.const 1))))
       (call $lum_set (i32.const 16) (i32.add (local.get $day) (i32.const 1))) return))
     (if (call $lum_log (global.get $lumen) (i32.const 0))
       (then
@@ -265,6 +351,11 @@
       (br_if $lights (i32.gt_s (local.tee $i (i32.sub (local.get $i) (i32.const 4))) (i32.const 8))))
     (call $box (i32.sub (local.get $x) (i32.const 11)) (i32.add (local.get $y) (i32.const 2)) (i32.const 4) (i32.const 11) (global.get $navy))
     (call $box (i32.add (local.get $x) (i32.const 6)) (i32.add (local.get $y) (i32.const 1)) (i32.const 2) (i32.const 14) (global.get $edge)))
+  ;; @param now Animation phase, zero when reduced motion is enabled.
+  ;; @param path Council project, 1 for reuse and 2 for the new spine.
+  ;; @param built Number of completed labs. Only bays 9 to 11 can change use.
+  ;; Reconstruct completed work days from the saved schedule. Advancing
+  ;; charter years must not redate a conversion or close the fourth dock.
   (func $lum_view (param $now i32) (param $path i32) (param $built i32)
     (local $a i32) (local $x i32) (local $y i32) (local $i i32) (local $color i32) (local $j i32)
     (call $cal_sky (call $year))
@@ -292,11 +383,25 @@
     (call $box (i32.const 163) (i32.const 105) (i32.const 9) (i32.const 112) (global.get $ink))
     (call $box (i32.const 163) (i32.const 105) (i32.const 2) (i32.const 112) (global.get $ice))
     (call $lum_pod (i32.const 167) (i32.const 148) (global.get $orange))
-    (if (i32.eq (local.get $path) (i32.const 2)) (then
-      (loop $lab
-        (if (local.get $built) (then
-          (call $lum_pod (i32.const 167) (i32.add (i32.const 150) (i32.mul (local.get $built) (i32.const 17))) (global.get $cyan))
-          (local.set $built (i32.sub (local.get $built) (i32.const 1))) (br $lab))))))
+    (local.set $i (i32.const 0))
+    (loop $lab
+      (if (i32.lt_u (local.get $i) (local.get $built)) (then
+        (local.set $y (i32.add (i32.const 48) (i32.mul (local.get $i) (i32.const 12))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (call $text (i32.const 20) (local.get $y) (i32.const 5513840) (global.get $ice))
+        (call $number (i32.const 74) (local.get $y) (call $lum_days (local.get $path) (local.get $i)) (global.get $mint))
+        (if (i32.eq (local.get $path) (i32.const 1))
+          (then
+            (call $text (i32.const 98) (local.get $y) (i32.const 5513904) (global.get $ice))
+            (call $number (i32.const 128) (local.get $y) (i32.add (local.get $i) (i32.const 8)) (global.get $white))
+            (call $text (i32.const 146) (local.get $y) (i32.const 5513968) (global.get $ice)))
+          (else
+            (call $lum_pod (i32.const 167) (i32.add (i32.const 150) (i32.mul (local.get $i) (i32.const 17))) (global.get $cyan))
+            (call $text (i32.const 128) (local.get $y) (i32.const 5514096) (global.get $ice))))
+        (call $number (i32.const 248) (local.get $y) (local.get $i) (global.get $cyan))
+        (call $text (i32.const 260) (local.get $y) (i32.const 5514032) (global.get $cyan))
+        (br $lab))))
+    (call $text (i32.const 20) (i32.const 248) (i32.const 5513776) (global.get $ice))
     (call $text (i32.const 20) (i32.const 274) (i32.const 5510000) (; GOLD CREW   /   DARK IDLE   /   BLUE LAB ;) (global.get $ice))
     (if (local.get $path) (then
       (call $text (i32.const 20) (i32.const 291) (select (i32.const 5510064) (; DRY DOCK REFIT   /   START YEAR ;) (i32.const 5510128) (; NEW SPINE   /   START YEAR ;) (i32.eq (local.get $path) (i32.const 1))) (global.get $cyan))
@@ -328,7 +433,7 @@
   ;; model work in Wh as each becomes available. Drawing advances no shift.
   (func $habitat_draw (export "habitat_draw") (param $now i32)
     (local $path i32) (local $built i32) (local $reuse i32) (local $days i32) (local $plan i32)
-    (local $mode i32) (local $work i32) (local $heat i32) (local $left i32)
+    (local $mode i32) (local $work i32) (local $heat i32) (local $left i32) (local $offer i32)
     (local.set $path (call $lum (i32.const 0)))
     (local.set $built (call $lum (i32.const 8)))
     (local.set $reuse (i32.eq (local.get $path) (i32.const 1)))
@@ -370,17 +475,32 @@
         (call $lum_button (i32.const 182) (i32.const 5511472) (; RUN AT 90%   /   DRAW 100 KG A DAY ;) (i32.const 403))
         (if (local.get $reuse) (then (call $lum_button (i32.const 211) (i32.const 5511536) (; RESTORE TO 95%   /   USE 45 MATERIALS ;) (i32.const 404))))
         (call $lum_button (i32.const 240) (i32.const 5511600) (; 90% PLUS LOCAL ICE   /   ADD 40 KG A DAY ;) (i32.const 405)) return))
+      (call $lum_line (i32.const 116) (i32.const 5514160))
+      (call $number (i32.const 502) (i32.const 116) (call $lum_daily (i32.const 25000)) (global.get $mint))
+      (call $text (i32.const 532) (i32.const 116) (i32.const 5514224) (global.get $ice))
+      (call $number (i32.const 586) (i32.const 116) (call $lum_daily (call $lum_cooling (i32.const 300))) (global.get $mint))
       (call $lum_value (i32.const 130) (i32.const 5511664) (; DAYS COMPLETE ;) (local.get $days))
       (call $lum_value (i32.const 148) (i32.const 5511728) (; DAILY RECYCLING KWH ;) (call $lum_energy (local.get $plan)))
       (call $lum_value (i32.const 166) (i32.const 5511792) (; NET LOSS KG PER DAY ;) (call $lum_loss (local.get $plan)))
       (local.set $left (call $lum_water (local.get $plan) (local.get $days) (call $lum (i32.const 20))))
       (call $lum_value (i32.const 184) (i32.const 5511856) (; RESERVE KG ;) (local.get $left))
+      (call $lum_line (i32.const 197) (i32.const 5514480))
+      (call $number (i32.const 502) (i32.const 197) (call $lum_recovered (local.get $plan) (i32.const 600)) (global.get $mint))
+      (call $text (i32.const 532) (i32.const 197) (i32.const 5514544) (global.get $ice))
+      (call $number (i32.const 586) (i32.const 197) (call $lum_recovered (local.get $plan) (i32.const 400)) (global.get $mint))
       (call $lum_value (i32.const 222) (i32.const 5513456)
         (i32.div_u (local.get $left) (call $lum_loss (local.get $plan))))
       (call $box (i32.const 333) (i32.const 208) (i32.const 250) (i32.const 5) (global.get $edge))
       (call $box (i32.const 333) (i32.const 208) (i32.div_u (local.get $left) (i32.const 2)) (i32.const 5) (global.get $cyan))
-      (if (local.get $left) (then (call $lum_button (i32.const 240) (i32.const 5511920) (; RUN ONE DAY ;) (i32.const 406)))
-        (else (call $lum_button (i32.const 240) (i32.const 5511984) (; TANKER 300 KG AND RUN ONE DAY   /   -2 CR ;) (i32.const 407)))) return))
+      (local.set $offer (call $lum_offer (local.get $plan) (local.get $days) (call $lum (i32.const 20))))
+      (call $text (i32.const 20) (i32.const 261)
+        (select (i32.const 5514416) (i32.const 5514288) (local.get $left)) (global.get $gold))
+      (if (local.get $offer) (then
+        (call $lum_button (i32.const 240) (select (i32.const 5511920) (i32.const 5511984)
+          (i32.eq (local.get $offer) (i32.const 406))) (local.get $offer)))) return))
+    (call $text (i32.const 20) (i32.const 261) (i32.const 5514352) (global.get $ice))
+    (call $number (i32.const 260) (i32.const 261)
+      (call $lum_water (local.get $plan) (local.get $days) (call $lum (i32.const 20))) (global.get $mint))
     (local.set $mode (call $lum (i32.const 24)))
     (local.set $left (call $lum_log (global.get $lumen) (i32.const 0)))
     (call $lum_value (i32.const 82) (i32.const 5512048) (; TIDE MODEL   /   WH LEFT ;) (local.get $left))

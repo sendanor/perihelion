@@ -51,6 +51,18 @@ function waterPanel(kg, action) {
   assert.notEqual(label, -1)
   assert.ok(runs.includes('8 DAY TRIAL   /   STARTING WATER 500 KG'))
   assert.ok(!runs.includes('8 DAY TRIAL   /   500 KG WATER IN RESERVE'))
+  assert.ok(runs.includes('DAILY NEEDS    CREW 600 KG    REEF FISH 400 KG'))
+  const returned = runs.indexOf('RECOVERED KG   /   CREW')
+  const percent = word(12) === 2 ? 95 : 90
+  assert.deepEqual(runs.slice(returned + 1, returned + 4), [String(6 * percent), 'REEF', String(4 * percent)])
+  const limits = runs.indexOf('DAILY LIMITS KWH   /   GRID')
+  const radiator = 0.9 * 100 * 5.67e-8 * (300 ** 4 - 3 ** 4)
+  // Lumen budgets in whole tens of watts before converting to daily kWh.
+  const available = 10 * Math.floor((radiator - 5000) / 10)
+  assert.equal(g.lum_cooling(300), available)
+  assert.deepEqual(runs.slice(limits + 1, limits + 4),
+    [String(24 * (30 - 5)), 'COOLING', String(Math.floor(24 * available / 1000))])
+  assert.equal(runs.includes('WATER OUT. REFILL BEFORE THE NEXT SHIFT.'), kg === 0)
   const loss = [0, 100, 50, 60][word(12)]
   for (const [name, expected] of [['NET LOSS KG PER DAY', loss],
     ['DAILY RECYCLING KWH', word(12) === 2 ? 475 : 450],
@@ -72,7 +84,9 @@ assert.equal(g.lum_materials(2), 105)
 assert.equal(g.lum_days(1, 3), 15)
 assert.equal(g.lum_days(2, 3), 24)
 assert.equal(g.lum_energy(2), 475)
+assert.equal(g.lum_water(1, 4, 0), 100)
 assert.equal(g.lum_water(1, 5, 0), 0)
+assert.equal(g.lum_water(2, 9, 0), 50)
 assert.equal(g.lum_water(2, 10, 0), 0)
 assert.equal(g.lum_water(3, 8, 0), 20)
 assert.equal(g.lum_limit(300), 25000)
@@ -180,7 +194,7 @@ function restore(bytes) {
   assert.deepEqual(snapshot(g), bytes)
   command(99, 108, 294, 295)
 }
-function review(path) {
+function review(path, built = 3) {
   const prior = snapshot(g)
   g.hd.value = 1
   g.frame(0)
@@ -190,13 +204,33 @@ function review(path) {
   for (let i = 0; i < rows.length; i++) {
     const p = 5308416 + 128 * i
     const x = view.getUint32(p, true), y = view.getUint32(p + 4, true)
-    if (x < 333 || y < 80 || y > 300) continue
+    if (y < 45 || y > 300) continue
     const end = x + rows[i].length * view.getUint8(p + 13)
-    assert.ok(end <= 620, rows[i])
-    assert.ok(!spans.has(y) || spans.get(y) <= x, 'overlap ' + rows[i])
-    spans.set(y, end)
+    const column = x < 333 ? 0 : 1
+    assert.ok(x >= 20 && end <= (column ? 620 : 320), rows[i])
+    const slot = y * 2 + column
+    assert.ok(!spans.has(slot) || spans.get(slot) <= x, 'overlap ' + rows[i])
+    spans.set(slot, end)
   }
   assert.deepEqual(snapshot(g), prior)
+  assert.ok(rows.includes('COUNCIL DOCKS   /   8 CREW BAYS PROTECTED'))
+  const year = rows.indexOf(path === 400 ? 'DRY DOCK REFIT   /   START YEAR' : 'NEW SPINE   /   START YEAR')
+  assert.ok(year >= 0)
+  assert.equal(rows[year + 1], String(word(4)))
+  const days = rows.flatMap((label, i) => label === 'WORK DAY' ? [i] : [])
+  assert.equal(days.length, built)
+  for (const [i, offset] of days.entries()) {
+    const lab = String(i + 1)
+    const change = path === 400
+      ? [String((i + 1) * 5), 'DOCK', String(9 + i), 'CLOSED   /   LAB', lab, 'OPEN']
+      : [String((i + 1) * 8), 'NEW SPINE   /   LAB', lab, 'OPEN']
+    assert.deepEqual(rows.slice(offset + 1, offset + 1 + change.length), change)
+  }
+  if (built < 3) {
+    const dormant = rows.indexOf('DORMANT DOCKS')
+    assert.equal(rows[dormant + 1], String(path === 400 ? 4 - built : 4))
+    return rows
+  }
   const history = path === 400
     ? ['REFIT   /   1 IDLE DOCK', '60', 'UNITS', '15', 'DAYS']
     : ['NEW   /   4 IDLE DOCKS', '105', 'UNITS', '24', 'DAYS']
@@ -211,6 +245,11 @@ for (const k of [1, 1, 1, 1, 7]) key(k)
 for (let i = 0; i < 8000 && new DataView(g.memory.buffer).getUint32(44, true) !== 2; i++) g.update(0)
 key(1)
 for (let i = 0; i < 180; i++) g.update(0)
+// A berth alone gives no authority to spend the council's grant.
+const preCharter = snapshot(g)
+reject(400)
+reject(401)
+assert.deepEqual(snapshot(g), preCharter)
 command(99, 108, 294, 295)
 const berth = snapshot(g)
 assert.equal(berth.length, 5444)
@@ -241,6 +280,11 @@ for (const [path, plan, pay, receipt] of [
   } else command(406)
   command(406, 406)
   assert.deepEqual([word(16), word(20), g.funds()], [8, Number(plan === 403), initial])
+  const finished = review(path)
+  const balance = finished.indexOf('TRIAL CLOSED DAY 8   /   WATER LEFT KG')
+  assert.ok(balance >= 0)
+  assert.equal(finished[balance + 1], String(({403: 0, 404: 100, 405: 20})[plan]))
+  unavailable(406, 407)
   command(408, 408, 410, 411)
   const paid = snapshot(g)
   assert.equal(createHash('sha256').update(paid).digest('hex'), receipt)
@@ -306,3 +350,28 @@ restore(snapshot(g))
 assert.equal(g.funds(), start + 3) // 4 for the chart + 1 for the spine - 2 for the tanker.
 unavailable(407, 411)
 console.log('PASS Lumen spine reservation, stale shift after delivery and one net 3 CR payment')
+
+// The council can finish the original reservation in the pilot's absence.
+// The first two completed labs keep their dates and occupancy stays unsupervised.
+for (const path of [400, 401]) {
+  restore(berth)
+  g.advance(2)
+  command(path, 402)
+  restore(snapshot(g))
+  review(path, 1)
+  unavailable(400, 401, 403, 404, 405)
+  command(402)
+  restore(snapshot(g))
+  review(path, 2)
+  const partial = snapshot(g)
+  command(402)
+  const finishedByPilot = bytes().slice()
+  restore(partial)
+  g.advance(3)
+  restore(snapshot(g))
+  assert.deepEqual([g.year(), word(4), word(8), word(12), word(16)], [5, 2, 3, 0, 0])
+  assert.deepEqual(bytes(), finishedByPilot)
+  review(path)
+  unavailable(400, 401, 402, 407)
+}
+console.log('PASS Lumen council records retain all three openings and original work days across absence and reload')

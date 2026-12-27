@@ -15,7 +15,7 @@ src/camera.watt MISSING_DOC $backdrop
 src/camera.watt NO_INLINE_TEST $eclipse_lane
 src/cavern.watt MISSING_DOC $cavern_draw $cv_cursor $cv_rock $cv_routes
 src/charter.watt MISSING_DOC $frontier_act $frontier_draw $frontier_open $mill_copy $mill_date $screen_title $shift
-src/contact.watt MISSING_DOC $contact_act $contact_draw $contact_tick $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_line $pell_page $pell_press $pell_record $pell_stage $pell_view
+src/contact.watt MISSING_DOC $contact_draw $contact_time $contact_valid $pell_bell $pell_blend $pell_choose $pell_date $pell_line $pell_press $pell_record $pell_stage
 src/contact.watt NO_INLINE_TEST $contact_valid $pell_stage
 src/contactglass.watt MISSING_DOC $cg_caption $cg_freight $cg_impact $cg_meter $cg_mine $cg_origin $cg_ready $cg_scene $cg_target $duel_draw
 src/convoy.watt MISSING_DOC $convoy_draw
@@ -47,13 +47,13 @@ src/garden.watt MISSING_DOC $bud $bud_set $garden_act $garden_draw $garden_grow 
 src/garden.watt NO_INLINE_TEST $garden_light $garden_mass $garden_stock $garden_valid
 src/guild.watt MISSING_DOC $gd_cost $gd_energy $gd_fits $gd_line $guild_act $guild_draw $guild_tick $guild_time
 src/guild.watt NO_INLINE_TEST $guild_access $guild_valid
-src/habitat.watt MISSING_DOC $habitat_tick $habitat_valid $lum $lum_button $lum_days $lum_hours $lum_line $lum_loss $lum_materials $lum_set $lum_value $lum_view
+src/habitat.watt MISSING_DOC $habitat_tick $habitat_valid $lum $lum_button $lum_days $lum_hours $lum_line $lum_materials $lum_set $lum_value
 src/habitat.watt NO_INLINE_TEST $habitat_valid $lum_log
 src/habmesh.watt MISSING_DOC $hab_lab $hab_lamp $hab_module $hab_turn $hab_vertex $hab_walk $hab_x $hab_y
 src/iceview.watt MISSING_DOC $ice_view $iv_kind $iv_panel $iv_tex
 src/instruments.watt MISSING_DOC $guidance
 src/jump.watt MISSING_DOC $jump $jump_byte $jump_pack $jump_sample
-src/landscape.watt MISSING_DOC $cape_columns $gate_at_coast $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
+src/landscape.watt MISSING_DOC $cape_columns $land_axis $land_fetch $land_height $land_lookup $land_pixel $land_prepare $land_seed $land_shadows $land_vein $land_wave $trail_objects $trail_place $trail_source $trail_view
 src/legacy.watt MISSING_DOC $battery $beacon_on $legacy_act $legacy_action $legacy_note $legacy_valid $tram_cells
 src/legacy.watt NO_INLINE_TEST $beacon_on $tram_cells
 src/manifest.watt NO_INLINE_TEST $unpack

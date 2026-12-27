@@ -5906,3 +5906,123 @@ variants per direction failed without replacing the active slot, giving
 comparison with each other. Twelve controls changed consumption or a digest.
 All twelve failed. Source lint showed the same 450 missing contracts and
 90 missing inline tests as the reviewed baseline.
+
+## Sites v50
+
+[Play on sunwake.quest](https://sunwake.quest/) or
+[continue on the original Site](https://sunwake.jheusala.chatgpt.site/).
+Each address keeps its own saves. On the station approach release the turn
+and watch for READY before docking. In Classic the repair message remains
+legible when the save warning makes the game area smaller.
+
+| Item | Exact identity |
+| --- | --- |
+| Game source | `dcc94fd10718c87236dfee9702bc112dbed44c8391b53e3be22ce066d12e35de` |
+| Final test source | `13c62cbe88458b1eaac918f054ce5c96183ca1836e4e6a935b3cf56fab2975c0` |
+| Build | `c6602620aa19be0d` |
+| Wasm SHA-256 | `b4d27ae4b1903f39ac89356824ce425caae3ad778890e7b0f7fcefa7313281f6` |
+| Ordered distribution manifest | `44496cc7907e6435285a2b55ba50073e19d2c0ae28075e6fbc6188b59e6f2032` |
+| Checked ZIP SHA-256 | `4c3d14ec7410ad9c16d202a880f7604e90cdfc8980ea709f874bc4b10333e57f` |
+| Dedicated Sites source | `0525da5a1c340efc62c45d8c2813de707328a1ad` |
+| Archive SHA-256 | `32e337c7fd1bdbcd0892df6fe100828bf66812031007626b07402177d416ec49` |
+| Sites storage content hash | `sha256:9c13c0228e4a86a22beee35f6eefa32ca78db3d44a167ef4ad74e011b9a13051` |
+| Deployment | `appgdep_6b3169d86898819189f15924ae2df57f` succeeded at 2026-12-27T19:41:22.803173+00:00 |
+
+### Reproducing the gate
+
+Use the [v48 procedure](#sites-v48) with the 15-file [v49](#sites-v49)
+distribution as predecessor. Run `SUNWAKE_CACHE=0 npm test` at the final
+test revision with the pinned compiler and both recordings. This review
+ran the 161 commands in their original order with two test-only
+corrections and resumptions. The game, compiler, settings, dependencies
+and package script stayed identical. Each earlier success was reused only
+after checking the inputs and checkpoint files.
+
+| Revision | Accepted commands | Reason for the next run |
+| --- | --- | --- |
+| `dcc94fd1` | 1–80 | Command 81 expected docking in mid-turn. The turn settled twelve ticks later. |
+| `01ae4cd0` | 81–82 | Command 83 first predicted the Mill receipt without the updated arrival date. |
+| `13c62cbe` | 83–161 | The courier check verifies both dates, settlement and the complete receipt. |
+
+The first two processes exited 1. The last continuation exited 0.
+The combined log has 2,559 PASS lines from successful commands only.
+The [two failure controls](freeze-results.md#turn-timing-on-the-guided-return)
+stay separate. Six test files changed at the first resumption and only
+the courier test at the second. All 140 checkpoint files matched. The
+five additional approach records matched before continuing at 83.
+
+The three measured shell intervals totalled 838.591 seconds, including
+17.191 seconds in the two unsuccessful commands and excluding gaps for
+investigation. Successful Node process intervals totalled 813.018 seconds.
+Child intervals already included in a parent did not count twice. The
+uncached build took 174.727 seconds. The coverage threshold controls took
+90.056 seconds and system-route took 83.302 seconds for four normal and
+accelerated pairs plus intervention checks. The final braking process
+replaced the last shell in place. Its PID and command were checked separately.
+
+The separate WATTLE comparison first stopped in the compiler for unit
+zero at the host default of 500,000,000 instructions. The fresh comparison
+used the same pinned tools and inputs with `WATT_COMPILER_FUEL=100000000000`,
+`WATT_COMPILER_TIMEOUT_MS=120000` and `WATT_COMMAND_TIMEOUT_MS=120000`
+for that invocation. These settings apply to the build host only.
+
+This comparison took 40.878 seconds by artifact timestamps, including
+15.241 for the game units, 14.995 for the ledger units and 8.029 for the
+guest test run. The two link intervals together took under 0.17 seconds.
+These observations measure the chosen host and load.
+
+The native and WATTLE results matched for six game and six ledger units,
+both linked binaries and 87 guest checks. Each of 163 saves passed in both
+directions. Invalid or truncated copies failed atomically 652 times.
+The two Node traces, Chrome and Firefox each matched the 120,000-tick
+fixture before cross-comparison. All twelve damaged controls failed.
+
+The 16-file ZIP included three v49 dependencies. Independent Chrome QA
+verified both old tabs, offline recovery, interrupted updates, refusal of
+stale CSS and reuse of the identical touch script. The owner checks also
+covered steering, offline landing and return, rescue, speech, warnings,
+both built pads and [loaded final approaches](freeze-results.md#loaded-final-approach).
+The [repair case](freeze-results.md#repair-offer-under-a-storage-warning)
+compares actual scaled captures.
+
+Node 24.24.0 gzip level 9 gave 1,680,986 bytes for the eight cached assets
+and worker, 2,419,163 for all 13 current files and 3,030,691 with fallback
+files. The game used 149 fixed pages or 9,764,864 bytes. In offline Chrome
+159, S51 at 844 × 390 HD after ten seconds of warmup recorded 1,182
+callback intervals in 30,015.3 ms. The p95 was 33.4 ms, maximum 50.1 ms,
+draw p95 22.1 ms. The v49 callback p95 was also 33.4 ms. Sample SHA-256
+`2348806d60eb48b21b895c0a29e4d99fcf07ffc2bb435add319bb69f1becd3e6`.
+
+S01 still lacks Pi presentation measurements. S02–S04 remain unrun and
+S05 remains undecided and unrun. Browser simulation gives no physical
+controller, headset or comfort approval.
+
+Sites reported a successful public deployment. Fresh anonymous profiles
+at both addresses matched all 16 files, launched, loaded the pilot and
+continued offline. Both preview images, static metadata, license and
+crawler files passed with JavaScript disabled. A hosting challenge
+script on each origin could not load once offline. Both games resumed.
+The public checks log SHA-256 was
+`120153f63bfe6fe9516b6ea2f2f9f04eab1dacdc2350cf83a831cf59555aeea0`.
+
+Independent Chrome QA upgraded two retained v49 profiles on the public
+origins. Each version had all eight cache entries. Closing the last old
+page retired the v49 cache. Only v50 remained active. After restarting
+offline the original 700-byte save was unchanged before Continue.
+
+| Address | v49 before Continue | v50 after Continue |
+| --- | --- | --- |
+| sunwake.quest | C5423 `d42d14e1` | C5700 `dfa7369a` |
+| sunwake.jheusala.chatgpt.site | C5720 `b38a71b3` | C6000 `1f5102fd` |
+
+Both retained port 2 and the 0/0/5 delivery record. Node reproduced
+both pre-upgrade saves byte for byte and matched the SHA-256 digests of
+both new saves.
+The local independent QA archive SHA-256 was
+`ca5bedbf554dc85e0bf4b40040c5aaec5880b16e07228fae06de28e72b9f9172`.
+The [public upgrade](https://sunwake.quest/) was detected 59.289 and
+59.318 seconds after the direct worker script response on the respective
+origins. Installation took 363 and 410 ms. Activation was observed 1.058
+and 1.063 seconds after closing the last old tab. The earlier game
+remained usable during the wait. Public QA archive SHA-256
+`890234a85fbd753911066874c6c3286a6e6f82faa9945763c8098e10648baf9f`.

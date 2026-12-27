@@ -24,7 +24,9 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v49](docs/verification.md#sites-v49).
+The [public game](https://sunwake.quest/) is on [v50](docs/verification.md#sites-v50).
+At the berth, release the turn and wait for READY before docking.
+The repair offer stays readable when a storage warning shrinks Classic.
 The full brake instruction stays visible next to Contacts in Classic and HD.
 Use a [gamepad or flight stick](docs/controllers.md), a [seated WebXR screen](docs/vr.md), touch or the keyboard. In a headset, stereo viewing is available while moored. Return to the virtual screen before departure.
 In a tracked career, fly to Coast or Cape on the same moon and return

@@ -2528,3 +2528,14 @@ A journal route opens a confirmation with Cancel selected. Check port
 and labels before confirming either departure in the four-leg expedition.
 For the browser suite stage the nine nested approach and final-metre
 saves as well as the top-level files. See [v49](docs/verification.md#sites-v49).
+
+## Sites v50 · 27 December 2026
+
+At the heading limit inspect the signed angular rates as well as the
+linear speed. Check every unsettled step before the first legal latch.
+On a later arrival compare the first recorded return tick separately
+from a subsequent payment. A correct earlier shortage report must survive.
+
+Under a storage warning check the final scaled image. A correct bitmap in
+memory lost a whole letter on screen. Keep the muted Classic, HD and
+portrait and landscape checks. See [v50 evidence](docs/verification.md#sites-v50).

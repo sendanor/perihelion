@@ -6,11 +6,19 @@
 
 ## 27 December 2026
 
+### v50 · Settled docking and repair messages
+
+[Play v50](https://sunwake.quest/) or resume a save at the [original address](https://sunwake.jheusala.chatgpt.site/). The [release checks](docs/verification.md#sites-v50) cover both origins and an upgrade from v49. The build is `c6602620aa19be0d` from `dcc94fd1`.
+
+At the berth, an aligned ship can still be turning. [Dock](#task-fl06s) now waits for rotation to stop and tells the pilot when to release the turn. [Classic](#task-view02) keeps the repair offer readable when a storage warning shrinks the cockpit. The existing save format is unchanged.
+
+**Current release.** [R06](#task-r06) passed separately on both origins. The owner authorized the official Sites helper for v50. Recheck authorization before using its hidden input again.
+
 ### v49 · Collision guidance
 
-**Playable now.** The public build is [v49](docs/verification.md#sites-v49), `32f476521e561b17` from `163413b5`. It fixes the clipped [collision instruction](#task-view02) found after v48. [Mayday](docs/flight-rescue.md) can bring Jade to a stranded ship on a feasible course. Each pilot decides whether to accept, link and latch. Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
+The [v49 release](docs/verification.md#sites-v49), `32f476521e561b17` from `163413b5`, fixed the clipped [collision instruction](#task-view02) found after v48. The public upgrade from v48 was verified on both origins.
 
-**Current release.** [R06](#task-r06) passed separately for v49 on both origins, including the upgrade from v48. The owner authorized the official Sites helper separately for v48 and v49. Recheck authorization before using its hidden input again.
+[Mayday](docs/flight-rescue.md) can bring Jade to a stranded ship on a feasible course. Each pilot decides whether to accept, link and latch. Either founder can restart Kestrel Mill, investigate or decline the signal, trade, refit, explore and continue after an ending. Recovery, cargo and site records have specific tested paths. The original delivery, the first adventure and the complete game have different acceptance tests.
 
 ### v48 · Physical rescue and controls
 

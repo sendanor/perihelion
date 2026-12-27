@@ -95,7 +95,7 @@
   ;; @param to Requested scene ID. Rejoin a saved activity on cockpit entry and clear transient controls.
   (func $go (param $to i32)
     (local $passage i32)
-    (call $site_changed)
+    (call $clock_stop)
     (global.set $lock_press (i32.const 0))
     (memory.fill (global.get $blips) (i32.const 0) (i32.const 96))
     (if (call $globe_open) (then (call $globe_home)))
@@ -106,9 +106,6 @@
       (then (call $berth_reset)))
     (if (i32.or (i32.eq (local.get $to) (i32.const 65)) (i32.eq (global.get $scene) (i32.const 65)))
       (then (call $tower_reset)))
-    (global.set $warp (i32.const 1))
-    (call $land_realtime)
-    (global.set $nav_speed (i32.const 1))
     (global.set $nav_glass (i32.const 0))
     (global.set $thorn_window (i32.const 0))
     (if (i32.and (i32.eq (local.get $to) (i32.const 1)) (i32.ne (call $nav_track) (i32.const 0)))
@@ -702,23 +699,23 @@
       (then (return (call $pass_rate (global.get $warp) (i32.const 0)))))
     (i32.const 1))
 
-  ;; @returns {i32} Number of ticks requested by the foreground activity.
-  ;; The lander and chart clocks are independent of station flight.
-  (func $flight_rate (result i32)
-    (if (i32.eq (global.get $scene) (i32.const 49)) (then (return (global.get $land_rate))))
-    (if (i32.eq (global.get $scene) (i32.const 63)) (then (return (global.get $nav_speed))))
-    (global.get $warp))
+  ;; An event replaces the Time command even if the player was already
+  ;; at 1x. Retire the displayed revision before accepting another release.
+  (func $clock_stop
+    (global.set $warp (i32.const 1))
+    (call $land_realtime)
+    (global.set $nav_speed (i32.const 1))
+    (call $site_changed))
 
   ;; TODO(FL06L): Advance one common clock once per tick at every selectable rate, stopping at decisions and hazards.
   ;; @param keys Held controls for one scheduler step. Each activity owns its clock and warp stops.
   (func $update (export "update") (param $keys i32)
     (local $rate i32) (local $epoch i32)
-    (local.set $rate (call $flight_rate))
+    (local.set $rate (global.get $warp))
     (local.set $epoch (global.get $site_epoch))
     (call $advance_activity (local.get $keys))
-    ;; A held Time button may survive a redraw. Invalidate its original
-    ;; quote if an automatic stop did not already replace the controls.
-    (if (i32.and (i32.ne (local.get $rate) (call $flight_rate))
+    ;; A nested lane service can drop the rate on its own.
+    (if (i32.and (i32.ne (local.get $rate) (global.get $warp))
         (i32.eq (local.get $epoch) (global.get $site_epoch)))
       (then (call $site_changed))))
 
@@ -750,12 +747,12 @@
     ;; A raw resume into an already running cockpit can bypass $go.
     (if (local.tee $n (call $pending_passage)) (then (call $go (local.get $n)) return))
     (if (global.get $timeout) (then (global.set $timeout (i32.sub (global.get $timeout) (i32.const 1)))))
+    (local.set $cruise (call $lane_cruising))
     (if (i32.gt_u (global.get $warp) (i32.const 1))
       (then
-        (local.set $cruise (call $lane_cruising))
         (if (i32.or (call $pilot_input (i32.or (local.get $keys) (global.get $touch)))
             (i32.and (i32.eq (global.get $warp) (i32.const 4)) (i32.eqz (local.get $cruise))))
-          (then (global.set $warp (i32.const 1))))))
+          (then (call $clock_stop)))))
     (local.set $n (global.get $warp))
     (loop $tick
       (local.set $old (i32.load (global.get $sim_phase)))
@@ -770,7 +767,7 @@
         (then
           (if (i32.and (i32.eqz (global.get $cue)) (i32.eq (call $berth_status) (i32.const 2)))
             (then (global.set $cue (i32.const 9))))
-          (if (i32.ne (call $berth_status) (i32.const 1)) (then (global.set $warp (i32.const 1))))))
+          (if (i32.ne (call $berth_status) (i32.const 1)) (then (call $clock_stop)))))
       (call $alarm_tick)
       (call $voy_tick)
       (call $frontier_tick)
@@ -778,15 +775,15 @@
         (then (call $dispatch_tick) (if (i32.eq (global.get $scene) (i32.const 56)) (then return))))
       (if (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 300))) (then (global.set $io (i32.const 1))))
       (if (i32.and (call $eclipse_lane) (i32.and (i32.lt_s (local.get $before) (i32.const 4250)) (i32.ge_s (call $progress) (i32.const 4250)))) (then (global.set $cue (i32.const 5))))
-      (if (i32.ne (i32.load (global.get $sim_pulse)) (local.get $signal)) (then (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))
+      (if (i32.ne (i32.load (global.get $sim_pulse)) (local.get $signal)) (then (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)) (call $clock_stop) (return)))
       (if (i32.and (local.get $flyingBefore) (i32.eqz (call $flying))) (then (call $rig_arrival)))
       (if (i32.or (i32.ne (i32.load (global.get $sim_phase)) (local.get $old)) (i32.ne (call $flying) (local.get $flyingBefore)))
-        (then (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (global.set $warp (i32.const 1)) (return)))
-      (if (i32.eq (global.get $warp) (i32.const 1)) (then return))
+        (then (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (call $clock_stop) (return)))
       ;; Crossing into braking ends either cruise speed. A later explicit
       ;; 2x choice made inside the braking zone remains a separate command.
       (if (local.get $cruise)
-        (then (if (i32.eqz (call $lane_cruising)) (then (global.set $warp (i32.const 1)) return))))
+        (then (if (i32.eqz (call $lane_cruising)) (then (call $clock_stop) return))))
+      (if (i32.eq (global.get $warp) (i32.const 1)) (then return))
       (br_if $tick (local.tee $n (i32.sub (local.get $n) (i32.const 1))))))
 
 

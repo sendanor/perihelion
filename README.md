@@ -754,10 +754,11 @@ Generate the extra approach saves with `node tests/lock.mjs --fixtures`,
 Run `node tests/contact-browser.mjs`, `node tests/contact-desktop.mjs` and
 `node tests/collision-browser.mjs` against the local server. The desktop
 flight uses real elapsed time and can take several minutes.
+
 After `npm test`, run `node tests/rate-release-browser.mjs` offline against the
 local server. Hold Time across a permit, braking and ignition, and three orbit controls
 across suit isolation. Release must leave the following tick at 1×. A new
-press must select the displayed rate exactly once.
+press must move to the next rate exactly once. Start at both 1× and an accelerated rate.
 
 Run `node tests/alarm-frame-browser.mjs` to check the first phone frame
 after a rebound. It uses two old Kestrel approaches, a 17 or 32 ms interval

@@ -141,8 +141,7 @@
     (local.set $left (i32.sub (call $pass_left) (i32.const 1)))
     (i32.store (global.get $pass_clock) (local.get $left))
     (if (local.get $left) (then return))
-    (call $land_realtime)
-    (call $site_changed)
+    (call $clock_stop)
     (if (i32.eqz (call $land_file (call $current_pin))) (then (global.set $warning (global.get $land_refused))))
     (global.set $io (i32.const 1)))
 

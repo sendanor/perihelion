@@ -102,7 +102,7 @@
   ;; the quiescent state. A second tap cannot execute a new command.
   (func $nav_stop (param $stage i32)
     (i32.store offset=12 (global.get $nav) (local.get $stage))
-    (global.set $nav_speed (i32.const 1))
+    (call $clock_stop)
     ;; On receipt of a new hail or reply, focus before activating it.
     (global.set $item (select (i32.const -1) (i32.const 0) (i32.eq (local.get $stage) (i32.const 7))))
     (global.set $count (i32.const 0))
@@ -181,8 +181,7 @@
       (i32.sub (i32.add (i32.const 10799) (local.get $people)) (global.get $life_debt)) (local.get $people))
       (i32.const 1) (global.get $life_debt)))
     (if (i32.gt_u (local.get $steps) (local.get $count)) (then (return (local.get $count))))
-    (global.set $nav_speed (i32.const 1))
-    (call $site_changed)
+    (call $clock_stop)
     (local.get $steps))
   ;; Matched Thorn alone borrows the inactive home-plan word. The mother
   ;; ship stays on the orbit at the tether anchor. The pilot moves in its

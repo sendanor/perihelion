@@ -73,9 +73,10 @@ try{
   const draw=t=>page.evaluate(t=>window.presentAt(t),t)
   const button=id=>id===1180?page.locator('.landing-time'):page.locator('#deck [data-action="'+id+'"]')
   const tap=async id=>{await button(id).tap();return draw(0)}
-  for(const [id,width,height,t] of [
+  for(const [id,width,height,t,normal=false] of [
     [1180,390,844,41149],[1104,568,320,25556],[1162,320,568,25556],
-    [1163,844,390,25556],[19,320,568,4641],[19,844,390,7202]
+    [1163,844,390,25556],[19,320,568,4641],[19,844,390,7202],
+    [19,390,844,4641,true],[19,568,320,7202,true],[1180,320,568,41149,true]
   ]){
     const seed=prepare(id,t)
     await page.setViewportSize({width,height})
@@ -87,10 +88,9 @@ try{
     assert.ok(await page.evaluate(({hash,seed})=>!navigator.onLine&&
       localStorage.getItem('sunwake.flight')===seed&&
       performance.getEntriesByName(new URL('game.'+hash+'.wasm',location.href).href).length>0,{hash,seed}))
-    await tap(1)
+    let before=await tap(1)
     if(id===1163)await tap(1160)
-    let before
-    for(const n of id===1104?[256]:id===19?[2,4]:[2,4,32,128]){
+    for(const n of normal?[]:id===1104?[256]:id===19?[2,4]:[2,4,32,128]){
       before=await tap(id)
       assert.equal(before.rate,n,'rate '+id)
     }
@@ -99,19 +99,20 @@ try{
     const cdp=await page.context().newCDPSession(page)
     const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
     await touch('touchStart',[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}])
-    const stop=await draw(17)
+    const dt=normal?34:17
+    const stop=await draw(dt)
     assert.equal(stop.t,t)
     assert.equal(stop.scene,before.scene)
     assert.equal(stop.rate,1)
     await touch('touchEnd')
     await cdp.detach()
-    const up=await draw(17)
-    const next=await draw(34)
-    console.log(id,width,before.menu,stop.menu,'stop',t,'release',up.rate,'next',next.t-t)
+    const up=await draw(dt)
+    const next=await draw(dt+17)
+    console.log(id,width,before.rate,'x',before.menu,stop.menu,'stop',t,'release',up.rate,'next',next.t-t)
     if(up.rate!==1||next.t!==t+1||stop.menu===before.menu)stale.push([id,t])
     else{
       await button(id).tap()
-      const fresh=await draw(34)
+      const fresh=await draw(dt+17)
       assert.equal(fresh.rate,id===1104?256:2,'fresh press '+id)
     }
   }

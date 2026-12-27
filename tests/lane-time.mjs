@@ -83,13 +83,14 @@ export function laneTime(fresh){
       normal.update(0)
       if(clock(normal)>=at)expected[clock(normal)-at]=snapshot(normal)
     }
-    for(const rate of [4,2]){
+    for(const rate of [4,2,1]){
       const g=depart(),label=rate+'x at '+at
       for(let i=clock(g);i<at-2;i++)g.update(0)
-      press(g,19)
+      if(rate>1)press(g,19)
       if(rate===4)press(g,19)
       assert.equal(g.warp.value,rate,label)
       const down=draw(g,19)
+      if(rate===1)g.update(0)
       g.update(0)
       assert.equal(clock(g),at,label)
       assert.equal(g.warp.value,1,label+' automatic slowdown')
@@ -109,7 +110,7 @@ export function laneTime(fresh){
       assert.deepEqual(snapshot(g),expected[3],label)
     }
   }
-  console.log('PASS 2x and 4x retire held TIME at permit 4641 and braking 7202, fresh 2x matches 1x')
+  console.log('PASS 1x, 2x and 4x retire held TIME at permit 4641 and braking 7202, fresh 2x matches 1x')
   for(const control of ['steer','stick','coast','pause','cold','button']){
     const g=start()
     boost(g)

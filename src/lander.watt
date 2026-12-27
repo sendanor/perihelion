@@ -435,10 +435,9 @@
     (local $left i32) (local $wait i32) (local $mode i32) (local $before i32) (local $air i32)
     (if (i32.ne (global.get $land_rate) (i32.const 1))
       (then (if (i32.or (call $pilot_input (local.get $keys)) (i32.eqz (call $land_can_speed)))
-        (then (call $land_realtime)))))
+        (then (call $clock_stop)))))
     (local.set $left (global.get $land_rate))
-    (if (i32.ne (local.get $left) (i32.const 1))
-      (then (local.set $air (call $life_fault))))
+    (local.set $air (call $life_fault))
     (loop $batch
       (local.set $wait (call $tower_wait))
       (local.set $mode (call $land_control_mode))
@@ -448,10 +447,10 @@
         (then (call $sortie_air)))
       ;; A stick or keyboard takeover changes the command under a held finger.
       (if (i32.ne (local.get $mode) (call $land_control_mode)) (then (call $site_changed)))
+      (if (i32.or (i32.ne (local.get $air) (call $life_fault)) (i32.eq (local.get $wait) (i32.const 1)))
+        (then (call $clock_stop) return))
       (if (i32.eq (global.get $land_rate) (i32.const 1)) (then return))
-      (if (i32.or (i32.ne (local.get $air) (call $life_fault))
-          (i32.or (i32.eq (local.get $wait) (i32.const 1)) (i32.eqz (call $land_can_speed))))
-        (then (call $land_realtime) (call $site_changed) return))
+      (if (i32.eqz (call $land_can_speed)) (then (call $clock_stop) return))
       (br_if $batch (local.tee $left (i32.sub (local.get $left) (i32.const 1))))))
 
   ;; TODO(FL06): Verify a continuous flight across every boundary from orbit to the selected berth.

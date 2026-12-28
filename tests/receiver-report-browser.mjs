@@ -1,4 +1,4 @@
-// TODO(AUD04): Keep every accessible cue within the listener's evidence.
+// NOTE(AUD04): Keep every accessible cue within the listener's evidence.
 // Run node tests/receiver-calibration.mjs for the two founders' Echo readings.
 // PANEL04. Use receiver-fault.mjs --fixtures, then serve the unmodified
 // package locally. Only the receiver case starts from the lost report.

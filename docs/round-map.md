@@ -193,7 +193,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 181 | AUD02 | D | perihelion-vessel-sound-identity | 7ef3ac85-2f73-4330-9efd-e6875c661426 | 0 | <a id="r181"></a>[AUD02](../BACKLOG.md#task-aud02) |
 | 182 | AUD02 | D | perihelion-listening-position | e6de94bf-32a9-4656-8263-bb229bbc21b6 | 0 | <a id="r182"></a>[AUD02](../BACKLOG.md#task-aud02) |
 | 183 | AUD03 | D | perihelion-spoken-radio-turns | 697a60c0-0ec5-46df-9242-4ff884090dc5 | 0 | <a id="r183"></a>[AUD03](../PLAN.md#task-aud03) |
-| 184 | AUD04 | D | perihelion-sensory-cue-calibration | 795d978d-3628-40f6-9dbf-58cb589cb7f3 | 0 | <a id="r184"></a>[AUD04](../PLAN.md#task-aud04) |
+| 184 | AUD04 | D | perihelion-sensory-cue-calibration | 795d978d-3628-40f6-9dbf-58cb589cb7f3 | 0 | <a id="r184"></a>[AUD04](../CHANGELOG.md#task-aud04) |
 | 185 | AUD05 | K | perihelion-browser-audio-budget | a99be229-7630-4efb-9681-f0de13892000 | 0 | <a id="r185"></a>[AUD05](../PLAN.md#task-aud05) |
 | 186 | AUD06 | D | perihelion-mechanism-sound-transitions | 1a2d76ad-e2c4-481e-a09d-6f98d6314e95 | 0 | <a id="r186"></a>[AUD06](../PLAN.md#task-aud06) |
 | 187 | AUD06 | D | perihelion-docking-structure-sound | 44d9f1b8-98d0-49d5-b9c9-24872f13a3d3 | 0 | <a id="r187"></a>[AUD06](../PLAN.md#task-aud06) |

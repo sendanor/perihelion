@@ -90,7 +90,7 @@ The log line numbers refer only to those two runs.
 | [VIEW02](../CHANGELOG.md#task-view02) | `dispatch-frame`, `alarm-frame-browser` | F2689–2690, F2890, W53–56, Q | Dispatch warnings, simultaneous contact frames and four muted phone sizes. A separate desktop comparison found a regression. At C12942 the Contacts button hid 32 lit pixels in the final word of the Classic warning. The HD run ended at x514 beyond the x496 panel edge. See the [v49 repair](verification.md#sites-v49) for a separate verification. |
 | [VIEW03](../CHANGELOG.md#task-view03) | `camp-view` | F2410–2421, C | Horizon rejection and two cold turns. Classic and HD across standard and tall, Node CPU p95 10.943–22.900 ms. No phone presentation timing. |
 | [VIEW04](../CHANGELOG.md#task-view04) | `camp`, `notices-browser` | F2190, F2438–2441, S | A120, B120 and B180 writes agreed across motion settings. Four vane paths reached one ready cue at 300, with none on refusal or suspension. |
-| [VIEW05](../PLAN.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
+| [VIEW05](../CHANGELOG.md#task-view05) | `assets`, `startup-browser`, `public-files` | F1310–1311, W2–4, crops.log | Asset checks plus both static social images, license, crawler files and no-script launch. The illustrations stayed unchanged. Six title crops retained the v47 asset c6503b51. Both desktop sizes showed the engines. At 844 wide the footer covered part of the exhaust, at 568 controls covered the lower ship. Portrait cropped the bow and hid exhaust. Full silhouette identification remains untested. |
 | [PANEL04](../CHANGELOG.md#task-panel04) | `distress-report`, `berth-audio-browser` | W37–43, Q, fresh-expedition.log | Mist C6399 and C6400 straddled the response boundary. Delayed tower, mute and decoder failure checked. No strict native focus retention through rotation. The Echo receiver passed five checks across keyboard and phone input with sound on or muted. The four offline legs included explicit confirmation for Echo and Meridian. Its harness originally waited at port after choosing Cancel. |
 | [PANEL09](../PLAN.md#task-panel09) | `camp`, `survey-drive` | F2185–2201, F2216–2222, S | 54 comparisons preserved 48 signed XYZ bytes. Paid B remained a survey at 119, gained pad access at 120 and showed two units at 180. |
 | [GC2](../CHANGELOG.md#task-gc2) | `pad-handoff-browser`, `pad-rover` | F2185–2195, F2216–2222, S, Q | Separate A/B contact ticks and cold handoff with retained work, command guards and rover state. QA reported five checks on this candidate. Both pad approaches were replayed at 200 m, 30 m and rest across four phone sizes. See the short timing sample below. |
@@ -1688,3 +1688,75 @@ records 16 cold entries including the starting berth, 25 panels and
 23 rejected actions (two visible cell orders and 21 direct requests).
 Independent review (`55417a1a`) checked the v5 commission save,
 20 v6 saves and 84 nested checksums. The evidence archive is `6da0ca11`.
+
+## Two receivers and a lost reply
+
+[AUD04](../CHANGELOG.md#task-aud04) passed locally on `7243c16e`, game
+`c7326745`, package `547590cac6ceae33`. Run
+`node tests/receiver-calibration.mjs` to fly both pilots to Echo. The
+two saves at tick 8660 differed only in founder and checksum. The
+spectrometer and phase display peaked at 1461 MHz. At each frequency
+from 1459 to 1463, Mara and Iris got the same lock decision. Only
+1460–1462 allowed confirmation. Tuning alone made no record or sound.
+The game issued cue 2 once on success and click 1 on a miss. The host
+controls playback. Mute with motion off kept the same shapes, controls
+and saves across all five frequencies.
+
+The [calibration check](../tests/receiver-calibration.mjs) compares the
+meter in grayscale and the phase traces column by column. On the earlier
+`81afaa9f` control it caught a wrong frequency and a half-phase error
+that the campaign replay missed. A separate cold check on `eb858114`
+measured contrast ratios of 6.81 for the dial cap, 11.04 for the peak,
+14.05 for the meter body and at least 11.53 for the phase trace. It
+measured scheduled audio starts with a stand-in for the output device.
+
+Reuse the saved Mayday request and the delivered and interrupted
+responses from the [fault control](../tests/receiver-fault.mjs). Only
+the test copy interrupted the incoming response. Serve the local package
+and run `node tests/receiver-report-browser.mjs`. In offline
+Chrome 159 at tick 5241, a saved loss of contact produced CONTACT LOST
+in both the rendered report and accessibility tree. Neither report exposed inbound words.
+The browser started no reply tones or recorded clips. Three delivered cases kept the same
+receipt through mute with reduced motion, a hidden canvas and a failed
+first tone. The hidden-canvas case scheduled 988, 784 and 988 Hz. The
+failure case only attempted the first start. Return to Flight preserved
+each save without replaying the reply or granting service.
+
+Independent reviews `02d7d0c8` and `e29c59ae` cover the earlier contrast
+measurements and the combined controls respectively. This checks the
+information available to the player. [Listening and recognition](../PLAN.md#task-aud01)
+remain separate.
+
+## The Cutter in the opening view
+
+[VIEW05](../CHANGELOG.md#task-view05) passed locally on `2401cfeb`,
+package `ac8a428e9866c742`. The v53 crop retained the pointed hull.
+The [new artwork](artwork.md) projects the installed, unarmed teal
+KV-17 from the same model as Ship Design. Independent review matched
+all 96 geometry and light records and the projected mask of 19,675
+hull pixels. The blunt bow, twelve deck ribs and cyan trim distinguish
+the model. The two blue exhausts alone could not establish its identity.
+
+Run `node tests/assets.mjs` with the package's sound inputs. Serve the
+local package and run `node tests/title-crop-browser.mjs` and
+`node tests/sharing.mjs`. The capture copy saved the existing transparent
+text reference for each comparison. All original assertions remained.
+
+| Chrome 159 viewport | New Flight minimum contrast | Continue minimum contrast |
+| --- | ---: | ---: |
+| 320 × 568 | 8.98 | 8.98 |
+| 568 × 320 | 8.85 | 8.98 |
+| 390 × 844 | 8.92 | 8.92 |
+| 844 × 390 | 8.85 | 8.85 |
+
+Each offline view kept the sunlit planetary limb, wordmark, both drives,
+bow and © 2026 Sendanor footer visible. All 952 sampled ship points per
+view cleared the text. The 568 × 320 background changed some antialiased
+footer edges by up to four levels out of 255. Solid copyright ink was
+unchanged. The desktop capture also retained the menu and credits.
+
+The script-free check verified the canonical URL, structured data,
+crawler files, license and both social images. The game bytes and
+sharing images match `7243c16e`. Capture archive `0f03c003` and
+independent review `b9ccd8a8` cover desktop and emulated phone layouts.
+No physical device or public deployment was tested.

@@ -2,9 +2,21 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**187 entries.** These include 186 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**189 entries.** These include 188 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### The shipyard Cutter on the title screen
+
+- [x] **VIEW05** · Local · <a id="task-view05"></a>**Original courier silhouette.** **Verify.** Check both engine silhouettes, text, contrast, copyright and crop against the existing Cutter in portrait and landscape. Keep the same canonical metadata. Inspect both a new and a returning pilot at 320 × 568 and 390 × 844 in both orientations. Check the final rendered ship and footer. **Full scope.** Match the shipyard Cutter's blunt bow, ribs and cyan trim in original title artwork. Inspect both engines, sun and wordmark with the portrait menu and in landscape. Verify © 2026 Sendanor, title contrast and shared image metadata. [Control](tests/assets.mjs) · [game.watt](src/game.watt) · [R103](docs/round-map.md#r103)
+
+[Eight phone views](docs/freeze-results.md#the-cutter-in-the-opening-view) kept the bow, both engines, wordmark and credits visible. The title now uses the installed teal KV-17. Both sharing images stayed unchanged.
+
+### Echo calibration and a lost Mayday reply
+
+- [x] **AUD04** · Local · <a id="task-aud04"></a>**Equivalent feedback.** **Verify.** Compare text and accessible controls under lost reception, playback failure and a hidden display. **Full scope.** Calibrate two senses against the same authorized observation. Compare sound, text and high-contrast shapes. Withhold an undelivered word in every channel. Require a usable control on mute and with reduced motion. [Control](tests/berth-audio-browser.mjs) · [receiver.watt](src/receiver.watt) · [R184](docs/round-map.md#r184)
+
+[Both pilots locked on the same frequencies](docs/freeze-results.md#two-receivers-and-a-lost-reply). A lost reply stayed absent from the flight display, accessible text and sound. Return to Flight worked even after an audio start failed.
 
 ### The Drift probe and Rill depot
 

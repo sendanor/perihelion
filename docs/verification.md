@@ -6346,8 +6346,9 @@ the landing and Mayday fixtures described in the [browser instructions](../READM
   reached x=334.82 on a 320 px screen. An intermediate layout dropped
   footer contrast to 4.338. Both engine silhouettes and the bow now fit on
   all eight new and returning pilot views. The lowest measured contrast
-  was 8.85. [VIEW05](../PLAN.md#task-view05) still needs the shipyard
-  silhouette and lighting comparison. The underlying artwork is unchanged.
+  was 8.85. This v53 check used the original artwork. The later
+  [Cutter comparison](freeze-results.md#the-cutter-in-the-opening-view)
+  used a new local title image.
 - `node tests/clearance-browser.mjs` took 3.801 s. The [survey and ridge comparison](freeze-results.md#observed-sites-and-ridge-clearance) separates the
   earlier logged contacts from the final package's 60 horizon cases,
   four phone layouts and cold reload. The same manual control survived

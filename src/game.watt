@@ -956,10 +956,10 @@
   ;; Draw the start menu and offer continuation only when a validated save exists.
   (func $title
     (local $y i32) (local $i i32) (local $p i32) (local $x i32)
-    ;; TODO(VIEW05): Keep the courier inside both phone crops and verify contrast. Compare the bow, ribs and cyan trim against the Cutter.
-    ;; Detail. The long nose and red bands in web/title.png recall an X-wing.
-    ;; Give the courier the shipyard Cutter's blunt bow, ribbed deck and cyan
-    ;; markings. Keep both engines clear of the menu in the portrait crop.
+    ;; NOTE(VIEW05) The title uses the shipyard Cutter with kit and fit zero.
+    ;; Keep its blunt bow, ribbed deck, cyan markings and both engines
+    ;; clear of the menu and credits in both orientations. Check contrast
+    ;; with tests/title-crop-browser.mjs for new and returning pilots.
     (memory.copy (i32.const 65536) (i32.const 1048576) (i32.const 921600))
     (if (global.get $motion)
       (then

@@ -484,6 +484,8 @@ function play(cue, volume) {
       source.start(start);
       started = true;
       source.stop(start + length);
+      // Protect only notes actually scheduled, even if a later note fails.
+      if (cue === 8) warningFallbackUntil = Math.max(warningFallbackUntil, start + length);
     } catch {
       // A rejected stop must not leave the oscillator audible.
       try { source?.disconnect(); } catch { /* Already detached. */ }
@@ -500,6 +502,7 @@ function play(cue, volume) {
 const clearance = document.getElementById('clearance');
 const tower = {bytes:'__BERTH_AUDIO__'};
 const warning = {bytes:'__COLLISION_AUDIO__'};
+let warningFallbackUntil = 0;
 function prepareInstruments() {
   if (!audio) return;
   for (const clip of [tower, warning]) {
@@ -534,7 +537,7 @@ function transmit(clip, volume) {
 }
 
 let wasTitle = true, helmDomain = 0;
-function outputs() {
+function outputs(berthPending = false) {
   if (!headset?.busy) controllers?.sync();
   // A station picker or a change of physical frame retires earlier holds,
   // even when WATT stays in the same scene throughout the transition.
@@ -582,9 +585,11 @@ function outputs() {
   if (!scene && !wasTitle) refreshTitle();
   wasTitle = scene === 0;
   const cue = game.sound();
-  if (cue === 9) {
+  // A collision can take the sound slot on the grant tick. Announce the
+  // live permit transition once, but never queue speech behind a warning.
+  if (!inactive && berthPending && game.berth_status() === 2) {
     clearance.textContent = 'Docking clearance granted.';
-    if (!inactive && !warning.source) transmit(tower, volume);
+    if (cue === 9 && !warning.source && audio?.currentTime >= warningFallbackUntil) transmit(tower, volume);
   }
   if (cue === 8) {
     silence(tower);
@@ -802,9 +807,10 @@ function advance(now, headsetMask) {
     // Preserve a quick tap between frames for exactly one simulation tick.
     const keys = headsetMask ? headsetMask() :
       keyboardAxes() | tapped | (deck?.axes() || 0) | (controllers?.axes() || 0);
+    const berthPending = game.scene.value === 1 && game.berth_status() === 1;
     game.update(keys);
     tapped = 0;
-    outputs();
+    outputs(berthPending);
     elapsed -= tick;
   }
   streamScore();

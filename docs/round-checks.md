@@ -814,7 +814,7 @@ Scope. Keep the two-station reference available separately from the selectable o
 
 ### 097
 
-**Careers** · [097](../PLAN.md#task-097)
+**Careers** · [097](../CHANGELOG.md#task-097)
 
 Complete two paid deliveries from 100 credits to 180, survey to 150 and optionally refit to 70. Change careers without discarding obligations. S03 separately measures voluntary continuation.
 

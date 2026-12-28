@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**185 entries.** These include 184 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**186 entries.** These include 185 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Courier work, surveying and filter production
+
+- [x] **097** · Local · <a id="task-097"></a>**Careers.** **Verify.** Carry the return Key as a surveyor (751). After a cold restore, reject claim 753 in flight and again after capture while the pilot is still a surveyor. Switch to courier 750 at Kestrel, accept 753 once for 120 to 180 CR and reject replay byte-for-byte. **Full scope.** Sustain a third independent career across several locations in the shared economy. Exit and return with open contracts intact. Verify two paid deliveries take 100 credits to 180, survey to 150 and optional refit to 70. Reject duplicate payment. Assess voluntary continuation separately in S03. [Scope](docs/roadmap-evidence.md#e-097) · [Control](tests/passage.mjs) · [passage.watt](src/passage.watt) · [Case](docs/round-checks.md#097) · [R097](docs/round-map.md#r097)
+
+[Both pilots made filters at Kestrel and delivered them at Haven](docs/freeze-results.md#running-the-rill-press-between-jobs). The press also supported an independent producer through two years without a buyer. Changing work preserved the signed job and the equipment on loan.
 
 ### Contact and optical calibration
 

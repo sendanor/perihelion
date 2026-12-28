@@ -132,7 +132,7 @@ The log line numbers refer only to those two runs.
 | [075](../PLAN.md#task-075) | `signals` | F2065, K | Cold day two flag 1 and day three flag 3. Resealed premature 3 rejected. The 100 credits split 40/35/25 once. |
 | [083](../PLAN.md#task-083) | `relay` | F2059–2061 | One real commission forked paid repair and school tender. Both retained the commissioned fault. Offset 4292 stores one of 0, 3, 4, 7 or 8. Incorrect repair and charging after recovery refused. |
 | [089](../PLAN.md#task-089) | `veil`, `air-departure` | F2042, F2235–2246, Q (3619042b) | Earlier QA paired leaking and intact ferries. −7 refused unchanged. +3 crossed through cold restore with bottle retained. Local flight resumed leak consumption. |
-| [097](../PLAN.md#task-097) | `system-courier` | F2320–2321 | The [surveyor](../src/passage.watt) (751) could not claim the Key in flight or after capture. Choosing courier (750) enabled a separate claim (753) at Mill. The balance rose from 120 to 180 CR once. Cold retry byte-identical. |
+| [097](../CHANGELOG.md#task-097) | `system-courier` | F2320–2321 | The [surveyor](../src/passage.watt) (751) could not claim the Key in flight or after capture. Choosing courier (750) enabled a separate claim (753) at Mill. The balance rose from 120 to 180 CR once. Cold retry byte-identical. See [the third career](#running-the-rill-press-between-jobs). |
 | [014](../PLAN.md#task-014) | `berth-audio-browser` | W37–43, Q (3619042b) | Muted caption and cold silence. Three earlier QA grant checks through rotation and keyboard. Tab cleared the grant and cycling did not revive it. |
 | [AUD01](../PLAN.md#task-aud01) | `sound-warning-browser`, `berth-audio-browser` | W33–43, Q | Four overlap checks. Speech at C4641 stopped before warning at C4655 with drive and score active. One 622 Hz fallback, zero on mute, no late replay. Same C4691 save 778f25cd. |
 
@@ -1583,3 +1583,58 @@ sample within 100 m of the midpoint and kept its tick through reload
 and docking. See `44fb5a48`, `full.log` (`9a201f8d`), lines 2122–2123,
 2130, 2141, 2152 and 2166. These are separate runs of the existing
 instruments.
+
+## Running the Rill press between jobs
+
+[097](../CHANGELOG.md#task-097) counts a career by the work a pilot can
+sustain. The Free Traders desk has two roles, courier and surveyor.
+Running the filter press is a third activity with its own inputs,
+production limits and a buyer at Haven. The pilot can leave the desk, work the
+press and return with the same obligations.
+
+**One ship and two accounts.** In [the connected flight](../tests/veil.mjs)
+both founders armed the Rill sampler at Kestrel, signed for the Seal
+and switched to surveyor. The salt observation survived a cold return
+at Haven. The pilot switched back to courier, claimed the Seal and
+took the Key to Kestrel. Each job cost 20 CR and paid 60. The cooperative
+balance went from 100 to 140 to 180 CR. The pilot then pressed a filter,
+paid 30 CR for the survey and carried the filter on the measurement flight.
+At Haven the pilot fitted the filter and paid 80 CR for the rail phase sensor.
+The remaining 70 CR survived trips to Tern and Pell and the return home.
+
+**Independent production.** In the [market comparison](../tests/tides.mjs)
+the pilot could send steel for 1 CR, but the depot stayed idle. A vent
+sample revealed salt. Each filter used 6,250 g of reeds and 15 kWh.
+Two shifts exhausted the annual 30 kWh. The next year allowed a third
+cut while protecting the last 6,250 g. All seven retained production
+saves have an unused dispatch book.
+
+| Third filter | Ship funds | Evidence |
+| --- | ---: | --- |
+| Before the third cut at Kestrel | 17 CR | Two paid shifts, three completed freight runs |
+| Arrival at Haven in year 1 | 20 CR | A fourth freight run paid 3 CR. The filter was still aboard. |
+| Keep the filter through years 2 and 3 | 20 CR | The daily oxygen bid exceeded budget. Neither year allowed a sale. |
+| Fit it in year 1 or wait until year 4 | 23 CR | Either choice paid 3 CR once. The dated receipts were alternatives. |
+
+[Ship funds](../src/frontier.watt) include the
+[ordinary freight proceeds](../src/journal.watt) and the
+[filter payment](../src/tides.watt). The [cooperative book](../src/passage.watt)
+covers dispatches and rail expenses. Both activities use the same
+ship, itinerary, clock and [save](../src/manifest.watt).
+
+**Open obligations.** In a separate round trip, the signed Seal and a
+borrowed box of steel survived Kestrel, Haven and Kestrel again at ticks
+12,769, 16,878 and 20,987. Starting from the last save, returning the
+steel changed only byte 6984 before the checksum. Delegating the Seal
+instead changed only byte 6464. The [return Key check](../tests/system-courier.mjs)
+also rejected an in-flight claim, a claim at Haven and a surveyor’s claim
+at the Mill after capture. Switching to courier at the Mill allowed one
+payment from 120 to 180 CR. A cold retry left the save unchanged.
+
+**Evidence.** At `b1931ba3` the local review reused the `44fb5a48`
+gate (`9a201f8d`, lines 2131, 2156, 2161 and 2418–2419) and two separate
+save series on `eb858114`. The [dispatch test](../tests/passage.mjs)
+also exercised the option to leave the sensor unfitted. The evidence
+archive `bf255f48` includes the 20 desk and seven production saves.
+Independent review (`93c5e2cc`) checked 108 nested checksums.
+[Voluntary continuation](../PLAN.md#task-s03) remains a separate study.

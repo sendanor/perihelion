@@ -103,7 +103,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-075"></a>[075](../PLAN.md#task-075) | Chorus researchers keep separate decisions, delayed reports and finite balances in tests/signals.mjs. |
 | <a id="e-083"></a>[083](../PLAN.md#task-083) | The relay filters 12 site, cause and repair combinations to five compatible incidents in tests/relay.mjs. |
 | <a id="e-089"></a>[089](../PLAN.md#task-089) | The Veil displays route fuel, parcel effects and survey costs in tests/veil.mjs. |
-| <a id="e-097"></a>[097](../PLAN.md#task-097) | Freight, surveying and fitting share one account and obligations in tests/passage.mjs. |
+| <a id="e-097"></a>[097](../CHANGELOG.md#task-097) | The cooperative funds dispatches, surveying and rail fitting in tests/passage.mjs. [Rill production](freeze-results.md#running-the-rill-press-between-jobs) pays the ship and shares the flight with the survey in tests/veil.mjs. |
 | <a id="e-014"></a>[014](../PLAN.md#task-014) | Touch delivery, rotation, procedural sound isolation and a muted clearance cue have checks (tests/mobile.mjs, tests/music.mjs, tests/berth-audio-browser.mjs). |
 | <a id="e-aud01"></a>[AUD01](../PLAN.md#task-aud01) | docs/berth-audio.md records independent listening and four offline clearance and three warning cases with the two approved clips in tests/berth-audio-browser.mjs and tests/sound-warning-browser.mjs. |
 | <a id="e-h01"></a>[H01](../PLAN.md#task-h01) | tests/controllers-browser.mjs verified simulated standard input, one-shot confirmation and disconnect pause in Chrome. |

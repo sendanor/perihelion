@@ -106,7 +106,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 094 | 094 | K | perihelion-minimal-engine-contracts | ebbd1a1a-7f77-48b3-8fe8-681b8b767b53 | 1 | <a id="r094"></a>[094](../CHANGELOG.md#task-094) |
 | 095 | 095 | K | perihelion-browser-verification-gates | ae75652a-c142-4710-9290-d35ab5131ebb | 0 | <a id="r095"></a>[095](../PLAN.md#task-095) |
 | 096 | 096 | M | perihelion-release-scope-baseline | 64925776-8d44-41c7-b4fe-a119abd5fb86 | 0 | <a id="r096"></a>[096](../CHANGELOG.md#task-096) |
-| 097 | 097 | D | perihelion-career-arcs | 345f27cb-b07c-4748-84df-1e653b2210a8 | 0 | <a id="r097"></a>[097](../PLAN.md#task-097) |
+| 097 | 097 | D | perihelion-career-arcs | 345f27cb-b07c-4748-84df-1e653b2210a8 | 0 | <a id="r097"></a>[097](../CHANGELOG.md#task-097) |
 | 098 | 098 | M | perihelion-final-consistency-audit | bffc6c2c-667e-4b1e-874d-6166cdeb14e8 | 0 | <a id="r098"></a>[098](../CHANGELOG.md#task-098) |
 | 099 | 099 | M | perihelion-development-sequence | d30025c1-01ed-43f4-a0c4-ec3d8cd7a643 | 1 | <a id="r099"></a>[099](../CHANGELOG.md#task-099) |
 | 100 | 100 | M | perihelion-design-baseline-and-readiness | 79d556c9-1602-49d2-a94c-c91c6fc59948 | 0 | <a id="r100"></a>[100](../CHANGELOG.md#task-100) |

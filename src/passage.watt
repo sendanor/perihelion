@@ -97,7 +97,7 @@
         (i32.ge_s (call $passage_cash) (i32.const 20)))))
 
   (func $passage_act (export "passage_act") (param $id i32)
-    ;; TODO(097): Check Key payment in the right role and at the right berth after restore. Deferred. Keep outstanding contracts when a pilot changes careers.
+    ;; NOTE(097) Switching roles preserves signed jobs. Filter sales credit the ship separately in tides.watt.
     ;; NOTE(EP01) Previewing a job commits nothing. Delegation changes only the held dispatch and keeps the fee spent.
     (local $here i32) (local $there i32) (local $survey i32) (local $v f64)
     (if (i32.or (call $flying) (i32.load (global.get $veilTimer))) (then return))

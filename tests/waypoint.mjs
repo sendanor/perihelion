@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick,automatic} from './lander-state.mjs'
+import {chartPin} from './chart-pin.mjs'
 import {reseal,excursionOffset} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -164,7 +165,9 @@ console.log('PASS visible chart tangencies, outside misses, hidden back and insi
 
 // Four exact quarter turns about the polar axis, then a point 64 px
 // left of centre. Independently intersect the viewing ray and sphere.
-let firstCamp
+const heldContactTick=24749
+const {farCost}=orbitFixture(orbit)
+let firstCamp,spentBeforeContact
 for(const from of [berth,orbit]){
   let reference
   for(const accelerated of [false,true]){
@@ -176,10 +179,12 @@ for(const from of [berth,orbit]){
     assert.match(frame(),new RegExp('LAND OK / AUTO LIFT / '+lift+'.*PEAK.*ESTIMATE FOR LIFT AT TOUCHDOWN\\.'))
     liftLayout()
     assert.ok(actionIds(g).includes(1202))
+    const pin=chartPin(g)
     act(1201)
+    assert.deepEqual(flight(g).slice(6,9),pin,'launch changed the selected pin')
     if(from===orbit)assert.deepEqual(pose(),start)
     const t=7500/(145+Math.sqrt(116**2-64**2))
-    const [x,y,z]=flight(g).slice(6,9)
+    const [x,y,z]=pin
     assert(Math.hypot(x-64*t,y,z+12500-87*t)<0.002)
     assert.equal(g.tower_target(),3)
     assert.equal(g.tower_permit(),3)
@@ -206,16 +211,25 @@ for(const from of [berth,orbit]){
     assert.equal(tick(g),start[0]+wait)
     assert.equal(automatic(g),1)
     load(snapshot(g),+accelerated)
+    assert.deepEqual(flight(g).slice(6,9),pin,'cold ignition changed the pin')
+    if(from===orbit&&!accelerated){
+      // Measure actual guided consumption in m/s through the last airborne tick.
+      const startFuel=flight(g)[12]
+      advance(heldContactTick-1-tick(g))
+      assert.equal(stage(g),1)
+      spentBeforeContact=startFuel-flight(g)[12]
+    }
     if(accelerated){act(1180);act(1180)}
     for(let i=0;i<6000&&stage(g)===1;i++)g.update(0)
     assert.equal(stage(g),3)
     assert.equal(g.tower_strikes(),0)
     const [a,b,c]=flight(g)
     assert(Math.hypot(a-x,b-y,c-z)<1)
-    assert.equal(tick(g),from===berth?22158:24749)
+    assert.equal(tick(g),from===berth?22158:heldContactTick)
     if(accelerated)assert.deepEqual(snapshot(g),reference)
     else reference=snapshot(g)
     load(reference,+accelerated)
+    assert.deepEqual(flight(g).slice(6,9),pin,'touchdown replaced the pin')
     assert.match(frame(),/WILDERNESS/)
     assert.ok(frame().includes('AUTO LIFT / '+lift))
     assert.deepEqual(snapshot(g),reference)
@@ -246,18 +260,56 @@ for(const from of [berth,orbit]){
   console.log('PASS far-side pin, clearance, clock, fast time and restore from',from===berth?'berth':'held orbit')
 }
 
+function orbitWithReserve(dv){
+  const copy=new Uint8Array(orbit)
+  new DataView(copy.buffer).setFloat64(excursionOffset(copy)+2304+96,dv,true)
+  reseal(copy)
+  return copy
+}
+
+// MAP02. Vary the reserve by ±1 µm/s around the last airborne tick's cost.
+// Zero before contact blocks Auto Land. Zero on soft contact only warns
+// that the immediate guided return lacks fuel.
+for(const sign of [-1,1]){
+  const copy=orbitWithReserve(spentBeforeContact+sign*1e-6)
+  chart(copy)
+  for(let i=0;i<4;i++)g.key(27)
+  const centre=tap(154,170)
+  const report=tap(90,170)
+  assert.deepEqual(snapshot(g),copy)
+  assert.equal(actionIds(g).includes(1201),sign>0,report)
+  assert.ok(actionIds(g).includes(1202))
+  // Both trials run dry before reaching the water seen at centre in far().
+  assert.match(centre,/NOT ENOUGH FUEL FOR AUTO LAND/)
+  if(sign<0){
+    assert.match(report,/NOT ENOUGH FUEL FOR AUTO LAND/)
+    g.touch_action(48,1201)
+    assert.equal(g.scene.value,48)
+    assert.deepEqual(snapshot(g),copy)
+    continue
+  }
+  assert.match(report,/LAND OK \/ AUTO LIFT \/ NOT ENOUGH FUEL/)
+  const pin=chartPin(g)
+  act(1201)
+  advance(heldContactTick-1-tick(g))
+  load(snapshot(g))
+  assert.deepEqual([stage(g),automatic(g)],[1,1])
+  assert.ok(Math.abs(flight(g)[12]-1e-6)<1e-10)
+  g.update(0)
+  assert.deepEqual([tick(g),stage(g),flight(g)[12]],[heldContactTick,3,0])
+  assert.deepEqual(flight(g).slice(6,9),pin)
+  assert.match(frame(),/AUTO LIFT \/ NOT ENOUGH FUEL/)
+}
+console.log('PASS free pin distinguishes fuel exhaustion before and at soft contact')
+
 // Measure full descent plus the guided climb from the selected hold.
 // The 465 m/s run must reproduce the pinned cost before bracketing the
 // fuel boundary on both sides by 1 µm/s.
-const {farCost}=orbitFixture(orbit)
 {
-  const ample=new Uint8Array(orbit)
-  new DataView(ample.buffer).setFloat64(excursionOffset(ample)+2304+96,465,true)
-  reseal(ample)
-  chart(ample)
+  chart(orbitWithReserve(465))
   far()
   act(1201)
-  advance(24749-tick(g))
+  advance(heldContactTick-tick(g))
   assert.equal(stage(g),3)
   act(936)
   advance(2980)
@@ -265,16 +317,14 @@ const {farCost}=orbitFixture(orbit)
   assert.ok(Math.abs(465-flight(g)[12]-farCost)<1e-10)
 }
 for(const sign of [-1,1]){
-  const copy=new Uint8Array(orbit)
-  new DataView(copy.buffer).setFloat64(excursionOffset(copy)+2304+96,farCost+sign*1e-6,true)
-  reseal(copy)
+  const copy=orbitWithReserve(farCost+sign*1e-6)
   chart(copy)
   far()
   const label='AUTO LIFT / '+(sign>0?'FUEL OK':'NOT ENOUGH FUEL')
   assert.ok(frame().includes(label))
   assert.deepEqual(snapshot(g),copy)
   act(1201)
-  advance(24749-tick(g))
+  advance(heldContactTick-tick(g))
   assert.equal(stage(g),3)
   load(snapshot(g))
   assert.ok(frame().includes(label))
@@ -605,7 +655,9 @@ assert.equal(flight(g)[6],1500)
 load(snapshot(g))
 chart()
 tap(203,209)
+const manualPin=chartPin(g)
 act(1202)
+assert.deepEqual(flight(g).slice(6,9),manualPin)
 assert.equal(automatic(g),0)
 assert.equal(g.tower_permit(),2)
 chart()

@@ -1,4 +1,5 @@
 // TODO(AUD04): Keep every accessible cue within the listener's evidence.
+// Run node tests/receiver-calibration.mjs for the two founders' Echo readings.
 // PANEL04. Use receiver-fault.mjs --fixtures, then serve the unmodified
 // package locally. Only the receiver case starts from the lost report.
 import assert from 'node:assert/strict'
@@ -16,7 +17,8 @@ async function check(browser,mode){
   const lost=mode==='receiver'
   const result=file('build/mayday-receiver-'+(lost?6:2)+'.sav')
   const seed=lost?result:file('build/mayday-clear.sav')
-  const page=await browser.newPage({viewport:{width:1280,height:720}})
+  const page=await browser.newPage({viewport:{width:1280,height:720},
+    reducedMotion:mode==='mute'?'reduce':'no-preference'})
   page.setDefaultTimeout(9000)
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
@@ -43,23 +45,42 @@ async function check(browser,mode){
       await key('Enter')
       await key('Enter')
       await painted('AUDIO / OFF')
+      await key('ArrowDown')
+      await key('Enter')
+      await painted('AMBIENT MOTION / OFF')
       await key('Escape')
       await painted('CONTINUE')
     }
-    await page.evaluate(blank=>{
-      if(blank)document.querySelector('#view canvas').style.opacity='0'
+    await page.evaluate(mode=>{
+      if(mode==='display')document.querySelector('#view canvas').style.opacity='0'
+      const log=window.receiverAudio={reply:[],clips:0}
+      // The score streams 4096 mono samples per block. A Mayday status
+      // chirp must never play a recorded grant or a collision warning.
+      const play=AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const b=this.buffer
+        if(b && !(b.numberOfChannels===1 && b.length===4096 && b.sampleRate===24000))log.clips++
+        return play.apply(this,args)
+      }
       const start=OscillatorNode.prototype.start
-      window.replies=0
       OscillatorNode.prototype.start=function(...args){
-        if(this.frequency.value===988)window.replies++
+        const hz=this.frequency.value
+        if(hz===988 || hz===784){
+          log.reply.push(hz)
+          if(mode==='fault' && log.reply.length===1)throw new DOMException('Reply unavailable','InvalidStateError')
+        }
         return start.apply(this,args)
       }
-    },mode==='display')
+    },mode)
     await key('Enter')
     const status=lost?'CONTACT LOST. CLOSE AND RETRY.':'REPLY / MIST INBOUND'
     await painted(status)
     assert.ok((await read()).equals(result),'only the expected checkpoint may be saved')
-    assert.equal(await page.evaluate(()=>window.replies),mode==='display'?2:0)
+    const reply=mode==='display'?[988,784,988]:mode==='fault'?[988]:[]
+    const audio=()=>page.evaluate(()=>window.receiverAudio)
+    assert.deepEqual(await audio(),{reply,clips:0})
+    const forbidden=lost?/\b(COPY|FLYING|INBOUND|ALONGSIDE)\b|ACCEPT FUEL/i:/CONTACT LOST|ACCEPT FUEL/
+    assert.doesNotMatch(await frameText(page),forbidden)
     await key('KeyY')
     await page.waitForFunction(()=>document.querySelector('#view canvas')
       .getAttribute('aria-description')?.endsWith('Selected RETURN TO FLIGHT'))
@@ -69,21 +90,25 @@ async function check(browser,mode){
     assert.match(text,/Selected RETURN TO FLIGHT/)
     const opacity=await page.locator('#view canvas').evaluate(c=>getComputedStyle(c).opacity)
     assert.equal(opacity,mode==='display'?'0':'1')
-    for(const report of [text,await frameText(page)]){
+    const reports=[text,await frameText(page)]
+    const message=lost?/CONTACT LOST/:/COPY, PILOT\. FLYING TO YOUR POSITION/
+    for(const report of reports){
       assert.match(report,/VIA KITE RELAY/)
-      assert.match(report,lost?/CONTACT LOST/:/FLYING TO YOUR POSITION/)
-      assert.doesNotMatch(report,lost?/FLYING TO YOUR POSITION|COPY, PILOT|ALONGSIDE|ACCEPT FUEL/:/CONTACT LOST|ACCEPT FUEL/)
+      assert.match(report,message)
+      assert.doesNotMatch(report,forbidden)
     }
     assert.equal(await page.locator('#clearance').textContent(),'')
     await key('Enter')
     await painted(status)
+    assert.deepEqual(await audio(),{reply,clips:0},'Return must not replay a reply')
     assert.ok((await read()).equals(result),'Return to flight does not close the call or provide service')
     assert.deepEqual(errors,[])
-    console.log('PASS offline',mode,wasm,'C5241',digest(result))
+    console.log('PASS offline',mode,wasm,'C5241',digest(result),
+      'AX / HD',reports.map(r=>r.match(message)[0]).join(' / '),await audio())
   }finally{await page.close()}
 }
 
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try{
-  for(const mode of ['receiver','mute','display'])await check(browser,mode)
+  for(const mode of ['receiver','mute','display','fault'])await check(browser,mode)
 }finally{await browser.close()}

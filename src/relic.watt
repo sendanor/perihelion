@@ -17,7 +17,7 @@
   (func $relic_date (param $p i32) (param $i i32) (result i32)
     (i32.sub (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))) (i32.const 1)))
 
-  ;; TODO(010): Keep the Pell reference and reject unsupported transmissions. Deferred. Carry verified device knowledge to another mission.
+  ;; NOTE(010) Failed alignment leaves the optical copy blank. The separate Lume calibration in archive.watt carries over to flight.
   ;; Adapter v1 accepts one optical word. Three Gray-coded bits encode
   ;; eighths of a turn. A narrow vane saturates at phase 4.
   (func $relic_phase (export "relic_phase") (param $rom i32) (param $port i32) (param $bits i32) (param $kg i32) (result i32)

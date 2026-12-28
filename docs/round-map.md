@@ -19,7 +19,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 007 | 007 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r007"></a>[007](../PLAN.md#task-007) |
 | 008 | 008 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r008"></a>[008](../PLAN.md#task-008) |
 | 009 | 009 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r009"></a>[009](../PLAN.md#task-009) |
-| 010 | 010 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r010"></a>[010](../PLAN.md#task-010) |
+| 010 | 010 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r010"></a>[010](../CHANGELOG.md#task-010) |
 | 011 | 011 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r011"></a>[011](../PLAN.md#task-011) |
 | 012 | 012 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r012"></a>[012](../PLAN.md#task-012) |
 | 013 | 013 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r013"></a>[013](../PLAN.md#task-013) |

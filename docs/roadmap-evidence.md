@@ -84,7 +84,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-004"></a>[004](../CHANGELOG.md#task-004) | A rejected forecast still qualifies for the one survey grant (tests/survey.mjs). [At Pell](freeze-results.md#tern-first-then-pell), a new low-tide observation makes a private feed available (tests/contact.mjs). |
 | <a id="e-008"></a>[008](../PLAN.md#task-008) | Lark schedules bounded exposures and Kio accepts limited orders (tests/campaign.mjs, tests/crew.mjs). |
 | <a id="e-009"></a>[009](../PLAN.md#task-009) | Command can pass to a successor and local services age during absences (tests/crew.mjs, tests/calendar.mjs). |
-| <a id="e-010"></a>[010](../PLAN.md#task-010) | Pell can reply to repeated references and Tern has a bounded optical adapter (tests/contact.mjs, tests/relic.mjs). |
+| <a id="e-010"></a>[010](../CHANGELOG.md#task-010) | Pell can reply to repeated references and Tern has a bounded optical adapter (tests/contact.mjs, tests/relic.mjs). [Lume dust optics](freeze-results.md#contact-and-optical-calibration) carry a local calibration into a separate flight (tests/archive.mjs, tests/watch.mjs). |
 | <a id="e-011"></a>[011](../PLAN.md#task-011) | Two founders, eight deputy combinations, conditional deeds and crew preferences are exercised at Bell (tests/guild.mjs). |
 | <a id="e-012"></a>[012](../PLAN.md#task-012) | Bell distinguishes hull compatibility, quiet passage and hailing (tests/guild.mjs). |
 | <a id="e-016"></a>[016](../PLAN.md#task-016) | Tern’s recovered controller can run and be copied offline under finite budgets (tests/relic.mjs). |

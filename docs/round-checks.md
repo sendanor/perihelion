@@ -86,7 +86,7 @@ Compare continued command and voluntary succession after 20 world years. Preserv
 
 ### 010
 
-**Contact and computing** · [010](../PLAN.md#task-010)
+**Contact and computing** · [010](../CHANGELOG.md#task-010)
 
 Distinguish a dormant artifact from a responding source. A bounded adapter must reproduce one alien device function and reject an incompatible input.
 

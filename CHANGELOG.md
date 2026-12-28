@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**184 entries.** These include 183 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**185 entries.** These include 184 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Contact and optical calibration
+
+- [x] **010** · Local · <a id="task-010"></a>**Contact and computing.** **Verify.** Keep the Pell reference and reject unsupported transmissions. Restore after an unsuccessful optical alignment without a false reading. **Full scope.** Use evidence from a second culture to separate a dormant artifact from a responding source. Reproduce one device function through a bounded adapter and reuse it on a different mission. Reject an incompatible reading without granting the capability. [Scope](docs/roadmap-evidence.md#e-010) · [Control](tests/contact.mjs) · [relic.watt](src/relic.watt) · [Case](docs/round-checks.md#010) · [R010](docs/round-map.md#r010)
+
+[Pell answered a reference while Tern’s optical record stayed dormant](docs/freeze-results.md#contact-and-optical-calibration). A separate Lume calibration supplied the response curve for a dust survey during a freight crossing.
 
 ### Missing a departure for Vesper
 

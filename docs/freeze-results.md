@@ -116,7 +116,7 @@ The log line numbers refer only to those two runs.
 | [004](../CHANGELOG.md#task-004) | `survey`, `veil` | F2038, F2045, V | Real Pell and Tern crossings read 36 and 41 s. First buoy held 2 CR, second 62. The second crossing kept the first system pinned. [Reverse order and Pell radio](#tern-first-then-pell). |
 | [008](../PLAN.md#task-008) | `crew`, `veil` | F2041–2043, V | Crew crossing paired with solo 331. Light alone could not release. Cold refit 332 and a second Wisp pass unlocked one 4 CR payment. |
 | [009](../PLAN.md#task-009) | `offer-input`, `offer-paths` | F2164 | Cold 335 to 336 versus 339. Transfer and release mutually exclusive. Retired input and resealed conflicting stamps rejected atomically. |
-| [010](../PLAN.md#task-010) | `contact`, `relic` | F2039–2040, F2055, V | Pell refused the public feed, credits and alloy offers without losing the reference. Failed alignment 462 restored blank with the full 512-byte record intact. |
+| [010](../CHANGELOG.md#task-010) | `contact`, `relic` | F2039–2040, F2055, V | Pell refused the public feed, credits and alloy offers without losing the reference. Failed alignment 462 restored blank with the full 512-byte record intact. See [the comparison with Lume](#contact-and-optical-calibration). |
 | [011](../PLAN.md#task-011) | `guild` | F2071, D | Two mismatched deputies denied both orders. Six altered sleeve records rejected. Expiry preserved owner, crew, title and lot. |
 | [012](../PLAN.md#task-012) | `guild` | F2071, D | Rook and Kite replies preceded docking. Quiet paid zero, hailed paid 2 CR once. Reply retries changed neither service nor ownership. |
 | [016](../PLAN.md#task-016) | `relic` | F2055, V | Restored ROM and copy survived invalid parameters for both masses without a reading. Separate valid 468 persisted. |
@@ -1533,3 +1533,53 @@ for coming home was 138.
   expired in year three. Sending left save `c32ccad5` unchanged.
   The later `44fb5a48` log at line 2150 also checked the 347 and 136 m/s packet
   burns. These results cover the existing routes only.
+
+## Contact and optical calibration
+
+[010](../CHANGELOG.md#task-010) compares the response at Pell with
+the silent optical device at Tern. The cross-mission check uses the
+dust optics from Lume’s library. The Tern controller stays at Tern.
+
+**A reference and a reply.** On the [journey from Tern to Pell](#tern-first-then-pell)
+the 512-byte Tern record was empty at tick 6,052. At arrival on tick 8,660 it held
+the optical word `0x54672310` with no working copy. The same bytes
+(`a3bcdd7e`) survived both Pell branches through tick 16,878. Without
+the high-tide reference the pilot could not elicit a reply. With it,
+the third mark at low tide contradicted the mineral prediction and
+offered access to the private feed. Opening it required a separate
+choice. The independent review (`cacce96d`) read nine saved records
+from trace `be7be38a`.
+
+**Incompatible input.** In the reverse order, v48 V (`004b618c`) preserved the
+Pell reference through three refused offers (363–365). At Tern,
+radio input 460 failed. After optical input 461, a bad alignment
+with 462 left the copy blank through a cold restore (`b6960f03`).
+Only 463 copied the verified word (`585c6383`). The
+[adapter checks](../tests/relic.mjs) also reject an invalid port,
+a code outside three bits and an unsupported vane mass.
+
+**A second job for the same curve.** The [Lume library](../src/archive.watt)
+describes the response to one lamp as 0.40. Local calibration gave 0.30.
+That reading gave a gain of 0.60 and a prediction of 0.40 for two lamps
+using `gain × x / (1 + x)` for inputs 0, 1 and 2. The second local reading
+was 0.41 with a tolerance of 0.02. A straight-line prediction of 0.60
+could remain on record. Installation checked the two actual readings.
+
+The [archive checks](../tests/archive.mjs) refused installation with
+only the first reading. In separate direct tests the record validator
+rejected an altered one-lamp reading of 0.40 and an altered two-lamp
+reading of 0.42. The latter fit the tolerance but differed from the
+actual measurement.
+
+Fitting the calibrated sensor cost 1 CR. During flight the sensor
+derived the gain from the saved one-lamp reading and used the same
+curve to convert optical depth to signal. Controlled lane samples
+yielded 0.40 and 0.30. Each survey paid 3 CR once.
+
+On the [freight flight](../tests/veil.mjs), the pilot restored the
+armed sensor, chose 53 and 84, and recorded a dust sample in flight.
+The [moving midpoint check](../tests/watch.mjs) recorded its first
+sample within 100 m of the midpoint and kept its tick through reload
+and docking. See `44fb5a48`, `full.log` (`9a201f8d`), lines 2122–2123,
+2130, 2141, 2152 and 2166. These are separate runs of the existing
+instruments.

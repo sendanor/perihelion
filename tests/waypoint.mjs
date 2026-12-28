@@ -1,6 +1,6 @@
 // Start from real flight fixtures. Read the stored vector, never a JS
 // replacement for flight guidance. Stage loads use fresh Wasm instances.
-import {orbitFixture} from './orbit-fixture.mjs'
+import {integratedHold,orbitFixture} from './orbit-fixture.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
@@ -476,6 +476,89 @@ function logHere(slot){
   assert.match(frame(),slot?/AT SITE B/:/AT SITE A/)
   return at
 }
+
+// MAP02. Replay held keys all the way from orbit to the far pin at (90,170).
+// No guidance, pass timer or feedback steering. The earlier saved hold is
+// one physical step behind the current one (docs/orbit-entry.md).
+function manualReturn(){
+  const coast=orbitFixture(orbit)===integratedHold?16499:16500
+  chart(orbit,1)
+  assert.equal(stage(g),4)
+  const start=pose(),sites=bases(),survey=markers()
+  far()
+  const pin=chartPin(g)
+  assert.deepEqual(snapshot(g),new Uint8Array(orbit))
+  act(1202)
+  assert.deepEqual(pose(),start)
+  assert.deepEqual(flight(g).slice(6,9),pin)
+  assert.deepEqual([g.tower_target(),g.tower_permit(),g.tower_wait()],[3,3,90])
+
+  // Every nonzero mask is a single axis at full thrust (8 m/s²).
+  function hold(mask,steps){
+    const ship=new Float64Array(g.memory.buffer,7102304,14)
+    const t=tick(g)
+    for(let i=1;i<=steps;i++){
+      assert.equal(stage(g),1)
+      assert.equal(automatic(g),0)
+      assert.equal(g.pass_left(),0)
+      const [x,y,z,vx,vy,vz]=ship,fuel=ship[12]
+      g.update(mask)
+      assert.equal(tick(g),t+i)
+      assert(ship[6]===pin[0] && ship[7]===pin[1] && ship[8]===pin[2],'target drift')
+      assert(Math.abs(fuel-ship[12]-(mask?8/60:0))<1e-9,'manual delta-v in m/s')
+      // Drift at mean velocity. Only contact projects onto the 10 km sphere.
+      // Allow a micrometre for the final half-step correction to velocity.
+      const a=x+(vx+ship[3])/120,b=y+(vy+ship[4])/120,c=z+(vz+ship[5])/120
+      const scale=Math.max(1,10000/Math.hypot(a,b,c))
+      assert(Math.hypot(ship[0]-a*scale,ship[1]-b*scale,ship[2]-c*scale)<1e-6,'position jump')
+    }
+  }
+  hold(0,89)
+  assert.equal(g.tower_wait(),1)
+  hold(0,1)
+  assert.equal(g.tower_wait(),0)
+  hold(0,coast-90)
+  hold(8,839) // S brakes the eastward orbital motion.
+  hold(1,12)  // A corrects north, then D arrests the cross-track drift.
+  hold(0,2400)
+  hold(2,11)
+  hold(0,363)
+  const brake=snapshot(g)
+  hold(128,1) // R, lift against the remaining fall.
+  const lifting=snapshot(g)
+  hold(128,557)
+  hold(0,7)
+  const landed=snapshot(g)
+  assert.equal(stage(g),3)
+  const miss=separation(flight(g).slice(0,3),pin)
+  assert(miss<1,'manual touchdown within one metre')
+  assert(Math.hypot(...flight(g).slice(3,6))<=2)
+  assert.deepEqual([g.tower_below(),g.tower_breach(),g.tower_strikes()],[3,0,0])
+  assert.deepEqual(bases(),sites)
+  load(lifting)
+  hold(128,557)
+  hold(0,7)
+  assert.deepEqual(snapshot(g),landed)
+  logHere(0)
+
+  // Delay R by one tick. Even closer to the pin, but too fast to park.
+  load(brake)
+  hold(0,1)
+  hold(128,534)
+  assert.equal(stage(g),5)
+  assert(separation(flight(g).slice(0,3),pin)<miss)
+  assert(Math.hypot(...flight(g).slice(3,6))>2)
+  const impact=snapshot(g)
+  load(impact)
+  assert.match(frame(),/RESCUE TUG STANDING BY/)
+  assert(!actionIds(g).includes(1205))
+  g.touch_action(49,1205)
+  assert.deepEqual(snapshot(g),impact)
+  assert.deepEqual(markers(),survey)
+  console.log('PASS MAP02 manual orbit to far pin, cold lift, actual Site A and one-tick late impact')
+}
+manualReturn()
+
 function climbHome(){
   act(936)
   for(let n=0;n<6000&&stage(g)===2;n++)g.update(0)

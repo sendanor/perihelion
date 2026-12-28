@@ -100,7 +100,8 @@
   ;; target can lie outside the orbital plane. Use the maximum attainable
   ;; radial projection there instead of waiting for an impossible overflight.
   (func $way_pass (param $pin i32)
-    (local $t i32) (local $sample i32) (local $blocked i32) (local $along f64) (local $across f64) (local $limit f64)
+    (local $t i32) (local $sample i32) (local $unsafe_orbit i32) (local $clock_limit i32)
+    (local $along f64) (local $across f64) (local $limit f64)
     (memory.copy (global.get $orbit_backup) (global.get $position) (sizeof $FlightState))
     (if (i32.eqz (call $landing)) (then (call $wx_start (global.get $sortie_budget))))
     (call $manual)
@@ -125,18 +126,26 @@
       (local.set $sample (local.get $t))
       (memory.copy (global.get $clear_backup) (global.get $position) (sizeof $FlightState))
       (loop $coast
-        (br_if $stop (local.tee $blocked (i32.eqz (call $pass_sample (local.get $t)))))
+        ;; Keep the two pass_sample checks in order. Only the second can
+        ;; run out of time while the target is still below the horizon.
+        (br_if $stop (local.tee $unsafe_orbit (i32.eqz (call $pass_can_wait))))
+        (br_if $stop (local.tee $clock_limit (i32.eqz (call $lunar_sample (local.get $t)))))
         (drop (call $tick (f64.const 0) (f64.const 0) (f64.const 0)))
         (local.set $t (i32.add (local.get $t) (i32.const 1)))
         (br_if $coast (i32.rem_u (local.get $t) (i32.const 600))))
       (br $sample)))
-    (if (local.get $blocked)
+    (if (i32.or (local.get $unsafe_orbit) (local.get $clock_limit))
       (then
         (local.set $t (local.get $sample))
         (memory.copy (global.get $position) (global.get $clear_backup) (sizeof $FlightState))))
     (global.set $way_wait (local.get $t))
     ;; Only descent success enables Auto Land. A short return remains advisory.
     (global.set $way_eta (call $route_trial (i32.const 2) (local.get $t) (i32.const 1)))
+    ;; A hidden pin cannot arm the trial that would report the clock limit.
+    ;; Keep a successful route or a specific refusal from the last sample.
+    (if (i32.and (local.get $clock_limit)
+          (i32.eqz (i32.or (global.get $way_eta) (global.get $trial_hazard))))
+      (then (global.set $trial_hazard (global.get $way_unknown))))
     (memory.copy (global.get $position) (global.get $orbit_backup) (sizeof $FlightState))
     (global.set $pass_ready (i32.const 0)))
 

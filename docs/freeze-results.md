@@ -128,7 +128,7 @@ The log line numbers refer only to those two runs.
 | [050](../PLAN.md#task-050) | `watch` | F2072–2075 | One exposure, analysis at Y6 and Y8 and a delayed peer exchange. The 5 CR award survived restore. Installations 885 and 886 were then refused. |
 | [051](../PLAN.md#task-051) | `relic` | F2055 | Isolation followed actual delay. One repair preserved ROM. Exhausted supplies could not be consumed twice. |
 | [061](../PLAN.md#task-061) | `recovery`, `tow-station`, `system-route`, `tow-motion` | F2018, F2319, F2836–2841, F2381–2391, Q | Cold ordinary recovery versus a bound excursion. QA confirmed retained cargo and separate authority. A v11 rescue still requires actual travel. |
-| [067](../PLAN.md#task-067) | `survey` | F2038, V | Two centres, opposite buoy signs. Each forecast restored. Both opposite interpretations explicitly rejected and two predictions matched. |
+| [067](../CHANGELOG.md#task-067) | `survey` | F2038, V | Opposite buoy signs. Both echo forecasts restored, two fits and two rejections. [Later stability measurement](#a-transverse-equilibrium-at-pell). |
 | [075](../PLAN.md#task-075) | `signals` | F2065, K | Cold day two flag 1 and day three flag 3. Resealed premature 3 rejected. The 100 credits split 40/35/25 once. |
 | [083](../PLAN.md#task-083) | `relay` | F2059–2061 | One real commission forked paid repair and school tender. Both retained the commissioned fault. Offset 4292 stores one of 0, 3, 4, 7 or 8. Incorrect repair and charging after recovery refused. |
 | [089](../PLAN.md#task-089) | `veil`, `air-departure` | F2042, F2235–2246, Q (3619042b) | Earlier QA paired leaking and intact ferries. −7 refused unchanged. +3 crossed through cold restore with bottle retained. Local flight resumed leak consumption. |
@@ -1176,3 +1176,79 @@ The retained U archive `finish-boundaries.zip` (`307d0a58`) contains
 It records save hashes. The original snapshots were not archived there.
 Since v48 the only change in the fleet source before this review was a
 comment. Universal stellar aging remains deferred under [X05](../PLAN.md#task-x05).
+
+## A transverse equilibrium at Pell
+
+For [067](../CHANGELOG.md#task-067) the pilot needs to know whether a small
+displacement grows or shrinks. Both midpoints have zero acceleration.
+A displaced ship accelerates back toward the lane at A and farther out at B.
+The warning `B   DIVERGING` describes the midpoint sampled by the 20 m probes.
+The same pair of attractive sources can also restore a displacement farther
+from the lane.
+
+### Prediction before flight
+
+The system ID selects a repeatable scale of 0.16 or 0.26. The source
+positions stay fixed at ±20 m for A and ±80 m for B. For each source,
+divide the signed separation by 40 m to get `u`. Add the two contributions
+`−u / (1 + u²/6)⁴`, then multiply by the scale and the along-track
+weight. The weight ranges from zero to one. Each contribution peaks in
+magnitude at `|u| = √(6/7)`, giving an absolute bound below 0.282204 m/s²
+for every seed. The two flight windows never overlap.
+
+In Pell the slopes at the midpoints at peak weight are −0.00462045 s⁻²
+and +0.00228096 s⁻². The positive slope rules out B's midpoint as a stable
+choice. Before launching, an independent calculation bisected the interval
+from 79 to 80 m in B. It predicted a restoring zero at **+79.089880599 m**
+with a negative slope. The test required opposite signs within 0.25 m on
+each side and a linearly interpolated zero within 1 mm. A competing choice
+at exactly 80 m would fail if both adjacent measurements had the same sign.
+This prediction was external. The pilot's 35 or 42 s selection concerns
+the timing of an echo.
+
+### Measured crossing
+
+From the Kestrel save `97d5fdce`, select 35 s and take the direct route
+to Pell. After the A reading at tick 5932, release guidance at tick 6232,
+pitch for 30 ticks and coast for 12. Thrust for 91 ticks until the straight
+projection at x = 4000 m reaches the forecast. Release thrust. Record the
+initial position and 60 times the change in transverse velocity per tick.
+
+| Start tick | Along track (m) | Displacement (m) | Acceleration (m/s²) |
+| ---: | ---: | ---: | ---: |
+| 7097 | 3979.651899 | 79.030574 | +0.000230065 |
+| 7098 | 3981.764635 | 79.133298 | −0.000168510 |
+| 7106 | 3998.666519 | 79.955081 | −0.003365834 |
+| 7107 | 4000.779255 | 80.057801 | −0.003765779 |
+
+The first pair gives **79.089868208 m**, within **0.0124 mm** of the
+prediction. The second pair rejects 80 m. Fuel stayed at 8572 through
+all 261 coast steps from tick 6870 to 7131. An independent polynomial
+calculation agreed with all 261 signs. The ship crossed the point at
+speed. This establishes local transverse stability only. Capture,
+three-dimensional orbital stability and other law profiles remain outside
+this result. See [X03](../PLAN.md#task-x03).
+
+B recorded the second reading at tick 7088 and the balance rose from
+2 to 62 CR. Guidance resumed after the sample run. At the berth on tick
+8588, cold restores before and after pinning the system reproduced the
+respective saves byte for byte. Both reports retained A restoring and
+B diverging. Starting another measurement with 304 cleared the readings
+and warning, kept the pin and paid flag, and offered 300 and 301 again.
+
+### Evidence for 067
+
+- The local flight used Node 24.24.0 and game `eb858114` from `f865cdfb`.
+  Only six source comments changed between that build and `fa73aa5e`.
+  The flight used ordinary controls and unedited saves. The archive
+  `Sunwake-067-fa73aa5e.zip` (SHA-256
+  `1ba8c4b372e4e7334d315cb9c4c28530b40bd54a4786bb39b4fd45a600c6e112`)
+  includes the forecast `1add6a35`, crossing script, 13 snapshots and
+  recorded steps `a5e7348a`. Run `python3 read.py` and `python3 qa/read.py`
+  from the extracted directory to check the recorded bytes.
+- The `44fb5a48` log `9a201f8d`, lines 307–315, 956–964, 2121 and 2129,
+  covers both central zeros, signed displacements, five system IDs, the
+  detour and both pilots. See [survey](../tests/survey.mjs) and
+  [Veil](../tests/veil.mjs). The v48 V log `91c349ab` covers the two
+  correct echo choices, both rejected alternatives, the cold readings
+  and a repeat without a second survey payment.

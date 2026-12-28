@@ -99,7 +99,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-050"></a>[050](../PLAN.md#task-050) | Two laboratories can develop clocks independently before peer reports arrive (tests/watch.mjs). |
 | <a id="e-051"></a>[051](../PLAN.md#task-051) | Tern supports diagnosis, finite interface repairs and a copied optical controller in tests/relic.mjs. The core cannot be fabricated. |
 | <a id="e-061"></a>[061](../PLAN.md#task-061) | Linnet supports tow and salvage in tests/beacon.mjs. The pilot has separate emergency recovery. |
-| <a id="e-067"></a>[067](../PLAN.md#task-067) | Displacement distinguishes restoring and outward fields in tests/survey.mjs. |
+| <a id="e-067"></a>[067](../CHANGELOG.md#task-067) | Signed displacements distinguish both midpoints. The [Pell crossing](freeze-results.md#a-transverse-equilibrium-at-pell) tested a separate prediction of local transverse stability on `eb858114`. |
 | <a id="e-075"></a>[075](../PLAN.md#task-075) | Chorus researchers keep separate decisions, delayed reports and finite balances in tests/signals.mjs. |
 | <a id="e-083"></a>[083](../PLAN.md#task-083) | The relay filters 12 site, cause and repair combinations to five compatible incidents in tests/relay.mjs. |
 | <a id="e-089"></a>[089](../PLAN.md#task-089) | The Veil displays route fuel, parcel effects and survey costs in tests/veil.mjs. |

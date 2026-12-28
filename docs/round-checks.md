@@ -559,7 +559,7 @@ Hypothesis. Transfer a dimensionless relation between two fictional law profiles
 
 ### 067
 
-**Generated physics** · [067](../PLAN.md#task-067)
+**Generated physics** · [067](../CHANGELOG.md#task-067)
 
 Measure two regions with zero central acceleration. Displace the ship, distinguish restoring from outward motion and choose a detour, a warning or another measurement.
 

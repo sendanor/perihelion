@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**177 entries.** These include 176 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**178 entries.** These include 177 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Pell survey
+
+- [x] **067** · Local · <a id="task-067"></a>**Generated physics.** **Verify.** Compare opposite signed responses at both existing centres. Restore the observations and reject the opposite interpretation as a successful match. **Full scope.** Generate bounded field combinations from a seed. Test two zero-acceleration centres by displacement and predict a previously unseen stable point before verifying it in flight. Reject the unstable candidate, retain a warning and let the pilot measure again or bypass the region. [Scope](docs/roadmap-evidence.md#e-067) · [Control](tests/survey.mjs) · [survey.watt](src/survey.watt) · [Case](docs/round-checks.md#067) · [R067](docs/round-map.md#r067)
+
+[The flight through B](docs/freeze-results.md#a-transverse-equilibrium-at-pell) confirmed a restoring point 79.09 m off the lane. The warning about the unstable midpoint survived both cold returns.
 
 ### Two Maps and the last Tern report
 

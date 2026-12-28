@@ -76,7 +76,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 064 | 064 | D | perihelion-discovery-attribution | 44a135fb-671e-4906-94c0-b2399f312afb | 0 | <a id="r064"></a>[064](../CHANGELOG.md#task-064) |
 | 065 | 065 | D | perihelion-cross-reality-archives | 8e1f0682-f330-42b9-931c-aa72e6562fea | 0 | <a id="r065"></a>[065](../PLAN.md#task-065) |
 | 066 | 066 | D | perihelion-cross-reality-theories | 16118ad1-274b-4ec2-ab73-51440ce4de05 | 0 | <a id="r066"></a>[066](../PLAN.md#task-066) |
-| 067 | 067 | D | perihelion-generative-physics | 18e99df3-f86f-44e4-aaf9-542101c59e07 | 0 | <a id="r067"></a>[067](../PLAN.md#task-067) |
+| 067 | 067 | D | perihelion-generative-physics | 18e99df3-f86f-44e4-aaf9-542101c59e07 | 0 | <a id="r067"></a>[067](../CHANGELOG.md#task-067) |
 | 068 | 068 | D | perihelion-place-bound-resources | 6f7be3a2-74a4-4d87-8b84-5f71a808a8a4 | 0 | <a id="r068"></a>[068](../CHANGELOG.md#task-068) |
 | 069 | 069 | D | perihelion-economic-geography | 7ceb230f-db9e-4be9-9736-7117a85573b1 | 0 | <a id="r069"></a>[069](../PLAN.md#task-069) |
 | 070 | 070 | D | perihelion-urban-evolution | 715068d9-ffd9-46cf-b7d8-11483b241239 | 0 | <a id="r070"></a>[070](../PLAN.md#task-070) |

@@ -92,7 +92,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 080 | 080 | D | perihelion-infrastructure-influence | 57f6003b-1a60-4eef-8ed8-9ebf689f4beb | 0 | <a id="r080"></a>[080](../PLAN.md#task-080) |
 | 081 | 081 | K | perihelion-identity-and-pruning | 33719e9e-9551-4785-86b4-e8e29ed36d7c | 0 | <a id="r081"></a>[081](../PLAN.md#task-081) |
 | 082 | 082 | K | perihelion-signature-encounter | b567fd81-3c43-47ee-b618-d2074a5bbb08 | 0 | <a id="r082"></a>[082](../CHANGELOG.md#task-082) |
-| 083 | 083 | K | perihelion-narrative-grammar | 491c0687-84b2-4fcc-8a54-4013b5db2161 | 0 | <a id="r083"></a>[083](../PLAN.md#task-083) |
+| 083 | 083 | K | perihelion-narrative-grammar | 491c0687-84b2-4fcc-8a54-4013b5db2161 | 0 | <a id="r083"></a>[083](../CHANGELOG.md#task-083) |
 | 084 | 084 | K | perihelion-discovery-attention | 1a2e3cff-5381-474e-9baf-dd2427c335ba | 0 | <a id="r084"></a>[084](../CHANGELOG.md#task-084) |
 | 085 | 085 | D | perihelion-negative-results | 1bbfb6af-f950-478c-b2bb-1303a62fb5cb | 0 | <a id="r085"></a>[085](../CHANGELOG.md#task-085) |
 | 086 | 086 | D | perihelion-intuitive-experiments | ae2206c7-4e85-425d-ba2c-8f07a153ddcf | 0 | <a id="r086"></a>[086](../CHANGELOG.md#task-086) |

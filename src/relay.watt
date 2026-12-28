@@ -12,7 +12,7 @@
   (global $tideLatest i32 (i32.const 4304))
 
   ;; TODO(013): Check both origins before and after the first exposure. Deferred. Generate and retire local offers from current evidence and agreements.
-  ;; TODO(083): Validate a second incident family against recorded local history.
+  ;; NOTE(083) The first exposure binds the relay fault. Rill tracks its own sample and repair in tides.watt.
   ;; Catalog v1. Two bits per site encode cause and proposed fix.
   ;; 00 = radio / repair, 11 = empty cell / resupply. No cell bay on Drift.
   (func $relay_candidate (export "relay_candidate") (param $code i32) (result i32)

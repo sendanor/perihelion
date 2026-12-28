@@ -687,7 +687,7 @@ Recheck C03–C06, then compare a funded relay follow-up with an unfunded one. A
 
 ### 083
 
-**Story variation** · [083](../PLAN.md#task-083)
+**Story variation** · [083](../CHANGELOG.md#task-083)
 
 Generate 12 candidate combinations from three sites, two causes and two fixes. Reject incompatible repairs and receivers to leave five. Keep each realized cause fixed on reload.
 

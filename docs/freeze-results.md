@@ -130,7 +130,7 @@ The log line numbers refer only to those two runs.
 | [061](../PLAN.md#task-061) | `recovery`, `tow-station`, `system-route`, `tow-motion` | F2018, F2319, F2836–2841, F2381–2391, Q | Cold ordinary recovery versus a bound excursion. QA confirmed retained cargo and separate authority. A v11 rescue still requires actual travel. |
 | [067](../CHANGELOG.md#task-067) | `survey` | F2038, V | Opposite buoy signs. Both echo forecasts restored, two fits and two rejections. [Later stability measurement](#a-transverse-equilibrium-at-pell). |
 | [075](../PLAN.md#task-075) | `signals` | F2065, K | Cold day two flag 1 and day three flag 3. Resealed premature 3 rejected. The 100 credits split 40/35/25 once. |
-| [083](../PLAN.md#task-083) | `relay` | F2059–2061 | One real commission forked paid repair and school tender. Both retained the commissioned fault. Offset 4292 stores one of 0, 3, 4, 7 or 8. Incorrect repair and charging after recovery refused. |
+| [083](../CHANGELOG.md#task-083) | `relay` | F2059–2061 | One real commission forked paid repair and school tender. Both retained the commissioned fault. Offset 4292 stores one of 0, 3, 4, 7 or 8. Incorrect repair and charging after recovery refused. See [the second incident](#drift-and-rill-in-opposite-orders). |
 | [089](../PLAN.md#task-089) | `veil`, `air-departure` | F2042, F2235–2246, Q (3619042b) | Earlier QA paired leaking and intact ferries. −7 refused unchanged. +3 crossed through cold restore with bottle retained. Local flight resumed leak consumption. |
 | [097](../CHANGELOG.md#task-097) | `system-courier` | F2320–2321 | The [surveyor](../src/passage.watt) (751) could not claim the Key in flight or after capture. Choosing courier (750) enabled a separate claim (753) at Mill. The balance rose from 120 to 180 CR once. Cold retry byte-identical. See [the third career](#running-the-rill-press-between-jobs). |
 | [014](../PLAN.md#task-014) | `berth-audio-browser` | W37–43, Q (3619042b) | Muted caption and cold silence. Three earlier QA grant checks through rotation and keyboard. Tab cleared the grant and cycling did not revive it. |
@@ -1638,3 +1638,53 @@ also exercised the option to leave the sensor unfitted. The evidence
 archive `bf255f48` includes the 20 desk and seven production saves.
 Independent review (`93c5e2cc`) checked 108 nested checksums.
 [Voluntary continuation](../PLAN.md#task-s03) remains a separate study.
+
+## Drift and Rill in opposite orders
+
+[083](../CHANGELOG.md#task-083) compares a broken radio on the Drift
+probe with air system damage at Rill’s midway dock. The relay fault
+depends on the first Lark exposure. Salt damage at Rill is fixed.
+Local observations, supplies, the oxygen budget and delivered parts
+determine which actions are available and whether trade resumes.
+
+**Before discovery.** The [relay](../src/relay.watt) accepts five of
+twelve site, cause and repair combinations. The pilot triggered Lark
+at tick 10,814 and received the reading at 10,934. Dividing 10,814 by
+five leaves a remainder of four. That selects the fifth valid code, 8.
+The year-zero commission held that code before either diagnosis.
+The pilot armed the vent sampler in year one. Both routes restored the same save
+(`3afdd780`) and flew from Kestrel to Haven and back.
+
+| When the pilot waited one year | First observation | Second observation |
+| --- | --- | --- |
+| At Kestrel before departure | Radio loop open, year 2, tick 18,678 | Salt, year 2, tick 18,779 |
+| At Haven before the return | Salt, year 1, tick 18,779 | Radio loop open, year 2, tick 22,788 |
+
+**Separate remedies.** After the return at tick 25,096, sending a cell
+to Drift failed without charge on both routes. Rewiring cost 1 CR once.
+At [Rill](../src/tides.watt) the press refused work before the sample
+and again when the year-two field was out of range. The oxygen bid was
+1,040 CR per day against a 900 CR budget. In year four the bid fell
+to 760 CR. The dock still reported damage.
+
+Kestrel refused the handover. On arrival at Haven at tick 29,205,
+ordinary freight had raised ship funds from 7 to 10 CR. Supplying
+steel paid 1 CR and left trade closed. Fitting the filter instead
+paid 3 CR and reopened trade on both routes. A second handover
+or radio repair left the restored save unchanged.
+
+**What differed.** At the year-two return, before loading in year four,
+with the filter aboard, at Haven and after fitting, each pair differed
+only at byte 6980 and the outer checksum. The sample stores year plus
+one, so its values were 3 and 2. This comparison uses two different
+incident families with one fixed salt diagnosis.
+
+**Evidence.** The `44fb5a48` gate (`9a201f8d`, lines 2146–2149 and 2161)
+covers [both founders](../tests/relay.mjs), the paid repair versus
+the school tender in year five, and the [production limits](../tests/tides.mjs).
+The new local comparison at `b1931ba3` used `eb858114` and the unedited
+berth `97d5fdce`. One Node 24.24.0 run took 2.785 s. Trace `b3c91557`
+records 16 cold entries including the starting berth, 25 panels and
+23 rejected actions (two visible cell orders and 21 direct requests).
+Independent review (`55417a1a`) checked the v5 commission save,
+20 v6 saves and 84 nested checksums. The evidence archive is `6da0ca11`.

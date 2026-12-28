@@ -101,7 +101,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-061"></a>[061](../PLAN.md#task-061) | Linnet supports tow and salvage in tests/beacon.mjs. The pilot has separate emergency recovery. |
 | <a id="e-067"></a>[067](../CHANGELOG.md#task-067) | Signed displacements distinguish both midpoints. The [Pell crossing](freeze-results.md#a-transverse-equilibrium-at-pell) tested a separate prediction of local transverse stability on `eb858114`. |
 | <a id="e-075"></a>[075](../PLAN.md#task-075) | Chorus researchers keep separate decisions, delayed reports and finite balances in tests/signals.mjs. |
-| <a id="e-083"></a>[083](../PLAN.md#task-083) | The relay filters 12 site, cause and repair combinations to five compatible incidents in tests/relay.mjs. |
+| <a id="e-083"></a>[083](../CHANGELOG.md#task-083) | The relay filters 12 site, cause and repair combinations to five compatible incidents in tests/relay.mjs. The [Rill comparison](freeze-results.md#drift-and-rill-in-opposite-orders) checks a second site where damage, oxygen costs and deliveries govern trade. |
 | <a id="e-089"></a>[089](../PLAN.md#task-089) | The Veil displays route fuel, parcel effects and survey costs in tests/veil.mjs. |
 | <a id="e-097"></a>[097](../CHANGELOG.md#task-097) | The cooperative funds dispatches, surveying and rail fitting in tests/passage.mjs. [Rill production](freeze-results.md#running-the-rill-press-between-jobs) pays the ship and shares the flight with the survey in tests/veil.mjs. |
 | <a id="e-014"></a>[014](../PLAN.md#task-014) | Touch delivery, rotation, procedural sound isolation and a muted clearance cue have checks (tests/mobile.mjs, tests/music.mjs, tests/berth-audio-browser.mjs). |

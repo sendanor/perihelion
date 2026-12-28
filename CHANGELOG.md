@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**186 entries.** These include 185 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**187 entries.** These include 186 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### The Drift probe and Rill depot
+
+- [x] **083** · Local · <a id="task-083"></a>**Story variation.** **Verify.** Fork one real commission at the missing letter. Compare a timely flight and paid repair with waiting for the school tender. Restore both, verify identical fault at 4292 and reject the wrong repair or charging after automatic recovery. **Full scope.** Generate a second incident family at a different kind of site. Reject repairs or receivers inconsistent with the local history. Discover the same events in opposite orders, reload and verify that every selected cause remains unchanged. [Scope](docs/roadmap-evidence.md#e-083) · [Control](tests/relay.mjs) · [relay.watt](src/relay.watt) · [Case](docs/round-checks.md#083) · [R083](docs/round-map.md#r083)
+
+[Two routes revealed the same faults in opposite orders](docs/freeze-results.md#drift-and-rill-in-opposite-orders). The probe needed radio work. Rill paid for steel but reopened only after a filter arrived within budget.
 
 ### Courier work, surveying and filter production
 

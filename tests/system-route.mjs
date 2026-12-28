@@ -106,6 +106,33 @@ function farPinClock(held){
   }
 }
 
+// FL06Q. Branch at the last Haven correction without touching the parent
+// flight. A permitted manual coast still has relative motion at the socket.
+function finalReadings(last){
+  const before=cold(last)
+  assert.equal(now(before),677656)
+  for(const manual of [true,false]){
+    const ship=cold(last)
+    if(manual)act(ship,934)
+    ship.update(0)
+    const b=saved(ship),restored=cold(b)
+    assert.equal(now(restored),677657)
+    assert.equal(stage(restored),13)
+    for(const touch of [0,1]){
+      restored.touchUI.value=touch
+      restored.hd.value=1
+      const ids=choices(restored),runs=textRuns(restored)
+      const value=label=>runs[runs.indexOf(label)+1]
+      assert.equal(value('RANGE M'),manual?'0.000025':'0.000000')
+      assert.equal(value('REL M/S'),manual?'0.003047':'0.000000')
+      if(manual)assert.equal(value('OPENING M/S'),'0.003047')
+      assert.equal(ids.includes(1215),!manual)
+      if(manual)restored.touch_action(49,1215)
+      equal(restored,b,'reading or stale latch changed the held ship')
+    }
+  }
+}
+
 const haven=start(false),mill=start(true)
 saveControl('initial',cold(mill))
 const routes=[
@@ -308,7 +335,9 @@ function fly(plan,fast){
   assert.equal(stage(g),13)
   assert.ok(!choices(g).includes(1215))
   mark('matching')
-  once(g,660)
+  once(g,659)
+  if(damaged&&!fast)finalReadings(saved(g))
+  g.update(0)
   mark('ready')
   if(damaged)saveControl('match',g)
   const e=now(g),dvLeft=reserve(g)

@@ -81,6 +81,31 @@ function saveControl(label,g){
     writeFileSync(folder+'/'+label+'.sav',saved(g))
   }
 }
+
+// From the Cape leak orbit the far pin is behind the limb at the 5400-tick
+// sample and visible at 6000. The forecast clock expires during the coast
+// or on the first descent step. Only the original trial runs out of fuel.
+function farPinClock(held){
+  for(const left of [null,5999,6000]){
+    const sample=cold(held)
+    if(left!==null)memory(sample).writeUInt32LE(0xffffffff-left,7102428)
+    const input=saved(sample),c=cold(input)
+    c.hd.value=1
+    act(c,937,1200)
+    for(let i=0;i<4;i++)c.key(27)
+    c.pointer(90,170,1)
+    c.pointer(90,170,2)
+    const ids=choices(c),runs=textRuns(c)
+    assert.ok(!ids.includes(1201)&&ids.includes(1202)&&ids.includes(1203))
+    const cue=left===null?'NOT ENOUGH FUEL FOR AUTO LAND':'FORECAST LIMIT / DESCENT UNKNOWN'
+    assert.ok(runs.includes(cue),`F${flight(c)} expected ${cue}, got ${runs.join(' ')}`)
+    equal(c,input,'far pin preview changed the held orbit')
+    c.touch_action(48,1201)
+    assert.equal(c.scene.value,48)
+    equal(c,input,'refused far pin changed the held orbit')
+  }
+}
+
 const haven=start(false),mill=start(true)
 saveControl('initial',cold(mill))
 const routes=[
@@ -192,6 +217,7 @@ function fly(plan,fast){
   mark('orbit')
   if(damaged)saveControl('hold',g)
   const held=saved(g),remaining=reserve(g)
+  if(damaged&&!fast)farPinClock(held)
   act(g,1181)
   assert.deepEqual(choices(g),[1218,1216,1217])
   equal(g,held,'opening the station picker cannot end the flight')

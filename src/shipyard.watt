@@ -339,6 +339,8 @@
   ;; Request a save every 180 ticks and when the encounter ends. Settlement waits for the pilot.
   (func $rig_tick (param $keys i32)
     (if (i32.ne (call $duel_status) (i32.const 1)) (then return))
+    ;; Patrols pause the flight clock but still obey the ship's drive lock.
+    (if (call $flying) (then (local.set $keys (call $life_inputs (local.get $keys)))))
     (call $duel_tick (local.get $keys))
     (if (i32.and (call $pursued) (i32.eq (call $duel_status) (i32.const 1)))
       (then (if (call $outside_patrol) (then (call $duel_put (i32.const 0) (i32.const 4))))))

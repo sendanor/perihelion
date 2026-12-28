@@ -30,6 +30,11 @@ Resume explicitly on the ordinary page or re-enter from Pause and aim
 at Resume. A stale grant, late frame or held trigger cannot restart
 the flight.
 
+If you select **Exit VR** and **Resume** on different controllers in
+the same frame, Exit wins. You can select Exit immediately after Pause
+even where the buttons meet. Release and press again on Exit. Dragging
+a held trigger from Pause to Exit does not select it.
+
 ## Implementation and local checks
 
 [The host](../web/host.js) switches ownership of the same 60 Hz

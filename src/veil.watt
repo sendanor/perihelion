@@ -116,6 +116,18 @@
     (f64.store (global.get $sim_x) (f64.const 0))
     (call $voy_fly (i32.const 0)))
 
+  ;; @param id Action ID passed by $frontier_act when the system ID is nonzero
+  ;; or the unsigned scene ID is at least 23. The current scene selects the handler.
+  ;; Return unchanged in flight or while $veilTimer is nonzero.
+  ;; Otherwise request a save ($io = 1) even if the handler refuses the action.
+  ;; Clear $warning, retire the hit list ($count = 0) and reset focus ($item)
+  ;; to zero, except that actions 280 through 289 start at row id - 280.
+  ;; Veil handles navigation, chart choices in bytes [4096,4608) and ferry
+  ;; requests. Each delegated scene handler checks and applies its own effects.
+  ;; In Bell (scene 45), save the visible row of 843 (Rook) or 844 (Kite)
+  ;; before retiring the list. $guild_act routes these fits to $refit_act
+  ;; as 260 or 261. On refusal restore a positive row only if still in scene 45
+  ;; with no kit. A purchase replaces both offers.
   (func $veil_act (param $id i32)
     (local $s i32) (local $key i32) (local $fit_row i32)
     (if (i32.or (call $flying) (i32.load (global.get $veilTimer))) (then return))

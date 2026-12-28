@@ -91,9 +91,9 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-021"></a>[021](../CHANGELOG.md#task-021) | Blackout and reunion change map lending while both groups keep the same bell custom (tests/flotilla.mjs). |
 | <a id="e-022"></a>[022](../CHANGELOG.md#task-022) | At Haven, losing the docking ledger leaves the song ambiguous. The backup restores that source, and duplicating either source adds no corroboration. |
 | <a id="e-025"></a>[025](../CHANGELOG.md#task-025) | A delayed high-tide pair agrees with the mineral model. The observed low-tide triplet disagrees. A test-only passive control cannot unlock a private feed. |
-| <a id="e-027"></a>[027](../PLAN.md#task-027) | Mara and Iris have complementary authorized maps and muted approach cues (tests/sight.mjs). |
+| <a id="e-027"></a>[027](../CHANGELOG.md#task-027) | Mara and Iris have complementary authorized maps and muted approach cues (tests/sight.mjs). [Local comparison](freeze-results.md#two-maps-on-the-same-crossing). |
 | <a id="e-030"></a>[030](../PLAN.md#task-030) | Tern checks power, heat and interface compatibility during optical calibration (tests/relic.mjs). |
-| <a id="e-035"></a>[035](../PLAN.md#task-035) | Ashfall, movement and survival choices affect one community (tests/flotilla.mjs). |
+| <a id="e-035"></a>[035](../CHANGELOG.md#task-035) | Ashfall, movement and survival choices affect one community (tests/flotilla.mjs). [Local comparison](freeze-results.md#the-last-report-from-tern). |
 | <a id="e-038"></a>[038](../PLAN.md#task-038) | The Seam has two probe routes, a stabilization budget and separate shuttle and world clocks (tests/boundary.mjs). |
 | <a id="e-049"></a>[049](../PLAN.md#task-049) | Kio refuses exclusive terms, offers a joint chart and reacts to a delayed recall (tests/crew.mjs). |
 | <a id="e-050"></a>[050](../PLAN.md#task-050) | Two laboratories can develop clocks independently before peer reports arrive (tests/watch.mjs). |

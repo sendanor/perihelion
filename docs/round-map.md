@@ -36,7 +36,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 024 | 024 | D | perihelion-technological-ecology | 41022552-9bbe-48df-8504-fa4fd5e94d16 | 0 | <a id="r024"></a>[024](../PLAN.md#task-024) |
 | 025 | 025 | D | perihelion-unfamiliar-life | 5fdf00d6-435c-40d4-a116-755648a865b6 | 0 | <a id="r025"></a>[025](../CHANGELOG.md#task-025) |
 | 026 | 026 | D | perihelion-cross-timescale-communication | e666347f-bead-4e6e-8d48-16f0c6651b9f | 0 | <a id="r026"></a>[026](../CHANGELOG.md#task-026) |
-| 027 | 027 | D | perihelion-perceptual-worlds | f7d246a2-f1ec-48a0-ae55-f7bfad19391a | 0 | <a id="r027"></a>[027](../PLAN.md#task-027) |
+| 027 | 027 | D | perihelion-perceptual-worlds | f7d246a2-f1ec-48a0-ae55-f7bfad19391a | 0 | <a id="r027"></a>[027](../CHANGELOG.md#task-027) |
 | 028 | 028 | D | perihelion-alien-architecture | c1fb8eb2-ff2c-4416-8fa3-877db1c3af70 | 0 | <a id="r028"></a>[028](../PLAN.md#task-028) |
 | 029 | 029 | D | perihelion-living-architecture | e15179e4-bedd-4e91-b153-8a8103c91562 | 0 | <a id="r029"></a>[029](../CHANGELOG.md#task-029) |
 | 030 | 030 | D | perihelion-technological-symbiosis | 73b2407f-f8c3-4175-af2f-d90cc9319ec3 | 0 | <a id="r030"></a>[030](../PLAN.md#task-030) |
@@ -44,7 +44,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 032 | 032 | D | perihelion-collective-infrastructure | 49c985eb-94ab-430f-9cbf-e8cf310d083a | 0 | <a id="r032"></a>[032](../PLAN.md#task-032) |
 | 033 | 033 | D | perihelion-resilience | c8d995d8-6ca0-4c0b-9441-185adb0a7a40 | 0 | <a id="r033"></a>[033](../CHANGELOG.md#task-033) |
 | 034 | 034 | D | perihelion-temporal-travel-and-player-realities | 60c9cfcb-98db-4299-8097-23b8829f2127 | 2 | <a id="r034"></a>[034](../PLAN.md#task-034) |
-| 035 | 035 | D | perihelion-cosmic-lifecycles | 046aee00-eb54-4040-9151-12be2d44055c | 0 | <a id="r035"></a>[035](../PLAN.md#task-035) |
+| 035 | 035 | D | perihelion-cosmic-lifecycles | 046aee00-eb54-4040-9151-12be2d44055c | 0 | <a id="r035"></a>[035](../CHANGELOG.md#task-035) |
 | 036 | 036 | D | perihelion-reality-coupling | dd654d31-ff63-4658-b444-b80ff453b421 | 0 | <a id="r036"></a>[036](../PLAN.md#task-036) |
 | 037 | 037 | D | perihelion-reality-signatures | 8c44984c-0836-41b0-bca7-aefe8c41be3a | 0 | <a id="r037"></a>[037](../CHANGELOG.md#task-037) |
 | 038 | 038 | D | perihelion-boundary-environments | 649faada-6663-47b6-b0e4-01afb4beb408 | 0 | <a id="r038"></a>[038](../PLAN.md#task-038) |

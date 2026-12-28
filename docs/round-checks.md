@@ -239,7 +239,7 @@ Send a repeated reference pattern. Recover a delayed reply on a later trip and t
 
 ### 027
 
-**Different senses** · [027](../PLAN.md#task-027)
+**Different senses** · [027](../CHANGELOG.md#task-027)
 
 Compare Mara’s and Iris’s maps of the same approach. Combine complementary measurements and ensure muted or alternate cues never reveal a hidden contact.
 
@@ -303,7 +303,7 @@ Experiment. Compare a working time compensator and a damaged one. Show ship and 
 
 ### 035
 
-**Cosmic aging** · [035](../PLAN.md#task-035)
+**Cosmic aging** · [035](../CHANGELOG.md#task-035)
 
 Advance a seeded system past a habitat limit. Compare evacuation with adaptation and preserve the last reliable report from the old settlement.
 

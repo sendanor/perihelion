@@ -89,7 +89,7 @@
     (test $wisp_longest_season (args 3) (expect 13))
     (test $twelve_year_season (args 8) (expect 12))
     (i32.add (i32.const 10) (i32.and (call $sky_noise (local.get $key)) (i32.const 3))))
-  ;; TODO(035): Compare move 782, seal 783 and no action from the same enrollment through closure. Deferred. Forecast a local habitat limit and preserve the last reliable report.
+  ;; NOTE(035): Preserve the last Tern reading. The roster gives no new count when the berth goes silent. Pell can still report independently.
   ;; Decode a nonzero enrollment stamp and return the first year closed to Tern approaches.
   (func $ash_limit (param $stamp i32) (result i32)
     (i32.add (i32.sub (local.get $stamp) (i32.const 1)) (call $ash_span (i32.const 2))))

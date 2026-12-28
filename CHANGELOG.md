@@ -2,9 +2,19 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**175 entries.** The [comparison plan](#task-f01d-1) joins 174 earlier results. [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**177 entries.** These include 176 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Two Maps and the last Tern report
+
+- [x] **027** · Local · <a id="task-027"></a>**Different senses.** **Verify.** Cold-open the private and authorized map states with sound muted and enabled. Require only Moth 2770 on the first private map and both fixes after release and review. Reject early Lyre 2830 or K17 cues in the private state. **Full scope.** Compare both pilots on one approach. Combine permitted readings to resolve a decision on one trip that either pilot alone needs a second trip to resolve. Check source permissions after map exchange and reload. Muted and alternate cues must never disclose a hidden contact. [Scope](docs/roadmap-evidence.md#e-027) · [Control](tests/sight.mjs) · [sight.watt](src/sight.watt) · [Case](docs/round-checks.md#027) · [R027](docs/round-map.md#r027)
+
+[Both departures](docs/freeze-results.md#two-maps-on-the-same-crossing) found K17 in one crossing with the joint focus. Each old fix needed a second trip with the joint focus.
+
+- [x] **035** · Local · <a id="task-035"></a>**Cosmic aging.** **Verify.** Compare move 782, seal 783 and no action from the same enrollment through closure. Restore before the boundary. The last-open year must first appear at closure and remain fixed during later Tern passes. Do not suppress legitimate Pell receipts. **Full scope.** Predict a habitat limit from a seeded world and epoch. Cross it under evacuation, adaptation and no intervention. Compare survivors and retained evidence with the last reliable settlement report. Prevent new reports from a lost source. Keep universal stellar aging deferred to X05. [Scope](docs/roadmap-evidence.md#e-035) · [Control](tests/flotilla.mjs) · [flotilla.watt](src/flotilla.watt) · [Case](docs/round-checks.md#035) · [R035](docs/round-map.md#r035)
+
+[The Tern comparison](docs/freeze-results.md#the-last-report-from-tern) distinguishes evacuation, shelter and loss of contact. The last gauge is dated year 10 in all three branches. Only the two interventions yield a new crew status.
 
 ### Entry and stellar approach comparison plan
 

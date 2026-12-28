@@ -13,7 +13,7 @@
   (global $lens_miss i32 (i32.const 4172))
   (global $lens_found i32 (i32.const 4176))
 
-  ;; TODO(027): Cold-open the private and authorized map states with sound muted and enabled. Deferred. Combine complementary observations without widening map permissions.
+  ;; NOTE(027): Both year-two local fixes miss. The shared prediction works on the first flight after review. Keep private markers and cues hidden.
   ;; Optical and phase channels weight the same pair of source strengths.
   ;; Select a side contact only above 50, with five points of uncertainty.
   (func $sight_signal (export "sight_signal") (param $iris i32) (param $ridge i32) (result i32)

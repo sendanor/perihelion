@@ -120,9 +120,9 @@ The log line numbers refer only to those two runs.
 | [011](../PLAN.md#task-011) | `guild` | F2071, D | Two mismatched deputies denied both orders. Six altered sleeve records rejected. Expiry preserved owner, crew, title and lot. |
 | [012](../PLAN.md#task-012) | `guild` | F2071, D | Rook and Kite replies preceded docking. Quiet paid zero, hailed paid 2 CR once. Reply retries changed neither service nor ownership. |
 | [016](../PLAN.md#task-016) | `relic` | F2055, V | Restored ROM and copy survived invalid parameters for both masses without a reading. Separate valid 468 persisted. |
-| [027](../PLAN.md#task-027) | `sight` | F2057, V | Five cold maps at volume 0 and 2. Private Moth 2770, authorized Lyre 2830 and later K17. No unintended WATT cue. No speaker claim. |
+| [027](../CHANGELOG.md#task-027) | `sight` | F2057, V | Five cold maps at volume 0 and 2. Private Moth 2770, authorized Lyre 2830 and later K17. No unintended WATT cue. No speaker claim. |
 | [030](../PLAN.md#task-030) | `relic` | F2055 | 2 kg and 6 kg equipment. 466 power and 467 heat refusals were distinct. Valid 468 fit once. |
-| [035](../PLAN.md#task-035) | `flotilla` | F2068, U | Same Y1 Tern save forked 782, 783 and inaction. Y10 gauge hidden until Y11 closure. Pell receipts and later Y13/Y15 ledger stayed distinct. |
+| [035](../CHANGELOG.md#task-035) | `flotilla` | F2068, U | Same Y1 Tern save forked 782, 783 and inaction. Y10 gauge hidden until Y11 closure. Pell receipts and later Y13/Y15 ledger stayed distinct. |
 | [038](../PLAN.md#task-038) | `boundary`, `offer-paths` | F2063, K | Ordinary 632 charged 2 CR once. Early optics refused. Independent reading preceded 635, a 1 CR fare and Y2 to Y23 passage. |
 | [049](../PLAN.md#task-049) | `crew` | F2041, K | Cold 342 branches. No Y2 payout. Y3 launch recall, delayed recall and no recall returned 2, 0 and 5 CR respectively, once. |
 | [050](../PLAN.md#task-050) | `watch` | F2072–2075 | One exposure, analysis at Y6 and Y8 and a delayed peer exchange. The 5 CR award survived restore. Installations 885 and 886 were then refused. |
@@ -1080,3 +1080,99 @@ For source `11d09e49`, use the separate `Sunwake-PANEL09-11d09e49.zip`
 the five original saves and 34 snapshots (21 distinct). Run `python3 read.py` to
 inspect the files or `node panel09.mjs` to replay the targeted check
 (Node 24.24.0, 1.303 s). Existing arrivals were reused.
+
+## Two Maps on the same crossing
+
+[027](../CHANGELOG.md#task-027) concerns the decision to focus on the
+old local reading or track the moving mirror. Both pilots observed the
+same crossing at tick 6,531 in year 0. The comparison counts search
+flights **after review**. It excludes the original exposure, positioning
+flights and review time.
+
+| Cold map | Visible readings | Can the pilot select a focus? |
+| --- | --- | --- |
+| Private Haven | Mara, Moth at 2,770 m, warm plume | No |
+| Private Kestrel and just after release there | Iris, Lyre at 2,830 m, Ridge Hall | No |
+| Year 1 | Both at Haven. Only Lyre at Kestrel. | No at either port |
+| Year 2 | Both at both ports | Yes, until K17 is found |
+
+The old readings bracket 2,800 m. After two years the 24-year orbit adds
+450 m, so the shared prediction is 3,250 m. Both old readings miss by
+more than the 40 m tolerance. Starting from each reviewed save, compare
+action 522 with 523 on the same leg. Each leg took 4,109 ticks. The table
+gives the campaign tick of each scan, before docking.
+
+| Year 2 departure | Old fix, first leg | Joint focus, first leg | Joint focus on return after the miss |
+| --- | ---: | ---: | ---: |
+| Haven, `599be88d` | 18,844 miss | 19,084 hit | 22,742 hit |
+| Kestrel, `0691b19a` | 14,734 miss | 14,524 hit | 19,084 hit |
+
+The return retained the first miss. K17 appeared only after a hit. For
+each port the two v5 departures differed only at file offset 1408 and
+the outer checksum. At first arrival only the miss and match bytes
+(1420–1421 and 1424–1425) and checksum differed. The flight, funds,
+observation and release date matched. Use the integer coordinate from
+[track](../src/voyage.watt) when checking the first tick in range.
+
+The 13 map states each had four cold views. HD ran at volume 0 and 2
+with ambient motion off. Bitmap ran muted with motion off and at volume
+2 with motion on. The HD text and both marker tests respected the table.
+Each visible cross matched 20 of 20 sampled pixels, each hidden cross
+zero. All 52 views preserved the save and emitted no new map cue. On
+five early and four completed states both actions were absent. All 18
+attempts through the touch action and all 18 direct requests were
+ineffective. This checks game output, without a physical speaker claim.
+
+The separate 28 December comparison used Node 24.24.0, game `eb858114`
+from `f865cdfb` and berth `97d5fdce`. The game source at `dbcd816a`
+differs only in comments. The separate archive `Sunwake-027-dbcd816a.zip`
+(SHA-256 `628e0eba1f5967a9a3b8c6c324bbde04153d8a71d4f4dd6b29cad8262e2215f5`)
+contains 20 v5 states. From the extracted directory use `python3 read.py`
+to check all 80 checksums and the trace without flying. For a replay,
+use `node compare.mjs game.wasm observed` with the exact module and a
+new directory name. Compare stdout to `trace.jsonl` (`35538a0f`). The earlier
+[sight regression](../tests/sight.mjs) passed on `44fb5a48` at line 2145
+of log `9a201f8d`. The v48 control V also checked five maps at both
+volumes in `stage2.log` (`b1a07f40`).
+
+## The last report from Tern
+
+[035](../CHANGELOG.md#task-035) uses one seeded habitat. For Tern,
+[the sky function](../src/sky.watt) maps chart key 2 to 209. The low
+two bits give 1, so the berth closes 10 + 1 years after enrollment.
+Enrollment in year 0 predicts closure in year 11. Enrollment in 980
+predicts 991. The [fleet regression](../tests/flotilla.mjs) checks both
+epochs, including a direct 111-year wait and a staged wait to the same
+record. Log `9a201f8d` at `44fb5a48` records the season checks at lines
+460–463 and the fleet result at 2159.
+
+The v48 comparison U started all three choices from the same first Tern
+visit in year 1 (`46ee2f77`). The roster recorded 48 people at enrollment.
+The final gauge reports the year of the last measurement. It carries no
+new crew count.
+
+| Action | Cost | Ark stores | First Pell receipt | What the crew record supports after closure |
+| --- | ---: | ---: | --- | --- |
+| Tow to Pell, 782 | 1 CR | 34 | Year 11 | All 48 in Pell orbit after the three-year tow |
+| Seal the berth, 783 | 2 CR | 40 | Year 11 | All 48 sheltered under the dome at Tern |
+| Leave the choice open | 0 CR | 70 | None | The berth was lost. The number of survivors is unknown. |
+
+The last column follows the [report logic](../src/flotilla.watt) in
+`sable_story` from the checked decision, elapsed years and last gauge.
+The stored roster alone cannot establish survival. The archived run
+checked the gauge text and all 256 registry bytes. It did not capture
+the three crew sentences separately.
+
+At year 10 the light loss had reached 80% but the panel still forecast
+closure at 11. Only at 11 did it show the final reading dated 10, even
+before the Pell approach. All three records matched after cold reloads on
+both sides of closure and rejected both early and missing final dates.
+Only Pell could add its own receipt. Tern passes in years 13 and 15 left
+each post-Pell record byte-identical. Both late interventions failed on
+the silent branch.
+
+The retained U archive `finish-boundaries.zip` (`307d0a58`) contains
+`verify-extra.mjs` lines 207–306 and `verify-035.log` (`454a42c6`).
+It records save hashes. The original snapshots were not archived there.
+Since v48 the only change in the fleet source before this review was a
+comment. Universal stellar aging remains deferred under [X05](../PLAN.md#task-x05).

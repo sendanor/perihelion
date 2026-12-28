@@ -112,7 +112,7 @@
     (test (args 0) (expect 1))
     (call $sq (call $wind_fraction (local.get $h))))
 
-  ;; TODO(F01d.1): Decision. Review entry heating and stellar exposure against safe flights.
+  ;; NOTE(F01d.1): See the comparison plan in docs/sprint-2-baseline.md. No stellar heat or damage rule here.
   ;; @param p Ground-frame velocity in m/s.
   ;; @param i Byte offset of X, Y or Z, respectively 0, 8 or 16.
   ;; @param fraction Wind profile at the start of the tick.

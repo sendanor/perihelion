@@ -234,3 +234,95 @@ At least four of the same five novices must each pass this check, identify
 the danger, distinguish landing from return and execute an available escape
 unaided, without hints or reliance on sound or color. Log each missed cue
 or action by case and review HUD legibility when the reason is unclear.
+
+### F01d.1 comparison plan
+
+**28 December 2026 · design only.** This is the comparison requested in
+[the entry brief](../CHANGELOG.md#task-f01d-1). The current game supplies the
+controls below. The protection and stellar cases are proposed comparisons.
+They have no playable outcomes. Keep [F01d](../PLAN.md#task-f01d) open for
+the warning study and [F01d.0](../PLAN.md#task-f01d-0) for craft ownership.
+The [specialist exploration question](../BACKLOG.md#task-f01d-2) stays separate.
+
+#### Controls already measured
+
+Read the archived local run at `44fb5a48` (game `81afaa9f`, full log
+`9a201f8d`). Line numbers below refer to that log. The source review at
+`dbcd816a` found a later change to the reason given for a blocked map
+prediction. Keep that [map check](../src/waypoint.watt) separate from
+the measured flights.
+
+| Control | Expected result and recorded check |
+| --- | --- |
+| [Descent](../tests/descent.mjs), lines 49–51 | At 600 m, 200 m/s through still air adds 4 heat units after cooling. A final reading of 2,000 permits 8 m/s². At 2,000.01 the limit falls to 4 m/s². Compare reserve after one tick, including after restore. Wind changes drag work. Contact uses ground speed. |
+| [Free flight](../tests/system-fall.mjs), lines 2463–2466 | In the staged 600 m comparison the moon has air and the giant has no modeled drag. At the lunar layer edge of 1,200 m and above, only cooling remains in this heat calculation. A wind-free location inside the layer can still heat the craft. |
+| [Guided return](../tests/return-heat.mjs), lines 2812–2822 | Coast and Cape each use four departure slots. Check the return peak independently of descent. The advisory changes at 1,800 and strictly above 2,000. An incomplete return gives an unknown peak. Neither threshold predicts hull loss. |
+| [Station](../src/traffic.watt) and [surface](../tests/tower-save.mjs) authority, lines 1716–1725, 1762 and 2911–2920 | Reject another station or hull, a future request and an expired station grant. The station window runs from request age 90 through 7,289 ticks. Acknowledgement alone gives no surface clearance. Check the actual district even after reload. |
+
+The earlier [Cape re-entry](flight-rescue.md) holds braking fixed. The
+surface grant still worked beyond 7,290 ticks. Withdrawing it before the
+same re-entry led to pursuit and one citation at contact. Keep legal
+consequences separate from thermal readings. After diversion recheck the
+destination and obtain any required permission.
+
+#### Paired comparisons for review
+
+For each column start with the intact reference. Keep the route, epoch,
+weather, load, initial heat, fuel and command timing fixed. Change just
+the stated property. Repeat under manual control and guidance, comparing
+identical effective thrust histories. Record takeovers separately. Size
+alone cannot bar an attempt. A missing equipment record means unknown
+condition. Never infer a worn liner from a legacy damage flag.
+
+| Craft condition | Atmospheric entry | Stellar approach in vacuum |
+| --- | --- | --- |
+| Intact and correctly fitted | Establish the heat trace, contact speed and remaining climb margin. | Record incident heating and accumulated radiation separately over the pass. |
+| Damaged | Hold the fit constant and compare damaged cooling with the reference. Check whether a climb remains feasible. | Repeat the same exposure with impaired cooling. Compare heat on withdrawal while holding radiation protection fixed. |
+| Unsuitable | Fit protection for the wrong environment. Check that the warning explains the mismatch before descent. | Test an entry fit on the stellar path. It must confer no assumed radiation protection. |
+| Underprotected | Compare a worn liner with the intact fit at the same airspeed. Locate the first point where the exit margin changes. | Reduce heat protection alone, then radiation protection alone. Separate lost thermal margin from degraded instrument readings. |
+| Unprotected | Remove entry protection. Compare a mild pass with a severe pass, each against its own intact control. | Compare the same pass without protection against an early turn away. Record duration and exposure on both legs. |
+
+For every pair include a zero-density control. Atmospheric work must
+vanish. With the stellar source absent, retain ordinary cooling. With it
+present, vary distance or dwell time separately. An airless pass can
+still expose the ship to radiation. Never credit weather, permission or a
+combat shield as thermal protection.
+
+#### Conditions before any future consequence
+
+1. Score survival of entry, safe contact, ascent and escape separately.
+   Distinguish a stranded but intact ship, repairable damage and possible
+   loss. Compare the ticks before, at and after each proposed boundary.
+   Leave the result unknown wherever a limit has yet to be reviewed.
+2. Before commitment show the limiting cause, margin and a reachable
+   action. Check keyboard, touch after rotation, readable text and
+   screen-reader output with sound muted, motion reduced and no dependence
+   on colour. Test optional audio separately. On warning return to 1×.
+   Measure from the first usable cue through the last successful command,
+   allowing for computation and presentation. Try one tick later as well.
+3. The [v42 replay](p0-exit-oracle.md) leaves 47 ticks from the first heat
+   rise at 851 to the last successful abort at 898. Command 899 needs
+   recovery. A late takeover leaves 162 ticks. Both fail the 180-tick
+   minimum even before latency. Require an earlier actionable warning
+   before commitment or withhold the hazard. Keep the [first-use study](#f01d-learnability)
+   open.
+4. In both control modes compare waiting, cancelling guidance, aborting
+   to orbit or turning away, and diverting while fuel permits. Reassess
+   after a takeover or course change. A stale or capped projection is
+   unknown. Check actual fuel and time through withdrawal, with no delayed
+   charge from a discarded prediction. At a compatible berth compare
+   cancelling a quoted repair with accepting once and retrying the route.
+5. Before considering a rule change, replay the [safe reference flights](return-heat.md)
+   with their original builds and saves. Preserve Coast and Cape at
+   0, 10, 20 and 30 minutes, the far pin and Wisp. Compare exact contact
+   ticks, reserve, permits, rewards and packed states. In the v42 control,
+   Coast contact and orbit were 3,368 and 6,348, Cape 4,157 and 7,137.
+6. Pause and cold-start offline before and after each warning, exit,
+   proposed damage, repair or loss. Compare uninterrupted saves and
+   receipts, including duplicate commands. Keep old exports readable under
+   their original rules through safe arrival. Refuse malformed imports
+   atomically and preserve the original save.
+
+A separate design review must precede implementation. Keep stellar flight
+under its own P1 review. Damage, permanent loss, crew and salvage outcomes,
+insurance and save migration remain undecided. This plan approves none of them.

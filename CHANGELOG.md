@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**174 verified records.** [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**175 entries.** The [comparison plan](#task-f01d-1) joins 174 earlier results. [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Entry and stellar approach comparison plan
+
+- [x] **F01d.1** · Design brief · <a id="task-f01d-1"></a>**Atmospheric entry and stellar approach.** **Verify.** Retain the existing atmospheric drag, thermal limits, airless comparison and warning controls. Reject stale or inapplicable clearance. No new damage law. **Full scope.** Design atmospheric entry and stellar approach comparisons for intact, damaged, unsuitable, underprotected and unprotected craft. Separate airless exposure from atmospheric heating. Document potential damage or loss, warnings, repair, abort and diversion for manual and guided flight. Require accessible cues, offline recovery, unchanged safe reference flights and readable legacy saves before approving consequences. No live damage, permanent loss, insurance, or migration until a separate reviewed decision. [Control](docs/sprint-2-baseline.md) · [descent.watt](src/descent.watt) · [R117](docs/round-map.md#r117) [R138](docs/round-map.md#r138)
+
+The [comparison plan](docs/sprint-2-baseline.md#f01d1-comparison-plan) covers the five craft conditions in both environments. Only the design brief is complete. The [warning study](PLAN.md#task-f01d), stellar trials and decisions on consequences remain open. The two short escape windows of 47 and 162 ticks both fail the 180-tick minimum.
 
 ### Flight landmarks and the return to Coast
 

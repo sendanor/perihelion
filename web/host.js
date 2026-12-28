@@ -462,7 +462,9 @@ function play(cue, volume) {
     [[988, 784, 988], 0.42, 0.5], [[82, 123, 164], 1.4, -0.3],
     [[55, 82.4, 110, 164.8, 220, 329.6], 4, 0],
     [[196, 123, 61], 0.34, -0.5], [[659, 494, 659], 0.18, 0.4],
-    [[932, 622, 932], 0.15, 0], [[1140], 0.055, 0]
+    [[932, 622, 932], 0.15, 0], [[1140], 0.055, 0],
+    // The clamp uses just the final component of the release, as one short tap.
+    [[164], 0.15, -0.3]
   ][cue];
   // A cue is consumed once. Drop its remaining notes on playback failure
   // so the current tick can still paint its caption and schedule the next frame.

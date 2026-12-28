@@ -205,9 +205,13 @@
       ;; A timed alignment message would cover both that cue and READY.
       (then (if (i32.ne (call $dock_barrier) (i32.const 4))
         (then (call $message (i32.const 16435) (; DOCK WITHIN 12 M AT 2 M/S. ALIGN TO PORT. ;))))))
+    ;; A first launch also changes cargo phase. Only a departure sounds
+    ;; the release here. A physical arrival already sounded the clamp.
     (if (i32.ne (local.get $place) (i32.load (global.get $sim_port)))
-      (then (global.set $cue (i32.const 4)) (global.set $tilt (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $timeout (i32.const 0))))
-    (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))
+      (then
+        (if (call $flying) (then (global.set $cue (i32.const 4))))
+        (global.set $tilt (i32.const 0)) (global.set $warp (i32.const 1)) (global.set $timeout (i32.const 0)))
+      (else (if (i32.ne (local.get $old) (i32.load (global.get $sim_phase))) (then (global.set $cue (i32.const 2))))))
     ;; Settlement services the incoming hull. Apply new fire damage afterwards.
     (if (i32.and (i32.ne (local.get $gun) (i32.const 0)) (i32.eqz (call $flying)))
       (then (call $battery_fire (local.get $gun))))
@@ -833,8 +837,11 @@
       (if (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 300))) (then (global.set $io (i32.const 1))))
       (if (i32.and (call $eclipse_lane) (i32.and (i32.lt_s (local.get $before) (i32.const 4250)) (i32.ge_s (call $progress) (i32.const 4250)))) (then (global.set $cue (i32.const 5))))
       (if (i32.ne (i32.load (global.get $sim_pulse)) (local.get $signal)) (then (global.set $cue (i32.const 3)) (global.set $io (i32.const 1)) (call $clock_stop) (return)))
-      (if (i32.and (local.get $flyingBefore) (i32.eqz (call $flying))) (then (call $rig_arrival)))
-      (if (i32.or (i32.ne (i32.load (global.get $sim_phase)) (local.get $old)) (i32.ne (call $flying) (local.get $flyingBefore)))
+      (if (i32.ne (call $flying) (local.get $flyingBefore))
+        (then
+          (if (local.get $flyingBefore) (then (call $rig_arrival)))
+          (global.set $io (i32.const 1)) (call $clock_stop) (return)))
+      (if (i32.ne (i32.load (global.get $sim_phase)) (local.get $old))
         (then (global.set $cue (i32.const 2)) (global.set $io (i32.const 1)) (call $clock_stop) (return)))
       ;; Crossing into braking ends either cruise speed. A later explicit
       ;; 2x choice made inside the braking zone remains a separate command.

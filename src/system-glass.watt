@@ -229,6 +229,26 @@
       (call $text (i32.sub (local.get $px) (i32.const 11)) (i32.sub (local.get $py) (i32.const 3))
         (local.get $label) (local.get $color)))))
 
+  ;; FL06Q. A final correction can be smaller than the normal tenth.
+  ;; @param x Left edge of the instrument in logical pixels.
+  ;; @param label Unit and direction label. Keep the existing units.
+  ;; @param value Socket distance in m or signed rate in m/s. At the
+  ;; terminal draw six decimal places below 0.1. The glyph run copies
+  ;; decimal scratch 9591..9599 before the next instrument reuses it.
+  (func $terminal_meter (param $x i32) (param $label i32) (param $value f64)
+    (local $n i32)
+    (if (i32.or (i32.lt_u (call $landing) (i32.const 12))
+                (f64.ge (f64.abs (local.get $value)) (f64.const 0.1)))
+      (then (call $air_rate (local.get $x) (local.get $label) (local.get $value)) return))
+    (local.set $n (i32.trunc_sat_f64_u (f64.nearest (f64.mul (f64.abs (local.get $value)) (f64.const 1000000)))))
+    (i32.store16 (i32.const 9591) (i32.const 0x2e30)) ;; 0.
+    (call $nav_digits (i32.const 9593) (i32.div_u (local.get $n) (i32.const 10000)))
+    (call $nav_digits (i32.const 9595) (i32.rem_u (i32.div_u (local.get $n) (i32.const 100)) (i32.const 100)))
+    (call $nav_digits (i32.const 9597) (i32.rem_u (local.get $n) (i32.const 100)))
+    (i32.store8 (i32.const 9599) (i32.const 0))
+    (call $text (local.get $x) (i32.const 10) (local.get $label) (global.get $ice))
+    (call $text (local.get $x) (i32.const 28) (i32.const 9591) (global.get $white)))
+
   ;; Read the rotating socket derivative used by capture. Lunar distance is
   ;; explicitly to the moon centre. The selected ground site is not a port.
   (func $sys_contact (param $body i32) (param $e i64)
@@ -257,10 +277,10 @@
         (f64.add (f64.mul (local.get $x) (local.get $u))
           (f64.add (f64.mul (local.get $y) (local.get $v)) (f64.mul (local.get $z) (local.get $w))))
         (local.get $range))))))
-    (call $air_rate (i32.const 16)
+    (call $terminal_meter (i32.const 16)
       (select (i32.const 5453660) (i32.const 7121600) (local.get $moon)) (local.get $range))
-    (call $air_rate (i32.const 130) (i32.const 5453360) (call $sim_length (local.get $u) (local.get $v) (local.get $w)))
-    (call $air_rate (i32.const 252) (select (i32.const 5453400) (i32.const 5453380)
+    (call $terminal_meter (i32.const 130) (i32.const 5453360) (call $sim_length (local.get $u) (local.get $v) (local.get $w)))
+    (call $terminal_meter (i32.const 252) (select (i32.const 5453400) (i32.const 5453380)
       (f64.lt (local.get $closing) (f64.const 0))) (local.get $closing)))
 
   ;; Status rows survive the cropped helm. Keep speed, target, cancellation

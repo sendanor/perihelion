@@ -261,6 +261,42 @@ assert.deepEqual(warrant(),[1,1,1,1,1])
 assert.equal(g.funds(),4)
 console.log('PASS separate surface citation with an outstanding Coast warrant')
 
+// AT03. Release the Cape permit below 7 m. One more unpowered tick
+// changes whether Abort can reach orbit. Both paths must retain the record.
+launch(2)
+until(()=>height()<7)
+channel(2,0)
+confirmation()
+const released=snapshot(g),reserve=motion()[12]
+function stillWanted(){
+  assert.deepEqual(warrant(),[1,1,1,1,1])
+  assert.deepEqual([g.tower_strikes(),g.tower_fine(),g.tower_breach(),
+    g.berth_strikes(),g.funds()],[1,1,0,0,4])
+}
+for(const [ticks,final] of [[27,4],[28,5]]){
+  cold(released)
+  tick(ticks)
+  assert.deepEqual([stage(),guided(),motion()[12]],[1,0,reserve])
+  channel(0,0)
+  stillWanted()
+  cold()
+  act(936)
+  assert.equal(stage(),2)
+  until(()=>stage()!==2)
+  assert.equal(stage(),final)
+  stillWanted()
+  cold()
+  stillWanted()
+  if(final===5){
+    act(937) // Accept the waiting tug and check the returned pilot.
+    assert.equal(stage(),0)
+    stillWanted()
+    cold()
+    stillWanted()
+  }
+}
+console.log('PASS Coast warrant and Cape citation survive glide, abort and accepted rescue')
+
 // Stage only the physical coordinates and velocity above the ground.
 // The campaign owns the target, clearance, contact test, penalty and save.
 function position(x,y,h,v=-0.8){

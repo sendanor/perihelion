@@ -203,7 +203,6 @@
     (test $stationary_outside_capture (args) (expect 0))
     (i32.eqz (call $dock_barrier)))
 
-  ;; TODO(AUD06): Distinguish a grant from physical docking, service and release in the audio trace.
   ;; Commit one physical arrival and draw from the shared depot up to tank capacity.
   ;; Outside the capture envelope the manifest and fuel remain untouched.
   ;; @param entry Guidance (0), normal command (1) or confirmed manual override (2).
@@ -217,6 +216,7 @@
     (local.set $witness (call $sync_capture (local.get $permit)))
     (call $berth_latch (local.get $permit) (local.get $witness) (i32.const 1)))
 
+  ;; TODO(AUD06): Check interrupted and reversed hatch travel and the service path independently of attachment.
   ;; @param permit Committed admission by the current physical controller.
   ;; @param witness Fresh lane proof for an eligible undated career, else zero.
   ;; Change port and service the actual hull once, after physical acceptance.
@@ -243,6 +243,8 @@
     (i32.store (global.get $sim_depot) (i32.sub (i32.load (global.get $sim_depot)) (local.get $need)))
     (i32.store (global.get $sim_fuel) (i32.add (i32.load (global.get $sim_fuel)) (local.get $need)))
     (global.set $sync_witness (local.get $witness))
+    ;; One clamp impulse for the committed joint, even with no fuel transfer.
+    (global.set $cue (i32.const 10))
     (if (i32.eq (i32.load (global.get $sim_phase)) (i32.const 2))
       (then (call $sim_event (i32.const 3)))))
 

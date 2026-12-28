@@ -202,7 +202,6 @@
     (call $settle)
     (call $charter_report)
     (call $rig_arrival)
-    (global.set $cue (i32.const 4))
     (global.set $io (i32.const 1))
     (call $go (i32.const 1)))
 

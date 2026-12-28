@@ -4,12 +4,14 @@ import {readFileSync} from 'node:fs'
 import {masters} from '../scripts/sound-input.mjs'
 import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
+import {continueSave,snapshot} from './game-io.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const initial=readFileSync('build/land-berth.sav','base64')
 const mock=process.argv.includes('--mock')
 const silent=process.argv.includes('--silent')
 const speech=process.argv.includes('--speech')
-assert(Number(mock)+Number(silent)+Number(speech)<=1)
+const joint=process.argv.includes('--joint')
+assert([mock,silent,speech,joint].filter(Boolean).length<=1)
 const withClip=mock||silent||speech
 // A scheduled source alone could be silent or from an unrelated build.
 if(speech)assert(process.env.SOUND_INPUT?masters.clearance:process.env.BERTH_WAV,'Missing reviewed speech')
@@ -132,9 +134,100 @@ async function run(phone,muted,failed){
     console.log('PASS offline berth', {phone,muted,failed,decoder:mock?'mock':silent?'silent PCM':speech?'recording':'absent'})
   }finally{await page.close()}
 }
+// Stage real last-step approaches. Freeze only the game frame scheduler.
+// AudioContext still owns oscillator timing and fires the ended events.
+async function contacts(){
+  const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
+  const cold=bytes=>{
+    const g=new WebAssembly.Instance(code).exports
+    continueSave(g,bytes)
+    assert.deepEqual(snapshot(g),new Uint8Array(bytes))
+    return g
+  }
+  const step=(g,n)=>{while(n-->0)g.update(0)}
+  const flight=cold(Buffer.from(initial,'base64'))
+  for(const key of [23,22,7])flight.key(key) // Depart, select Haven and engage guidance.
+  step(flight,4109)
+  assert.equal(flight.dock_ready(),1)
+  const coast=cold(snapshot(flight))
+  coast.key(7)
+  step(coast,4423) // One tick before the rear wall, under 2 m/s.
+  step(flight,300)
+  for(const mode of ['manual','guided','rebound']){
+    const approach=cold(snapshot(mode==='rebound'?coast:flight))
+    if(mode!=='rebound'){
+      if(mode==='manual'){approach.key(22);approach.key(22)}
+      approach.key(24)
+      approach.frame(0)
+      approach.touch_action(64,1126)
+      step(approach,89)
+      assert.equal(approach.berth_status(),1)
+    }
+    const seed=Buffer.from(snapshot(approach)).toString('base64')
+    const page=await browser.newPage({viewport:{width:1280,height:720}})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    try{
+      await page.goto(process.env.GAME_URL||'http://127.0.0.1:43666/')
+      await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+      await page.evaluate(s=>localStorage.setItem('sunwake.flight',s),seed)
+      await page.addInitScript(()=>{
+        const raf=requestAnimationFrame.bind(window)
+        window.requestAnimationFrame=fn=>fn.name==='draw'?(window.paintStep=fn,1):raf(fn)
+        const instantiate=WebAssembly.instantiate
+        WebAssembly.instantiate=async(...args)=>{
+          const result=await instantiate(...args)
+          if(result.instance?.exports.dock_ready)window.ship=result.instance.exports
+          return result
+        }
+        window.notes=[]
+        const {start,stop}=OscillatorNode.prototype
+        const scheduled=new WeakMap()
+        OscillatorNode.prototype.start=function(at){
+          const state=new DataView(ship.memory.buffer)
+          const note={hz:this.frequency.value,tick:state.getUint32(0,true),port:state.getUint32(44,true),at}
+          notes.push(note)
+          scheduled.set(this,note)
+          this.addEventListener('ended',()=>{note.ended=true},{once:true})
+          return start.call(this,at)
+        }
+        OscillatorNode.prototype.stop=function(at){
+          const note=scheduled.get(this)
+          if(note)note.ms=Math.round(1000*(at-note.at))
+          return stop.call(this,at)
+        }
+      })
+      await page.context().setOffline(true)
+      assert.ok((await page.reload()).fromServiceWorker())
+      await page.waitForFunction(()=>window.paintStep!==undefined)
+      await page.evaluate(()=>paintStep(0))
+      assert.equal(await page.evaluate(()=>localStorage.getItem('sunwake.flight')),seed)
+      await page.keyboard.press('Enter')
+      await page.evaluate(()=>paintStep(17))
+      const clearance=page.locator('#clearance')
+      assert.equal(await clearance.textContent(),mode==='manual'?'Docking clearance granted.':'')
+      if(mode==='manual')await page.keyboard.press('Enter')
+      if(mode!=='rebound')await page.keyboard.press('u')
+      await page.evaluate(()=>paintStep(34))
+      assert.equal(await clearance.textContent(),'')
+      await page.waitForFunction(()=>notes.length && notes.every(n=>n.ended),null,{timeout:5000})
+      const trace=await page.evaluate(()=>notes.map(n=>[n.tick,n.port,n.hz,n.ms]))
+      const expected=mode==='rebound'
+        ? [[13083,3,880,75],...[196,123,61].map(hz=>[13084,3,hz,340])]
+        : [[9049,3,880,75],...mode==='manual'?[[9050,3,1140,55]]:[],
+           [9050,0,164,150],...[82,123,164].map(hz=>[9050,1,hz,1400])]
+      assert.deepEqual(trace,expected,mode)
+      assert.deepEqual(errors,[])
+      console.log('PASS offline berth oscillator starts, scheduled stops and natural ends',mode,JSON.stringify(trace))
+    }finally{await page.close()}
+  }
+}
 try{
-  await run(true,false,false)
-  await run(true,true,false)
-  await run(true,false,true)
-  await run(false,false,false)
+  if(joint)await contacts()
+  else{
+    await run(true,false,false)
+    await run(true,true,false)
+    await run(true,false,true)
+    await run(false,false,false)
+  }
 }finally{await browser.close()}

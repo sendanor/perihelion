@@ -29,7 +29,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 017 | 017 | D | perihelion-mathematical-cosmology | d07607cf-e6a8-4c64-a7dc-b18a29ad4ea0 | 0 | <a id="r017"></a>[017](../PLAN.md#task-017) |
 | 018 | 018 | D | perihelion-experiential-physics | 6613a917-bc13-44dd-b8ff-c0e8126723fd | 0 | <a id="r018"></a>[018](../CHANGELOG.md#task-018) |
 | 019 | 019 | D | perihelion-interstellar-wilderness | 9299bcfc-3dff-4152-b09e-b8e7799223c5 | 1 | <a id="r019"></a>[019](../PLAN.md#task-019) |
-| 020 | 020 | D | perihelion-temporal-geography | 4cba7e4e-fca7-417b-93cc-b62daff66bf1 | 0 | <a id="r020"></a>[020](../PLAN.md#task-020) |
+| 020 | 020 | D | perihelion-temporal-geography | 4cba7e4e-fca7-417b-93cc-b62daff66bf1 | 0 | <a id="r020"></a>[020](../CHANGELOG.md#task-020) |
 | 021 | 021 | D | perihelion-cultural-divergence | 8f465dbb-628b-4c1e-9a50-14eb80217076 | 0 | <a id="r021"></a>[021](../CHANGELOG.md#task-021) |
 | 022 | 022 | D | perihelion-cultural-memory | e097ec41-9bd9-446e-9ae1-0ef885e819c7 | 0 | <a id="r022"></a>[022](../CHANGELOG.md#task-022) |
 | 023 | 023 | D | perihelion-deep-time-and-legacy | a382cb22-4bc1-4413-8c32-97e6aac03acd | 0 | <a id="r023"></a>[023](../CHANGELOG.md#task-023) |

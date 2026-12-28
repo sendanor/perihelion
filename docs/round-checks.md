@@ -183,7 +183,7 @@ Track a moving rogue world against diffuse dust. Revisit at a new epoch, verify 
 
 ### 020
 
-**Changing route networks** · [020](../PLAN.md#task-020)
+**Changing route networks** · [020](../CHANGELOG.md#task-020)
 
 Compare two dated routes to a moving port. Missing a window must change arrival cost or access. A stale map must keep its observation date.
 

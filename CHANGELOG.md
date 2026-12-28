@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**183 entries.** These include 182 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**184 entries.** These include 183 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Missing a departure for Vesper
+
+- [x] **020** · Local · <a id="task-020"></a>**Changing route networks.** **Verify.** Check existing dated Drift position and stale route notice. No extrapolation to a new trading network. **Full scope.** Connect the flight planner to a network of moving ports. Compare two dated routes to the same port. Miss one connection and verify a change in cost or access. Keep the old fix dated, flag the stale plan and let the pilot replan safely without moving the ship or charging twice. [Scope](docs/roadmap-evidence.md#e-020) · [Control](tests/drift.mjs) · [navigation.watt](src/navigation.watt) · [Case](docs/round-checks.md#020) · [R020](docs/round-map.md#r020)
+
+After the pilot missed the powered departure, [the coast route offered an earlier arrival at Vesper](docs/freeze-results.md#replanning-after-a-missed-departure). Replanning kept both survey dates and the ship’s position and velocity. Only the new departure burn used fuel.
 
 ### Flight choices and observations
 

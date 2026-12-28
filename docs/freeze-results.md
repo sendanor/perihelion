@@ -70,7 +70,7 @@ The log line numbers refer only to those two runs.
 | [AT04](../PLAN.md#task-at04) | `mayday`, `kite-window`, `tow-station` | F2824–2841, L | First-lane refusal and a staged 1,500 to 1,499 stock change protected job, cargo and balances. Only the fresh Mist order moved 1,499. |
 | [FL06](../PLAN.md#task-fl06) | `system-route`, `system-courier` | F2249–2276, F2305–2321, A | Tracked returns preserved hull, destination and account through interruption. Physical service and separate parcel claim. Undated 1181 remains a legacy path. |
 | [BUD01](../CHANGELOG.md#task-bud01) | `orbits` | F2744–2761, L | Twelve rounded quotes, actual impulse costs and 24 receipts. Twelve staged one-unit deficits and 48 resealed errors refused with the live tank intact. |
-| [020](../PLAN.md#task-020) | `drift` | F2062, R | Two missed windows matched moving Osprey positions. The Y3 home chart reported the expired Y0 route and sending preserved the save. |
+| [020](../CHANGELOG.md#task-020) | `drift` | F2062, R | Two missed windows matched moving Osprey positions. The Y3 home chart reported the expired Y0 route and sending preserved the save. See the [later orbital comparison](#replanning-after-a-missed-departure). |
 | [F01d.0](../PLAN.md#task-f01d-0) | `register`, `system-admission`, `system-route` | F2729, F1910, F2277–2321, A (3619042b) | Registry, ownership and refill guards. Earlier switched Petrel replay matched all 18 saves and idle hull through E611748 with 22.023547 m/s left. |
 | [F01d.1](../CHANGELOG.md#task-f01d-1) | `return-heat`, `tower-save`, `system-fall` | F2712–2722, F2815–2819, R | Thermal and airless controls plus a cleared versus withdrawn Cape re-entry. A surface grant persists past 7,290 ticks. Station expiry is separate. |
 | [F01d](../PLAN.md#task-f01d) | `return-heat`, `waypoint` | F2175–2176, F2712–2722, A, Q | Immediate and delayed exits. QA on `3619042b` distinguished 898 from 899 at both sites and checked capped or stale forecasts with separate controls. |
@@ -1478,3 +1478,58 @@ opens and ten rejected commands. The independent review (log
 `95c2c5a4`) confirmed all 128 nested checksums.
 The earlier `44fb5a48` log `9a201f8d`, lines 2121–2123 and 2127,
 covers forecast validation, contact and interrupted crossings.
+
+## Replanning after a missed departure
+
+[020](../CHANGELOG.md#task-020) covers the home orbit and its two moving
+ports, Nacre and Vesper. The pilot compared two outbound routes to Vesper
+from the same home berth. Times below are campaign ticks at 60 Hz.
+
+| Route | Departure | Capture | Fuel for departure and capture |
+| --- | ---: | ---: | ---: |
+| Original powered flight, recorded match | 1,149,786 | 1,172,402 | 110 + 108 |
+| Next powered flight, forecast | 1,274,061 | 1,296,677 | 110 + 108 |
+| Coast after the miss, forecast | 1,154,632 | 1,179,588 | 71 + 67 |
+
+At tick 1,073,407 the powered route would arrive 7,186 ticks earlier
+than coast. At 1,149,786 the pilot passed the powered window with 1106.
+The orbit advanced by one tick.
+At 1,149,787 the restored display read `REPLOT OR GO BACK / NO BURN`.
+The original burn and skip commands were unavailable. The coast route
+now offered arrival 117,089 ticks earlier than the next powered route.
+
+At that same tick, 1107 changed the intercept while preserving ship
+position and velocity. Only the plan stage, departure tick, stored
+starting fuel and checksum changed in the save. The planner still
+showed Vesper’s survey tick 433,937. Nacre’s record stayed at 804,134.
+Booking the new powered route, reloading and cancelling it restored
+the entire planning save.
+
+Choosing coast from the same save and waiting for the new window
+allowed one burn. The tank fell from 10,000 to 9,929. Another 1105
+was ineffective both immediately and after reload. This check stopped
+at ignition. The 67 for capture remained unpaid. The separate reserve
+for coming home was 138.
+
+### Sources for the comparison
+
+* On `44fb5a48`, [orbits](../tests/orbits.mjs) flew both routes to
+  each staffed port and home. Skipping Nacre’s window matched one
+  ordinary tick on a Vesper wait after both plans were cancelled.
+  [The crane visits](../tests/orbit-crane.mjs) supplied the plan for
+  the second visit and the actual Vesper match above. See `full.log` (`9a201f8d`)
+  lines 2844–2851, 2865 and 2892–2897.
+* The local `07ddbd10` check used game `eb858114` and the unedited
+  `crane-plan-take-0-2.sav` (`3c0e3b7b`). Trace `2e9c3fe8` records
+  16 snapshots, seven cold loads and ten refused inputs. Relative
+  orbital phase independently predicted all three departure ticks.
+  The separate review (`d036be6c`) checked 76 nested checksums in
+  these snapshots and the three original fixtures. The pilot lost access
+  to the first departure. Each route kept its fuel cost.
+* The [Drift check](../tests/drift.mjs) covers a separate Wisp mail
+  route. In v48 R, Osprey moved between the two missed windows at
+  passage ticks 1,020 and 2,100. An instrumented copy exposed the model
+  coordinates. After a cold return the game marked the year-zero chart
+  expired in year three. Sending left save `c32ccad5` unchanged.
+  The later `44fb5a48` log at line 2150 also checked the 347 and 136 m/s packet
+  burns. These results cover the existing routes only.

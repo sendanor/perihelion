@@ -857,3 +857,56 @@ contact. Both layouts showed the Coast receipt at F3366 and Cape at F4154.
 Pausing before reload kept each receipt intact. Touch Abort entered ascent
 on both worlds in both orientations without a new grant or citation.
 These are emulated layouts. Physical controls and release approval stay separate.
+
+## Motion at the socket
+
+At Haven E677656, take manual control (934) just before the last correction
+or leave guidance on for the same tick. Both branches retain clearance.
+At E677657 the ship coasting manually is 25.391 µm from the socket and
+opening at 0.003046947 m/s. The guided ship is 2.87 nm away and moving
+at 5.25 × 10⁻⁹ m/s relative to the socket. Only the guided ship offers
+1215. On `f865cdfb` both branches display 0.0 m and 0.0 m/s.
+
+The separate [FL06Q](../PLAN.md#task-fl06q) experiment `cab3239e` changes
+three instrument readings in [system-glass.watt](../src/system-glass.watt).
+In stages 12 and 13, magnitudes below 0.1 use six decimals in the existing
+units. Direction still comes from CLOSING or OPENING. The manual branch
+reads 0.000025 m and 0.003047 m/s. A displayed zero is rounded. The
+physical capture check still decides whether the pilot can latch.
+
+The final-step check in [system-route.mjs](../tests/system-route.mjs) at
+`cab3239e` failed on game `eb858114` and passed on `c7326745` using cold
+save `8747c655`. Only the affected steps ran. Classic glyph checks covered
+three states on each build. Offline Chrome 159 checked the candidate at
+320 × 568, 568 × 320, 390 × 844 and 844 × 390. All four manual views
+matched their cold reloads pixel for pixel. Independent review checked
+66 readings from 11 saves in both control layouts and 21 synthetic
+precision cases.
+This branch remains separate from the AT03 result.
+
+In a separate test on `44fb5a48`, changing only the heat in a pre-ignition
+copy from 2002 to 2003 reduced the applied acceleration from 7.050957 to
+4 m/s² at E438858. The HUD reported MANUAL / PLAN CANCELLED.
+[Flight control](../src/system-transit.watt)
+clears the orders on cancellation. It retains no dated prediction for that
+comparison. A planned [final coast](../src/system-legs.watt) can also have
+an empty queue. The current socket readings cannot establish the historical
+error. The [deferred comparison](../BACKLOG.md#unstarted-parts-of-active-requirements)
+keeps the full requirement open.
+
+## Latch and service cues
+
+For [AUD06](../PLAN.md#task-aud06), the existing `f865cdfb` check on game
+`eb858114` rejected a stale 1215 from save `1da7b37d` without a latch cue.
+From the matched Haven save `5e95de84` at E677657, the full tank took
+zero fuel. Five balanced test copies started at 8,500 with 0, 1, 1,499,
+1,500 or 1,501 units in the depot. They took 0, 1, 1,499, 1,500 and
+1,500 units respectively. All six latches emitted cue 10 once. Repeating
+the command before and after reload left the receipt intact and produced
+no second cue. The Node log `1680d7b1` covers event IDs and stock.
+
+[Securing the ship](../src/system-arrival.watt) commits the
+[latch and refill](../src/sim.watt) in the same action. The existing
+[hatch drawing](../src/finish.watt) has no travel state to interrupt or
+reverse. The [deferred motion check](../BACKLOG.md#unstarted-parts-of-active-requirements)
+cannot be inferred from a cue, a stock change or a static model.

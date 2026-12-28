@@ -6,6 +6,14 @@ These 24 requirements have no implementation or feature-specific test in the rev
 
 A shared feature stays in PLAN if any of its required behavior has started. Within those rows, unstarted extensions remain outside the freeze. This includes separate rover workstations, replaceable instruments and repeater authority in [FIELD07](PLAN.md#task-field07), and wider observation history in [FIELD05](PLAN.md#task-field05). The existing driving, sample and transfer checks stay active. [Local archive tests](PLAN.md#task-036) do not exchange data between careers. The two approved recordings retain their existing checks under [AUD00](CHANGELOG.md#task-aud00).
 
+## Unstarted parts of active requirements
+
+The original conditions and source markers stay with the two open tasks.
+These parts need approval before implementation and add no new task IDs.
+
+- [FL06Q · R133](PLAN.md#task-fl06q) requires “Show the frame, dated residual and a safe manual alternative after a failed burn.” The unstarted part is retaining enough of the cancelled prediction to compare intended and actual motion in the same frame at the failure tick. Current relative motion, manual recovery and capture checks stay active. [Flight evidence](docs/freeze-results.md#motion-at-the-socket).
+- [AUD06 · R186 and R187](PLAN.md#task-aud06) requires “Compare entry, interrupted hatch movement, reversal, first touch, attachment, services and release. Hearing a grant or rebound must never indicate attachment. Match every sound start and stop to its physical event.” Only the moving hatch, its interruption and reversal and the corresponding sound timing are deferred here. [Existing docking and service checks](docs/freeze-results.md#latch-and-service-cues) stay active.
+
 ## Requirements
 
 - [ ] **FL06R** · Deferred · <a id="task-fl06r"></a>**Reservation versus observation.** **Hold.** No competing survey commitment, persisted missed-reservation reason or combined choice found. **Full scope.** Compare one survey commitment with an overlapping slot. Take the observation or keep the berth. Let a missed reservation lapse, keep its dated reason and require fresh authority after reload. [Control](tests/berth.mjs) · [berth.watt](src/berth.watt) · [R135](docs/round-map.md#r135)

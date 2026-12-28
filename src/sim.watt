@@ -216,7 +216,7 @@
     (local.set $witness (call $sync_capture (local.get $permit)))
     (call $berth_latch (local.get $permit) (local.get $witness) (i32.const 1)))
 
-  ;; TODO(AUD06): Check interrupted and reversed hatch travel and the service path independently of attachment.
+  ;; TODO(AUD06): Check service timing independently of attachment, including an empty depot and a cold retry.
   ;; @param permit Committed admission by the current physical controller.
   ;; @param witness Fresh lane proof for an eligible undated career, else zero.
   ;; Change port and service the actual hull once, after physical acceptance.

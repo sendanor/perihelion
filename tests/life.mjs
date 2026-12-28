@@ -100,6 +100,93 @@ state(0,180)
 assert.equal(save()[28],6)
 console.log('PASS power interruption, warp cutoff, cold return and automatic recharge')
 
+// One Bell reading costs 400 after the three-person loop gains one.
+// Vary shore charging by single ticks to straddle the blower threshold.
+cold(mill)
+for(const id of [99,101,110,114,115,115,100,108,291,330,100,619,623,843,847,100,100,100,100])act(id)
+const bell=save()
+function measurement(charge,guided=false){
+  cold(bell)
+  tick(594+charge+(guided?4:0))
+  g.key(23)
+  tick(1649,4)
+  if(guided){
+    // Stage a slow approach inside Bell's radius. The actual free flight
+    // is already braking too hard to offer 4x. Guidance spends four.
+    motion(2800,-10)
+    g.key(22)
+    g.key(7)
+  }
+  assert.equal(word(108),charge+399+(guided?4:0))
+  assert.equal(word(7101800),2)
+  state(0,60,3)
+  return save()
+}
+for(const [charge,guided] of [[119,false],[118,false],[0,false],[119,true]]){
+  const approach=measurement(charge,guided)
+  const at=word(0)+1, paid=g.funds()+2, used=3*(120-charge)
+  let first,recovered
+  for(const rate of guided?[4,2,1]:[2,1]){
+    cold(approach)
+    g.touchUI.value=1
+    if(rate>1)g.key(10)
+    if(rate===4)act(19)
+    assert.equal(g.warp.value,rate)
+    frame()
+    assert.ok(actionIds(g).includes(19))
+    const held=g.site_epoch.value
+    tick(1)
+    assert.deepEqual([word(0),word(108),g.warp.value],[at,charge,1])
+    assert.deepEqual([word(7101800),g.funds(),debt(save())],[4,paid,3])
+    state(1,60,3)
+    assert.match(frame(),/NO POWER.*AIR SEC 60/)
+    first??=save()
+    assert.deepEqual(save(),first)
+    const dark=g.site_epoch.value
+    assert.notEqual(dark,held)
+    tick(120-charge)
+    state(0,Math.ceil((10800-used+1)/180),3)
+    recovered??=save()
+    assert.deepEqual(save(),recovered)
+    frame()
+    for(const stale of [held,dark]){
+      g.site_touch(1,19,stale)
+      assert.equal(g.warp.value,1,'held TIME crossed a blower transition')
+    }
+    g.site_touch(1,19,g.site_epoch.value)
+    assert.equal(g.warp.value,2,'only a fresh TIME press can accelerate')
+  }
+  // The standalone step has no guild callback but still owes one air
+  // interval. Neither entry point may charge a rejected control mask.
+  cold(first)
+  g.step(256)
+  g.update(256)
+  assert.deepEqual(save(),first)
+  if(!guided){
+    g.step(0)
+    assert.deepEqual([word(0),word(108),debt(save())],[at+1,charge+1,charge===119?2:6])
+  }
+  cold(first)
+  assert.match(frame(),/NO POWER.*AIR SEC 60/)
+  g.key(10)
+  assert.equal(g.warp.value,1)
+  tick(119-charge)
+  assert.equal(debt(save()),used)
+  state(1,Math.ceil((10800-used)/180),3)
+  tick(1)
+  assert.deepEqual([word(108),debt(save()),g.funds()],[120,used-1,paid])
+  assert.deepEqual(save(),recovered)
+}
+for(const charge of [120,121]){
+  cold(measurement(charge))
+  const at=word(0), paid=g.funds()+2
+  g.key(10)
+  tick(1)
+  assert.deepEqual([word(0),word(108),g.warp.value],[at+2,charge+1,2])
+  assert.deepEqual([word(7101800),g.funds(),debt(save())],[4,paid,0])
+}
+console.log('PASS Bell 0/118/119/120/121, cold air accounting, 1x/2x/4x and fresh TIME after restart')
+
 cold(free)
 breach()
 assert.equal(debt(save()),1)

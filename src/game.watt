@@ -771,6 +771,7 @@
   ;; Consume the selected batch up to the first decision or hazard.
   (func $advance_activity (param $keys i32)
     (local $cruise i32)
+    (local $blowerBefore i32)
     (local $n i32) (local $old i32) (local $signal i32) (local $before i32) (local $flyingBefore i32) (local $pendingBerth i32)
     (if (i32.eq (global.get $scene) (i32.const 5))
       (then
@@ -806,6 +807,7 @@
       (local.set $old (i32.load (global.get $sim_phase)))
       (local.set $before (call $progress))
       (local.set $flyingBefore (call $flying))
+      (local.set $blowerBefore (call $blower_off (i32.load (global.get $sim_power))))
       (local.set $signal (i32.load (global.get $sim_pulse)))
       (local.set $pendingBerth (i32.eq (call $berth_status) (i32.const 1)))
       (if (i32.eqz (call $timeline_step (i32.or (global.get $touch) (local.get $keys)))) (then return))
@@ -819,6 +821,13 @@
       (call $alarm_tick)
       (call $voy_tick)
       (call $frontier_tick)
+      ;; Bell, archive and compass measurements can spend the blower's
+      ;; last unit. Settle this tick before dispatch or another warp step.
+      (if (local.get $flyingBefore) (then
+        (call $life_tick)
+        ;; Even at 1x, a TIME press cannot survive an outage or a restart.
+        (if (i32.ne (local.get $blowerBefore) (call $blower_off (i32.load (global.get $sim_power))))
+          (then (call $site_changed)))))
       (if (call $flying)
         (then (call $dispatch_tick) (if (i32.eq (global.get $scene) (i32.const 56)) (then return))))
       (if (i32.eqz (i32.rem_u (i32.load (i32.const 0)) (i32.const 300))) (then (global.set $io (i32.const 1))))

@@ -708,12 +708,21 @@
         (i32.ne (call $berth_fuel) (i32.const 0))))
       (else (call $course_moored (i32.const 1)))))
 
-  ;; Advance exactly 1/60 s. Net thermal rise during a full burn is 2/tick.
-  ;; The 32-bit job clock bounds the first campaign to about two years.
+  ;; @param keys Standalone helm mask. No campaign instruments run here,
+  ;; so a successful flight tick can settle cabin air immediately.
   (func $step (export "step") (param $keys i32)
+    (local $airborne i32)
+    (local.set $airborne (call $flying))
+    (if (call $lane_step (local.get $keys))
+      (then (if (local.get $airborne) (then (call $life_tick))))))
+
+  ;; @param keys Held controls for one 1/60 s interval.
+  ;; @returns {i32} One if the clock advanced. The caller settles air
+  ;; once after all bus loads. Invalid input or an exhausted clock costs nothing.
+  (func $lane_step (param $keys i32) (result i32)
     (local $moored i32)
-    (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return)))
-    (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return)))
+    (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return (i32.const 0))))
+    (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)) (then (return (i32.const 0))))
     (local.set $moored (call $lane_mooring))
     (i64.store (i32.const 0) (i64.add (i64.load (i32.const 0)) (i64.const 1)))
     (call $lock_tick)
@@ -721,11 +730,10 @@
     (i32.store (global.get $sim_burn) (i32.const 0))
     (i32.store (global.get $sim_heat) (call $bus_cool (i32.load (global.get $sim_heat))))
     (i32.store (global.get $sim_power) (call $bus_charge (i32.load (global.get $sim_power)) (call $life_crew)))
-    (if (i32.and (i32.load (global.get $sim_port)) (i32.const 1))
+    (if (call $flying)
       (then
         (if (i32.eqz (call $aid_towing)) (then (call $sim_fly (local.get $keys) (local.get $moored))))
-        (if (call $aid_stage) (then (call $aid_tick)))
-        (call $life_tick)))
+        (if (call $aid_stage) (then (call $aid_tick)))))
     (if (i32.eq (i32.load (global.get $sim_due)) (i32.load (i32.const 0)))
       (then
         (i32.store (global.get $sim_due) (i32.const 0))
@@ -734,7 +742,8 @@
         (i32.store (global.get $sim_phase) (i32.const 4))
         (call $sim_event (i32.const 5))
         (call $sim_event (i32.const 6))
-        (call $sim_event (i32.const 7)))))
+        (call $sim_event (i32.const 7))))
+    (i32.const 1))
 
   ;; FNV-1a is a file corruption check, not an authority check. The staged
   ;; bytes must also pass the catalog, history and physical invariant checks.

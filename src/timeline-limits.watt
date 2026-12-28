@@ -41,12 +41,9 @@
   ;; @returns {i32} Continue this tick's effects only if step can commit it.
   ;; At exhaustion open Export without requesting a new automatic checkpoint.
   (func $timeline_step (param $keys i32) (result i32)
-    (if (call $timeline_active) (then
-      (if (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00))
-        (then (call $go (i32.const 2)) (return (i32.const 0))))
-      (if (i32.gt_u (local.get $keys) (i32.const 255)) (then (return (i32.const 0))))))
-    (call $step (local.get $keys))
-    (i32.const 1))
+    (if (i32.and (call $timeline_active) (i32.ge_u (i32.load (i32.const 0)) (i32.const 0xffffff00)))
+      (then (call $go (i32.const 2)) (return (i32.const 0))))
+    (call $lane_step (local.get $keys)))
 
   ;; @returns {i32} Check one land_step before steering, rover movement,
   ;; construction or charging. A held orbit, map or recovery costs no tick.

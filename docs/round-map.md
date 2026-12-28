@@ -170,8 +170,8 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 158 | ROOM01 | D | perihelion-room-view-continuity | 569d1a34-342c-497c-86ff-7c3a985154fb | 0 | <a id="r158"></a>[ROOM01](../BACKLOG.md#task-room01) |
 | 159 | ROOM02 | D | perihelion-common-room-visits | 6c40847a-0423-4205-b0a6-9320ad6fa73a | 0 | <a id="r159"></a>[ROOM02](../BACKLOG.md#task-room02) |
 | 160 | ROOM02 | D | perihelion-shared-facility-bench | 5e6cd9f9-fffb-4e7f-be85-e74299f55dbc | 0 | <a id="r160"></a>[ROOM02](../BACKLOG.md#task-room02) |
-| 161 | EP01 | D | perihelion-episode-entry-choices | 6b908f78-9014-4c05-9990-ef5f68a151e4 | 0 | <a id="r161"></a>[EP01](../PLAN.md#task-ep01) |
-| 162 | EP01 | D | perihelion-episode-exit-terms | 509eaffc-8d91-42de-a75b-3c941a8ad3cc | 0 | <a id="r162"></a>[EP01](../PLAN.md#task-ep01) |
+| 161 | EP01 | D | perihelion-episode-entry-choices | 6b908f78-9014-4c05-9990-ef5f68a151e4 | 0 | <a id="r161"></a>[EP01](../CHANGELOG.md#task-ep01) |
+| 162 | EP01 | D | perihelion-episode-exit-terms | 509eaffc-8d91-42de-a75b-3c941a8ad3cc | 0 | <a id="r162"></a>[EP01](../CHANGELOG.md#task-ep01) |
 | 163 | EP02 | D | perihelion-crew-authored-leads | c5f47c9d-b822-4467-954a-2f85a2fe307d | 0 | <a id="r163"></a>[EP02](../BACKLOG.md#task-ep02) |
 | 164 | EP03 | D | perihelion-lowwater-mystery | f40df54a-3850-44c2-ae8a-fd37bb02976e | 0 | <a id="r164"></a>[EP03](../BACKLOG.md#task-ep03) |
 | 165 | EP03 | D | perihelion-lowwater-consequences | 15f9a6a0-b199-4909-b33a-468a022792f5 | 0 | <a id="r165"></a>[EP03](../BACKLOG.md#task-ep03) |

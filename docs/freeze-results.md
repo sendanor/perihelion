@@ -1252,3 +1252,50 @@ and warning, kept the pin and paid flag, and offered 300 and 301 again.
   [Veil](../tests/veil.mjs). The v48 V log `91c349ab` covers the two
   correct echo choices, both rejected alternatives, the cold readings
   and a repeat without a second survey payment.
+
+## Four choices at Kestrel
+
+[EP01](../CHANGELOG.md#task-ep01) compares the four ways to start work at
+Kestrel Mill and what the pilot keeps after delegating an unfinished Seal.
+The shared save `98afaa17` is at tick 12769. The pilot has delivered the
+Key from Haven, collected 60 CR once and unlocked paid rail launches.
+The 20 CR Key fee and 60 CR receipt bring the trading account to 140 CR.
+A borrowed box from Kestrel contains 5 kg of steel.
+
+| Opening | Choice from the same save | Observed result |
+| --- | --- | --- |
+| Sighting | View the disused relay on the route chart and preview the 5600 m trip to Echo. | Cancelling leaves the save unchanged. The trip is free. |
+| Invitation | Read Kio's offer to lend a skiff for a joint chart. | Both spending caps and the option to ask for exclusive rights appear. Leaving the offer spends nothing. |
+| Commission | Take the Seal to Haven with 752. | The trading account falls to 120 CR. At Haven the pilot can deliver it or keep it aboard. |
+| Self-funded research | Switch to surveyor and pay for a rail measurement with 755. | The trading account falls to 110 CR. At tick 14754 the ship records a dated reading. |
+
+The pilot kept the Seal at Haven and returned to Kestrel. Each leg took
+4109 ticks. Haven refused delegation. At Kestrel, action 754 delegated
+the Seal at tick 20987. The 20 CR fee stayed spent and no Seal payment
+was due. Trading funds stayed at 120 CR and the ship had 8 CR available.
+A stale confirmation and repeated attempts to book, collect or delegate
+the same dispatch had no effect.
+
+Compare `5e5aea40` before delegation with `e47964c8` after it. In these
+9540-byte v6 files only the Seal status at offset 6464 (1 to 3) and the
+last four checksum bytes differ. The Key receipt and signing dates remain
+intact. Three more pairs of saves show the same difference when the pilot
+takes the same next action on each branch.
+
+- Return the steel with 812. The empty box remains on loan after reload.
+- Hire the rail with 758. The ship departs at −110 m/s with 100 CR left
+  in the trading account. A cold restart preserves the launch.
+- Ask Kio for exclusive rights. The refusal costs nothing. Accept the
+  shared chart with a 2 CR cap instead. Available ship funds fall to 6 CR.
+
+After delegation the pilot could still leave for Echo. A separate branch
+funded the rail survey for 30 CR, leaving 90 CR. These alternatives were
+checked independently. The result covers the existing Kestrel choices
+and local port delegation.
+
+The local evidence used Node 24.24.0, game `eb858114` from `f865cdfb`
+and the original berth `97d5fdce`. The review used `fa73aa5e`.
+The next revision `c38fc08f` changed only documentation and a survey comment.
+The comparison script `478d6572` recorded 20 saves and 37 cold restores in
+3.127 s. The trace `e87ffe82` includes 150 visible choices and eight unlisted
+commands rejected by both the touch handler and the underlying action.

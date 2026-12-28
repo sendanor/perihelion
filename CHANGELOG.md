@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**178 entries.** These include 177 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**179 entries.** These include 178 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Leaving a dispatch at Kestrel
+
+- [x] **EP01** · Local · <a id="task-ep01"></a>**Choose an obligation.** **Verify.** Compare accepting and surrendering an existing dispatch with the self-funded survey and the real fee. **Full scope.** Compare a sighting, an invitation, a commission and self-funded research at one port. Withdraw midway. Preserve borrowed items, accepted rights and completed work, leaving unrelated opportunities available. [Control](tests/passage.mjs) · [passage.watt](src/passage.watt) · [R161](docs/round-map.md#r161) [R162](docs/round-map.md#r162)
+
+[Four choices from one berth](docs/freeze-results.md#four-choices-at-kestrel) showed that delegating the Seal forfeits its fee. The pilot kept the borrowed box, completed Key delivery record and rail access.
 
 ### Pell survey
 

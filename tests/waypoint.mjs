@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {flight,stage,tick,automatic} from './lander-state.mjs'
+import {chartPin} from './chart-pin.mjs'
 import {reseal,excursionOffset} from './save-envelope.mjs'
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const fresh=()=>new WebAssembly.Instance(code).exports
@@ -176,10 +177,12 @@ for(const from of [berth,orbit]){
     assert.match(frame(),new RegExp('LAND OK / AUTO LIFT / '+lift+'.*PEAK.*ESTIMATE FOR LIFT AT TOUCHDOWN\\.'))
     liftLayout()
     assert.ok(actionIds(g).includes(1202))
+    const pin=chartPin(g)
     act(1201)
+    assert.deepEqual(flight(g).slice(6,9),pin,'launch changed the selected pin')
     if(from===orbit)assert.deepEqual(pose(),start)
     const t=7500/(145+Math.sqrt(116**2-64**2))
-    const [x,y,z]=flight(g).slice(6,9)
+    const [x,y,z]=pin
     assert(Math.hypot(x-64*t,y,z+12500-87*t)<0.002)
     assert.equal(g.tower_target(),3)
     assert.equal(g.tower_permit(),3)
@@ -206,6 +209,7 @@ for(const from of [berth,orbit]){
     assert.equal(tick(g),start[0]+wait)
     assert.equal(automatic(g),1)
     load(snapshot(g),+accelerated)
+    assert.deepEqual(flight(g).slice(6,9),pin,'cold ignition changed the pin')
     if(accelerated){act(1180);act(1180)}
     for(let i=0;i<6000&&stage(g)===1;i++)g.update(0)
     assert.equal(stage(g),3)
@@ -216,6 +220,7 @@ for(const from of [berth,orbit]){
     if(accelerated)assert.deepEqual(snapshot(g),reference)
     else reference=snapshot(g)
     load(reference,+accelerated)
+    assert.deepEqual(flight(g).slice(6,9),pin,'touchdown replaced the pin')
     assert.match(frame(),/WILDERNESS/)
     assert.ok(frame().includes('AUTO LIFT / '+lift))
     assert.deepEqual(snapshot(g),reference)
@@ -605,7 +610,9 @@ assert.equal(flight(g)[6],1500)
 load(snapshot(g))
 chart()
 tap(203,209)
+const manualPin=chartPin(g)
 act(1202)
+assert.deepEqual(flight(g).slice(6,9),manualPin)
 assert.equal(automatic(g),0)
 assert.equal(g.tower_permit(),2)
 chart()

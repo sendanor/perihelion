@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {actionIds,continueSave,importSave,snapshot,textRuns} from './game-io.mjs'
 import {editSurface} from './save-envelope.mjs'
 import {flight,stage,tick,automatic} from './lander-state.mjs'
+import {chartPin} from './chart-pin.mjs'
 
 const code=new WebAssembly.Module(readFileSync(process.env.GAME_WASM||'build/game.wasm'))
 const old=process.env.WISP_CONTROL && new WebAssembly.Module(readFileSync(process.env.WISP_CONTROL))
@@ -296,12 +297,16 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   assert.match(report,/LAND OK .*AUTO LIFT .*FUEL OK.*ESTIMATE FOR LIFT AT TOUCHDOWN/)
   assert.match(report,new RegExp('WISP ICE / NO PERMIT NEEDED COAST SEC '+wait/60+' DESCENT SEC '+Math.ceil((contact-wait)/60)))
   assert.deepEqual(snapshot(g),wanted)
+  const pin=chartPin(g)
+  // Four turns reverse X and Z. Y is north on both sides of the globe.
+  const side=turns?-1:1,scale=87/(12500-side*pin[2])
+  assert(Math.hypot(154+side*pin[0]*scale-x,170-pin[1]*scale-y)<0.001)
   act(1201)
+  assert.deepEqual(flight(g).slice(6,9),pin,'launch changed the Wisp pin')
   assert.equal(marker(),131075)
   exempt()
   assert.equal(g.pass_left(),wait)
   const drop=snapshot(g)
-  const pin=flight(g).slice(6,9)
   assert.ok(Math.abs(Math.hypot(...pin)-10000)<1e-6)
   assert.ok(turns?pin[1]<0&&pin[2]<0:pin[1]>0&&pin[2]>0)
   if(polar){
@@ -320,6 +325,7 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   fixture(turns?'far':'near')
   assert.equal(stage(g),3)
   assert.equal(tick(g),contact)
+  assert.deepEqual(flight(g).slice(6,9),pin,'touchdown replaced the Wisp pin')
   assert.ok(Math.hypot(...pin.map((v,i)=>v-flight(g)[i]))<0.02)
   assert.match(frame(),/WISP FREE PIN.*LANDED.*AUTO LIFT .*FUEL OK/)
   assert.doesNotMatch(frame(),/SURVEY [AB]|CITATION/)
@@ -329,9 +335,11 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   if(wait){
     until(()=>g.pass_left()===1,wait)
     reload()
+    assert.deepEqual(flight(g).slice(6,9),pin,'last coast tick')
     g.update(0)
     assert.equal(automatic(g),1)
     reload()
+    assert.deepEqual(flight(g).slice(6,9),pin,'first guided tick')
   }
   until(()=>tick(g)===contact-127)
   fixture(turns?'far-flare':'near-flare')
@@ -351,7 +359,9 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
 }
 
 chart(sector)
+const manualPin=chartPin(g)
 act(1202)
+assert.deepEqual(flight(g).slice(6,9),manualPin)
 assert.equal(automatic(g),0)
 assert.equal(marker(),131075)
 reload()

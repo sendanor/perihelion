@@ -166,14 +166,31 @@ for(const letter of ['A','B']){
   act(973)
   go(letter==='A'?18:15,letter==='A'?1:2)
   go(700,4)
-  assert.match(draw(),/ROCK AHEAD/)
   const [x,y,z]=pose, k=Math.hypot(x,z)
+  const east=[z/k,0,-x/k],north=[-x*y/k/10000,k/10000,-z*y/k/10000]
   const stone=[1997,28,-9792].map(v=>v*10000/Math.hypot(1997,28,9792))
   const project=axis=>axis.reduce((sum,v,i)=>sum+v*stone[i],0)
-  const u=project([z/k,0,-x/k]),v=project([-x*y/k/10000,k/10000,-z*y/k/10000])
-  const clearance=Math.hypot(pos()[0]-u,pos()[1]-v)
+  const u=project(east),v=project(north)
+  const [e,n]=pos(),clearance=Math.hypot(e-u,n-v)
   assert(clearance>=3.5&&clearance<=3.75)
   const rockStop=snapshot(g),rockRange=distance()
+  // MAP02. Wheel offsets are metres east and north of touchdown. Both
+  // approaches miss their map pin by about 12 mm. Recover the point under
+  // the camera by undoing its pitch, lens scale and reflected Z together.
+  const radial=Math.sqrt(1-(e*e+n*n)/1e8)
+  const ground=[x,y,z].map((p,i)=>radial*p+east[i]*e+north[i]*n)
+  function checkGround(phase){
+    const axes=new Float64Array(g.memory.buffer,20000,9)
+    const error=Math.hypot(...ground.map((p,i)=>{
+      const down=(.075*axes[i]+axes[6+i]/.875)/Math.hypot(1,.075)
+      return (i===2?10000:-10000)*down-p
+    }))
+    assert(error<.005,`pad ${letter} ${phase} camera offset ${error} m`)
+    assert.deepEqual(flight(g),pose)
+    assert.deepEqual(snapshot(g),rockStop)
+  }
+  assert.match(draw(),/ROCK AHEAD/)
+  checkGround('live')
   reject(candidate(rockStop,u,v))
   const legacy=legacyGrades(candidate(rockStop,u,v))
   assert.equal(importSave(fresh(),legacy),1,'do not invent a rock on a legacy workshop')
@@ -187,6 +204,9 @@ for(const letter of ['A','B']){
   const back=guide(true)
   assert.deepEqual(back.slice(-1032,-8),legacyGrades(parked).slice(-1032,-8))
   open(rockStop)
+  // The obstacle warning is transient. The same pad and wheel position persist.
+  assert.match(draw(),new RegExp('PAD '+letter))
+  checkGround('restored')
   guide(false)
   console.log('PASS',letter,'shared rock, clearance',clearance)
 

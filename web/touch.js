@@ -485,7 +485,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   }
   // An undock or a report exit can put a live control under the finger.
   // Stop a repeat at the press, even if its click arrives after 350 ms.
-  let transitionTap;
+  let transitionTap, dockRepeat;
   shell.addEventListener('pointerdown',e=>{
     if(transitionTap===e.pointerId)transitionTap=undefined;
     if(!active || !nearbyPress(e,lastRelease))return;
@@ -507,6 +507,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
       lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
+    dockRepeat=lastRelease.order===1128 && action==='1130' ? lastRelease : undefined;
     lastRelease.at=e.timeStamp;
     e.preventDefault();
     e.stopPropagation();
@@ -515,7 +516,18 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   // protected tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo ||
+    // Measure a repeated Force Dock press from the most recent lift.
+    // A held press cannot move a newer warning or supply a point on cancel.
+    if(dockRepeat){
+      if(dockRepeat===lastRelease){
+        dockRepeat.at=e.timeStamp;
+        if(e.type==='pointerup'){
+          dockRepeat.x=e.clientX;
+          dockRepeat.y=e.clientY;
+        }
+      }
+      dockRepeat=undefined;
+    }else if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo ||
       lastRelease?.panelExit || lastRelease?.order)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;
   }

@@ -2047,8 +2047,10 @@ above the ground in the linked lander. They check both local arrivals,
 both cross-field diversions, remote ground and a gentle splashdown.
 After the collision and rescue checks the splashdown is a recovery,
 even though the contact flag indicates a soft landing. Reloading a
-parked ship cannot issue another citation. The inhabited world uses
-these rules in flight. A second, uninhabited world remains a rules test.
+parked ship cannot issue another citation. At this checkpoint the inhabited world used
+these rules in flight. The uninhabited case was a rules test. The later
+[landing checks](freeze-results.md#surface-permission-and-recovery)
+include playable flights on Wisp.
 
 The [radio flights](../tests/tower.mjs) cover an unanswered hail, a reply
 without a request, a diversion, a manual release, a reversal, an abort,

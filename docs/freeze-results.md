@@ -34,7 +34,7 @@ The log line numbers refer only to those two runs.
 | [FL06P](../CHANGELOG.md#task-fl06p) | `system-courier` | F2320–2321, A | The named Key paid once after the permitted Mill latch and explicit claim. Airborne, Haven and cold retries refused. |
 | [MAP02](../PLAN.md#task-map02) | `system-route` | F2181 (waypoint), F2284–2297, F2319, A, W20–23 | Near pin returned at E611738 with identical 1× and 128× receipts. Far pin, water, restrictions, fuel, capped preview and takeover tested. No far transfer inferred. |
 | [F01e](../CHANGELOG.md#task-f01e) | `dated-surface`, `system-route`, `waypoint` | F2278–2281, F2299–2302, A, F2180–2183, F2712–2722, Q | Both routes checked fuel sufficiency and the rounded peak heat against the actual flight. Waiting 72,000 ticks changed the assessment. No numerical fuel prediction error was measured. Manual lift retained. On Wisp 299 and 625 the lift estimate stayed hidden live and cold through F11497, even at a rounded 0 m altitude. At actual contact F11498 both showed AUTO LIFT, FUEL OK and LIFT PEAK 144. Each one-tick cold continuation matched the frozen parked save. |
-| [AT03](../PLAN.md#task-at03) | `dated-surface`, `tower`, `tower-save` | F2282, F2303, F2811–2819, A, R | Retarget at 89/90 and one citation after reload. Prior warrant retained through abort, glide, rescue availability and exempt Wisp contact. |
+| [AT03](../CHANGELOG.md#task-at03) | `dated-surface`, `tower`, `tower-save` | F2282, F2303, F2811–2819, A, R | Retarget at 89/90 and one citation after reload. Prior warrant retained through abort, glide, rescue availability and exempt Wisp contact. |
 | [AT04a](../PLAN.md#task-at04a) | `kite-window`, `tow-radio`, `tow-plan`, `towview-browser` | F2832–2835, A, F2374–2385, W57–60, T | 61 Kite samples, then 24 direct and open excursion calls. Receiver visibility at send and reply, intervening obstruction, retry, quote and cancellation before consent. |
 | [AT04b](../PLAN.md#task-at04b) | `jade-moving`, `tow-motion`, `tow-rate` | F2836–2841, A, F2380–2391, T | Moving mooring, drift and fresh fill. Jade at 0 CR, loaded return and separate consent, clamp, release, grant and latch. 1,980 and 598,496 ticks, 42 cold boundaries. No paid peer. |
 | [007](../PLAN.md#task-007) | `landing`, `underground` | F2093–2094, F2593 | Cold site, paid lab and rover held together. The range probe used the 7 m boundary and the next x coordinate to the west, 32 radius steps outside. |
@@ -822,3 +822,38 @@ and all 256 flight bytes matched the direct simulation on both steps.
 The phone test used the final package `bf990e1ef3d1c063`, including
 `touch.js` from source `d70cb213` and CSS from `7e649fd1`. Its five
 captures came from one 3.801 s run.
+
+## Surface permission and recovery
+
+[AT03](../CHANGELOG.md#task-at03) covers the home moon and Wisp. On 28 December
+the [tower test](../tests/tower.mjs) from `c90af85c` ran against `f865cdfb`
+(game SHA-256 `eb858114e5e6d3ae122313808735d90b49052bd1c0dfe73d7f4905857973624d`).
+On Node 24.24.0, `node tests/tower.mjs --fixtures` passed all nine cases
+in 6.111 s on one CPU. Both Coast and Cape saves matched the earlier
+`44fb5a48` fixtures byte for byte. Independent review restored all 19 saved
+states on the current game and verified both Abort paths, acceptance of
+the tug and repeated inputs in 1.147 s (log `0582ae75`).
+
+Release the Cape permit below 7 m and resume the same save at F4028.
+The pilot already has a Coast cargo warrant, one surface citation and 4 CR.
+After 27 ticks without thrust, Abort returns the pilot to orbit. After 28,
+Abort leads to a tug offer. Accepting it and reloading preserves the same
+warrant, citation and balance. Neither path adds a berth offence. On the
+earlier build a test copy that cleared the warrant during rescue passed the
+old eight checks and failed the new one.
+
+The remaining evidence comes from `44fb5a48` (game `81afaa9f`). Its full
+log `9a201f8d` records 3,200 jurisdiction transitions and six staged final
+steps at lines 1786–1787. Lines 2379 and 2400 cover retargeting at ticks
+89 and 90, a fresh wait, warning before touchdown and a single citation
+across reload. Lines 2795–2802 and 2911–2920 cover Wisp’s exemption,
+manual and guided arrivals, the two founders and separate station records.
+Only the far-pin forecast function changed in the later game.
+
+[Home](../tests/tower-browser.mjs) and [Wisp](../tests/wisp-browser.mjs)
+each passed five local browser checks on that earlier build. A separate
+eight-case offline check set Chrome 159 to 320 × 568 or 568 × 320 **before**
+contact. Both layouts showed the Coast receipt at F3366 and Cape at F4154.
+Pausing before reload kept each receipt intact. Touch Abort entered ascent
+on both worlds in both orientations without a new grant or citation.
+These are emulated layouts. Physical controls and release approval stay separate.

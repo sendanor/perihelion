@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**172 verified records.** The [annual settlement](#task-091) and [terrain clearance](#task-field01) checks are local. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**173 verified records.** [Annual settlement](#task-091), [terrain clearance](#task-field01) and [landing permission](#task-at03) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Landing permission on the home moon and Wisp
+
+- [x] **AT03** · Local · <a id="task-at03"></a>**Inhabited landing zones.** **Finish.** Check retarget before and after the reply on dated approaches. Require warning before contact and exactly one citation at an unauthorised inhabited manual landing across reload. Abort, rescue, glide and exempt ground must not add citations or erase a prior warrant. **Full scope.** Extend the local call and clearance to each landable world. Request, wait, divert or deliberately enter. Invalidate unrelated clearance on retargeting. Communicate permission or warning before contact and cite only on actual inhabited touchdown, using actual coordinates even after manual deviations. Require clearance by default on inhabited worlds beyond buildings, show local exceptions and exempt uninhabited planets, glide tests and emergency rescue. Test both regions, uninhabited terrain, manual, guided and interrupted landings, duplicate input, a prior warrant, reload and both touch orientations. Keep approach physics and contraband records separate. [Scope](docs/roadmap-evidence.md#e-at03) · [Control](tests/tower.mjs) · [tower.watt](src/tower.watt) · [R134](docs/round-map.md#r134) [R138](docs/round-map.md#r138)
+
+On the home moon, the actual touchdown determines which authority issues a citation. A prior Coast warrant and a paid Cape fine survived both an abort to orbit and an accepted rescue. Wisp has no surface authority. See the [two recovery paths and touch checks](docs/freeze-results.md#surface-permission-and-recovery). This local result covers the two currently landable worlds. [District enforcement](PLAN.md#task-at07) stays open.
 
 ### Terrain clearance on approach
 

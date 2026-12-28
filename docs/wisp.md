@@ -1,6 +1,6 @@
 # Wisp ice flights and rover
 
-MAP02 and AT03 remain partial. The ferry brings the pilot to the Wisp
+[MAP02](../PLAN.md#task-map02) remains partial. The [surface permission checks](../CHANGELOG.md#task-at03) cover Wisp’s exemption. The ferry brings the pilot to the Wisp
 corridor. Docking there unlocks two guided approaches in the orbital log.
 Both use the existing 10 km reference sphere, gravity, drag, reserve and
 60 Hz contact solver. Each starts a separate sortie. The pilot can take

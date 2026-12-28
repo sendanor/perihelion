@@ -1601,8 +1601,10 @@ summarizes the G01 connected career checks.
   Reserve +4056 through +4091. An old zero address preserves an in-flight approach until
   an explicit change. Never mix the surface log with berth or theft data.
 - Run tests/tower.mjs, tests/tower-save.mjs and tests/tower-browser.mjs
-  with the fixtures in README. The uninhabited rule needs a playable
-  second world before AT03 can close.
+  with the fixtures in README. Check Wisp’s exemption on a playable
+  flight with an existing home warrant. Set each phone orientation before
+  contact. Pause before comparing saves across an offline reload. See
+  [the AT03 checks](docs/freeze-results.md#surface-permission-and-recovery).
 - Use tests/game-io.mjs for campaign copies and last-frame action IDs.
   Keep a fresh instance, draw timing, independent expectations, record
   layout and scene checks in the individual test. An old instance must

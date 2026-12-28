@@ -8,11 +8,12 @@ A shared feature stays in PLAN if any of its required behavior has started. With
 
 ## Unstarted parts of active requirements
 
-The original conditions and source markers stay with the two open tasks.
+The original conditions and source markers stay with the open tasks.
 These parts need approval before implementation and add no new task IDs.
 
 - [FL06Q · R133](PLAN.md#task-fl06q) requires “Show the frame, dated residual and a safe manual alternative after a failed burn.” The unstarted part is retaining enough of the cancelled prediction to compare intended and actual motion in the same frame at the failure tick. Current relative motion, manual recovery and capture checks stay active. [Flight evidence](docs/freeze-results.md#motion-at-the-socket).
 - [AUD06 · R186 and R187](PLAN.md#task-aud06) requires “Compare entry, interrupted hatch movement, reversal, first touch, attachment, services and release. Hearing a grant or rebound must never indicate attachment. Match every sound start and stop to its physical event.” Only the moving hatch, its interruption and reversal and the corresponding sound timing are deferred here. [Existing docking and service checks](docs/freeze-results.md#latch-and-service-cues) stay active.
+- [PANEL09](PLAN.md#task-panel09) · [R130](docs/round-map.md#r130) requires “Compare an old fix, an incoming report and a new view of the same approach after a real change. Keep unknown changes hidden until observed and verify an obsolete route cannot silently move the pin.” The unstarted part is distinguishing a separately delivered facility report from the last visit and the next observation, including what an old route can reveal or change. [Saved coordinates, local construction, retired inputs and clearance](docs/freeze-results.md#survey-b-before-and-after-construction) stay active.
 
 ## Requirements
 

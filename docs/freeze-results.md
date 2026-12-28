@@ -1041,3 +1041,42 @@ browser records all 24 views and their timings. The Node and browser
 logs are `cacb63df` and `89dae8fc`. Independent checks of the station
 vectors and the new evidence are archived as `7de38d04` and `3e157d01`.
 This was a targeted local check.
+
+## Survey B before and after construction
+
+[PANEL09](../PLAN.md#task-panel09) remains open. The saved position stayed
+fixed when the local name changed. Three B contacts from the `44fb5a48`
+run (`camp-start`, `camp-unfinished`, `deck-B`) had the same F22145 ship
+position, 11.631 mm from the mark. All 48 bytes of the A and B survey
+coordinates matched the earlier comparison S (`1d8185f2`).
+
+From the same prepaid save, the pilot lifted off at work tick 119 in one
+run and 120 in the other. Each ascent took 2,980 steps. The chart and the
+next flight at ticks 0, 89 and 90 showed the same B label as at departure.
+
+| Parked work ticks | B label | Completed | Next unit in ticks | Drive Rover at B |
+| ---: | --- | ---: | ---: | --- |
+| 119 | SURVEY B | 0 of 2 | 1 | Unavailable |
+| 120 | PAD B | 1 of 2 | 60 | Available |
+
+Continuing live or reloading at 119 gave the same save at 120.
+Across eight pairs from the ground to the next tower reply, only weather
+history, completed count, remaining work and checksums differed.
+
+On each of these two charts and the original `patch-pair` and `camp-port`
+charts, select B, A, then B. All 28 retired presses for site selection
+or Auto Land left the preview, flight state and save unchanged. A fresh
+Auto Land targeted B and requested district 3 each time. The 90-tick wait
+survived reload with one tick left and expired on the next step.
+
+[The tower](../src/tower.watt) grants landing clearance.
+[The label](../src/camp.watt) reads the completed count directly.
+Neither establishes when a pilot learns of a remote change. Retiring a
+press tests input timing. The [R130](round-map.md#r130) comparison with
+an incoming report and an obsolete route [remains unstarted](../BACKLOG.md#unstarted-parts-of-active-requirements).
+
+For source `11d09e49`, use the separate `Sunwake-PANEL09-11d09e49.zip`
+(`e0bc15f3`). It contains the unchanged `f865cdfb` game (`eb858114`),
+the five original saves and 34 snapshots (21 distinct). Run `python3 read.py` to
+inspect the files or `node panel09.mjs` to replay the targeted check
+(Node 24.24.0, 1.303 s). Existing arrivals were reused.

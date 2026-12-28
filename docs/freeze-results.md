@@ -107,7 +107,7 @@ The log line numbers refer only to those two runs.
 | [001](../CHANGELOG.md#task-001) | `charter`, `offer-input` | F2028, F2095, F2148–2168, v11save/build/first/VERIFY.md | Settled C4551 at 0/0/5. No 105 at Haven C8660. At Mill C12769 Inspect held 12 ore. Fresh Send took 12 to 8, funds 6, stamp C12769 and one request 1, cue 3. Two stale inspections refused. Held release and three live plus three cold retries kept b776e6c1 with no request or cue. [Separate tests of three causes](#three-reasons-for-a-different-offer). |
 | [002](../PLAN.md#task-002) | `passage` | F2067, J | Signed Seal kept its price at Y2 after cold restore, paying 80 to 140. Unclaimed branch paid 80 to 115. Signed job did not reprice. |
 | [005](../PLAN.md#task-005) | `calendar`, `charter` | F2024, F2029–2031, D | Y50 and Y110 restart branches. Zero ore refused. Four ore bought 20 cells once. Duplicate 220 inert through later exhaustion. |
-| [013](../PLAN.md#task-013) | `relay` | F2059–2061 | Both origin branches and timed exposure. Expired tender at Y5 cost nothing. Freight paid 3 CR once. |
+| [013](../CHANGELOG.md#task-013) | `relay` | F2059–2061 | Both origin branches and timed exposure. Expired tender at Y5 cost nothing. Freight paid 3 CR once. |
 | [031](../PLAN.md#task-031) | `bulletin` | F2056 | Local Lantern editions reached each buyer. Superseded sale refused without a second payment. |
 | [032](../PLAN.md#task-032) | `charter` | F2029, D | Same Y0 lamp. Y11 contribution cost 1 CR, Y12 replacement cost 3. Restored repeat 222 inert even after a further 13 years. |
 | [069](../PLAN.md#task-069) | `tides` | F2070, D | 80/20 and 40/60 kg allocations showed bills 760 and 1,040. Only funded branches paid the separate 3 CR freight once. |
@@ -1809,3 +1809,68 @@ directory with the archived script and its helper. Trace `e5ac2165` records 124 
 Independent review `22ed05cb` checked 32 saves and 21 cold returns.
 The choices used the existing journal and booking screens. The comparison
 table was assembled from those separate flights.
+
+## When a job disappears
+
+[013](../CHANGELOG.md#task-013) passed on review of the existing local
+evidence. The earlier relay check showed one family of jobs. The
+additional records show independent work at Rill and Wisp, with separate
+conditions for offering, paying and withdrawing it.
+
+**Vell’s letters.** Both founders completed the [Echo mystery](../tests/campaign.mjs).
+In the paired [relay](../tests/relay.mjs) comparison, Lark had no exposure
+at tick 10610. Both pilots recorded one at 10611 and received the result
+at 10731. Mara kept the original chart private. Iris shared hers. The
+new agreement covered annual tide letters only. Repairing the dish
+when needed used two spares. Funding the link cost 1 CR.
+
+Moving the one-year wait from Kestrel to Haven put the freight crossing
+before the outage. Each pilot still reached Haven in year two with the
+same payment. Only the flyby year at byte 1544 and the outer checksum
+differed within each pair. Without a reading, neither repair appeared.
+A delayed press from the observed save could neither create evidence
+nor spend credits after loading the other save. A control that showed a
+fictitious year-zero reading failed the panel check for both founders.
+
+In the separate [school tender check](round-checks.md#013), waiting from
+year four to five removed both repair choices even after a cold return.
+The previous touch, action ID and direct command left the save intact.
+Both pilots returned to Kestrel, took another shipment to Haven and
+earned 3 CR once after reloading in flight.
+
+**Rill’s filter order.** The [Drift and Rill comparison](#drift-and-rill-in-opposite-orders)
+kept the radio and air repairs independent. Both instruments sampled
+near the same route midpoint. Rewiring Drift did nothing for Rill.
+Kestrel required a salt sample, an open field and an empty box to press
+a filter. Each cut used 6,250 g of reeds and 15 kWh. The permit
+protected the last 6,250 g, and the press had power for two cuts a
+year. Steel earned 1 CR without reopening trade. The first filter
+earned 3 CR and reopened it.
+
+At [Haven’s market](../tests/tides.mjs), the pilot could sell the
+third filter in year one or keep it aboard until year four. The oxygen
+bid rose from 760 to 1,040 CR against a 900 CR budget in years two
+and three. Action 814 disappeared on both cold visits. Rejected orders
+left the filter and 20 CR intact. When the bid fell to 760 CR the sale
+was available again. In either branch, selling raised the balance
+from 20 to 23 CR once.
+
+**A buyer in another system.** The [Lantern](../src/bulletin.watt)
+issued a separate offer for the pilot’s 80 MW observation. Wisp
+(system 3, port 2) paid 2 CR in year two, raising the balance to 4.
+Kestrel (system 0, port 2) still offered its own licence in year three.
+Accepting raised the balance from 6 to 10 CR. Waiting instead for
+the first issue to reach Kestrel in year four removed action 490.
+The pilot kept 6 CR.
+[A later fact check](#what-kestrel-knew-about-wisp) required a separate
+far-side reading and also closed on local receipt of the correction.
+
+**Evidence.** The `44fb5a48` log `9a201f8d` covers the campaign, Lantern,
+relay and Rill (lines 2096, 2144, 2146–2149 and 2161). The additional
+records used game `eb858114`. Read the paired relay panels in `d4b072fb`,
+the two repairs in `6da0ca11`, the four market visits in `2c0ef10f`
+and the courier files under `previous/` in `36e6a43f`. Independent
+review `1bc69f59` checked 40 saves across the latter three comparisons.
+The separate test changes remain outside this documentation update.
+[Trade geography](../PLAN.md#task-069) and [information pricing](../PLAN.md#task-031)
+remain open.

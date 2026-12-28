@@ -22,7 +22,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 010 | 010 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r010"></a>[010](../CHANGELOG.md#task-010) |
 | 011 | 011 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r011"></a>[011](../PLAN.md#task-011) |
 | 012 | 012 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r012"></a>[012](../PLAN.md#task-012) |
-| 013 | 013 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r013"></a>[013](../PLAN.md#task-013) |
+| 013 | 013 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r013"></a>[013](../CHANGELOG.md#task-013) |
 | 014 | 014 | K | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r014"></a>[014](../PLAN.md#task-014) |
 | 015 | 015 | M | perihelion-integrated-release-plan | e0020e94-92a2-4c8b-8d49-14853c18dee0 | 2 | <a id="r015"></a>[015](../CHANGELOG.md#task-015) |
 | 016 | 016 | M | perihelion-contradictions-and-technological-inheritance | 2daa1236-749c-4923-be41-b1afa3969445 | 0 | <a id="r016"></a>[016](../PLAN.md#task-016) |

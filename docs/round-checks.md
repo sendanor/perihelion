@@ -110,7 +110,7 @@ Compare two culturally distinct hulls under the same thrust, thermal and habitat
 
 ### 013
 
-**Mission generation** · [013](../PLAN.md#task-013)
+**Mission generation** · [013](../CHANGELOG.md#task-013)
 
 Run a fixed mystery from both origins. Generate the next mission from actual evidence and agreements, then invalidate an offer without inventing evidence or blocking freight.
 
@@ -128,8 +128,10 @@ keyboard for one founder and the touch-deck entry point for the other.
 On v40 (`a3aa6b714ab49cd7`), both sequences passed. An isolated control
 rendering the outdated repair offer after the tender, without changing
 restoration or the command guard, passed the previous relay test and
-failed the new visible withdrawal check. A second mission family at an
-unrelated site remains open.
+failed the new visible withdrawal check. That comparison covered only
+the relay. The later [local job review](freeze-results.md#when-a-job-disappears)
+also checks the order for Rill filters and the separate licences at
+Wisp and Kestrel.
 
 `perihelion-narrative-and-mysteries` `perihelion-mission-graph`
 

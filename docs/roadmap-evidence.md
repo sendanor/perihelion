@@ -74,7 +74,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-001"></a>[001](../CHANGELOG.md#task-001) | The authored ports support courier, research and relief journeys for both founders (tests/veil.mjs, tests/passage.mjs, tests/flotilla.mjs). [One Wisp return](freeze-results.md#three-reasons-for-a-different-offer) tests the shared Lumen supply and the local edition at Kestrel. |
 | <a id="e-002"></a>[002](../PLAN.md#task-002) | Rail hires, rival dispatch offers, ferry routes and refits have separate checks (tests/passage.mjs, tests/veil.mjs, tests/refit.mjs). |
 | <a id="e-005"></a>[005](../PLAN.md#task-005) | Shipments and pledges affect mill supply, tram service and restart dates (tests/charter.mjs). |
-| <a id="e-013"></a>[013](../PLAN.md#task-013) | The relay tender supersedes the visible incident for both founders. Stale input and cold restore cause no charge, and recovery and paid freight remain available (tests/relay.mjs). |
+| <a id="e-013"></a>[013](../CHANGELOG.md#task-013) | The relay tender ends the repair offer for both founders. [Rill and the Lantern desks](freeze-results.md#when-a-job-disappears) supply independent jobs and withdrawal checks. Stale orders leave the save intact. |
 | <a id="e-024"></a>[024](../PLAN.md#task-024) | Tern’s isolated observatory spends finite replacements and retains inherited control (tests/relic.mjs). |
 | <a id="e-031"></a>[031](../PLAN.md#task-031) | Local licenses, finite demand and a later correction affect Lantern offers (tests/bulletin.mjs). |
 | <a id="e-032"></a>[032](../PLAN.md#task-032) | Harbor Light can benefit freight, lapse and be replaced (tests/charter.mjs). |

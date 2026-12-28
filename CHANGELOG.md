@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**190 entries.** These include 189 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**191 entries.** These include 190 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### When a job disappears
+
+- [x] **013** · Local · <a id="task-013"></a>**Mission generation.** **Verify.** Check both origins before and after the first exposure. Reopen stale tender and refuse it without a second payment. **Full scope.** Run the existing mystery from both origins. Generate jobs at two unrelated locations from stock, permissions, agreements and evidence. Remove one prerequisite and verify withdrawal on screen and after reload. Delayed input must grant no work, charge or evidence. Keep freight and a return route available. [Scope](docs/roadmap-evidence.md#e-013) · [Control](tests/relay.mjs) · [relay.watt](src/relay.watt) · [Case](docs/round-checks.md#013) · [R013](docs/round-map.md#r013)
+
+[Both pilots could still fly freight](docs/freeze-results.md#when-a-job-disappears) after the school repaired the relay. The Rill filter order depended on a salt sample, available reeds and a buyer at Haven. Wisp and Kestrel each bought a licence only while their own desk still needed the observation.
 
 ### Returning to a private recording
 

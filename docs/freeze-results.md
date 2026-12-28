@@ -1874,3 +1874,38 @@ review `1bc69f59` checked 40 saves across the latter three comparisons.
 The separate test changes remain outside this documentation update.
 [Trade geography](../PLAN.md#task-069) and [information pricing](../PLAN.md#task-031)
 remain open.
+
+## Returning to the paid Coast lab
+
+[007](../PLAN.md#task-007) remains open. On the local `5f11c0dd` sources,
+Chrome loaded the existing `44fb5a48` yard save `b454cc4f`. All five pieces
+were paid for and built. The rover stopped at the crystal. Sample put
+the core aboard and Crew Run drove it back. The lab paid 3 CR once,
+raising the displayed balance from 13 to 16. The pilot lifted off,
+ended the sortie and exported the career. The paused slot, download
+and first import in a fresh browser context matched byte for byte
+(`2599b440`).
+
+After a cold start, the pilot chose Coast / Auto from the cockpit via
+Frontier and Survey Sites. Contact changed from 0 to 1 as the flight
+clock advanced from 3367 to 3368. The original visit recorded 3369.
+The 24 target bytes matched. Measured from XYZ, the return missed
+the beacon by 0.437436 mm and landed 0.077036 mm from the original
+contact. Across both 512-byte site records only Coast byte 362 changed,
+from untouched to carried to analysed. Drive Rover and a cold Continue
+showed the same 3 CR receipt, rover position and balance.
+
+**Limits.** Both driver segments exited 1 on comparisons between a running
+game and a stopped save. After the first stop the test resumed from
+the checkpoint one tick after import. On return the paused and cold
+slots matched (`c4364ccb`). After Continue the next [rover autosave](../src/trail.watt)
+recorded 32 more ticks. Only the rover and weather counters and the
+outer checksum differed. The comparison covers one existing Coast
+yard in Chrome touch emulation. Other sites and refusals remain separate.
+
+**Evidence.** Package `80e606eff5861cbb` reused Wasm `67ec5ffc` from
+`16c2edf8`. Archive `92cee23c` contains both traces (`83c73507` and
+`9ed7acba`), the drivers, frames and a file reader. The reader checked
+128 checksums across 32 saved copies with 19 distinct contents.
+Independent reads `18a391e2` and `46f77c29` checked the initial stop,
+the transfer, the final contact interval and the resumed rover.

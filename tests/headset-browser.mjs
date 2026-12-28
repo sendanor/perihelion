@@ -225,6 +225,57 @@ try {
         room.ordinary(true,true);room.window(5051)
         return room.g.speed()>speed
       }),'standard pad did not rearm after neutral')
+
+      // Re-enter from a real pause. The two tracked rays straddle the
+      // Pause / Exit border. Reverse the release order on the phone.
+      await page.evaluate(()=>{room.ordinary(false);room.window(5068)})
+      await page.keyboard.press('Escape')
+      await wait(()=>room.g.scene.value===2)
+      // The window clock is manual. Paint the pause menu before re-entry.
+      const checkpoint=await page.evaluate(()=>{room.window(5085);return room.slot()})
+      await click()
+      await wait(()=>!!room.sessions[2]?.next)
+      const restored=await page.evaluate(reverse=>{
+        const s=room.sessions[2],[a,b]=s.inputSources
+        let at=100
+        const send=(source,type)=>{
+          const event=Object.assign(new Event(type),{inputSource:source,frame:s.frame})
+          Object.defineProperty(event,'timeStamp',{value:at++})
+          s.dispatchEvent(event)
+        }
+        const release=source=>{send(source,'selectend');send(source,'select')}
+        room.ordinary(true)
+        s.step(0)
+        s.point(1,a)
+        send(a,'selectstart');release(a)
+        s.step(1);s.step(2)
+        if(room.g.scene.value!==1)throw Error('Missing XR resume')
+        s.point([478,420],a)
+        send(a,'selectstart');release(a)
+        s.step(3);s.step(4)
+        if(room.g.scene.value!==2)throw Error('Missing XR pause')
+        s.point(1,a);s.point([482,420],b)
+        at+=100
+        const order=reverse?[b,a]:[a,b]
+        for(const source of order)send(source,'selectstart')
+        s.step(5)
+        for(const source of order)release(source)
+        s.step(6)
+        return [s.ended,room.instances,room.windows.size,room.g.scene.value,room.slot(),
+          document.querySelector('#headset').title,document.querySelector('#shell').inert]
+      },touch)
+      assert.deepEqual(restored,[true,1,1,2,checkpoint,'Exit VR',false])
+      await wait(()=>room.audio[0]?.state==='suspended')
+      const tick=await page.evaluate(()=>{
+        room.window(6000);room.window(6000)
+        if(room.g.scene.value!==2)throw Error('Held standard input resumed the career')
+        room.ordinary(false);room.window(6000)
+        return room.clock()
+      })
+      if(touch)await page.locator('#deck button[data-action="1"]').tap()
+      else await page.keyboard.press('Enter')
+      await wait(()=>room.audio[0]?.state==='running')
+      assert.deepEqual(await page.evaluate(()=>[6000,6017].map(ms=>{room.window(ms);return room.clock()})),[tick,tick+1])
       assert.deepEqual(errors,[])
       console.log('PASS offline controller launch, two eyes, pause and recovery',browser.version(),width,height,'synthetic time, longest real callback ms',after.longest)
     } finally {await page.close()}

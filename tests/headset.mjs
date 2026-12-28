@@ -247,7 +247,8 @@ function clockTest(){
       assert.equal(pair.length,2)
       c.drawn++
     },dispose(){c.disposed=true}}}),
-    ordinary:ms=>pump(ms,()=>0),advance:pump,outputs(){},paint:ms=>g.frame(ms),
+    ordinary:ms=>pump(ms,()=>0),advance:pump,
+    outputs(){if(g.request()===1)c.commits++},paint:ms=>g.frame(ms),
     reset(){c.last=undefined;g.touch_stick(0,0)},
     change:(mode,reason)=>c.reasons.push([mode,reason]),
     suspend(){
@@ -293,6 +294,84 @@ function clockTest(){
   c.driver.leave()
   assert.equal(c.session.endings,1)
 }
+
+// Changing controllers does not bypass the ordinary changed-target
+// guard. A fresh press after the quiet interval still selects the seat.
+{
+  const g=fresh()
+  g.boot(0)
+  for(const id of [2,50]){g.frame(0);g.touch_action(g.scene.value,id)}
+  g.frame(0)
+  const c=room(g)
+  function pick(inputSource,x,at){
+    c.sample()
+    aim(inputSource,x,420)
+    for(const type of ['selectstart','selectend','select'])
+      c.inputs.trigger({type,inputSource,frame:f,timeStamp:at++})
+    return c.sample().stereo
+  }
+  assert.equal(pick(left,158,0),false)
+  assert.equal(pick(right,162,100),false)
+  assert.equal(pick(right,162,452),true)
+}
+
+// Pause and Exit share a border. Even with the previous pick just four
+// pixels away, a completed Exit must beat Resume before the next tick.
+for(const order of ['exit-first','resume-first','exit-only']){
+  const c=clockTest(),s=c.session,g=c.g
+  const exit=order==='resume-first'?left:right,other=exit===left?right:left
+  const send=(source,type,at)=>{
+    source.gamepad.buttons[0].pressed=type==='selectstart'
+    const event=Object.assign(new Event(type),{inputSource:source,frame:frame(s)})
+    Object.defineProperty(event,'timeStamp',{value:at})
+    s.dispatchEvent(event)
+  }
+  assert(await c.driver.enter())
+  s.fire(0)
+  aim(other,478,420)
+  send(other,'selectstart',1)
+  send(other,'selectend',14)
+  send(other,'select',15)
+  s.fire(17)
+  assert.deepEqual([g.scene.value,c.commits],[2,1])
+  const paused=snapshot(g)
+  aim(exit,482,420)
+  // A held trigger cannot rearm on the new menu. A release alone
+  // after rearming must not end the session either.
+  exit.gamepad.buttons[0].pressed=true
+  s.fire(34)
+  send(exit,'selectstart',35)
+  send(exit,'select',36)
+  send(exit,'selectend',37)
+  s.fire(51)
+  send(exit,'selectstart',52)
+  send(exit,'selectend',63)
+  s.fire(68)
+  assert(c.driver.busy)
+  aim(other,...center(g,1))
+  const picks=order==='exit-only'?[exit]:order==='exit-first'?[exit,other]:[other,exit]
+  for(const source of picks)send(source,'selectstart',70)
+  for(const ms of [85,102,119,136])s.fire(ms)
+  assert(c.driver.busy)
+  const calls=c.calls.length
+  for(const source of picks){
+    send(source,order==='resume-first'?'select':'selectend',140)
+    send(source,order==='resume-first'?'selectend':'select',141)
+  }
+  s.fire(153)
+  assert.deepEqual(c.reasons.at(-1),['ordinary','Exit VR'],order)
+  assert.deepEqual([g.scene.value,s.endings,c.suspended,c.commits,c.windows.length],[2,1,1,1,2])
+  s.fire(170)
+  c.windows[0](4000)
+  assert.equal(c.calls.length,calls,'no tick on exit or a retired callback')
+  assert.deepEqual(snapshot(g),paused)
+  c.windows[1](5000)
+  assert.equal(c.calls.at(-1),0)
+  g.key(1)
+  c.windows[2](5017)
+  assert.deepEqual([g.scene.value,c.calls.at(-1),word(g,0)],[1,1,1])
+}
+console.log('PASS Exit VR after nearby Pause, both orders, neutral rearm, one checkpoint and ordinary clock')
 
 // Keep CPU cost distinct from the interval between callbacks.
 for(const cost of [100,100.001]){

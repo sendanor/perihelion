@@ -2201,7 +2201,10 @@ export function xrControls(game,outputs) {
       if(!id)return;
       const domain=helm();
       const hold=id<0?xrAxes[domain].bits[-1-id]:domain===1 && id>=30 && id<=37?1<<(id-30):0;
-      const repeat=last && event.timeStamp-last.at<350 &&
+      // Exit borders Pause. Keep it eligible for priority on release,
+      // subject to the same neutral, pose and command checks as other picks.
+      // TODO(H05): Verify rearm, exit and ordinary recovery on Quest 3 before enabling hand gestures.
+      const repeat=id!=='exit' && last && event.timeStamp-last.at<350 &&
         Math.hypot(last.x-point[0],last.y-point[1])<16 &&
         (last.id!==id || last.key!==key || last.scene!==game.scene.value);
       pressed.set(source,{id,key,hold,domain,blocked:repeat,stamp:stamp(),scene:game.scene.value,

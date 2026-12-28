@@ -110,7 +110,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-h02"></a>[H02](../PLAN.md#task-h02) | tests/controllers-browser.mjs exercised remapped axes, inverted pitch and a trigger on a simulated stick. |
 | <a id="e-h03"></a>[H03](../PLAN.md#task-h03) | tests/controllers-browser.mjs exercised a simulated tracked ray and loss of one input source. |
 | <a id="e-h04"></a>[H04](../PLAN.md#task-h04) | tests/controllers-browser.mjs read two emulated views of a single pose. docs/vr.md separates this from stereo rendering. Separate a6f743a seat and clock checks used a simulated session. No headset measurement followed. |
-| <a id="e-h05"></a>[H05](../PLAN.md#task-h05) | tests/controllers-browser.mjs exercised emulated Quest 3 controller selection only. |
+| <a id="e-h05"></a>[H05](../PLAN.md#task-h05) | tests/controllers-browser.mjs exercised emulated Quest 3 controller selection. [Session tests](../tests/headset.mjs) cover adjacent Pause and Exit, both release orders, cancellation, neutral rearm and one checkpoint. [Offline Chrome](../tests/headset-browser.mjs) covers both controller orders, ordinary input, audio and clock recovery at 1280 × 720 and 844 × 390. XR inputs and callback times were synthetic. Hands, physical tracking, comfort and presentation timing remain open. |
 | <a id="e-x02"></a>[X02](../PLAN.md#task-x02) | tests/controller-edges.watt rejects unknown bands. src/controller.watt checks version and budget limits for Lark. |
 | <a id="e-017"></a>[017](../PLAN.md#task-017) | Repeatable Seam measurements distinguish two local law profiles (tests/boundary.mjs). |
 | <a id="e-065"></a>[065](../PLAN.md#task-065) | The bounded Lume channel preserves selected records, keys and receipt order in tests/archive.mjs. |

@@ -98,7 +98,6 @@ try {
     session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)})
     const space=await session.requestReferenceSpace('local')
     let selects=0,eyes=0,mapping,ray=false
-    // TODO(H05): Verify tracked-controller loss and exit first. Keep hand gestures gated on actual headset results.
     session.addEventListener('select',e=>{if(e.inputSource.handedness==='right')selects++})
     const frame=()=>new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('missing emulated XR frame')),4000)

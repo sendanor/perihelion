@@ -70,7 +70,7 @@
         (return (i32.or (i32.eq (local.get $port) (i32.const 2))
           (i32.and (i32.eqz (local.get $timer)) (i32.eq (local.get $port) (i32.const 1)))))))
     (i32.and (i32.eq (local.get $port) (i32.const 2)) (i32.le_u (local.get $y) (i32.const 996))))
-  ;; TODO(001): Derive destination offers from local stock and received discoveries.
+  ;; NOTE(001) Selecting a route leaves Lumen stock and local Lantern receipts intact. Time advances on crossing.
   ;; Reset preview orientation and route options for the newly selected world.
   (func $select_world (param $id i32)
     (call $globe_home)

@@ -2,9 +2,19 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**181 entries.** These include 180 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**183 entries.** These include 182 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Flight choices and observations
+
+- [x] **001** · Local · <a id="task-001"></a>**Flight and frontier.** **Verify.** Repeat the shortage after the settled first delivery. Inspect and consume four ore once. Repeating the stale choice must not consume another four. **Full scope.** Fly a self-chosen 3D circuit between independent settlements using shared stock and knowledge. Change a shortage, a disputed report and a discovery separately. Each must change a route or offer without a campaign trigger. Withhold the report to verify that the other port cannot act on it. [Scope](docs/roadmap-evidence.md#e-001) · [Control](tests/veil.mjs) · [veil.watt](src/veil.watt) · [Case](docs/round-checks.md#001) · [R001](docs/round-map.md#r001)
+
+[The return to Kestrel](docs/freeze-results.md#three-reasons-for-a-different-offer) separated three causes. Water reserves determined whether Lumen needed a tanker. A measurement at Wisp made a fact check possible. Kestrel withdrew the offer only when the correction arrived.
+
+- [x] **004** · Local · <a id="task-004"></a>**Science and life.** **Verify.** Repeat the existing two-buoy instrument sequence through ordinary travel on the second profile. Check 41 against 36 on the first, no payout for the first buoy alone and just one 60 CR award per accepted survey. **Full scope.** Predict two results before departure. Repeat the instrument test under changed conditions on a second world. Show which independent observation narrows the life hypotheses and unlocks a follow-up. A repeated copy of the first observation must leave the rival explanation open. [Scope](docs/roadmap-evidence.md#e-004) · [Control](tests/survey.mjs) · [survey.watt](src/survey.watt) · [Case](docs/round-checks.md#004) · [R004](docs/round-map.md#r004)
+
+[Two forecasts and a tide change](docs/freeze-results.md#tern-first-then-pell) tested both buoy profiles on one journey. The separate low-tide response at Pell opened a choice to view the private feed.
 
 ### The Lantern fact check
 

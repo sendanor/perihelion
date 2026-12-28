@@ -14,7 +14,7 @@ is tracked in [camera.mjs](../tests/camera.mjs). No draft bodies are included.
 
 ### 001
 
-**Flight and frontier** · [001](../PLAN.md#task-001)
+**Flight and frontier** · [001](../CHANGELOG.md#task-001)
 
 Fly a self-chosen 3D circuit between settlements. A local shortage, disputed report and discovery must each change a destination or cargo decision.
 
@@ -38,7 +38,7 @@ Compare conflicting dated accounts against a beacon reading. Test whether a stat
 
 ### 004
 
-**Science and life** · [004](../PLAN.md#task-004)
+**Science and life** · [004](../CHANGELOG.md#task-004)
 
 Predict two possible scan results before departure. Repeat the test under changed conditions and retain a competing explanation for a possible life sign.
 

@@ -104,7 +104,7 @@ The log line numbers refer only to those two runs.
 | [F06](../PLAN.md#task-f06) | `charter` | F2027 | Lab lease with eight plates booked. One 5 CR purchase survived cold reload. Repeat preserved stock and refund restored it. |
 | [028](../PLAN.md#task-028) | `garden` | F2066 | Dry 729 refused for Iris. Wet 730 admitted. Individual records restored the route and date. Both retries failed and preserved payment. |
 | [092](../PLAN.md#task-092) | `convoy` | F2022–2023 | The first shipment moved 80/20/10 to 80/0/30. The fifth finished at 0/0/110. News lagged arrival. Both visit orders and repeat settlement checked. |
-| [001](../PLAN.md#task-001) | `charter`, `offer-input` | F2028, F2095, F2148–2168, v11save/build/first/VERIFY.md | Settled C4551 at 0/0/5. No 105 at Haven C8660. At Mill C12769 Inspect held 12 ore. Fresh Send took 12 to 8, funds 6, stamp C12769 and one request 1, cue 3. Two stale inspections refused. Held release and three live plus three cold retries kept b776e6c1 with no request or cue. |
+| [001](../CHANGELOG.md#task-001) | `charter`, `offer-input` | F2028, F2095, F2148–2168, v11save/build/first/VERIFY.md | Settled C4551 at 0/0/5. No 105 at Haven C8660. At Mill C12769 Inspect held 12 ore. Fresh Send took 12 to 8, funds 6, stamp C12769 and one request 1, cue 3. Two stale inspections refused. Held release and three live plus three cold retries kept b776e6c1 with no request or cue. [Separate tests of three causes](#three-reasons-for-a-different-offer). |
 | [002](../PLAN.md#task-002) | `passage` | F2067, J | Signed Seal kept its price at Y2 after cold restore, paying 80 to 140. Unclaimed branch paid 80 to 115. Signed job did not reprice. |
 | [005](../PLAN.md#task-005) | `calendar`, `charter` | F2024, F2029–2031, D | Y50 and Y110 restart branches. Zero ore refused. Four ore bought 20 cells once. Duplicate 220 inert through later exhaustion. |
 | [013](../PLAN.md#task-013) | `relay` | F2059–2061 | Both origin branches and timed exposure. Expired tender at Y5 cost nothing. Freight paid 3 CR once. |
@@ -113,7 +113,7 @@ The log line numbers refer only to those two runs.
 | [069](../PLAN.md#task-069) | `tides` | F2070, D | 80/20 and 40/60 kg allocations showed bills 760 and 1,040. Only funded branches paid the separate 3 CR freight once. |
 | [080](../PLAN.md#task-080) | `guild` | F2071 | Contested title and three-year expiry. Both sale values and stale rights checked against the existing paid and unpaid records. |
 | [003](../CHANGELOG.md#task-003) | `sight` | F2057 | Independent Moth and Lyre reopening, release and local review dates. Unqualified review kept the other fix hidden. [Later beacon comparison](#what-kestrel-knew-about-wisp). |
-| [004](../PLAN.md#task-004) | `survey`, `veil` | F2038, F2045, V | Real Pell and Tern crossings read 36 and 41 s. First buoy held 2 CR, second 62. Repeat destination retained the prior funded pin. |
+| [004](../CHANGELOG.md#task-004) | `survey`, `veil` | F2038, F2045, V | Real Pell and Tern crossings read 36 and 41 s. First buoy held 2 CR, second 62. The second crossing kept the first system pinned. [Reverse order and Pell radio](#tern-first-then-pell). |
 | [008](../PLAN.md#task-008) | `crew`, `veil` | F2041–2043, V | Crew crossing paired with solo 331. Light alone could not release. Cold refit 332 and a second Wisp pass unlocked one 4 CR payment. |
 | [009](../PLAN.md#task-009) | `offer-input`, `offer-paths` | F2164 | Cold 335 to 336 versus 339. Transfer and release mutually exclusive. Retired input and resealed conflicting stamps rejected atomically. |
 | [010](../PLAN.md#task-010) | `contact`, `relic` | F2039–2040, F2055, V | Pell refused the public feed, credits and alloy offers without losing the reference. Failed alignment 462 restored blank with the full 512-byte record intact. |
@@ -1385,3 +1385,96 @@ on game `eb858114`. See `compare.mjs` (`243ee5cb`) and `trace.jsonl`
 unavailable sales failed through both the panel and the direct command.
 The [news desk](../src/bulletin.watt) and [Lantern regression](../tests/bulletin.mjs)
 also remain covered by line 2144 of the earlier local log.
+
+## Three reasons for a different offer
+
+The three [001](../CHANGELOG.md#task-001) comparisons share a year-three
+Kestrel save.
+The pilot selected Tern with 281 or kept Wisp selected, scanned with
+285 and boarded with 288. The ferry changed corridors. Each guided
+3D approach took 4,109 ticks. The return ferry paid 2 CR for the log.
+Waiting at Kestrel from year five to six was a separate choice.
+
+* **Discovery.** Both flights crossed the same distance windows.
+  Only Wisp supplied the 8 MW reading in year four. With the same
+  licences and local edition, only that reading qualified for the
+  3 CR fact check.
+* **Disputed report.** With the reading fixed, withholding the correction
+  kept the job available. Sending it also left the job open in year five.
+  Only receipt at Kestrel in year six closed it. See [the two original
+  accounts and the travel control](#what-kestrel-knew-about-wisp).
+* **Shortage.** From the same Wisp stop with the correction withheld,
+  the pilot ran Lumen Dock with worn or restored filters. Both ports
+  showed the shift or delivery that the shared water balance required. The 3 CR offer at Kestrel
+  stayed available in both cases.
+
+| Lumen from 500 kg | Day five at Wisp and Kestrel | Day six at Kestrel | Balance after settlement |
+| --- | --- | --- | --- |
+| 90% recovery | 0 kg, tanker required | 300 kg delivered less 100 kg used | 12 to 14 CR |
+| 95% recovery | 250 kg, ordinary shift | 250 kg less 50 kg used | 12 to 16 CR |
+
+Both finished day six with 200 kg. The tanker cost 2 CR at settlement.
+Before dispatch the paired saves differed only at byte 3404 and the
+outer checksum. That byte selects the filters. The game derives water
+from the operating history. One Lumen contract is shared across ports.
+
+The local `031780ff` trace `270fdeff` on game `eb858114` records 15
+saves, 13 cold loads and 18 refusals through both the menu and the
+direct rule. The independent review (log `26145884`) checked all 60 nested
+checksums. The [four-ore check](#four-ore-after-delivery) is separate from the
+three causes above.
+
+### Four ore after delivery
+
+In the v48 Mill control, inspection at tick 12769 kept all 12 ore.
+Sending four left eight. Stale input and repeat attempts before and
+after reload kept the same receipt, `b776e6c1`. The first five cells
+remained consumed. This case uses a campaign trigger. The three
+offer comparisons above use the pilot’s own choices.
+
+## Tern first, then Pell
+
+For [004](../CHANGELOG.md#task-004) the observation panel offered two
+predictions at Kestrel before each departure. The pilot signed one per
+trip. The same instrument read two buoys on each survey flight.
+The displayed time tolerance is ±2 seconds and the flux tolerance is ±1.
+
+| World and year | Prediction | Echo | Flux at A and B | Credits before, at A, at B |
+| --- | --- | --- | --- | --- |
+| Tern, year 1 | Fixed, 42 s and flux 8 | 41 s | 8 and 8 | 2, 2, 62 |
+| Pell, year 3 | Tidal, 35 s and flux 2 | 36 s | 2 and 2 | 64, 64, 64 |
+
+Tern (system 2) is a basalt world. Pell (system 1) has an ocean under ice.
+Their IDs select different transverse field strengths on the shared
+approach model. The pilot pinned Tern, cleared the forecast and earned
+2 CR for the flight log. The pin and the paid flag survived. In the
+earlier V archive (`004b618c`), fresh careers also tried the opposite
+forecast at each world. A rejected forecast earned the same single
+60 CR grant for completing both readings. That archive also covers
+Pell first and Tern second on one career.
+
+**What changed the interpretation at Pell?** The hydrophone recorded a
+chime on the year-three crossing of 1,800 m. Both paths reopened the
+same arrival (`d0364001`), returned via Kestrel and flew through that
+window again in year five.
+
+* Without a reference, all 512 bytes of the Pell record stayed unchanged.
+  The mineral explanation remained possible. Neither the low-tide
+  challenge nor acceptance of the feed was available.
+* After the two-flash reference, both models predicted the two tones
+  heard at high tide. Reloading the pair still gave no access. Three
+  flashes at low tide produced three tones where the mineral model
+  predicted zero. The new offer survived reload. Only the pilot’s
+  separate choice opened the feed.
+
+At tick 16878 the two paths had identical flight and buoy records.
+Only the radio stage and two dates differed before the final checksum
+in the v5 saves. The [passive control](#reading-a-delayed-answer)
+checks the same challenge against a mineral source.
+
+The local `189e8ea1` comparison used game `eb858114` and the Kestrel
+arrival `97d5fdce`. The trace `be7be38a` records 32 snapshots, 14 cold
+opens and ten rejected commands. The independent review (log
+`95c2c5a4`) confirmed all 128 nested checksums.
+The earlier `44fb5a48` log `9a201f8d`, lines 2121–2123 and 2127,
+covers forecast validation, contact and interrupted crossings.

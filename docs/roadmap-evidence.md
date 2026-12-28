@@ -71,7 +71,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-091"></a>[091](../CHANGELOG.md#task-091) | Supply and annual posting order agree on `3d5b76c5`. [The interval-order counterexample](freeze-results.md#annual-payments-after-v52) remains reproducible on v52. |
 | <a id="e-092"></a>[092](../PLAN.md#task-092) | tests/convoy.mjs conserves freight through delayed news and one payment. Auriga is still report-only. |
 | <a id="e-098"></a>[098](../CHANGELOG.md#task-098) | Two orders at separate terminals cannot spend the same ten plates. The shared record preserves the resulting stock and observation times without retaining an ordering-office ID. |
-| <a id="e-001"></a>[001](../PLAN.md#task-001) | The authored ports support courier, research and relief journeys for both founders (tests/veil.mjs, tests/passage.mjs, tests/flotilla.mjs). |
+| <a id="e-001"></a>[001](../CHANGELOG.md#task-001) | The authored ports support courier, research and relief journeys for both founders (tests/veil.mjs, tests/passage.mjs, tests/flotilla.mjs). [One Wisp return](freeze-results.md#three-reasons-for-a-different-offer) tests the shared Lumen supply and the local edition at Kestrel. |
 | <a id="e-002"></a>[002](../PLAN.md#task-002) | Rail hires, rival dispatch offers, ferry routes and refits have separate checks (tests/passage.mjs, tests/veil.mjs, tests/refit.mjs). |
 | <a id="e-005"></a>[005](../PLAN.md#task-005) | Shipments and pledges affect mill supply, tram service and restart dates (tests/charter.mjs). |
 | <a id="e-013"></a>[013](../PLAN.md#task-013) | The relay tender supersedes the visible incident for both founders. Stale input and cold restore cause no charge, and recovery and paid freight remain available (tests/relay.mjs). |
@@ -81,7 +81,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-069"></a>[069](../PLAN.md#task-069) | Rill shipment costs affect local trade and daily oxygen bids in tests/tides.mjs. |
 | <a id="e-080"></a>[080](../PLAN.md#task-080) | Coolant deliveries and a contested deed affect bargaining in tests/guild.mjs. |
 | <a id="e-003"></a>[003](../CHANGELOG.md#task-003) | Local maps retain separate fixes and review dates (tests/sight.mjs). [The Lantern](freeze-results.md#what-kestrel-knew-about-wisp) retains two dated accounts and determines eligibility for the follow-up from the pilot’s log and the edition received at Kestrel. |
-| <a id="e-004"></a>[004](../PLAN.md#task-004) | Two forecasts can be tested against a crossing and a null report can earn a single payout (tests/survey.mjs). |
+| <a id="e-004"></a>[004](../CHANGELOG.md#task-004) | A rejected forecast still qualifies for the one survey grant (tests/survey.mjs). [At Pell](freeze-results.md#tern-first-then-pell), a new low-tide observation makes a private feed available (tests/contact.mjs). |
 | <a id="e-008"></a>[008](../PLAN.md#task-008) | Lark schedules bounded exposures and Kio accepts limited orders (tests/campaign.mjs, tests/crew.mjs). |
 | <a id="e-009"></a>[009](../PLAN.md#task-009) | Command can pass to a successor and local services age during absences (tests/crew.mjs, tests/calendar.mjs). |
 | <a id="e-010"></a>[010](../PLAN.md#task-010) | Pell can reply to repeated references and Tern has a bounded optical adapter (tests/contact.mjs, tests/relic.mjs). |

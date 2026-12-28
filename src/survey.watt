@@ -200,7 +200,7 @@
     (i32.const 1))
 
   (func $survey_act (export "survey_act") (param $id i32)
-    ;; TODO(004): Require independent evidence for a new life survey.
+    ;; NOTE(004) Starting a new forecast keeps the pin and paid flag. Pell checks the independent low-tide response in contact.watt.
     (if (call $flying) (then return))
     (if (i32.or (i32.eq (local.get $id) (i32.const 300)) (i32.eq (local.get $id) (i32.const 301)))
       (then

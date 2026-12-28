@@ -6,6 +6,54 @@ cockpit already shows Clear. The browser also sends “Docking clearance
 granted.” to a polite status region. This is permission, not a physical
 docking check. The existing hazard channel has priority. No new save fields.
 
+## Current recording checks
+
+[AUD00](../CHANGELOG.md#task-aud00) covers the two approved clips.
+[AUD07](../PLAN.md#task-aud07) remains open. Use
+`SOUND_INPUT="$PWD/assets/sound"` for the reviewed pair. Leave
+`BERTH_WAV` unset. That earlier test path checks a 512 KiB size limit
+alone. It cannot establish approval. With neither input the game uses
+the instrument cues.
+
+| Event and host slot | Reviewed extract | SHA-256 |
+| --- | --- | --- |
+| Clearance granted, 9, `tower` | [take-first-3600ms.wav](#clearance-review), `ad1e50b` | `f682c4f1a0756161df4e2bc4d55c67e566edf6522c408601d21b7090a61717b0` |
+| Collision warning, 8, `warning` | [two-pulse.wav](#warning-review), `e1063a6` | `c0099dd70474fa50733d18bd19731c9c237d5f94c3f26351a63ec2d3c0f286ba` |
+
+Both WAVs at `ca13aa57` matched the files in their original review
+commits. The history below identifies the Sound takes, edits and
+listening decisions. It records no named performer or separate voice
+release. Do not infer consent for other uses from these decisions.
+
+| PCM16 stereo, 48 kHz | Frames | Peak L / R | RMS L / R |
+| --- | ---: | --- | --- |
+| Clearance | 172,800 | 0.252197 / 0.251190 | 0.031928 / 0.031849 |
+| Warning | 57,600 | 0.280579 / 0.280640 | 0.021617 / 0.021560 |
+
+Each measurement uses the full channel and a reference amplitude of
+32,768. Perceived loudness and the final mix require listening.
+
+The local 13-file build `9b8718f8e8cac4ee` and the earlier 17-file
+build `cbc21b9de85993ee` each passed all seven active integrity checks.
+Only the referenced game filename differs between the two active hosts.
+The earlier Chrome 159 offline logs cover four grant cases (`bb0f3c41`)
+and three warning cases (`2e342eb1`). On decoder failure the grant
+retained the caption and 1140 Hz tone. The warning test counted one
+622 Hz start in the fallback pattern. Both mute controls passed.
+
+In the separate test revision `95918534`, run
+`SOUND_INPUT="$PWD/assets/sound" node tests/sound-input.mjs --recordings`
+against the paired build. The previous check accepted a test table
+with the roles exchanged or either entry missing. The revised check
+rejected all three tables and a deliberately wrong expected host slot.
+The host and WAVs were unchanged. The reader and logs are in
+`Sunwake-AUD07-95918534.zip` (`ffe60654`).
+
+Restoring an earlier build or rejecting an incomplete site update does
+not demonstrate [optional pack rollback](../BACKLOG.md#unstarted-parts-of-active-requirements).
+The [R190](round-map.md#r190) save-preservation check remains open.
+The following pilot notes describe earlier builds in chronological order.
+
 ## Reproduce
 
 Build the game, run node tests/landing.mjs --fixtures, then run
@@ -170,6 +218,7 @@ instrument fallback. No new audio build was made.
 An experimental end-of-playback assertion is retained for a future
 approved recording. It is syntax-checked only.
 
+<a id="warning-review"></a>
 ## Two-pulse collision pilot · 3b14884cc03b5564
 
 This branch accepts only the edited warning under SOUND_INPUT. The berth
@@ -199,6 +248,7 @@ scheduled neither sound, and decoder rejection used the instrument once.
 Offline response bodies totaled 1897912 bytes. Gzip including the worker
 increased from 1267354 to 1307063 bytes. No change to game.wasm.
 
+<a id="clearance-review"></a>
 ## Short clearance take · 720097258321befe
 
 The Sound master music-30s-ce21bc2adb2f.wav (SHA-256

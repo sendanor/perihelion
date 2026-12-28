@@ -431,7 +431,7 @@ Reach the same capability through two independent research paths. Verify that ne
 
 ### 051
 
-**Technology archaeology** · [051](../PLAN.md#task-051)
+**Technology archaeology** · [051](../CHANGELOG.md#task-051)
 
 Recover a damaged controller, test compatibility, repair it and reproduce a component. Track the difference between operating and manufacturing the device.
 

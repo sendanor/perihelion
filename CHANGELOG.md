@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**179 entries.** These include 178 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**180 entries.** These include 179 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Restoring the Tern observatory
+
+- [x] **051** · Local · <a id="task-051"></a>**Technology archaeology.** **Verify.** Check isolation and repair after an actual delay. Preserve ROM and refuse to consume unavailable spares. **Full scope.** Recover a design, check compatibility, fabricate a replacement component, fit it and resume a failed job after reload. Reject an incompatible part and keep the original core irreplaceable. [Scope](docs/roadmap-evidence.md#e-051) · [Control](tests/relic.mjs) · [relic.watt](src/relic.watt) · [Case](docs/round-checks.md#051) · [R051](docs/round-map.md#r051)
+
+[The observatory resumed sampling](docs/freeze-results.md#replacing-an-optical-window-at-tern) after the crew cast a 2 kg window. The original controller remained read-only. The first new reading survived a cold restart.
 
 ### Leaving a dispatch at Kestrel
 

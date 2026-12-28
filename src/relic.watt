@@ -118,7 +118,7 @@
         (call $message (i32.const 5530000)))))
   (func $relic_act (export "relic_act") (param $id i32)
     ;; TODO(016): Enforce separate inherited program rights across crews and eras.
-    ;; TODO(051): Check isolation and repair after an actual delay. Deferred. Fit a recovered replacement part and resume the interrupted job.
+    ;; NOTE(051): Cast a window only after expiry with at least 2 kg of glass. Resume the calibrated copy and preserve the original optical map.
     ;; HOLD(CIV04): Deferred. Keep custody, copying rights and loan availability independent.
     (local $s i32) (local $answer i32)
     (if (i32.eqz (call $relic_here)) (then return))

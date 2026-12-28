@@ -97,7 +97,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-038"></a>[038](../PLAN.md#task-038) | The Seam has two probe routes, a stabilization budget and separate shuttle and world clocks (tests/boundary.mjs). |
 | <a id="e-049"></a>[049](../PLAN.md#task-049) | Kio refuses exclusive terms, offers a joint chart and reacts to a delayed recall (tests/crew.mjs). |
 | <a id="e-050"></a>[050](../PLAN.md#task-050) | Two laboratories can develop clocks independently before peer reports arrive (tests/watch.mjs). |
-| <a id="e-051"></a>[051](../PLAN.md#task-051) | Tern supports diagnosis, finite interface repairs and a copied optical controller in tests/relic.mjs. The core cannot be fabricated. |
+| <a id="e-051"></a>[051](../CHANGELOG.md#task-051) | At Tern the crew recovered the optical map, fitted a compatible vane and [restored annual readings](freeze-results.md#replacing-an-optical-window-at-tern) with a locally cast window. The core cannot be fabricated. |
 | <a id="e-061"></a>[061](../PLAN.md#task-061) | Linnet supports tow and salvage in tests/beacon.mjs. The pilot has separate emergency recovery. |
 | <a id="e-067"></a>[067](../CHANGELOG.md#task-067) | Signed displacements distinguish both midpoints. The [Pell crossing](freeze-results.md#a-transverse-equilibrium-at-pell) tested a separate prediction of local transverse stability on `eb858114`. |
 | <a id="e-075"></a>[075](../PLAN.md#task-075) | Chorus researchers keep separate decisions, delayed reports and finite balances in tests/signals.mjs. |

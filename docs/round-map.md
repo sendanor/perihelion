@@ -60,7 +60,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 048 | 048 | D | perihelion-delegated-authority | ff450df8-5ff7-4c3d-93c8-3b5363c19831 | 0 | <a id="r048"></a>[048](../CHANGELOG.md#task-048) |
 | 049 | 049 | D | perihelion-federated-expeditions | aa28c5ce-c150-4ace-856f-9c162fc20452 | 0 | <a id="r049"></a>[049](../PLAN.md#task-049) |
 | 050 | 050 | D | perihelion-parallel-invention | 834c32d3-aab5-4906-9c67-c7c8c9c81bf9 | 0 | <a id="r050"></a>[050](../PLAN.md#task-050) |
-| 051 | 051 | D | perihelion-technological-archaeology | f8ac9060-cf9f-4df0-8121-58cbceb37a65 | 0 | <a id="r051"></a>[051](../PLAN.md#task-051) |
+| 051 | 051 | D | perihelion-technological-archaeology | f8ac9060-cf9f-4df0-8121-58cbceb37a65 | 0 | <a id="r051"></a>[051](../CHANGELOG.md#task-051) |
 | 052 | 052 | D | perihelion-historical-landscapes | d582b094-12ee-46b9-846f-9f00f2c735bc | 0 | <a id="r052"></a>[052](../PLAN.md#task-052) |
 | 053 | 053 | D | perihelion-environmental-legacy | 9e579dc7-0a66-49b1-ae55-58c4e90687ef | 0 | <a id="r053"></a>[053](../BACKLOG.md#task-053) |
 | 054 | 054 | D | perihelion-emergent-biospheres | a54aca3b-0248-4e9e-be74-c6711758c7c8 | 0 | <a id="r054"></a>[054](../PLAN.md#task-054) |

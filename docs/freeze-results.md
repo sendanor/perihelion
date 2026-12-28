@@ -126,7 +126,7 @@ The log line numbers refer only to those two runs.
 | [038](../PLAN.md#task-038) | `boundary`, `offer-paths` | F2063, K | Ordinary 632 charged 2 CR once. Early optics refused. Independent reading preceded 635, a 1 CR fare and Y2 to Y23 passage. |
 | [049](../PLAN.md#task-049) | `crew` | F2041, K | Cold 342 branches. No Y2 payout. Y3 launch recall, delayed recall and no recall returned 2, 0 and 5 CR respectively, once. |
 | [050](../PLAN.md#task-050) | `watch` | F2072–2075 | One exposure, analysis at Y6 and Y8 and a delayed peer exchange. The 5 CR award survived restore. Installations 885 and 886 were then refused. |
-| [051](../PLAN.md#task-051) | `relic` | F2055 | Isolation followed actual delay. One repair preserved ROM. Exhausted supplies could not be consumed twice. |
+| [051](../CHANGELOG.md#task-051) | `relic` | F2055 | Isolation followed actual delay. One repair preserved ROM. Exhausted supplies could not be consumed twice. [Later cold return](#replacing-an-optical-window-at-tern). |
 | [061](../PLAN.md#task-061) | `recovery`, `tow-station`, `system-route`, `tow-motion` | F2018, F2319, F2836–2841, F2381–2391, Q | Cold ordinary recovery versus a bound excursion. QA confirmed retained cargo and separate authority. A v11 rescue still requires actual travel. |
 | [067](../CHANGELOG.md#task-067) | `survey` | F2038, V | Opposite buoy signs. Both echo forecasts restored, two fits and two rejections. [Later stability measurement](#a-transverse-equilibrium-at-pell). |
 | [075](../PLAN.md#task-075) | `signals` | F2065, K | Cold day two flag 1 and day three flag 3. Resealed premature 3 rejected. The 100 credits split 40/35/25 once. |
@@ -1299,3 +1299,40 @@ The next revision `c38fc08f` changed only documentation and a survey comment.
 The comparison script `478d6572` recorded 20 saves and 37 cold restores in
 3.127 s. The trace `e87ffe82` includes 150 visible choices and eight unlisted
 commands rejected by both the touch handler and the underlying action.
+
+## Replacing an optical window at Tern
+
+[051](../CHANGELOG.md#task-051) distinguishes three things the crew can
+do at Tern. They can read the original optical map, run a calibrated copy
+and make replacement optics. The archive has no plans for making the core.
+
+**Recover and fit.** In the v48 V archive (`004b618c`), see
+`verify.mjs` function `optics` and `stage2.log` lines 2–4. The radio probe
+failed. Light worked, but the wrong calibration left the original map
+intact with no copy after reload. Calibration 463 copied `0x54672310`.
+The shop offered a 2 kg vane capped at phase 4 and a 6 kg vane reaching
+phase 7. Both rejected excess load and excess heat separately. The
+observatory circuit accepted both. After reload the same signal gave
+phase 4 with the narrow vane and phase 5 with the full vane.
+
+**Fail and restart.** The [Tern test](../tests/relic.mjs) on local
+`44fb5a48` used actual ferry crossings for the following paths. See
+`full.log` (`9a201f8d`) lines 2141–2143, game `81afaa9f`. Both paths
+start with the year-one commissioning of a 6 kg vane and 4 kg of local
+glass. The tender carries two additional windows.
+
+| Branch | What the crew found | What survived a cold restart |
+| --- | --- | --- |
+| Release the tender after its first replacement in year three | Back in year five, the instrument was dark. Reloading showed the year-four reading and 4 kg of glass. | Action 470 cast and fitted one window and restarted the copy. The panel showed year five, phase 5, one window made and 2 kg left. Funds were unchanged. A second repair had no effect. |
+| Release the tender immediately | The crew used 2 kg in year three and the last 2 kg in year five. | In year seven the last reading still dated to year six. With no glass, the panel offered no repair and a direct request left the save unchanged. |
+
+**Reject incompatible parts.** The adapter rejected a 4 kg vane in
+the rule check. The record validator also rejected a 3 kg vane. These
+are negative controls below the menu, which offers only the two valid
+masses. Both the original and the copy retained the optical word across
+the repairs. The tender schedule remains separate from the open
+[delivery route](../PLAN.md#task-024) requirement.
+
+The review at `8a857fcc` matched the [controller](../src/relic.watt),
+campaign validator, Tern test and save helper to `44fb5a48` byte for
+byte. It reused those results without another flight.

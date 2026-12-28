@@ -45,6 +45,60 @@ function until(done,limit=15000){
   for(let i=0;i<limit&&!done();i++)g.update(0)
   assert.ok(done(),frame())
 }
+// MAP02. One 60 Hz tick separates clearing the ice from touching it
+// during a climb. The same late descent can still land under manual control.
+function missedApproach(lastSafe){
+  const flare=snapshot(g),pin=flight(g).slice(6,9),sites=records()
+  const history=()=>[g.system_id(),at(7102304+184),g.funds(),at(7103952),g.tower_strikes()]
+  const before=history()
+  until(()=>tick(g)===lastSafe,127)
+  const early=snapshot(g)
+  g.update(0)
+  const late=snapshot(g)
+  for(const [start,outcome,cue] of [
+    [early,4,/ORBIT HELD/],[late,5,/RESCUE TUG STANDING BY/],[late,3,/LANDED/]
+  ]){
+    const manual=outcome===3,id=manual?934:936
+    let first
+    for(const touch of [0,1]){
+      reload(start)
+      const state=flight(g),time=tick(g)
+      assert.deepEqual([stage(g),automatic(g)],[1,1])
+      assert(height()>0 && height()<0.5,'airborne despite a zero metre gauge')
+      g.touchUI.value=touch
+      frame()
+      assert(actionIds(g).includes(id))
+      if(touch)g.site_touch(49,id,g.site_epoch.value)
+      else if(manual)g.key(7) // F
+      else {g.key(12);key(1)} // Tab, Enter
+      assert.deepEqual([stage(g),automatic(g),tick(g)],[manual?1:2,0,time])
+      assert.deepEqual(flight(g),state,'airborne command moved the ship or changed its reserve')
+      g.update(manual?128:0) // One tick of lift on the manual final.
+      assert.equal(tick(g),time+1)
+      if(manual)assert(Math.abs(state[12]-flight(g)[12]-8/60)<1e-9,'lift debit in m/s')
+      if(touch)assert.deepEqual(snapshot(g),first,'keyboard and touch diverged')
+      else first=snapshot(g)
+    }
+    // Both inputs produced the same save. Resume that flight once.
+    reload(first)
+    until(()=>stage(g)>2,3100)
+    assert.equal(stage(g),outcome,'Wisp final at '+(start===early?lastSafe:lastSafe+1))
+    reload()
+    assert.deepEqual(flight(g).slice(6,9),pin)
+    assert.deepEqual(history(),before)
+    assert.deepEqual(records(),sites)
+    assert.match(frame(),cue)
+    assert.equal(actionIds(g).includes(970),manual,'only the landed pilot can drive')
+    // Even soft contact ends an aborted climb. Only a descent can park.
+    assert.equal(at(7102304+116),outcome===4?0:1)
+    if(outcome===4)assert(Math.abs(height()-2000)<0.01)
+    if(manual){
+      const xyz=flight(g).slice(0,3)
+      assert(Math.hypot(...pin.map((v,i)=>v-xyz[i]))<0.1,'manual touchdown within 10 cm')
+    }
+  }
+  reload(flare)
+}
 function orbitLog(){
   if(g.scene.value===1)key(1)
   assert.equal(g.scene.value,23)
@@ -168,6 +222,7 @@ for(const [id,pole,y] of [[299,'south',-10000],[625,'north',10000]]){
   assert.doesNotMatch(frame(),/BUILD|CRYSTAL|SITE WORKS|CITATION/)
   fixture(pole)
   reload(flare)
+  missedApproach(11498-6)
   until(()=>stage(g)!==1)
   assert.deepEqual(snapshot(g),parked)
   exempt()
@@ -344,6 +399,7 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   until(()=>tick(g)===contact-127)
   fixture(turns?'far-flare':'near-flare')
   reload()
+  missedApproach(contact-7)
   until(()=>stage(g)!==1)
   assert.deepEqual(snapshot(g),landed)
   exempt()
@@ -358,6 +414,7 @@ for(const [x,y,turns,wait,contact,orbital] of [[115,116,0,0,3410,6390],[175,180,
   console.log('PASS Wisp pin',x,y,'wait',wait,'contact',contact)
 }
 
+console.log('PASS Wisp near, far and both poles: last abort, next-tick tug and manual landing by keys and touch')
 chart(sector)
 const manualPin=chartPin(g)
 act(1202)

@@ -71,7 +71,11 @@
     (if (call $lock_id) (then
       (if (i32.or (i32.eqz (call $lock_allowed))
           (i32.ne (call $lock_key) (i32.or (call $lane_id (call $lock_lane)) (i32.shl (call $system_id) (i32.const 22)))))
-        (then (call $lock_release) (call $message (i32.const 7125900)))))))
+        (then
+          (call $lock_release)
+          ;; A held Match belongs to the departed ship, even at 1x.
+          (call $site_changed)
+          (call $message (i32.const 7125900)))))))
 
   ;; TODO(FL05): Select and intercept real known contacts without granting clearance.
   ;; @param id Identity that the pilot actually saw on the chart or camera.

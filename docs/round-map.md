@@ -12,7 +12,7 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | ---: | --- | :---: | --- | --- | ---: | --- |
 | 001 | 001 | K | perihelion-game-design | c3ef67cf-0d39-4c5d-8137-db2d65633abc | 22 | <a id="r001"></a>[001](../PLAN.md#task-001) |
 | 002 | 002 | K | perihelion-gameplay-progression | 5c12feda-833a-4a09-aec9-a2904300edde | 7 | <a id="r002"></a>[002](../PLAN.md#task-002) |
-| 003 | 003 | K | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r003"></a>[003](../PLAN.md#task-003) |
+| 003 | 003 | K | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r003"></a>[003](../CHANGELOG.md#task-003) |
 | 004 | 004 | K | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r004"></a>[004](../PLAN.md#task-004) |
 | 005 | 005 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r005"></a>[005](../PLAN.md#task-005) |
 | 006 | 006 | D | perihelion-iterative-creative-process | 4753e086-d782-4ffa-9386-10fd4bfcd6fd | 16 | <a id="r006"></a>[006](../CHANGELOG.md#task-006) |

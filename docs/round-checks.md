@@ -30,7 +30,7 @@ Compare two viable ship upgrades, an inertial transfer and a costly shortcut. Le
 
 ### 003
 
-**Knowledge and history** · [003](../PLAN.md#task-003)
+**Knowledge and history** · [003](../CHANGELOG.md#task-003)
 
 Compare conflicting dated accounts against a beacon reading. Test whether a station responds differently to disclosure and silence. Log the resulting design change and keep the rejected alternative.
 

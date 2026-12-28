@@ -80,7 +80,7 @@ The ID links to its single acceptance test, control and design references. For a
 | <a id="e-032"></a>[032](../PLAN.md#task-032) | Harbor Light can benefit freight, lapse and be replaced (tests/charter.mjs). |
 | <a id="e-069"></a>[069](../PLAN.md#task-069) | Rill shipment costs affect local trade and daily oxygen bids in tests/tides.mjs. |
 | <a id="e-080"></a>[080](../PLAN.md#task-080) | Coolant deliveries and a contested deed affect bargaining in tests/guild.mjs. |
-| <a id="e-003"></a>[003](../PLAN.md#task-003) | Local maps retain different fixes, review dates and a recoverable lost observation (tests/sight.mjs). |
+| <a id="e-003"></a>[003](../CHANGELOG.md#task-003) | Local maps retain separate fixes and review dates (tests/sight.mjs). [The Lantern](freeze-results.md#what-kestrel-knew-about-wisp) retains two dated accounts and determines eligibility for the follow-up from the pilot’s log and the edition received at Kestrel. |
 | <a id="e-004"></a>[004](../PLAN.md#task-004) | Two forecasts can be tested against a crossing and a null report can earn a single payout (tests/survey.mjs). |
 | <a id="e-008"></a>[008](../PLAN.md#task-008) | Lark schedules bounded exposures and Kio accepts limited orders (tests/campaign.mjs, tests/crew.mjs). |
 | <a id="e-009"></a>[009](../PLAN.md#task-009) | Command can pass to a successor and local services age during absences (tests/crew.mjs, tests/calendar.mjs). |

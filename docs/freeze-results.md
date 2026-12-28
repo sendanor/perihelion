@@ -112,7 +112,7 @@ The log line numbers refer only to those two runs.
 | [032](../PLAN.md#task-032) | `charter` | F2029, D | Same Y0 lamp. Y11 contribution cost 1 CR, Y12 replacement cost 3. Restored repeat 222 inert even after a further 13 years. |
 | [069](../PLAN.md#task-069) | `tides` | F2070, D | 80/20 and 40/60 kg allocations showed bills 760 and 1,040. Only funded branches paid the separate 3 CR freight once. |
 | [080](../PLAN.md#task-080) | `guild` | F2071 | Contested title and three-year expiry. Both sale values and stale rights checked against the existing paid and unpaid records. |
-| [003](../PLAN.md#task-003) | `sight` | F2057 | Independent Moth and Lyre reopening, release and local review dates. Unqualified review kept the other fix hidden. |
+| [003](../CHANGELOG.md#task-003) | `sight` | F2057 | Independent Moth and Lyre reopening, release and local review dates. Unqualified review kept the other fix hidden. [Later beacon comparison](#what-kestrel-knew-about-wisp). |
 | [004](../PLAN.md#task-004) | `survey`, `veil` | F2038, F2045, V | Real Pell and Tern crossings read 36 and 41 s. First buoy held 2 CR, second 62. Repeat destination retained the prior funded pin. |
 | [008](../PLAN.md#task-008) | `crew`, `veil` | F2041–2043, V | Crew crossing paired with solo 331. Light alone could not release. Cold refit 332 and a second Wisp pass unlocked one 4 CR payment. |
 | [009](../PLAN.md#task-009) | `offer-input`, `offer-paths` | F2164 | Cold 335 to 336 versus 339. Transfer and release mutually exclusive. Retired input and resealed conflicting stamps rejected atomically. |
@@ -1336,3 +1336,52 @@ the repairs. The tender schedule remains separate from the open
 The review at `8a857fcc` matched the [controller](../src/relic.watt),
 campaign validator, Tern test and save helper to `44fb5a48` byte for
 byte. It reused those results without another flight.
+
+## What Kestrel knew about Wisp
+
+[003](../CHANGELOG.md#task-003) has two checks. For the private maps,
+[the sight test](../tests/sight.mjs) reopened Moth at Haven and Lyre at
+Kestrel independently. One year after release Haven showed both fixes,
+while Kestrel still withheld Moth. An early request for joint focus had
+no effect. Restoring the released record and waiting two years exposed
+both fixes at Kestrel. See the local `44fb5a48` log `9a201f8d`, line 2145.
+
+For the disputed beacon, the Lantern archive preserved both year-zero
+accounts after reload at Wisp and Kestrel. The tug reported uninterrupted
+light. The ice pilot reported darkness in shadow. The year-two near arc
+measured 80 MW. The year-four far arc measured 8 MW. The light dimmed
+without going out at the measured point. The original accounts stayed
+attributed to their authors throughout.
+
+The three paths shared the year-three Kestrel record after both desks
+bought the near reading. Kestrel had the first issue by year four.
+Each path returned with 12 CR before any fact check payment.
+
+| Year-four evidence and disclosure | Year-five offer | Year-six offer |
+| --- | ---: | ---: |
+| Cross the same distance windows at Tern | None | None |
+| Measure the far arc at Wisp and withhold the correction | 3 CR | 3 CR |
+| Publish the correction from the same Wisp measurement | 3 CR in transit | None on receipt |
+
+**Decision.** Require the pilot’s own Wisp observation and use the edition
+held by the receiving desk. Accepting any passage through 4,900 m would
+credit a pilot for visiting the wrong world. Closing the job when Wisp publishes
+in year four would let Kestrel act on news that only arrives in year
+six. Withholding the correction allowed one payment
+in year six, taking 12 CR to 15 CR. A repeat left the save unchanged.
+
+**Controls.** The first two year-six paths differed only at byte 4932
+within the 512-byte Lantern record. Other flight data differed outside
+it. Clearing only that observation date in a test copy and recomputing
+the checksum also removed the offer. With the Wisp measurement fixed,
+publication changed only bytes 4952 and 4960 before receipt, then 4968
+as well, apart from the checksum. These are offsets in the 5,444-byte
+v5 examples. The comparison varies where the pilot took the measurement
+and whether the pilot disclosed it. It keeps both year-zero speakers fixed.
+
+The local `8a857fcc` check reused Wisp saves and flew the Tern control
+on game `eb858114`. See `compare.mjs` (`243ee5cb`) and `trace.jsonl`
+(`b684c537`). All 12 cold openings preserved the packed records. Five
+unavailable sales failed through both the panel and the direct command.
+The [news desk](../src/bulletin.watt) and [Lantern regression](../tests/bulletin.mjs)
+also remain covered by line 2144 of the earlier local log.

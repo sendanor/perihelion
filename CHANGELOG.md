@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**180 entries.** These include 179 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**181 entries.** These include 180 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### The Lantern fact check
+
+- [x] **003** · Local · <a id="task-003"></a>**Knowledge and history.** **Verify.** Reopen Moth and Lyre independently. Check dated release and refuse an unqualified local review. **Full scope.** Carry two disputed dated accounts between groups and compare both with a beacon reading. Vary provenance and disclosure separately. Check the next job against silence, keep both original accounts after reload and record the resulting design choice and rejected alternative. [Scope](docs/roadmap-evidence.md#e-003) · [Control](tests/sight.mjs) · [sight.watt](src/sight.watt) · [Case](docs/round-checks.md#003) · [R003](docs/round-map.md#r003)
+
+[Three returns to Kestrel](docs/freeze-results.md#what-kestrel-knew-about-wisp) separated the pilot’s evidence from the news desk’s knowledge. A Wisp reading earned 3 CR once if the correction had yet to arrive. Both original accounts remained readable.
 
 ### Restoring the Tern observatory
 
@@ -228,7 +234,7 @@ The original [roadmap history](docs/roadmap-history.md) and the pre-split tree a
 | [Exploration, recognition and independent checks](#task-m02) | 43 | 3 |
 | [Interiors and construction](PLAN.md#task-f04) | 12 | 0 |
 | [World, time and agreements](#task-091) | 19 | 0 |
-| [People, work and discoveries](PLAN.md#task-003) | 35 | 0 |
+| [People, work and discoveries](#task-003) | 35 | 0 |
 | [Feedback and optional equipment](PLAN.md#task-014) | 13 | 1 |
 | [Decisions and distant alternatives](PLAN.md#task-x02) | 9 | 0 |
 | [Retained first-sprint checks](#task-006) | 0 | 44 |

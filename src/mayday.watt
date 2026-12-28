@@ -125,6 +125,8 @@
 
   ;; Close without replenishing the donor. An open order is never a debt.
   (func $aid_close
+    ;; Cancellation can precede the first tow tick after a cold restore.
+    (if (call $aid_towing) (then (i32.store (global.get $sim_mode) (i32.const 0))))
     (global.set $aid_sent_air (i32.const -1))
     (memory.fill (global.get $aid) (i32.const 0) (i32.const 44))
     (memory.fill (i32.add (global.get $aid) (i32.const 52)) (i32.const 0) (i32.const 12))

@@ -36,10 +36,6 @@
             (i32.and (f64.eq (f64.load (global.get $sim_vy)) (f64.const 0))
                      (f64.eq (f64.load (global.get $sim_vz)) (f64.const 0))))))))
 
-  ;; @returns {f64} Metres to a rescue mooring 24 m off the agreed dock.
-  (func $aid_home (result f64)
-    (call $tow_length (call $aid_origin) (f64.const 24) (f64.const 0)))
-
   ;; @returns {i32} Drive fuel available at the emergency berth in units.
   ;; A completed Jade tow authorizes one dry-tank connection at its own
   ;; mooring. Station stores are independent of Mist's onboard allocation.
@@ -47,11 +43,7 @@
     (if (i32.ne (call $aid_stage) (i32.const 5)) (then (return (i32.const 0))))
     (if (i32.ne (call $aid_ship) (i32.const 1)) (then (return (i32.const 0))))
     (if (i32.load (global.get $sim_fuel)) (then (return (i32.const 0))))
-    (if (call $lane_tracked)
-      (then (if (i32.eqz (call $lane_at_tug (call $aid_port))) (then (return (i32.const 0)))))
-      (else
-        (if (f64.ne (call $aid_home) (f64.const 0)) (then (return (i32.const 0))))
-        (if (f64.ne (call $speed) (f64.const 0)) (then (return (i32.const 0))))))
+    (if (i32.eqz (call $lane_at_tug (call $aid_port))) (then (return (i32.const 0))))
     (call $clamp (i32.load (global.get $sim_depot)) (i32.const 0) (i32.const 1500)))
 
   ;; @param p Player coordinate in metres. Advance both craft and record the
@@ -189,6 +181,8 @@
   ;; consume a berth permit, grant a delivery or change the player's fuel.
   (func $aid_tow
     (local $ratio f64) (local $x f64) (local $y f64) (local $z f64) (local $tail f64)
+    ;; An older save can have guidance armed while Jade owns the helm.
+    (i32.store (global.get $sim_mode) (i32.const 0))
     (call $tow_leg) local.set $tail local.set $z local.set $y local.set $x
     (if (f64.lt (local.get $tail) (f64.const 0)) (then (call $aid_set (i32.const 7)) return))
     (local.set $ratio (f64.div (f64.const 4) (f64.max (f64.const 4)

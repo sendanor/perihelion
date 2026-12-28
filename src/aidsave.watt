@@ -21,6 +21,7 @@
   ;; @returns {i32} Check bounded inventory, responder, clocks and order before promotion.
   (func $aid_valid (param $p i32) (result i32)
     (local $s i32) (local $k i32) (local $age i32) (local $n i32) (local $i i32) (local $now i32) (local $elapsed i32)
+    (local $events i32) (local $voyage i32)
     (local.set $s (i32.load (local.get $p)))
     (local.set $k (i32.load offset=4 (local.get $p)))
     (local.set $age (i32.load offset=12 (local.get $p)))
@@ -65,6 +66,15 @@
       (if (i32.lt_u (local.get $elapsed)
         (i32.add (i32.const 61) (select (i32.const 1) (i32.const 180) (i32.eq (local.get $k) (i32.const 1)))))
         (then (return (i32.const 0))))
+      ;; Jade increments the tow count before issuing a receipt. The inner
+      ;; flight has not yet been validated. Bound its log and v3 extension
+      ;; before reading the count at 4 + 108 in the staged voyage.
+      (if (i32.eq (local.get $k) (i32.const 1)) (then
+        (local.set $events (i32.load offset=128 (global.get $file)))
+        (if (i32.gt_u (local.get $events) (i32.const 10)) (then (return (i32.const 0))))
+        (local.set $voyage (i32.add (global.get $file) (i32.add (i32.const 180) (i32.mul (local.get $events) (i32.const 36)))))
+        (if (i32.gt_u (i32.add (local.get $voyage) (i32.const 232)) (local.get $p)) (then (return (i32.const 0))))
+        (if (i32.eqz (i32.load offset=112 (local.get $voyage))) (then (return (i32.const 0))))))
       (if (i32.eq (local.get $k) (i32.const 2)) (then
         (if (i32.lt_u (i32.load offset=44 (local.get $p)) (local.get $n)) (then (return (i32.const 0))))))
       (if (i32.eq (local.get $k) (i32.const 3)) (then

@@ -76,7 +76,7 @@ The log line numbers refer only to those two runs.
 | [F01d](../PLAN.md#task-f01d) | `return-heat`, `waypoint` | F2175–2176, F2712–2722, A, Q | Immediate and delayed exits. QA on `3619042b` distinguished 898 from 899 at both sites and checked capped or stale forecasts with separate controls. |
 | [WX01](../PLAN.md#task-wx01) | `weather-geography`, `weather`, `climate` | F2639–2641, F2709–2711, A, Q | Aligned exposure cycles and zero active Wisp ticks. QA on `3619042b` compared calm Cape E291353 and delayed rain E371886 with matched inputs. |
 | [WX03](../PLAN.md#task-wx03) | `pin-weather`, `weather`, `cross-sortie` | F2202–2214, F2641, A, Q | Twelve pin forecasts and changed departures. QA on `3619042b` recorded 54 cold comparisons, matching landings at both rates. Contact and air-relative drag checked separately. |
-| [M02](../PLAN.md#task-m02) | `models`, `traffic-camera`, `system-flight` | F1962–1968, F1853–1854, R | Both station bearings and ranges matched. Rearward targets used AFT only. The displaced-eye occlusion control was a renderer probe. |
+| [M02](../CHANGELOG.md#task-m02) | `models`, `traffic-camera`, `system-flight` | F1962–1968, F1853–1854, R | Both station bearings and ranges matched. Rearward targets used AFT only. The displaced-eye occlusion control was a renderer probe. |
 | [AT07](../PLAN.md#task-at07) | `defence`, `waypoint` | F2181–2182, F2820–2822, R | Cold Cape pursuit tick 179 to 180 caused one 6,000 power loss. Withdrawal gave one citation and 1 CR debit, retained permission gave neither. |
 | [MAP03d](../PLAN.md#task-map03d) | `camp-view`, `pad-rover` | F2216–2222, F2410–2421, C, camp-pair.log | A/B 200, 30, 7 m and parked frames, contact F22158/F22145, cold turns, shared rocks, paid drafts and fixed-pose storm crops. Editor shadow only for remote terrain. |
 | [MAP03](../PLAN.md#task-map03) | `camp`, `pad-rover`, `waypoint-browser` | F2185–2201, F2216–2218, S, ports.log, Q | Offline desktop survey export, import and cold A/B selection. Crossed data refused. Prepaid B stayed SURVEY until 120. On [v49](verification.md#sites-v49), `--camps --fly` reached B at F22145 and A at F22158 from the exported plots. Cold contact evidence below. |
@@ -910,3 +910,134 @@ no second cue. The Node log `1680d7b1` covers event IDs and stock.
 [hatch drawing](../src/finish.watt) has no travel state to interrupt or
 reverse. The [deferred motion check](../BACKLOG.md#unstarted-parts-of-active-requirements)
 cannot be inferred from a cue, a stock change or a static model.
+
+## Coast on return and the local eclipse
+
+The flight and offline layout tests are in the separate `bdf72b5b`
+test revision and the M02 evidence archive. They use the game at
+`dd7258cb`. Its two game source differences
+from `f865cdfb` are comments. The local package `9b8718f8e8cac4ee`
+has 13 files and Wasm `eb858114`. No gameplay or rendering code changed.
+
+### Bearings and light
+
+At each epoch, select Haven and Kestrel Mill without stepping the clock or
+changing the camera. Project the vector from the eye to each body onto the
+three camera axes. Compare the range to a tenth of a metre and the gold
+bracket to a pixel. A negative forward component must produce only the
+orange AFT edge cue, never a forward bracket.
+
+| Epoch | Haven, range in m and pixel | Kestrel Mill, range in m and pixel |
+| ---: | --- | --- |
+| 673873 | 328.2 at (197,158) | 7714.5 AFT |
+| 673967 | 313.6 AFT | 7734.6 at (424,158) |
+| 680806 | 8494.1 at (424,160) | 52.1 at (424,153) |
+
+The v48 depth control remains separate. At E678407 the actual aperture
+exposed 504 Haven samples. Moving only the test eye 500 m outward and
+80 m along Y hid all 448 far samples under Mill. The two depth planes
+agreed with the nearer surface. The independent reading of `7a6b90b2`
+at E673872, E673968 and E680807 recovered the station separation to
+within 0.44 mm. Using the following tick missed by more than 57 mm
+each time. That comparison checks the measured separation only.
+
+Hold the camera of each loaded checkpoint and change only the legacy
+lane coordinate for a draw. Restore it before packing. At 25%, 50% and
+75% the projected offset on the Haven lane is +100, 0 and −100 pixels
+horizontally, with vertical displacement of −0.1 times that offset.
+At the middle sample the moon (radius 44 pixels) covered the star
+(radius 41 pixels). The star centre went from white to dark and back. The light factors were
+256, 104 and 256. Echo and Meridian stayed at 256. Wisp stayed at 136.
+The Wisp check uses the berth camera, with no transfer inferred.
+
+The older `44fb5a48` log `9a201f8d` covers the separate orbital shadow
+transitions (1534–1537), local sound and light, cloud motion, occlusion,
+five station styles, moving traffic with ambient motion off and the three
+[passage landmarks](verification.md)
+from opposite directions (2038–2047). The freight view at 2048–2065 tracks the giant’s limb from column 377
+to 381. The Veil comparison at 2120
+covers six chart discs, drift, atmosphere and changing viewpoint.
+The Coast and Cape round trip is at 2178–2185. The local stellar
+crossing uses lane position and the existing projected discs. These
+checks do not establish eclipses between arbitrary moving bodies.
+
+### One installation before departure and on return
+
+Start with the parked rover at Coast. The returning ship reaches the
+same five plots at F2740, 135.76 m above the datum. From there 629
+ordinary updates reached physical contact at F3369. Enter the rover
+with 970. Of the 512 Coast bytes only the local sample changed, at
+offset 362 from 0 to 3.
+
+For each view remove one completed plot from the draw list, keeping the
+other four in order. Count pixels where **both** colour and reciprocal
+depth change in rows 32–317. Restore the list before any update or
+save. The original full colour plane, depth plane and save must return
+exactly. Counts include contributions from connected structures.
+
+| View | Pad 27 | Corridor 28 | Power 36 | Store 29 | Lab 20 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rover before departure | 213 | 25 | 791 | 513 | 0 |
+| Returning ship at F2740 | 621 | 309 | 428 | 398 | 494 |
+| Touchdown at F3369 | 340 | 78 | 830 | 420 | 1 |
+| Rover on return | 213 | 25 | 791 | 513 | 0 |
+
+All five elements contribute to the overhead image. From the rover
+the blue power array stays left of the orange store. The lab has no
+separate visible depth samples there. The 844×390 crop and Range
+overlay cover part of the overhead installation. The portrait view
+also overlaps the store. The counts measure the HD game buffer before
+browser controls. Independent comparison of the visible array and store
+regions in the six rover screenshots matched all 4,415 sampled RGB
+values, with 1,970 on desktop, 656 in landscape and 1,789 in portrait.
+Other parts of the scene and HUD changed. Player recognition is untested.
+
+### Frame cost alongside V06
+
+Chrome 159.0.8154.112 loaded each save offline through Continue.
+Use one fresh document for each checkpoint. Check the slot and the
+loaded Wasm digest before continuing. Advance the host callback by two
+60 Hz steps per observation. Discard four warmups and take the nearest
+rank p95 of 20 calls per view. Each cell gives milliseconds for the
+Wasm frame and the entire synchronous draw, in that order.
+
+| Checkpoint | Desktop 1280×720 | Touch 844×390 | Touch 390×844 |
+| --- | ---: | ---: | ---: |
+| V06 Haven lane | 15.9 / 16.8 | 17.3 / 18.8 | 24.6 / 28.1 |
+| V06 Echo | 19.9 / 20.6 | 20.1 / 21.6 | 27.7 / 29.3 |
+| V06 Meridian | 21.9 / 22.5 | 21.7 / 22.8 | 23.4 / 24.9 |
+| Wisp berth | 11.9 / 12.5 | 11.9 / 12.2 | 11.9 / 12.1 |
+| Tracked Haven approach | 2.7 / 3.2 | 3.2 / 4.8 | 3.3 / 4.9 |
+| Coast rover before leaving | 21.1 / 21.5 | 20.6 / 21.3 | 19.3 / 20.4 |
+| Coast return approach | 13.9 / 14.9 | 13.3 / 15.0 | 13.8 / 15.6 |
+| Coast rover after landing | 20.3 / 21.3 | 19.9 / 20.8 | 25.5 / 26.0 |
+
+The V06 saves are the normal campaign views at their actual flight
+positions. Only the optical control above matches the lane fraction.
+All eight clock traces and final save digests matched across the three
+layouts. Wasm memory stayed at 9,764,864 bytes. These short measurements
+on one host exclude screen presentation, physical phone performance and
+the Pi benchmark. Raw samples are in `landmark-times.json` (`fe8686ef`).
+
+### Reproduction
+
+Extract `Sunwake-M02-6cc546f8.zip` into a temporary directory
+(SHA-256 `3537cacc3f3439e161a4af6cd5400c8020610e05be5a287a5ab563ffd2336a0d`).
+It includes both tests from `bdf72b5b`, eight source saves, the returned
+rover save and the matching local package. From `tree/` verify
+the manifests, then run the checks with Node 24.24.0, Playwright and
+`CHROME_PATH` set to local Chrome. Start the server in a separate
+terminal in the same directory.
+
+```sh
+sha256sum --check ../logs/inputs.sha ../logs/dist.sha ../logs/scripts.sha
+node tests/landmark.mjs --capture
+node scripts/serve.mjs
+node tests/landmark-browser.mjs
+```
+
+The first command writes `land-return-yard.sav` (`f39efe0e`). The
+browser records all 24 views and their timings. The Node and browser
+logs are `cacb63df` and `89dae8fc`. Independent checks of the station
+vectors and the new evidence are archived as `7de38d04` and `3e157d01`.
+This was a targeted local check.

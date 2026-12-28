@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**173 verified records.** [Annual settlement](#task-091), [terrain clearance](#task-field01) and [landing permission](#task-at03) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**174 verified records.** [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Flight landmarks and the return to Coast
+
+- [x] **M02** · Local · <a id="task-m02"></a>**Show a living system in flight.** **Verify.** At matched epochs compare two bearings and ranges against projected station positions. Require correct facing and occlusion, no marker on a rearward contact or transplanted local eclipse. **Full scope.** Distinguish moving planets and stations by geology, orbital arrangement, traffic, light and silhouette from several bearings. Recognise one installation on approach, on the ground and on return. Derive supported transits from local geometry and keep the original eclipse confined to its location. Compare desktop and phone frame costs with V06. [Scope](docs/roadmap-evidence.md#e-m02) · [Control](tests/models.mjs) · [camera.watt](src/camera.watt) · [R105](docs/round-map.md#r105) [R107](docs/round-map.md#r107)
+
+The blue power array stayed to the left of the orange store on approach and in the rover. The lab was visible from above and hidden at ground level. [Matched bearings, light and frame costs](docs/freeze-results.md#coast-on-return-and-the-local-eclipse) cover the current game and three local Chrome layouts. The [blind recognition study](PLAN.md#task-m03) remains separate.
 
 ### Landing permission on the home moon and Wisp
 
@@ -185,7 +191,7 @@ The original [roadmap history](docs/roadmap-history.md) and the pre-split tree a
 | [Release and scope](#task-r06) | 1 | 2 |
 | [Flight and physical return](#task-fl06l) | 22 | 0 |
 | [Entry and return risk](PLAN.md#task-f01d-0) | 7 | 0 |
-| [Exploration, recognition and independent checks](PLAN.md#task-m02) | 43 | 3 |
+| [Exploration, recognition and independent checks](#task-m02) | 43 | 3 |
 | [Interiors and construction](PLAN.md#task-f04) | 12 | 0 |
 | [World, time and agreements](#task-091) | 19 | 0 |
 | [People, work and discoveries](PLAN.md#task-003) | 35 | 0 |

@@ -27,7 +27,7 @@ Reapply behavior and useful acceptance tests to the current game. Preserve the e
 | `codex/moving-orbit-response-0623` · `b892be7cb4b3` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../CHANGELOG.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/orbit-frame-proof-2322` · `7efeacafaa16` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../CHANGELOG.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
 | `codex/pilot-continuity-1656` · `37bd881de2be` | Evidence [FL06M](../CHANGELOG.md#task-fl06m) [FL06N](../CHANGELOG.md#task-fl06n) | Check the approved system independently of the legacy return point. Historical coordinate evidence stays available. |
-| `codex/sector-debris-1859` · `2f26e8802377` | Evidence [M02](../PLAN.md#task-m02) | Retain historical comparison. No repeat of sector integration. |
+| `codex/sector-debris-1859` · `2f26e8802377` | Evidence [M02](../CHANGELOG.md#task-m02) | Retain historical comparison. No repeat of sector integration. |
 | `codex/sortie-boundary-probe-0418` · `f7abb4310376` | Evidence [FL06P](../CHANGELOG.md#task-fl06p) | Distinguish old return counterexamples from v47 physical capture and the voluntary timeline transition. |
 | `codex/sortie-clock-decision-0558` · `8d6c8beac8ec` | Evidence [FL06L](../CHANGELOG.md#task-fl06l) | Keep the signed limit and cold controls. Only the approved signed clock is eligible. |
 | `codex/sortie-clock-review-0546` · `4b13dfd1fe2b` | Evidence [FL06L](../CHANGELOG.md#task-fl06l) | Keep the signed limit and cold controls. Only the approved signed clock is eligible. |

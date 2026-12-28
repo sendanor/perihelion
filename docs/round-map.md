@@ -175,9 +175,9 @@ The sources are Code Cookbook revisions tagged `perihelion`. Look up the exact s
 | 163 | EP02 | D | perihelion-crew-authored-leads | c5f47c9d-b822-4467-954a-2f85a2fe307d | 0 | <a id="r163"></a>[EP02](../BACKLOG.md#task-ep02) |
 | 164 | EP03 | D | perihelion-lowwater-mystery | f40df54a-3850-44c2-ae8a-fd37bb02976e | 0 | <a id="r164"></a>[EP03](../BACKLOG.md#task-ep03) |
 | 165 | EP03 | D | perihelion-lowwater-consequences | 15f9a6a0-b199-4909-b33a-468a022792f5 | 0 | <a id="r165"></a>[EP03](../BACKLOG.md#task-ep03) |
-| 166 | EP04 | D | perihelion-open-survey-legs | ec34e431-fd52-4013-8820-69be69265b18 | 0 | <a id="r166"></a>[EP04](../PLAN.md#task-ep04) |
-| 167 | EP04 | D | perihelion-opportunity-overlap | 308f8207-3069-4ffc-b578-b2ce9462d469 | 0 | <a id="r167"></a>[EP04](../PLAN.md#task-ep04) |
-| 168 | EP04 | D | perihelion-activity-handoffs | 190f83bd-b86c-4628-818d-82d29f3c70ab | 0 | <a id="r168"></a>[EP04](../PLAN.md#task-ep04) |
+| 166 | EP04 | D | perihelion-open-survey-legs | ec34e431-fd52-4013-8820-69be69265b18 | 0 | <a id="r166"></a>[EP04](../CHANGELOG.md#task-ep04) |
+| 167 | EP04 | D | perihelion-opportunity-overlap | 308f8207-3069-4ffc-b578-b2ce9462d469 | 0 | <a id="r167"></a>[EP04](../CHANGELOG.md#task-ep04) |
+| 168 | EP04 | D | perihelion-activity-handoffs | 190f83bd-b86c-4628-818d-82d29f3c70ab | 0 | <a id="r168"></a>[EP04](../CHANGELOG.md#task-ep04) |
 | 169 | EP05 | D | perihelion-voyage-absence | 90cba347-9184-4d44-a6cb-ee141116bb0b | 0 | <a id="r169"></a>[EP05](../BACKLOG.md#task-ep05) |
 | 170 | EP05 | D | perihelion-return-briefing | e2bf76c9-26aa-4579-9c88-080a23b11ce2 | 0 | <a id="r170"></a>[EP05](../BACKLOG.md#task-ep05) |
 | 171 | CIV01 | D | perihelion-civilian-protection-choices | 0baca6f5-596b-4720-b4d8-6cb2b4351e4e | 0 | <a id="r171"></a>[CIV01](../BACKLOG.md#task-civ01) |

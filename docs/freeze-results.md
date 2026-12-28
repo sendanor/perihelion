@@ -1760,3 +1760,52 @@ crawler files, license and both social images. The game bytes and
 sharing images match `7243c16e`. Capture archive `0f03c003` and
 independent review `b9ccd8a8` cover desktop and emulated phone layouts.
 No physical device or public deployment was tested.
+
+## One recording and four schedules
+
+[EP04](../CHANGELOG.md#task-ep04) passed locally on `2401cfeb`, game
+`c7326745`. Mara chose Decide Later at tick 1771. After 173 more flight
+ticks she reopened the log, scanned and kept the recording private.
+All five cells were still aboard. The mill consumed them after transfer
+and paid 12 CR. Mara had 2 CR free and 10 held for passage.
+After a cold start, previewing Echo and cancelling left the tick 4551
+save unchanged (`30d3f2a5`).
+
+Mara booked [Osprey mail](../src/drift.watt) in year zero and reserved
+the [Long Baseline](../tests/watch.mjs) recorder. On a paid flight to
+Haven, the recorder sent ten pulses to both labs at tick 6491 after
+240 ticks of listening. The previous tick had sent nothing. The 3 CR
+freight payment came once at tick 8660. All four alternatives started
+back at Kestrel in year zero, tick 12769, from the same save (`e5c865af`).
+
+| Choice at Kestrel | Wisp mail | [Water dispatch](../src/convoy.watt) |
+| --- | --- | --- |
+| Leave immediately | Delivered in year 1 | Back in year 2 to dispatch 20 units of water |
+| Wait one year before leaving | Delivered in year 2 | Refused at Wisp during the window. Back in year 3, next window in year 10 |
+| Dispatch first in year 2 | Chart expired on arrival in year 3 | Paid 1 CR once before leaving |
+| Wait for the first lab reply in year 6 | Chart expired, rebooking optional | Year 2 missed, next window in year 10 |
+
+On both successful mail trips the game refused Send at tick 719
+of the Wisp flight. Sending at 720 used 347 of the allowed 540 m/s.
+The 5 CR payment came at 1440. Each water dispatch cost 1 CR. Neither
+produced an immediate signed receipt. Both repeat attempts failed.
+
+In year six, the lab reply unlocked clock A. B was still unavailable.
+Fitting A earned nothing. The journal still matched the private
+recording to Echo and offered freight as well.
+Mara chose Echo. Testing the clock in flight paid 5 CR at tick 14712.
+At Echo, she opened the receiver after a cold start, tuned to
+1445 MHz and left without accepting the archive. Both tuning and departure
+remained available. The final save matched the arrival at tick 16878
+(`b1ee5e4f`), including the original freight receipt and unresolved lead.
+
+**Evidence.** The [delivery controls](../tests/sim.mjs) include ignoring,
+dismissing and sharing the signal. The earlier `44fb5a48` log `9a201f8d`
+covers these alternatives and the separate mail and recorder checks
+(lines 2027, 2150 and 2163–2165). The local comparison (`c3513878`)
+used Node 24.24.0 and `node compare.mjs "$GAME_WASM" states` in a fresh
+directory with the archived script and its helper. Trace `e5ac2165` records 124 panels,
+95 visible selections and 13 refusals by both interface and command.
+Independent review `22ed05cb` checked 32 saves and 21 cold returns.
+The choices used the existing journal and booking screens. The comparison
+table was assembled from those separate flights.

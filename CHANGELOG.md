@@ -2,9 +2,15 @@
 
 [Started work](PLAN.md) · [Unstarted work](BACKLOG.md) · [Round index](docs/round-map.md) · [Verification ledger](docs/verification.md) · [Earlier plans](docs/roadmap-history.md)
 
-**189 entries.** These include 188 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
+**190 entries.** These include 189 results and one [comparison plan](#task-f01d-1). [Annual settlement](#task-091), [terrain clearance](#task-field01), [landing permission](#task-at03) and [Coast on return](#task-m02) were verified locally. The [nineteen local checks](#acceptance-checks-confirmed-on-27-december) below supplement the [151 earlier records](#verified-records). Each result is limited to the acceptance test and version shown.
 
 ## 28 December 2026
+
+### Returning to a private recording
+
+- [x] **EP04** · Local · <a id="task-ep04"></a>**Optional investigations.** **Verify.** Delay and reopen an optional observation without losing the freight job. Separate future appointment rules. **Full scope.** Use a self-chosen part of a paid voyage to investigate. Compare conflicting invitations, appointments and long work. Stop freely and reopen a lead in a different activity without a second briefing or a forced mission result. [Control](tests/watch.mjs) · [watch.watt](src/watch.watt) · [R166](docs/round-map.md#r166) [R167](docs/round-map.md#r167) [R168](docs/round-map.md#r168)
+
+[Mara could postpone a scan](docs/freeze-results.md#one-recording-and-four-schedules), deliver the cargo and leave Echo for later. Four choices from the same berth changed which jobs she could take. After waiting six years for a lab reply, she could still follow the recording, tune the receiver and walk away.
 
 ### The shipyard Cutter on the title screen
 

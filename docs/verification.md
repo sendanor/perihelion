@@ -6383,3 +6383,58 @@ The local review archive has SHA-256
 `beca484362bc88d5f0b515bb671dc936692a4f7380f3f71c822c7cd42bcd4262`.
 This record covers the local gate only. Public deployment and the two
 live upgrades require separate evidence.
+
+## Sites v53
+
+The [approved build](#local-v53-candidate) went live on 30 December 2026
+at 19:21:48 UTC. Both [sunwake.quest](https://sunwake.quest/) and the
+[original Sites address](https://sunwake.jheusala.chatgpt.site/) remain
+public. Each keeps its own browser storage.
+
+| Record | Value |
+| --- | --- |
+| Build | `bf990e1ef3d1c063` |
+| Dedicated Sites source | `a06a786cf9207b21f9273e44917f14ed2422eded` |
+| Hosting archive SHA-256 | `0b9c14a86f175f0608400a2971c9a4aa8303dac31ebe893184250081725763a4` |
+| Saved content | `sha256:e4c1203b9554e0f7783085f78afadad06c3a128564a1c42b62443d5da9b8fb21` |
+| Successful deployment | `appgdep_6b3559c0f48c8191a0945d086b28d460` |
+
+The prior Sites source matched all 15 v52 files. The new archive
+contained the hosting manifest and exactly the 17 approved files.
+The manifest is at `dist/.openai/hosting.json` in the archive and
+`.openai/hosting.json` in the dedicated source checkout. The previous
+game, host, touch script and stylesheet remain available to old tabs.
+
+The first public check could not resolve the domain in the sandbox.
+The first network comparison reported a Wasm mismatch on the custom
+domain. A direct read then matched the approved 473,241 bytes on both
+origins. The next check passed all 17 files but the test directory
+lacked its local license reference. Restoring the matching original
+license let the unmodified public test finish without a redeployment.
+
+Fresh anonymous Chrome 159.0.8154.112 profiles verified all 17 files,
+the eight cache entries, pilot selection, launch and offline resume.
+`node tests/public.mjs` took 9.50 s on the custom domain and 9.06 s on
+the original address with `GAME_URL` set to each origin. A hosting
+challenge script could not load after disconnection on both origins.
+The game resumed in each case.
+
+On the same origins, `node tests/sharing.mjs` took 6.12 s and 6.20 s.
+With JavaScript disabled, the canonical metadata, license, crawler
+files and both preview images matched. The desktop and emulated phone
+share controls sent only the game title and canonical URL to a test stub.
+
+Independent QA upgraded two retained v52 Chrome test profiles. Each
+kept its original save byte for byte while the new worker installed.
+Both caches contained eight files until the last old tab closed. Only
+the v53 cache remained after activation. After a full browser restart
+offline, Continue advanced each save at port 2 with five cells consumed.
+Node replay reproduced the saved results.
+
+| Origin | Last v52 tick | After offline Continue | New save SHA-256 prefix |
+| --- | ---: | ---: | --- |
+| sunwake.quest | 6320 | 6600 | `10b15772` |
+| sunwake.jheusala.chatgpt.site | 6622 | 6900 | `74db561b` |
+
+The two sequential upgrades took 143.909 s. The independent live QA
+archive SHA-256 is `0c0fb33f990c3918005fdb66885c4bfb8cff31cffa03daaaad6899ef39d8fcce`.

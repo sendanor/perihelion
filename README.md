@@ -24,7 +24,10 @@ to a different browser or address.
 
 ![Sunwake crossing the shadow](docs/eclipse.png)
 
-The [public game](https://sunwake.quest/) is on [v52](docs/verification.md#sites-v52).
+The [public game](https://sunwake.quest/) is on [v53](docs/verification.md#sites-v53).
+The Coast preview and landing now agree on the position of rocky outcrops.
+Time jumps settle each year's payments in order. Flight and radio controls
+remain available if the music fails to start.
 On approach to Coast, follow the pressure door as it rises over the horizon.
 The range readout still measures distance to the pad.
 If a Mayday tone fails, you can still read the radio and return to flight.

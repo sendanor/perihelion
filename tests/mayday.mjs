@@ -224,6 +224,7 @@ for(const x of [1800,3900]){
   const alongside=save(),stock=word(140)
   if(process.argv.includes('--fixtures'))writeFileSync('build/berth-'+x+'.sav',alongside)
   assert.deepEqual(open(),[1140,1143,1145])
+  assert.doesNotMatch(report(),/TOW SEC EST/)
   assert.match(report(),/BERTH FUEL UNITS 1500.*DRIVE FUEL .* FREE .* INSTANT/)
   act(1143)
   assert.deepEqual([word(100),word(140)],[0,stock])
@@ -267,6 +268,25 @@ for(const x of [1800,3900]){
     act(1140)
   }
 }
+// The tow estimate belongs to a quote or a live tow. Keep the receipt
+// open while leaving the mooring and read it again after a cold start.
+launch(0)
+meet(1)
+assert.match(report(),/TOW SEC EST 1 /)
+order()
+tick(1)
+open()
+assert.match(report(),/TOW SEC EST 1 /)
+act(1140)
+tick(5)
+stage(5)
+tick(1,4)
+cold()
+closedReport()
+assert.match(report(),/SERVICE COMPLETE.*TOW TO HAVEN/)
+assert.doesNotMatch(report(),/TOW SEC EST/)
+assert.deepEqual([word(2708),word(100),word(52)],[1,9999,5])
+
 // First cargo stays aboard even when the tow ends at the delivery port.
 launch(0)
 dry(3900)

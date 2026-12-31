@@ -280,7 +280,10 @@
       (then
         (call $text (i32.const 55) (i32.const 133)
           (select (i32.const 7334860) (i32.const 7334810) (i32.eq (call $aid_port) (i32.const 1))) (global.get $white))
-        (call $aid_read (i32.const 151) (i32.const 7335270) (i32.div_u (i32.add (call $tow_estimate) (i32.const 59)) (i32.const 60)))
+        ;; The receipt keeps the destination. Flying away cannot restart a finished tow.
+        (if (i32.lt_u (call $aid_stage) (i32.const 5)) (then
+          (call $aid_read (i32.const 151) (i32.const 7335270)
+            (i32.div_u (i32.add (call $tow_estimate) (i32.const 59)) (i32.const 60)))))
         (if (call $aid_towing) (then (call $aid_release_risk)))
         (if (global.get $hose_quote) (then
           (call $aid_read (i32.const 170) (i32.const 7335740) (global.get $hose_quote))))

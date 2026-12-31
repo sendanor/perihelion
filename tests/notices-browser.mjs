@@ -57,6 +57,18 @@ async function test(width,height,phone=true){
     await snap('research')
     await tap(100,106,261)
     await check('Blocked','MORE CR NEEDED')
+    // Grayscale can leave the clipped preview taking touches on the right.
+    // Check both the menu entry and the actual order under the filter.
+    const vision=width>height?await page.context().newCDPSession(page):null
+    if(vision){
+      await vision.send('Emulation.setEmulatedVisionDeficiency',{type:'achromatopsia'})
+      const entry=control(1010)
+      await entry.scrollIntoViewIfNeeded()
+      assert.ok(await entry.evaluate(b=>{
+        const r=b.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b
+      }),'Build Ship entry must receive its own tap')
+    }
     await tap(1010,1014)
     await check('Info','BACK DISCARDS DRAFT')
     const build=control(1016)
@@ -79,6 +91,10 @@ async function test(width,height,phone=true){
     assert.deepEqual(await build.boundingBox(),before)
     assert.match(await control(1014).innerText(),/ION PULSE/)
     assert.equal(await page.evaluate(()=>window.changes),1,'duplicate announcement')
+    if(vision){
+      await vision.send('Emulation.setEmulatedVisionDeficiency',{type:'none'})
+      await vision.detach()
+    }
     await snap('build')
     await tap(1012,1013)
     await check('Danger','POWER OVERLOAD')
@@ -114,7 +130,26 @@ async function test(width,height,phone=true){
     await check('Success','MANUAL SAVED')
     await tap(1059,1010,1018,1021)
     await check('Blocked','FIT A PULSE')
-    await tap(1029,1019,100,100)
+    await tap(1029)
+    await page.waitForTimeout(410)
+    await tap(1019)
+    await page.waitForTimeout(410)
+    // The pinned returns on the yard and its parent share an action ID.
+    // A repeat at the old position must not dismiss the new panel.
+    const yard=page.locator('#shell[data-page="22"] .panel-return [data-action="100"]')
+    const charter=page.locator('#shell[data-page="16"] .panel-return [data-action="100"]')
+    const slot=()=>page.evaluate(()=>localStorage.getItem('sunwake.flight'))
+    const paid=await slot()
+    const r=await yard.boundingBox()
+    const pointBack=[r.x+r.width/2,r.y+r.height/2]
+    await page.touchscreen.tap(...pointBack)
+    await charter.waitFor()
+    await page.touchscreen.tap(...pointBack)
+    await page.waitForTimeout(410)
+    assert.ok(await charter.isVisible())
+    assert.equal(await slot(),paid)
+    await charter.tap()
+    await page.locator('#shell[data-page="1"]').waitFor()
     await page.waitForFunction(()=>!document.querySelector('.feedback').hasChildNodes())
   }catch(error){
     await snap('failed')

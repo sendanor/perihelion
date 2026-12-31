@@ -834,6 +834,9 @@ body > #headset {position:fixed;top:max(12px,env(safe-area-inset-top));right:12p
 @media (orientation:landscape) {
   .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #view {width:min(46%,142dvh)}
   .phone #shell:is([data-page="55"],[data-page="58"],[data-page="22"]) #deck {min-width:0}
+  /* The cropped ship canvas extends under the adjacent controls. Keep the
+     visible deck above its hit area even with a display filter applied. */
+  .phone #shell:is([data-page="22"],[data-page="55"]) #deck {z-index:1}
 }
 
 /* The first row reserves distinct locations for fitting and selling.

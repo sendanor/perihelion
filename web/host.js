@@ -454,6 +454,16 @@ function unlock() {
   } catch { /* Audio is optional. */ }
 }
 
+// Keep future starts as well as sounding notes until they end or the pilot mutes.
+const cueSources = new Set();
+function cutCue(source, started) {
+  // Disconnect even if Web Audio rejects the immediate stop.
+  try { source?.disconnect(); } catch { /* Already detached. */ }
+  if (started) {
+    try { source.stop(); } catch { /* Context closed. */ }
+  }
+}
+
 // Synthesize short instrument cues. No audio channel can observe world state.
 function play(cue, volume) {
   if (!audio || !volume || !cue) return;
@@ -484,14 +494,12 @@ function play(cue, volume) {
       source.start(start);
       started = true;
       source.stop(start + length);
+      source.onended = () => { cueSources.delete(source); };
+      cueSources.add(source);
       // Protect only notes actually scheduled, even if a later note fails.
       if (cue === 8) warningFallbackUntil = Math.max(warningFallbackUntil, start + length);
     } catch {
-      // A rejected stop must not leave the oscillator audible.
-      try { source?.disconnect(); } catch { /* Already detached. */ }
-      if (started) {
-        try { source.stop(); } catch { /* Context closed. */ }
-      }
+      cutCue(source, started);
       return;
     }
   }
@@ -561,7 +569,15 @@ function outputs(berthPending = false) {
     silence(tower);
     clearance.textContent = '';
   }
-  if (!volume) silence(tower);
+  if (!volume) {
+    silence(tower);
+    if (cueSources.size) {
+      for (const source of cueSources) cutCue(source, true);
+      cueSources.clear();
+      // The cancelled warning tones no longer occupy the radio channel.
+      warningFallbackUntil = 0;
+    }
+  }
   switch (game.request()) {
     case 1: persist(); break;
     case 6: switchTimeline(); break;

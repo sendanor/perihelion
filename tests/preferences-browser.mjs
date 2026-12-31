@@ -107,10 +107,31 @@ async function desktop(){
     async function open(){for(let i=0;i<3;i++)await key('ArrowDown');await key('Enter')}
     const labels=()=>page.evaluate(()=>[window.settingLabels.audio,window.settingLabels.motion])
     await page.goto(url);await ready();await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    // Muting must retire the six four-second Observatory tones already scheduled.
+    // Observe real end events, independently of the score and later menu clicks.
+    await key('ArrowDown');await key('ArrowDown')
+    await page.evaluate(()=>{
+      window.observatoryEnds=[]
+      const start=OscillatorNode.prototype.start
+      OscillatorNode.prototype.start=function(at){
+        const i=window.observatoryEnds.push(null)-1
+        this.addEventListener('ended',()=>{window.observatoryEnds[i]=this.context.currentTime-at},{once:true})
+        return start.call(this,at)
+      }
+      window.endObservation=()=>{OscillatorNode.prototype.start=start}
+    })
+    await key('Enter')
+    assert.equal(await page.evaluate(()=>{window.endObservation();return window.observatoryEnds.length}),6)
+    await key('Escape')
     await open()
     await page.waitForFunction(()=>window.settingLabels.motion)
     assert.deepEqual(await labels(),defaults)
-    await key('Enter');await key('Enter');await key('ArrowDown');await key('Enter')
+    await key('Enter')
+    assert.deepEqual(await page.evaluate(()=>window.observatoryEnds),Array(6).fill(null))
+    await key('Enter')
+    await page.waitForFunction(()=>window.observatoryEnds.every(t=>t!==null))
+    assert.ok((await page.evaluate(()=>window.observatoryEnds)).every(t=>t<4),'mute before natural ends')
+    await key('ArrowDown');await key('Enter')
     assert.deepEqual(await labels(),silent)
     await page.context().setOffline(true)
     assert((await page.reload()).fromServiceWorker())

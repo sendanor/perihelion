@@ -2,6 +2,7 @@
 // Reuse those bytes with node tests/pell-controls.mjs path/to/game.wasm.
 // The original pell-match suite and its frozen ten cases remain separate.
 import assert from 'node:assert/strict'
+import {textRuns} from './game-io.mjs'
 import {execFileSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
@@ -53,7 +54,7 @@ const starts = [
 ]
 const modes = ['coast', 'locked', 'match', 'toggle', 'release']
 
-function sample({x, vx, lane, tick=3234, fuel=10000}, mode) {
+function flightAt(x, vx, tick, fuel) {
   const g = new WebAssembly.Instance(game).exports
   g.init(0)
   g.scene.value = 1
@@ -63,6 +64,11 @@ function sample({x, vx, lane, tick=3234, fuel=10000}, mode) {
     view.setUint32(at,value,true)
   view.setFloat64(64,x,true)
   view.setFloat64(80,vx,true)
+  return {g,view}
+}
+
+function sample({x, vx, lane, tick=3234, fuel=10000}, mode) {
+  const {g,view} = flightAt(x,vx,tick,fuel)
   const flight = new Uint8Array(g.memory.buffer,0,176)
   const initial = flight.slice()
   const generation = Math.floor((tick+phases[lane])/lap)
@@ -138,3 +144,33 @@ for (const mode of modes) {
   console.log(mode, (starts.length-failed)+'/'+starts.length)
   if (failed) process.exitCode = 1
 }
+
+// Synthetic Pell rollover. At C8940 the new Ibis is 39.75 m behind us.
+// Its 39 m nose closes at (75−15)/60 = 1 m per tick. Miss by moving off lane.
+for (const y of [130,175]) {
+  const {g,view} = flightAt(-5860.5,15,8939,10000)
+  view.setFloat64(72,y,true)
+  view.setFloat64(148,-52,true)
+  g.hd.value = 1
+  g.key(26)
+  g.frame(0)
+  g.touch_action(69,1191)
+  g.command(3)
+  for (const tick of [8939,8940]) {
+    assert.equal(view.getUint32(0,true),tick)
+    assert.equal(g.lock_id(),tick === 8939 ? 0x40400000 : 0)
+    assert.equal(view.getUint32(48,true),tick === 8939 ? 1 : 0)
+    if (y === 130) {
+      assert.deepEqual([g.impact_port(),g.impact_tenths(),g.impact_ship(),g.impact_side()],
+        [2,1,0x40000008,3], 'replacement approaches from aft at C'+tick)
+      g.frame(0)
+      assert.match(textRuns(g).join(' '),/IMPACT\s+IBIS 01\s+AFT/)
+    } else assert.equal(g.impact_port(),0)
+    g.step(0)
+  }
+  assert.equal(view.getUint32(0,true),8941)
+  assert.equal(view.getUint32(100,true),10000)
+  assert.equal(view.getFloat64(80,true),y === 130 ? 90 : 15)
+  assert.equal(g.impact_port(),0)
+}
+console.log('PASS Pell Match replacement bearing, contact and near miss')

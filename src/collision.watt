@@ -390,8 +390,8 @@
     (i32.and (i32.eq (i32.load (global.get $sim_mode)) (i32.const 1))
       (i32.ne (i32.and (call $lock_key) (i32.const 0x400000)) (i32.const 0))))
 
-  ;; @returns {i32 i32 f64 f64 f64} Alarm code, traffic ID and world velocity
-  ;; in m/s at entry, for the bearing even when starting from rest.
+  ;; @returns {i32 i32 f64 f64 f64} Alarm code, traffic ID and velocity at
+  ;; entry in m/s, relative to the struck ship or in world axes for stations.
   ;; Advance only locals, with the controller and resource order of step.
   ;; Assume no pilot input or service. Lose thrust before a replacement
   ;; passage and after the last breathable tick. Sweep each 1/60 s chord.
@@ -454,6 +454,11 @@
         (f64.sub (local.get $az) (local.get $z)) (i32.sub (local.get $tick) (i32.const 1)) (i32.const 1))
         local.set $axis local.set $object local.set $fraction
       (if (local.get $object) (then
+        ;; A replacement passage may not exist yet on the live clock.
+        ;; Use the same ID and segment start as hull_pass for its axial speed.
+        (if (i32.gt_s (local.get $axis) (i32.const 0)) (then
+          (local.set $nx (f64.sub (local.get $nx)
+            (call $passage_state (local.get $object) (i32.sub (local.get $tick) (i32.const 1)) (i32.const 3))))))
         (local.set $n (i32.add (local.get $n) (f64.gt (local.get $fraction) (f64.const 0))))
         (return (i32.add (select (i32.const 2) (local.get $object) (i32.gt_s (local.get $axis) (i32.const 0)))
           (i32.shl (i32.div_u (i32.add (local.get $n) (i32.const 5)) (i32.const 6)) (i32.const 2)))
@@ -551,11 +556,12 @@
         (local.set $id (call $impact_ship))
         (local.set $vx (f64.load (global.get $sim_vx)))
         (local.set $vy (f64.load (global.get $sim_vy)))
-        (local.set $vz (f64.load (global.get $sim_vz)))))
+        (local.set $vz (f64.load (global.get $sim_vz)))
+        (if (local.get $id) (then
+          (local.set $vx (f64.sub (local.get $vx)
+            (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3))))))))
     (if (i32.and (call $lane_tracked) (i32.eqz (local.get $id)))
-      (then (local.set $vx (f64.sub (local.get $vx) (call $lane_port_vx (call $impact_port)))))
-      (else (local.set $vx (f64.sub (local.get $vx)
-        (call $passage_state (local.get $id) (i32.load (i32.const 0)) (i32.const 3))))))
+      (then (local.set $vx (f64.sub (local.get $vx) (call $lane_port_vx (call $impact_port))))))
     (call $steer_pair (call $steer_angle (global.get $sim_angle) (global.get $steer_yaw))) local.set $cy local.set $sy
     (call $steer_pair (call $steer_angle (global.get $sim_pitch) (global.get $steer_pitch))) local.set $cp local.set $sp
     (call $steer_pair (call $steer_angle (global.get $sim_roll) (global.get $steer_roll))) local.set $cr local.set $sr

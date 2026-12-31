@@ -12,8 +12,7 @@ const load = bytes=>{
   new Uint8Array(g.memory.buffer,5440000,bytes.length).set(bytes)
   return g.unpack(bytes.length)
 }
-const reload = ()=>{
-  const s = save()
+const reload = (s=save())=>{
   g = fresh()
   assert.equal(load(s),1,'resume at sector '+word(2600))
   g.boot(1)
@@ -646,3 +645,35 @@ for(const founder of [50,51]){
   assert.equal(word(7100276),60)
 }
 console.log('PASS both founders, five simultaneous Reach records, freight, field work, rail, Tern and Pell')
+
+// M01: take the last detour. Return immediately or spend the last charter
+// year receiving the archive at Pell. Both trips still settle the log once.
+reload(chart)
+base()
+select(104)
+for(const [id,count] of [[213,19],[212,4],[211,3]]){
+  for(let i=0;i<count;i++){select(id);select(216)}
+}
+assert.equal(g.year(),996)
+select(100)
+select(108)
+visit(1,false)
+const lastPell=save()
+for(const year of [998,999]){
+  reload(lastPell)
+  enter()
+  if(year===999)for(const id of [613,615,660,663,100,100])select(id)
+  assert.equal(g.year(),year)
+  const clock=word(0),funds=g.funds()
+  select(293)
+  const expected=['RETURNING TO KESTREL','ARRIVAL YEAR','999']
+  assert.deepEqual(labels(),expected)
+  step(120)
+  reload()
+  g.touchUI.value=1
+  assert.deepEqual(labels(),expected)
+  step(121)
+  assert.deepEqual([g.scene.value,g.system_id(),word(44),g.year()],[23,0,2,999])
+  assert.deepEqual([word(0),g.funds(),word(4124)],[clock,funds+2,1])
+}
+console.log('PASS Pell returns in years 998 and 999 show the actual arrival year before and after reload')

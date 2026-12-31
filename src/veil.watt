@@ -342,14 +342,19 @@
     (i32.add (i32.const 5374150) (i32.mul (local.get $id) (i32.const 20))))
   ;; Draw scene 27 without advancing the crossing. Scale the ferry timer
   ;; to a 640-pixel bar over 240 ticks. Pass floor(7 * timer / 4) to $jump
-  ;; with motion enabled, otherwise use frame 210. Show the current year
-  ;; plus one for a return or direct route, plus two for an outbound detour.
+  ;; with motion enabled, otherwise use frame 210. Add one year for a return
+  ;; or direct route, two for a detour. Cap the displayed year as $advance
+  ;; does, since a pilot may spend the last charter year at the remote berth.
   (func $veil_passage
     (call $jump (select (i32.div_u (i32.mul (i32.load (global.get $veilTimer)) (i32.const 7)) (i32.const 4)) (i32.const 210) (global.get $motion)))
     (call $box (i32.const 0) (i32.const 0) (i32.const 640) (i32.const 32) (global.get $ink))
     (call $text (i32.const 20) (i32.const 13) (select (i32.const 5375650) (; RETURNING TO KESTREL ;) (i32.const 5375671) (; CROSSING THE VEIL ;) (call $system_id)) (global.get $cyan))
     (call $text (i32.const 420) (i32.const 13) (i32.const 5375689) (; ARRIVAL YEAR ;) (global.get $ice))
-    (call $number (i32.const 515) (i32.const 13) (i32.add (call $year) (select (i32.const 1) (i32.const 2) (i32.or (call $system_id) (call $direct)))) (global.get $white))
+    (call $number (i32.const 515) (i32.const 13)
+      (call $clamp
+        (i32.add (call $year) (select (i32.const 1) (i32.const 2) (i32.or (call $system_id) (call $direct))))
+        (i32.const 0) (i32.const 999))
+      (global.get $white))
     (call $box (i32.const 0) (i32.const 356) (i32.div_u (i32.mul (i32.load (global.get $veilTimer)) (i32.const 640)) (i32.const 240)) (i32.const 4) (global.get $cyan)))
   ;; For a nonzero system, draw the berth HUD, $farPort label and Pell
   ;; or delivery hint. Register OPEN CHART (99) in the frame's hit list.

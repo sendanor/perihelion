@@ -108,35 +108,64 @@ async function verify(width,height,site,mode){
     await btn(radio).tap()
     // The warning and its confirmation occupy opposite sides of a
     // narrow gap. Compare actual up/down coordinates across the gap.
-    const short=mode==='edge'||mode==='separate'
+    const held=mode==='held-edge'
+    const short=held||mode==='edge'||mode==='separate'
     if(short){
       const b=await btn(warning).boundingBox()
       const x=Math.floor(b.x+b.width)-2,y=Math.round(b.y+b.height/2)
-      const dx=mode==='edge'?15:16
+      const dx=mode==='separate'?16:15
       await p.evaluate(()=>{
         window.touches=[]
         for(const t of ['pointerup','pointerdown'])window.addEventListener(t,e=>{
           touches.push([e.target.closest('button')?.dataset.action,e.timeStamp,e.clientX,e.clientY])
         },true)
       })
+      const input=held?await p.context().newCDPSession(p):null
       await p.touchscreen.tap(x,y)
       await btn(confirm).waitFor()
       await p.waitForTimeout(120)
       const startClock=await p.evaluate(()=>reportClock())
       const safe=await save()
-      await p.touchscreen.tap(x+dx,y)
+      if(held){
+        // A blocked press can outlast the timer. The next tap is 16 px
+        // from the original warning but only 1 px from this lift.
+        await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+dx,y,id:4}]})
+        await p.waitForTimeout(510)
+        await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await p.waitForTimeout(120)
+        assert.deepEqual(await p.evaluate(()=>reportClock()),startClock)
+        assert.ok(await save()===safe)
+        await btn(confirm).waitFor()
+        await p.touchscreen.tap(x+dx+1,y)
+        await input.detach()
+      }else await p.touchscreen.tap(x+dx,y)
       await p.waitForTimeout(115)
       const touches=await p.evaluate(()=>window.touches)
-      assert.deepEqual(touches.map(t=>t[0]),[warning,warning,confirm,confirm].map(String))
+      const ids=held?[warning,confirm,confirm]:[warning,confirm]
+      assert.deepEqual(touches.map(t=>t[0]),ids.flatMap(id=>[String(id),String(id)]))
       assert.deepEqual(touches.slice(1,3).map(t=>t.slice(2)),[[x,y],[x+dx,y]])
       const delay=touches[2][1]-touches[1][1]
       assert.ok(delay>=0&&delay<350)
+      if(held){
+        assert.ok(touches[3][1]-touches[2][1]>=500)
+        assert.deepEqual(touches.slice(3,5).map(t=>t.slice(2)),[[x+dx,y],[x+dx+1,y]])
+        const gap=touches[4][1]-touches[3][1]
+        assert.ok(gap>=0&&gap<350)
+        console.log(width,site,'repeat after held lift',1,Math.round(gap),'ms')
+      }
       const after=await p.evaluate(()=>reportClock())
       console.log(width,site,'repeat',dx,Math.round(delay),'ms',x,y,'scene',after[0])
-      assert.equal(after[0],mode==='edge'?startClock[0]:site?49:1,'unexpected confirmation')
-      if(mode==='edge'){
+      assert.equal(after[0],mode==='separate'?(site?49:1):startClock[0],'unexpected confirmation')
+      if(mode!=='separate'){
         assert.deepEqual(after,startClock)
         assert.ok(await save()===safe)
+        if(held){
+          // Back must preserve both the filing and the guided descent.
+          await btn(back).tap()
+          await p.waitForFunction(()=>reportClock()[0]===49)
+          await pauseAndCompare(startClock,back,false)
+          return
+        }
         // The same confirmation must still work when chosen later.
         await p.waitForTimeout(395)
         await btn(confirm).tap()
@@ -234,8 +263,10 @@ try{
   const sizes=[[320,568],[568,320],[390,844],[844,390]]
   for(const [w,h] of sizes){
     for(const site of [0,w===320||w===844?2:1]){
-      for(const mode of ['tabs','confirm','press',w<400?'roll':'back','edge','separate']){
-        const short=mode==='edge'||mode==='separate'
+      const modes=['tabs','confirm','press',w<400?'roll':'back','edge','separate']
+      if(w===320&&site===2)modes.push('held-edge')
+      for(const mode of modes){
+        const short=mode==='edge'||mode==='separate'||mode==='held-edge'
         if(process.argv.includes('--edge')&&!short)continue
         if(process.argv.includes('--keys')&&short)continue
         if(process.argv.includes('--observed')&&(w>568||w===390||mode==='press'||mode==='back'||mode==='roll'||mode==='separate'))continue

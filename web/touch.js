@@ -485,7 +485,7 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   }
   // An undock or a report exit can put a live control under the finger.
   // Stop a repeat at the press, even if its click arrives after 350 ms.
-  let transitionTap, dockRepeat;
+  let transitionTap, choiceRepeat;
   shell.addEventListener('pointerdown',e=>{
     if(transitionTap===e.pointerId)transitionTap=undefined;
     if(!active || !nearbyPress(e,lastRelease))return;
@@ -502,12 +502,14 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
     // At the first two berths a new control can appear under a lifted
     // finger. Only protect the actual change of phase, including takeoff.
     const cargo=lastRelease.cargo && screen()===1 && word(40)===lastRelease.cargo;
+    const orderChanged=replacedOrder(lastRelease.order,Number(action));
     const replaced=restart || calendar || cargo || lastRelease.panelExit ||
-      replacedOrder(lastRelease.order,Number(action)) ||
+      orderChanged ||
       lastRelease.freight && screen()===10 || lastRelease.shared && screen()===7;
     if(!replaced && !(flying() && (lastRelease.freight || lastRelease.flightExit)))return;
     transitionTap=e.pointerId;
-    dockRepeat=lastRelease.order===1128 && action==='1130' ? lastRelease : undefined;
+    choiceRepeat=orderChanged && (lastRelease.order===1128 || lastRelease.order===1136 ||
+      lastRelease.order===1018) ? lastRelease : undefined;
     lastRelease.at=e.timeStamp;
     e.preventDefault();
     e.stopPropagation();
@@ -516,17 +518,17 @@ export function touchDeck(game, canvas, unlock, outputs, pixels, keyboardAxes, o
   // protected tap from lift-off, including a cancelled hold.
   function finishTransition(e){
     if(transitionTap!==e.pointerId)return;
-    // Measure a repeated Force Dock press from the most recent lift.
+    // Measure radio confirmations and contract choices from the most recent lift.
     // A held press cannot move a newer warning or supply a point on cancel.
-    if(dockRepeat){
-      if(dockRepeat===lastRelease){
-        dockRepeat.at=e.timeStamp;
+    if(choiceRepeat){
+      if(choiceRepeat===lastRelease){
+        choiceRepeat.at=e.timeStamp;
         if(e.type==='pointerup'){
-          dockRepeat.x=e.clientX;
-          dockRepeat.y=e.clientY;
+          choiceRepeat.x=e.clientX;
+          choiceRepeat.y=e.clientY;
         }
       }
-      dockRepeat=undefined;
+      choiceRepeat=undefined;
     }else if(lastRelease?.restart || lastRelease?.calendar || lastRelease?.cargo ||
       lastRelease?.panelExit || lastRelease?.order)lastRelease.at=e.timeStamp;
     if(e.type==='pointercancel')transitionTap=undefined;

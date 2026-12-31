@@ -365,27 +365,35 @@ async function run(width,height,kind,held){
       assert.equal(await atPoint(),1018)
       const before=await slot()
       const offer=width===568?1021:1023
+      const drift=kind==='open-drift'
       await p.evaluate(()=>{
         window.presses=[]
-        for(const t of ['pointerup','pointerdown','pointercancel'])window.addEventListener(t,e=>presses.push(e.timeStamp),true)
+        for(const t of ['pointerup','pointerdown','pointercancel'])window.addEventListener(t,e=>
+          presses.push([e.timeStamp,e.clientX,e.clientY,Number(e.target.closest('button')?.dataset.action)]),true)
       })
       await p.touchscreen.tap(x,y)
       await p.waitForTimeout(120)
       assert.equal(await atPoint(),offer)
-      if(kind==='open-hold'||kind==='open-cancel'){
-        await touch('touchStart',x,y)
+      const held=kind==='open-hold'||kind==='open-cancel'||drift
+      if(held){
+        await touch('touchStart',drift?x+15:x,y)
         await p.waitForTimeout(510)
-        await touch(kind==='open-hold'?'touchEnd':'touchCancel')
+        await touch(kind==='open-cancel'?'touchCancel':'touchEnd')
         await p.waitForTimeout(120)
       }
-      await p.touchscreen.tap(x,y)
+      // Only one pixel from the most recent lift, even though the
+      // original Contracts touch is now sixteen pixels away.
+      await p.touchscreen.tap(drift?x+16:x,y)
       await p.waitForTimeout(140)
-      const times=await p.evaluate(()=>presses)
+      const presses=await p.evaluate(()=>window.presses)
+      const times=presses.map(p=>p[0])
       assert.ok(times[2]-times[1]>0&&times[2]-times[1]<350)
-      if(kind==='open-hold'||kind==='open-cancel'){
+      if(held){
         assert.ok(times[3]-times[2]>=500)
         assert.ok(times[4]-times[3]>0&&times[4]-times[3]<350)
       }
+      if(drift)assert.deepEqual(presses.map(p=>p.slice(1)),
+        [[x,y,1018],[x+15,y,offer],[x+16,y,offer]].flatMap(point=>[point,point]))
       console.log(width,kind,x,y,offer,'delay',Math.round(times[2]-times[1]))
       assert.ok(await slot()===before,'opening contracts committed '+offer)
       assert.equal(await atPoint(),offer)
@@ -576,7 +584,7 @@ try{
     }
     const research=process.argv.includes('--research')
     if(w>h && !research && !['--held','--contracts','--refit'].some(f=>process.argv.includes(f))){
-      const openings=w===568?['open-burst','open-hold','open-unarmed']:['open-burst','open-cancel']
+      const openings=w===568?['open-burst','open-hold','open-unarmed','open-drift']:['open-burst','open-cancel','open-drift']
       for(const kind of openings){
         try{await run(w,h,kind,false)}catch(e){
           failures++

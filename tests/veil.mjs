@@ -532,6 +532,12 @@ shoreOnly('garden_act',730,3)
 select(728);back()
 assert.equal(word(7100788),4)
 reload()
+// This isolation began in the year of the grant. An earlier stamp would
+// still pass the nursery's internal ordering against the seal and payment.
+const grant=word(5632+24)
+assert.ok(grant>1)
+assert.equal(word(7100768),grant)
+invalid(4096+768,grant-1,save())
 key(19)
 home()
 reload()

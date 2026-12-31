@@ -46,8 +46,12 @@
     (if (i32.eqz (call $garden_valid (i32.add (local.get $p) (i32.const 768)) (local.get $year))) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=308 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
     (if (i32.gt_u (i32.load offset=516 (local.get $p)) (i32.load (global.get $file))) (then (return (i32.const 0))))
+    ;; Isolation cannot predate the Chime's berth grant. Both staged dates store year + 1.
     (if (i32.load offset=768 (local.get $p))
-      (then (if (i32.lt_u (i32.load offset=1536 (local.get $chart)) (i32.const 6)) (then (return (i32.const 0))))))
+      (then
+        (if (i32.lt_u (i32.load offset=1536 (local.get $chart)) (i32.const 6)) (then (return (i32.const 0))))
+        (if (i32.lt_u (i32.load offset=768 (local.get $p)) (i32.load offset=1560 (local.get $chart)))
+          (then (return (i32.const 0))))))
     (local.set $route (i32.load offset=788 (local.get $p)))
     (if (i32.lt_u (i32.sub (local.get $route) (i32.const 1)) (i32.const 3))
       (then (if (i32.ne (i32.eq (local.get $route) (i32.const 3))

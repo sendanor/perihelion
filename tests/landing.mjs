@@ -446,8 +446,16 @@ assert.equal(stage(),8)
 reload()
 assert.equal(g.scene.value,52)
 const selected=()=>v().getUint32(ship+152,true)
-// A Drive Here press owns the displayed destination, even across a round trip.
 const mapSave=save()
+// Opening the map brakes even a manual drive. Reject ±0.8 m/s with
+// guidance off and no steering leg. Both signs of zero mean stopped.
+invalid(144,0x3f4ccccd)
+invalid(144,0xbf4ccccd)
+const negativeZero=mapSave.slice()
+new DataView(negativeZero.buffer).setFloat32(excursionOffset(negativeZero)+2304+144,-0,true)
+reseal(negativeZero)
+reload(negativeZero)
+// A Drive Here press owns the displayed destination, even across a round trip.
 for(const change of [()=>g.key(6),()=>g.key(5),()=>g.key(3),()=>g.key(4),
   ()=>{g.key(6);g.key(5)},()=>g.pointer(110,174,1)]){
   reload(mapSave)

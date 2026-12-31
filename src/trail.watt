@@ -716,6 +716,10 @@
     (if (i32.ge_u (i32.load offset=8 (local.get $p)) (i32.const 360)) (then (return (i32.const 0))))
     (if (i32.eqz (i32.and (f32.ge (f32.load offset=12 (local.get $p)) (f32.const -6))
       (f32.le (f32.load offset=12 (local.get $p)) (f32.const 12)))) (then (return (i32.const 0))))
+    ;; Opening the map brakes the rover. Back must never resume stored motion.
+    (if (i32.and (i32.eq (i32.load offset=120 (local.get $lander)) (i32.const 8))
+                 (f32.ne (f32.load offset=12 (local.get $p)) (f32.const 0)))
+      (then (return (i32.const 0))))
     (local.set $mode (i32.load offset=16 (local.get $p)))
     (local.set $goal (i32.load offset=20 (local.get $p)))
     (local.set $next (i32.load offset=24 (local.get $p)))

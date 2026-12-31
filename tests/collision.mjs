@@ -466,23 +466,54 @@ for(const armed of [false,true])for(const speed of [2,2.01,11.99,12,1000]){
 }
 console.log('PASS manual avoidance, capture, normal speed thresholds, field shield and cold damage')
 
-// The centreline 650 m/s runaway now hits the backstop. The responder
-// can meet the damaged ship, but rendezvous still cannot buy anything.
-cold(free)
-setMotion(2000,0,0,650,0,0)
-put(144,word(144)+word(100))
-put(100,0)
-act(1139)
-act(1141)
-act(1142)
-until(()=>real(80)<0)
-assert.equal(word(7103592),1)
-cold()
-until(()=>g.aid_stage()===3)
-assert.equal(word(100),0)
-act(1139)
-act(1143)
-cold()
+// Mist decides from the current coast at reply. At 550 m/s the pursuit
+// starts before impact. At 650 m/s the later rebound needs a new call.
+function callMist(){
+  act(1139)
+  act(1141)
+  assert.equal(g.aid_ship(),2)
+  act(1142)
+  tick(59)
+  assert.equal(g.aid_stage(),1)
+  tick(1)
+}
+for(const speed of [550,650]){
+  cold(free)
+  const startTick=word(0),balance=g.funds()
+  setMotion(2000,0,0,speed,0,0)
+  put(144,word(144)+word(100))
+  put(100,0)
+  callMist()
+  const reply=speed===650?6:2
+  assert.equal(g.aid_stage(),reply)
+  assert.ok(g.aid_link()>0)
+  cold()
+  until(()=>real(80)<0)
+  assert.equal(word(0)-startTick,Math.ceil((5744-2000)*60/speed))
+  almost(real(80),-speed/4)
+  assert.equal(word(7103592),1)
+  cold()
+  assert.equal(g.aid_stage(),reply)
+  if(reply===6){
+    act(1139)
+    assert.match(lines().join(' '),/NO INTERCEPT AT REPLY/)
+    assert.deepEqual(actionIds(g),[1140,1143])
+    act(1143)
+    callMist()
+    assert.equal(g.aid_stage(),2)
+    tick(439)
+    assert.equal(g.aid_stage(),2)
+    tick(1)
+    assert.equal(g.aid_stage(),3)
+  }else until(()=>g.aid_stage()===3)
+  assert.equal(g.aid_ship(),2)
+  assert.equal(word(100),0)
+  assert.equal(word(7103592),1)
+  assert.equal(g.funds(),balance)
+  act(1139)
+  act(1143)
+  cold()
+}
 setMotion(2000,0,0,0,0,0)
 const money=g.funds()
 act(1139)
@@ -500,7 +531,7 @@ tick(1)
 assert.equal(word(7103592),0)
 assert.equal(g.funds(),money-1)
 cold()
-console.log('PASS real centreline impact changes rescue pursuit and authorises no service, later repair succeeds')
+console.log('PASS centreline rebound preserves pursuit or requires a fresh call, no automatic service, later repair succeeds')
 
 // Synthetic geometry, independent of the two campaign steering replays.
 // A straight velocity brake with no centring hits the lip at 32.1 m.

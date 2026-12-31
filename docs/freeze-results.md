@@ -1909,3 +1909,107 @@ yard in Chrome touch emulation. Other sites and refusals remain separate.
 128 checksums across 32 saved copies with 19 distinct contents.
 Independent reads `18a391e2` and `46f77c29` checked the initial stop,
 the transfer, the final contact interval and the resumed rover.
+
+## Surface, flight and input checks on 31 December
+
+Five corrections from `4349e898` reached `e448362f`. The final test
+change in `eb9ac7b4` touched only `tests/collision.mjs`. Both revisions
+use game `3ed7925a` and the same 13 active distribution files.
+The comparison game was `67ec5ffc`. These checks leave the full PLAN
+requirements open.
+
+### Returning from the rover map
+
+For [007](../PLAN.md#task-007) and [FIELD05](../PLAN.md#task-field05),
+opening the map with 974 already stopped the rover. The import reader
+could accept a moving map. A copied, resealed save with 0.8 m/s in
+the speed field let Back move the rover on the next neutral tick.
+The old reverse attempt stopped at the hull. It provides no evidence
+of reverse movement.
+
+The corrected reader requires zero speed on the open map. It accepts
+both signs of zero and preserves actual driving speed off the map.
+Two live drives reached 0.8 and −1.4 m/s. Copies that put these speeds
+back on the map failed on an empty slot and over an active route.
+The saved route survived. The [landing test](../tests/landing.mjs)
+also checks resealed positive and negative speeds. This comparison
+covers the return from the map, independently of the earlier sample
+payments and radius checks.
+
+A second [007 control](../tests/pad-rover.mjs) used the final game and
+the paid, unfinished B site from `camp-unfinished.sav` (`5ec80225`).
+After 119 updates SURVEY B showed 0 of 2 and no Drive Rover action.
+One update later PAD B showed 1 of 2. Selecting 970 and reloading
+gave the deployed rover (`35f9c897`).
+
+A separate import check copied only that stage and the 32 rover
+bytes into each of the two parked frames and resealed both checksums.
+The reconstructed later file matched the real deployment and loaded
+on a fresh instance and over A. The earlier hybrid (`2e25706d`) failed
+both imports. The active A save (`df522844`) and both 512-byte site
+records stayed byte-identical. This tests a crafted contradiction.
+The broader world, return and access conditions remain open.
+
+### Passage bearing and rescue
+
+- [FL02](../PLAN.md#task-fl02) and [FL05a](../PLAN.md#task-fl05a).
+  In the synthetic [Pell control](../tests/pell-controls.mjs), Ibis
+  first exists on the next passage. Reading its current speed returned
+  zero. Match displayed AHEAD one tick before rollover. It now uses
+  the closing velocity on the predicted contact segment. The pilot
+  travels at +15 m/s and Ibis at +75 m/s. The cue reads AFT at ticks
+  8939 and 8940. The impact gives +90 m/s at 8941. The miss control
+  remains at +15 m/s. Nine 176-byte flight records matched before and
+  after. This trajectory was set up for the test.
+- [AT04b](../PLAN.md#task-at04b). An accepted Jade tow completed at
+  tick 67. The receipt showed a new tow estimate as the pilot flew
+  away. It rose from zero to one second at 68 and two at 1968.
+  [Mayday](../tests/mayday.mjs) now keeps the estimate on the offer
+  and active tow. Four completed views lost the estimate, including
+  a cold restore. Six saved states matched, with only one tow.
+- [AT04a](../PLAN.md#task-at04a). The first native and fixture runs
+  both failed at the old line 481 in [collision](../tests/collision.mjs).
+  The assertion assumed Mist would pursue a pilot at 650 m/s before a
+  rebound. Mist checks the current drift at reply. At 550 m/s the
+  pursuit starts and survives the rebound. At 650 m/s the live link
+  returns NO INTERCEPT AT REPLY. The refusal survives impact and
+  reload. A new request at −162.5 m/s reaches contact on pursuit
+  tick 440, still separated at 439. Fuel, damage and money remain
+  unchanged at rendezvous. Finch repairs only after separate consent,
+  with the one-credit payment at service tick 180.
+
+### Dates and deliberate choices
+
+- [028](../PLAN.md#task-028). Three v6 careers, covering both founders,
+  imported with isolation in the grant year. Three copies moving
+  isolation one year before permission used to pass. The [reader
+  checks](../tests/veil.mjs) now reject all three and three cases beyond
+  the seal without replacing the active career. These are inconsistent
+  files created for validation.
+- [M01](../PLAN.md#task-m01). A held, suppressed tap used to update
+  the time and keep the first position. On Release Permit and the
+  Contracts list, the third press could confirm the replacement
+  action just one CSS pixel from the most recent lift. Measure from
+  that lift while the same warning or choice still owns the press.
+  In Chrome, four unintended confirmations fell to zero. Five
+  deliberate choices still worked, including the 16 px boundary
+  and a later tap at the same warning. The paired checks compared
+  152 saves and 608 checksums. Run [radio choices](../tests/radio-choice-browser.mjs)
+  and [yard focus](../tests/yard-focus-browser.mjs) with `--opening`
+  on the latter. The phone layouts use touch emulation.
+
+### Separate polar check
+
+[MAP02](../PLAN.md#task-map02) used intermediate game `31f9fadd`.
+The home and Wisp north pins had the same 24 coordinate bytes.
+Water blocked guided descent at home. Ice allowed it on Wisp.
+Changing either world tag failed import over the other career.
+The one guided Wisp flight touched down at flight tick 11498,
+1.031897 m/s and 65.095 mm from the target. Boarding after a cold
+rover restore reproduced the parked save `904c37eb`.
+
+Two driver assertions failed. Opening the chart had already promoted
+the v3 starting file to v4. The second assertion borrowed a 20 mm
+distance limit from nonpolar examples. The solver uses a 16 m range.
+The final comparison resumed from the retained landing. There is no
+last-step replay for that flight and no combined-build polar result.

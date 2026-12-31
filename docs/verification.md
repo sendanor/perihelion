@@ -6438,3 +6438,119 @@ Node replay reproduced the saved results.
 
 The two sequential upgrades took 143.909 s. The independent live QA
 archive SHA-256 is `0c0fb33f990c3918005fdb66885c4bfb8cff31cffa03daaaad6899ef39d8fcce`.
+
+## Local v54 candidate
+
+Five fixes at [the surface, flight and input boundaries](freeze-results.md#surface-flight-and-input-checks-on-31-december)
+keep the rover stopped on the map, use the incoming ship's velocity
+for the collision warning, retire a completed tow estimate, validate
+the date of Pell's permission and measure the next phone press from
+the last lift. The final change updates a rescue regression.
+
+| Identity | Value |
+| --- | --- |
+| Source | `eb9ac7b4525b004361d418fc5d2ed173e73eae2f25a4f8638692443069f24f23` |
+| Build | `0ac1f7ab58592d6d` |
+| Wasm SHA-256 | `3ed7925ac60acc9669da2f1a9b146ab5d7beebd9773506cd49f815ab607db741` |
+| Ordered distribution manifest | `5ba6185500f45a42e345e41b7032105f1c75b78a1447b786a86367d2a1c6237b` |
+| Checked ZIP SHA-256 | `30de8b78b0815f5d67b82d94d385ea4b96f815a9477d236d46ae25260f3893f8` |
+| Source manifest, 763 files | `4d92a9be31231aeb7dd220fb60df9507a4946a5493b8850da851a6a08c58683e` |
+| WATT c710564 | `107045724ff55684778439f12eb473ef27718ee7510fcc9197054885d9f81e81` |
+
+### Clean build and compatibility
+
+Use the [cold run](#cold-run-and-restore-checks) with the same compiler,
+Node 24.24.0, npm 11.21.3, both recordings and two native workers.
+The first `npm test` on `e448362f` exited 1 after 571.375 s at C152.
+The browser fixture producer hit the same outdated expectation.
+[The corrected collision test](../tests/collision.mjs) passed seven
+checks in 2.575 s. This was the only file that changed. Source lint
+on the same 186 modules took 4.249 s. There were 119 clean modules,
+429 existing missing contracts and 90 existing inline test findings.
+
+In a new archive with `SUNWAKE_CACHE=0`, all 162 commands passed in
+order in 784.104 s with 2,653 PASS lines. Build and linked tests took
+210.917 s, system routes 72.231 s and the coverage checks 72.194 s.
+The shell executed C162 in its own process. Match the arguments in
+`package.json` before using parent process IDs to total the timings.
+The WATTLE comparison took 45.451 s. All twelve modules and both
+links matched their native bytes. All 87 guest results matched the
+compiled tests. Both v53 and candidate readers accepted the same 163
+saves. The 652 invalid inputs left the running game intact. The save
+comparison took 23.649 s.
+
+With the timing preload off, run `node scripts/package.mjs` with the
+verified v53 distribution as its argument. Both builds and the ZIP
+agreed on all 18 files, including five retained v53 dependencies.
+Both sets of seven integrity fields matched. Gzip level 9 per file
+gave 1,587,411 bytes for the eight cached assets plus the worker,
+2,325,588 for all 13 current files and 3,458,183 with the five older
+assets. The 473,776-byte game has no imports and uses 9,764,864 fixed
+bytes.
+
+### Local entry, controls and update
+
+Ten successful groups used the first build. Of 642 recorded inputs
+only the later collision fixture producer changed. The other 20 groups
+used the final checkout, starting with that producer. The 30 successful
+groups took 808.467 s in total. The manual approach and docking used
+Chrome 159.0.8154.112. The two Node replays, Chrome, Firefox 157 and
+Wasmtime 51.0.0 matched the independent fixture at tick 120000.
+The uninterrupted replay has 120000 scheduled intervals and no
+operations. The four others have 105000 intervals with the save,
+reload and two warp changes. World and event hashes matched and
+twelve deliberately altered browser and Node reports failed.
+
+The offline A and B approaches preserved the workshop records.
+The contact ticks were 22158 and 22145. Target errors measured
+independently from XYZ were 12.675 mm and 11.631 mm. A keyboard
+hold or a held finger through rotation left Site Works available
+for a fresh action without changing either site.
+
+The additional collision browser check first stopped at a missing
+traffic file after two station cases and one idle case. Run both
+`node tests/collision.mjs --fixtures` and
+`node tests/movinghit.mjs --fixtures`. With the second input in place,
+all four cases passed on four phone sizes in both control modes.
+The Mayday check used a cold intercept and explicit fuel consent on
+touch and keyboard. Chrome also exercised manual rover steering, a
+waypoint, a manual override and offline crew delivery.
+
+Independent review ran `node tests/update.mjs` and
+`node tests/rollout.mjs` against the verified v53 package in 6.999 s
+and 7.622 s. A first Chrome launch stopped before the test started.
+The completed runs rejected a missing game, a 404 and eight mixed
+HTTP 200 responses. The repaired update waited for both old tabs,
+preserved the saved delivery and unrelated cache, and opened twice
+offline.
+
+At 844 × 390 in HD, the offline S51 check warmed up for 10 s and
+sampled for 30 s. The nearest-rank p95 of 1,123 animation intervals
+was 33.4 ms, the same as v53. The maximum was 50.1 ms. Draw p95 was
+26.1 ms, up from 22.1 ms in the earlier sample. These callback
+intervals remain above the 33.3 ms target at p95. Pi presentation,
+physical controller and headset checks and user studies remain open.
+
+The twelve additional checks took 299.370 s of successful test time.
+The second driver exited 1 after the last result because it looked
+for the original input manifest in its new output directory. A separate
+reader verified the fixed manifest path, all inputs, exit statuses and
+output hashes. It reused the recorded results without replaying the
+game. All 74 screenshots and all 21 sets of rows and saved states in
+the Coast, Lumen and Pell comparison matched v53. The lowest title contrast measured across
+the four emulated phone sizes was 8.85.
+
+| Record | SHA-256 |
+| --- | --- |
+| First native log, failed | `11d0da3eaed3fc6e569ec4fab24bde3d8119baa92ad9a923df3f9494a37a52f6` |
+| Final native log | `4e0a16d44c0137c47e31fcd661ff378905dd15c909f66ea43c96af22ef5987b2` |
+| Timing log | `ac9eddf086e744b370fa2fea0955bbc828afcc1b1790d09612d072058e6181ad` |
+| Shared test manifest | `557172e2b61c4aa48f53950dcd8fa40f94359ffa777086617f254a76d77d7fb8` |
+| Additional browser manifest | `c0f63b1cf8a1e6307090a3c69082ad004681f27660f047de198058d2e70d4654` |
+| Independent QA archive | `ee17bd495e6c8e5b3d19833bdd79915d42bedfda04cf661d85e729380aeedd25` |
+
+The local review archive has SHA-256
+`a541925da9812938faae03d57fc22e7f646ced06d4da4c94d24ce33dc317f996`.
+Independent review accepted the local R06 checks for this exact
+distribution. Deployment and verification on the two public origins
+are separate steps.

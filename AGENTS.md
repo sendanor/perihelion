@@ -20,6 +20,13 @@ at an inactive berth as a negative control. Its outcome is 72 bytes
 after the inbound flag and must never qualify the ship for air debt.
 Compare the staged input before repacking the active flight.
 
+Check Mist against the drift at reply. At 550 m/s verify the active
+pursuit through the rebound. At 650 m/s restore the refusal on both
+sides of impact and make a fresh call before expecting contact.
+For the browser collision check, generate the moving traffic save
+with `node tests/movinghit.mjs --fixtures` as well as the three
+approach saves from `node tests/collision.mjs --fixtures`.
+
 For a replacement offer, capture the original WATT meaning, then check
 the accepted command and the next drawn rows. Inspect and Send both
 use 105. Even a rejected calibration can advance the menu revision.
